@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:ciudad_de_habitos/game/iso/camera_math.dart';
+import 'package:ciudad_de_habitos/game/iso/iso_projection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'point_matchers.dart';
@@ -119,6 +120,35 @@ void main() {
         screenToWorld(focal, view, screenCenter),
         isPointCloseTo(anchor.x, anchor.y),
       );
+    });
+  });
+
+  group('anchoredView keeps the center inside the map', () {
+    test('a zoom-out pinch past the top edge stops at the edge', () {
+      final view = anchoredView(
+        anchorWorld: const Point(0, 0),
+        focalScreen: const Point(200, 600),
+        screenCenter: screenCenter,
+        zoom: 0.5,
+      ); // unclamped center would be (0, -400)
+
+      expect(view.center, isPointCloseTo(0, 0));
+      expect(view.zoom, 0.5);
+    });
+
+    test('an exaggerated drag stops at the map corner', () {
+      const start = CameraView(center: Point(0, 256), zoom: 0.5);
+      final anchor = screenToWorld(screenCenter, start, screenCenter);
+
+      final view = anchoredView(
+        anchorWorld: anchor,
+        focalScreen: const Point(-4800, 400), // finger moved 5000 px left
+        screenCenter: screenCenter,
+        zoom: 0.5,
+      ); // unclamped center would be (10000, 256)
+
+      expect(view.center, isPointCloseTo(512, 256));
+      expect(worldToTile(view.center), isPointCloseTo(16, 0));
     });
   });
 

@@ -16,7 +16,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T3 | `clampToMap`: límite del centro al rombo | 3.2, 3.3 | [x] Hecho |
 | T4 | `CameraView`, `screenToWorld` y `anchoredView` (anclaje sin límites) | 3.1, 4.2, 5.2 | [x] Hecho |
 | T5 | `clampZoom` y zoom limitado dentro de `anchoredView` | 4.1, 4.3 | [x] Hecho |
-| T6 | `anchoredView` aplica `clampToMap` después del anclaje | 3.4, 4.4 | [ ] Pendiente |
+| T6 | `anchoredView` aplica `clampToMap` después del anclaje | 3.4, 4.4 | [x] Hecho |
 | T7 | Factor de zoom de la rueda (`zoomAfterScroll`) | 5.1 | [ ] Pendiente |
 | T8 | `TerrainPlaceholder`: dos `Path` precalculados y su `render` | 1.2 | [ ] Pendiente |
 | T9 | `CityGame.onLoad`: terreno en el `world` y cámara inicial | 1.1, 1.2 | [ ] Pendiente |
@@ -192,7 +192,13 @@ Hacer que `anchoredView`, después de calcular el centro anclado con el zoom lim
 
 **Decision log:**
 
+- 2026-12-07 — Sin mutación aparte: el paso rojo ya es la mutación relevante (sin `clampToMap` fallan los dos tests nuevos) — **Justificación:** la única regla nueva es aplicar el límite.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/iso/camera_math_test.dart`, grupo `anchoredView keeps the center inside the map` (2 tests: pellizco 4.4, arrastre 3.4); los tests de T4 y T5 siguen pasando sin cambios.
+- **Notas:** ninguna.
 
 ## T7 — Factor de zoom de la rueda (`zoomAfterScroll`)
 

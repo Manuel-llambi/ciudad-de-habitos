@@ -25,6 +25,8 @@ double clampZoom(double zoom) =>
 
 /// Camera that shows [anchorWorld] under [focalScreen] with [zoom],
 /// limited by [clampZoom]. The limited zoom is used for the anchor too.
+/// The resulting center is then kept inside the map with [clampToMap]:
+/// the map limit wins over the anchor.
 /// One formula for drag (scale 1), pinch and mouse wheel.
 CameraView anchoredView({
   required Point<double> anchorWorld,
@@ -33,10 +35,9 @@ CameraView anchoredView({
   required double zoom,
 }) {
   final limitedZoom = clampZoom(zoom);
-  return CameraView(
-    center: anchorWorld - (focalScreen - screenCenter) * (1 / limitedZoom),
-    zoom: limitedZoom,
-  );
+  final center =
+      anchorWorld - (focalScreen - screenCenter) * (1 / limitedZoom);
+  return CameraView(center: clampToMap(center), zoom: limitedZoom);
 }
 
 /// Keeps a world-space camera center inside the map diamond by clamping
