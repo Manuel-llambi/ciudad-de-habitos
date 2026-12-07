@@ -23,7 +23,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T10 | `DecorPictures`: un `Picture` por tipo, grabado una vez | 8.1 | [x] Hecho |
 | T11 | `DecorComponent`: posición, prioridad y `render` | 5.1 | [x] Hecho |
 | T12 | `CityGame`: `GroundLayer` reemplaza a `TerrainPlaceholder` y fondo `mapBackground` | 1.3, 5.2, 6.2, 7.1, 7.2 | [x] Hecho |
-| T13 | `CityGame`: un `DecorComponent` por elemento de la distribución | 5.1, 7.1 | [ ] Pendiente |
+| T13 | `CityGame`: un `DecorComponent` por elemento de la distribución | 5.1, 7.1 | [x] Hecho |
 | T14 | `CityGame.clearPlot` | 9.5 | [ ] Pendiente |
 | T15 | Verificación manual de fluidez y fidelidad en el A55 | 8.1, 8.2 | [ ] Pendiente |
 
@@ -402,7 +402,14 @@ Agregar `mapBackground` (`#FFF1DD`) a `SceneColors` (primera tarea que lo usa). 
 
 **Decision log:**
 
+- 2026-12-07 — `CityGame` crea su propio `DecorPictures` y lo libera en `onRemove` (sin test propio, como prevé la tarea) — **Justificación:** el `dispose` ya está cubierto en T10.
+- 2026-12-07 — Se verificó con mutaciones: elementos al revés y con prioridad 0 hacen fallar los dos tests de elementos; un `GroundLayer` con prioridad 100000 hace fallar "suelo primero" de T12. Se descartó la mutación "suelo con prioridad 0": no rompe nada porque todo elemento tiene prioridad ≥ ~600 (su `x + y` es al menos el doble de su radio) — **Justificación:** confirmar 5.1, 7.1 y 5.2 con mutaciones que realmente alteran el orden.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/city_game_test.dart`, grupo `decor` (2 tests: 45 elementos en orden, prioridades por profundidad)
+- **Notas:** ninguna.
 
 ## T14 — `CityGame.clearPlot`
 

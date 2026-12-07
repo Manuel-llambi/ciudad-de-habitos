@@ -7,6 +7,9 @@ import 'package:flame/game.dart';
 import 'iso/camera_math.dart';
 import 'iso/iso_projection.dart';
 import 'map_config.dart';
+import 'scatter/scatter.dart';
+import 'terrain/decor_component.dart';
+import 'terrain/decor_pictures.dart';
 import 'terrain/ground_layer.dart';
 import 'terrain/scene_colors.dart';
 
@@ -14,6 +17,7 @@ import 'terrain/scene_colors.dart';
 ///
 /// Only translates gestures into calls to the pure camera math.
 class CityGame extends FlameGame with ScaleDetector, ScrollDetector {
+  final DecorPictures _decorPictures = DecorPictures();
   late double _startZoom;
   late Point<double> _anchorWorld;
 
@@ -23,6 +27,9 @@ class CityGame extends FlameGame with ScaleDetector, ScrollDetector {
   @override
   Future<void> onLoad() async {
     world.add(GroundLayer());
+    for (final decor in scatterDecor(MapConfig.terrainSeed)) {
+      world.add(DecorComponent(decor, _decorPictures));
+    }
 
     final center = tileToWorld(
       const Point(MapConfig.size / 2, MapConfig.size / 2),
@@ -30,6 +37,12 @@ class CityGame extends FlameGame with ScaleDetector, ScrollDetector {
     camera.viewfinder
       ..position = Vector2(center.x, center.y)
       ..zoom = MapConfig.initialZoom;
+  }
+
+  @override
+  void onRemove() {
+    _decorPictures.dispose();
+    super.onRemove();
   }
 
   @override

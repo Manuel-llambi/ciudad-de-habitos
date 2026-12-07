@@ -1,6 +1,9 @@
 import 'dart:ui';
 
 import 'package:ciudad_de_habitos/game/city_game.dart';
+import 'package:ciudad_de_habitos/game/map_config.dart';
+import 'package:ciudad_de_habitos/game/scatter/scatter.dart';
+import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
 import 'package:ciudad_de_habitos/game/terrain/ground_layer.dart';
 import 'package:ciudad_de_habitos/game/terrain/scene_colors.dart';
 import 'package:flame/events.dart';
@@ -65,6 +68,36 @@ void main() {
 
     expect(game.camera.viewfinder.position, Vector2(0, 256));
     expect(game.camera.viewfinder.zoom, 1);
+  });
+
+  group('decor', () {
+    testWidgets('adds one component per scattered element, in order', (
+      tester,
+    ) async {
+      final game = await pumpCityGame(tester);
+
+      final decor = game.world.children
+          .whereType<DecorComponent>()
+          .map((c) => c.decor)
+          .toList();
+      expect(decor, hasLength(45));
+      expect(decor, scatterDecor(MapConfig.terrainSeed));
+    });
+
+    testWidgets('orders the elements back to front', (tester) async {
+      final game = await pumpCityGame(tester);
+
+      final components = game.world.children
+          .whereType<DecorComponent>()
+          .toList();
+      var previousDepth = double.negativeInfinity;
+      for (final c in components) {
+        expect(c.priority, depthPriority(c.decor.tile));
+        final depth = c.decor.tile.x + c.decor.tile.y;
+        expect(depth, greaterThanOrEqualTo(previousDepth));
+        previousDepth = depth;
+      }
+    });
   });
 
   group('ground', () {
