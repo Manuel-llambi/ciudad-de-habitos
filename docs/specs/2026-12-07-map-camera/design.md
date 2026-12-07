@@ -83,8 +83,12 @@ double clampZoom(double zoom);
 Point<double> screenToWorld(
   Point<double> screen, CameraView view, Point<double> screenCenter);
 
-/// Deja [anchorWorld] bajo [focalScreen] con el zoom pedido (ya limitado)
-/// y después aplica clampToMap.
+/// Zoom después de girar la rueda: zoom × e^(−scrollDy × scrollZoomSensitivity).
+/// No limita: el límite lo aplica anchoredView.
+double zoomAfterScroll(double zoom, double scrollDy);
+
+/// Limita [zoom] con clampZoom, deja [anchorWorld] bajo [focalScreen]
+/// con ese zoom limitado y después aplica clampToMap.
 /// centro = anchorWorld − (focalScreen − screenCenter) / zoomLimitado
 CameraView anchoredView({
   required Point<double> anchorWorld,
@@ -168,7 +172,7 @@ Con un dedo, `scale` vale 1 y el resultado es un arrastre puro: el centro se mue
 
 1. `onScroll`: `foco = info.eventPosition.widget`, `dy = info.scrollDelta.global.y`.
 2. `anclaMundo = screenToWorld(foco, vistaActual, centroPantalla)`.
-3. `vista = anchoredView(anclaMundo, foco, centroPantalla, zoom: zoomActual × e^(−dy × 0,0015))`. Con `dy < 0` el zoom sube y con `dy > 0` baja.
+3. `vista = anchoredView(anclaMundo, foco, centroPantalla, zoom: zoomAfterScroll(zoomActual, dy))`. Con `dy < 0` el zoom sube y con `dy > 0` baja.
 
 ## Manejo de errores
 
@@ -184,7 +188,7 @@ Con un dedo, `scale` vale 1 y el resultado es un arrastre puro: el centro se mue
 
 - **Unitario (`test/game/iso/`, Dart puro):**
   - `iso_projection_test`: las 5 esquinas de 2.1 y la ida y vuelta en varios puntos, incluidos fraccionarios y negativos (2.2).
-  - `camera_math_test`: `clampToMap` con un punto adentro sin cambios, (1000, 256) → (512, 256), (0, −100) → (0, 0) y las 4 puntas (3.2, 3.3). `clampZoom` en los topes (4.3). `anchoredView` con el ancla bajo el foco, sin borde, con zoom 0,5, 1 y 2,5 (4.2, 5.2). Arrastre con escala 1 que mueve el centro (−dx/z, −dy/z) (3.1). Zoom multiplicado y limitado (4.1). Factor de rueda con `dy < 0` que sube y `dy > 0` que baja (5.1).
+  - `camera_math_test`: `clampToMap` con un punto adentro sin cambios, (1000, 256) → (512, 256), (0, −100) → (0, 0) y las 4 puntas (3.2, 3.3). `clampZoom` en los topes (4.3). `anchoredView` con el ancla bajo el foco, sin borde, con zoom 0,5, 1 y 2,5 (4.2, 5.2). Arrastre con escala 1 que mueve el centro (−dx/z, −dy/z) (3.1). Zoom multiplicado y limitado (4.1). `zoomAfterScroll` con `dy < 0` que sube y `dy > 0` que baja (5.1).
   - `terrain_tiles_test`: 256 tiles, sin repetidos, con damero por paridad y esquinas que coinciden con `tileToWorld` (1.2).
   - Mutaciones en las fórmulas delicadas: el signo de la inversa, el orden clamp/anclaje y el signo del exponente de la rueda.
 - **Escena (`test/game/city_game_test.dart`, `flutter_test` + `GameWidget`):** después de cargar, `viewfinder.position == (0, 256)`, `zoom == 1` y el `world` tiene un `TerrainPlaceholder` (1.1, 1.2). En `test/ui/city_app_test.dart`, el tamaño del `GameWidget` es igual al de la pantalla (1.3). Reemplaza al `test/widget_test.dart` de la plantilla.
