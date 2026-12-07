@@ -13,7 +13,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 |----|-------|------------|--------|
 | T1 | `MapConfig` (medidas del mapa), `tileToWorld` y `worldToTile` | 2.1, 2.2 | [x] Hecho |
 | T2 | `TerrainTile` y `terrainTiles()`: 256 tiles en damero | 1.2 | [x] Hecho |
-| T3 | `clampToMap`: límite del centro al rombo | 3.2, 3.3 | [ ] Pendiente |
+| T3 | `clampToMap`: límite del centro al rombo | 3.2, 3.3 | [x] Hecho |
 | T4 | `CameraView`, `screenToWorld` y `anchoredView` (anclaje sin límites) | 3.1, 4.2, 5.2 | [ ] Pendiente |
 | T5 | `clampZoom` y zoom limitado dentro de `anchoredView` | 4.1, 4.3 | [ ] Pendiente |
 | T6 | `anchoredView` aplica `clampToMap` después del anclaje | 3.4, 4.4 | [ ] Pendiente |
@@ -115,7 +115,13 @@ Crear `lib/game/iso/camera_math.dart` con `Point<double> clampToMap(Point<double
 
 **Decision log:**
 
+- 2026-12-07 — Se verificó con dos mutaciones (sin límite en el eje y; tope en 15 en vez de 16): ambas hacen fallar el test de los cuatro lados; se restauró — **Justificación:** confirmar que el límite se prueba en ambos ejes y en su valor exacto.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/iso/camera_math_test.dart`, grupo `clampToMap` (4 tests: adentro, puntas, afuera, cuatro lados)
+- **Notas:** ninguna.
 
 ## T4 — `CameraView`, `screenToWorld` y `anchoredView` (anclaje sin límites)
 
