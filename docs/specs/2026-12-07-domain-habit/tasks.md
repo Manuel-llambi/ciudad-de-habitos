@@ -12,7 +12,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `CalendarDate`: fecha local sin hora, igualdad por valor y `addDays` | 7.1, 7.2, 7.3, 7.4 | [x] Hecho |
-| T2 | `BuildingStage` y `stageFor` | 2.1, 2.2, 2.3 | [ ] Pendiente |
+| T2 | `BuildingStage` y `stageFor` | 2.1, 2.2, 2.3 | [x] Hecho |
 | T3 | `ReminderTime` validada y excepciones de validación (`HabitField`, `InvalidHabitException`) | 1.6 | [ ] Pendiente |
 | T4 | `Plot` y `Habit.create` con recorte de nombre y motivo | 1.1, 1.2 | [ ] Pendiente |
 | T5 | Validación de largo de nombre y motivo en grafemas (agrega `characters`) | 1.3, 1.4, 1.5 | [ ] Pendiente |
@@ -79,7 +79,13 @@ Crear `lib/domain/building_stage.dart` con el enum `BuildingStage` (`plotMarked`
 
 **Decision log:**
 
+- 2026-12-07 — El índice de cada valor del enum es la cantidad de días que lo alcanza, y `stageFor` busca por índice — **Justificación:** el orden del enum ya es la tabla del spec; no hace falta un `switch` de 8 casos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/domain/building_stage_test.dart` (3 tests: 2.1, 2.2, 2.3)
+- **Notas:** ninguna.
 
 ## T3 — `ReminderTime` validada y excepciones de validación
 
