@@ -26,7 +26,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T13 | `CityGame`: un `DecorComponent` por elemento de la distribución | 5.1, 7.1 | [x] Hecho |
 | T14 | `CityGame.clearPlot` | 9.5 | [x] Hecho |
 | T16 | Tronco que llega a la copa | 4.3, 8.2 | [x] Hecho |
-| T15 | Verificación manual de fluidez y fidelidad en el A55 | 8.1, 8.2 | [ ] Pendiente |
+| T15 | Verificación manual de fluidez y fidelidad en el A55 | 8.1, 8.2 | [x] Hecho |
 
 ### Cobertura de requisitos
 
@@ -484,4 +484,11 @@ Tarea sin test automático: 8.1 y 8.2 son verificaciones manuales (requirements.
 
 **Decision log:**
 
+- 2026-12-07 — Primera pasada en el A55: el usuario detectó que el tronco del árbol grande no llegaba a la copa; se abrió T16 y se corrigió.
+- 2026-12-07 — Segunda pasada en el Samsung A55 con `flutter run --profile` y el performance overlay activado (arrastre y pellizco, topes de zoom y bordes) y comparación con `sources/screenshots/Elementos del terreno@2x.png`. Resultado informado por el usuario: "quedó perfecto" — **Justificación:** 8.1 y 8.2 son verificaciones manuales; no se registraron tiempos por frame.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** verificación manual (8.1, 8.2); cierre con `flutter analyze` sin problemas y `flutter test` con 142 tests en verde.
+- **Notas:** `showPerfOverlay` volvió a `false` (nunca se commiteó en `true`).
