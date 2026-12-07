@@ -19,17 +19,25 @@ Point<double> screenToWorld(
   Point<double> screenCenter,
 ) => view.center + (screen - screenCenter) * (1 / view.zoom);
 
-/// Camera that shows [anchorWorld] under [focalScreen] with [zoom].
+/// Limits [zoom] to [MapConfig.minZoom]..[MapConfig.maxZoom].
+double clampZoom(double zoom) =>
+    zoom.clamp(MapConfig.minZoom, MapConfig.maxZoom);
+
+/// Camera that shows [anchorWorld] under [focalScreen] with [zoom],
+/// limited by [clampZoom]. The limited zoom is used for the anchor too.
 /// One formula for drag (scale 1), pinch and mouse wheel.
 CameraView anchoredView({
   required Point<double> anchorWorld,
   required Point<double> focalScreen,
   required Point<double> screenCenter,
   required double zoom,
-}) => CameraView(
-  center: anchorWorld - (focalScreen - screenCenter) * (1 / zoom),
-  zoom: zoom,
-);
+}) {
+  final limitedZoom = clampZoom(zoom);
+  return CameraView(
+    center: anchorWorld - (focalScreen - screenCenter) * (1 / limitedZoom),
+    zoom: limitedZoom,
+  );
+}
 
 /// Keeps a world-space camera center inside the map diamond by clamping
 /// its tile coordinates to [0, MapConfig.size] on each axis.

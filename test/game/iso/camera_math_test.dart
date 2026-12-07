@@ -90,5 +90,50 @@ void main() {
 
       expect(view.center, isPointCloseTo(-15, 266));
     });
+
+    test('the pinch zoom is the start zoom times the scale, limited', () {
+      CameraView pinch(double startZoom, double scale) => anchoredView(
+        anchorWorld: const Point(0, 256),
+        focalScreen: const Point(300, 400),
+        screenCenter: screenCenter,
+        zoom: startZoom * scale,
+      );
+
+      expect(pinch(1, 1.8).zoom, closeTo(1.8, 1e-9));
+      expect(pinch(2, 5).zoom, 2.5);
+      expect(pinch(1, 0.1).zoom, 0.5);
+    });
+
+    test('anchors with the limited zoom, not the requested one', () {
+      const anchor = Point<double>(0, 256);
+      const focal = Point<double>(300, 400);
+      final view = anchoredView(
+        anchorWorld: anchor,
+        focalScreen: focal,
+        screenCenter: screenCenter,
+        zoom: 2.0 * 5, // requested 10, limited to 2.5
+      );
+
+      expect(view.center, isPointCloseTo(-40, 256));
+      expect(
+        screenToWorld(focal, view, screenCenter),
+        isPointCloseTo(anchor.x, anchor.y),
+      );
+    });
+  });
+
+  group('clampZoom', () {
+    test('limits the zoom to 0.5x..2.5x', () {
+      expect(clampZoom(3), 2.5);
+      expect(clampZoom(2.5), 2.5);
+      expect(clampZoom(0.2), 0.5);
+      expect(clampZoom(0.5), 0.5);
+      expect(clampZoom(1.7), 1.7);
+    });
+
+    test('turns zero or negative zoom into the minimum', () {
+      expect(clampZoom(0), 0.5);
+      expect(clampZoom(-1), 0.5);
+    });
   });
 }

@@ -6,4 +6,8 @@ abstract final class MapConfig {
   /// Isometric tile footprint in world pixels.
   static const double tileWidth = 64;
   static const double tileHeight = 32;
+
+  /// Camera zoom limits.
+  static const double minZoom = 0.5;
+  static const double maxZoom = 2.5;
 }

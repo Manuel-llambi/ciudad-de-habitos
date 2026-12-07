@@ -15,7 +15,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T2 | `TerrainTile` y `terrainTiles()`: 256 tiles en damero | 1.2 | [x] Hecho |
 | T3 | `clampToMap`: límite del centro al rombo | 3.2, 3.3 | [x] Hecho |
 | T4 | `CameraView`, `screenToWorld` y `anchoredView` (anclaje sin límites) | 3.1, 4.2, 5.2 | [x] Hecho |
-| T5 | `clampZoom` y zoom limitado dentro de `anchoredView` | 4.1, 4.3 | [ ] Pendiente |
+| T5 | `clampZoom` y zoom limitado dentro de `anchoredView` | 4.1, 4.3 | [x] Hecho |
 | T6 | `anchoredView` aplica `clampToMap` después del anclaje | 3.4, 4.4 | [ ] Pendiente |
 | T7 | Factor de zoom de la rueda (`zoomAfterScroll`) | 5.1 | [ ] Pendiente |
 | T8 | `TerrainPlaceholder`: dos `Path` precalculados y su `render` | 1.2 | [ ] Pendiente |
@@ -167,7 +167,13 @@ Agregar `minZoom = 0.5` y `maxZoom = 2.5` a `MapConfig` y `double clampZoom(doub
 
 **Decision log:**
 
+- 2026-12-07 — Se verificó con una mutación (el centro se calcula con el zoom pedido en vez del limitado): falla el test "anchors with the limited zoom"; se restauró — **Justificación:** confirmar la guarda del orden límite → anclaje.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/iso/camera_math_test.dart`, grupo `clampZoom` (2 tests: topes, cero o negativo) y 2 tests nuevos en `anchoredView` (zoom del pellizco, anclaje con zoom limitado)
+- **Notas:** ninguna.
 
 ## T6 — `anchoredView` aplica `clampToMap` después del anclaje
 
