@@ -1,7 +1,8 @@
 import 'dart:ui';
 
 import 'package:ciudad_de_habitos/game/city_game.dart';
-import 'package:ciudad_de_habitos/game/terrain_placeholder.dart';
+import 'package:ciudad_de_habitos/game/terrain/ground_layer.dart';
+import 'package:ciudad_de_habitos/game/terrain/scene_colors.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/gestures.dart';
@@ -66,10 +67,35 @@ void main() {
     expect(game.camera.viewfinder.zoom, 1);
   });
 
-  testWidgets('adds the terrain to the world', (tester) async {
-    final game = await pumpCityGame(tester);
+  group('ground', () {
+    testWidgets('adds a single ground layer to the world', (tester) async {
+      final game = await pumpCityGame(tester);
 
-    expect(game.world.children.whereType<TerrainPlaceholder>(), hasLength(1));
+      expect(game.world.children.whereType<GroundLayer>(), hasLength(1));
+    });
+
+    testWidgets('paints the map background color', (tester) async {
+      final game = await pumpCityGame(tester);
+
+      expect(game.backgroundColor(), SceneColors.mapBackground);
+      expect(SceneColors.mapBackground, const Color(0xFFFFF1DD));
+    });
+
+    testWidgets('draws the ground before anything else', (tester) async {
+      final game = await pumpCityGame(tester);
+
+      expect(game.world.children.first, isA<GroundLayer>());
+    });
+
+    testWidgets('keeps the clouds in the world, not on the screen', (
+      tester,
+    ) async {
+      final game = await pumpCityGame(tester);
+
+      final ground = game.world.children.whereType<GroundLayer>().single;
+      expect(ground.parent, game.world);
+      expect(game.camera.viewport.children.whereType<GroundLayer>(), isEmpty);
+    });
   });
 
   group('drag and pinch', () {

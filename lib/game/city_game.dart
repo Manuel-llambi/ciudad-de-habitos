@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui';
 
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
@@ -6,7 +7,8 @@ import 'package:flame/game.dart';
 import 'iso/camera_math.dart';
 import 'iso/iso_projection.dart';
 import 'map_config.dart';
-import 'terrain_placeholder.dart';
+import 'terrain/ground_layer.dart';
+import 'terrain/scene_colors.dart';
 
 /// The city scene: terrain in the world and a camera over it.
 ///
@@ -16,8 +18,11 @@ class CityGame extends FlameGame with ScaleDetector, ScrollDetector {
   late Point<double> _anchorWorld;
 
   @override
+  Color backgroundColor() => SceneColors.mapBackground;
+
+  @override
   Future<void> onLoad() async {
-    world.add(TerrainPlaceholder());
+    world.add(GroundLayer());
 
     final center = tileToWorld(
       const Point(MapConfig.size / 2, MapConfig.size / 2),

@@ -22,7 +22,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T9 | `SceneColors` de vegetación y `paintDecor` para los 7 tipos | 4.3 | [x] Hecho |
 | T10 | `DecorPictures`: un `Picture` por tipo, grabado una vez | 8.1 | [x] Hecho |
 | T11 | `DecorComponent`: posición, prioridad y `render` | 5.1 | [x] Hecho |
-| T12 | `CityGame`: `GroundLayer` reemplaza a `TerrainPlaceholder` y fondo `mapBackground` | 1.3, 5.2, 6.2, 7.1, 7.2 | [ ] Pendiente |
+| T12 | `CityGame`: `GroundLayer` reemplaza a `TerrainPlaceholder` y fondo `mapBackground` | 1.3, 5.2, 6.2, 7.1, 7.2 | [x] Hecho |
 | T13 | `CityGame`: un `DecorComponent` por elemento de la distribución | 5.1, 7.1 | [ ] Pendiente |
 | T14 | `CityGame.clearPlot` | 9.5 | [ ] Pendiente |
 | T15 | Verificación manual de fluidez y fidelidad en el A55 | 8.1, 8.2 | [ ] Pendiente |
@@ -377,7 +377,13 @@ Agregar `mapBackground` (`#FFF1DD`) a `SceneColors` (primera tarea que lo usa). 
 
 **Decision log:**
 
+- 2026-12-07 — Se verificó con una mutación (sin `backgroundColor()`): falla el test del fondo; se restauró — **Justificación:** confirmar 7.2. El test de "suelo primero" (5.2) recién discrimina cuando hay elementos en el mundo (T13), donde se revisa.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/city_game_test.dart`, grupo `ground` (4 tests: un suelo, fondo, suelo primero, nubes en el mundo)
+- **Notas:** se eliminaron `lib/game/terrain_placeholder.dart` y `test/game/terrain_placeholder_test.dart`.
 
 ## T13 — `CityGame`: un `DecorComponent` por elemento de la distribución
 

@@ -5,6 +5,7 @@ import 'dart:ui';
 /// Scene only: the UI has its own tokens in `lib/ui/`.
 abstract final class SceneColors {
   // Ground and background.
+  static const mapBackground = Color(0xFFFFF1DD);
   static const mapEdgeLight = Color(0xFFE3C9A3);
   static const mapEdgeShadow = Color(0xFFCDAE86);
   static const grassLight = Color(0xFFB7DA9A);
