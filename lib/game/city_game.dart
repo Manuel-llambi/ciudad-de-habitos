@@ -4,9 +4,11 @@ import 'dart:ui';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 
+import '../domain/plot.dart';
 import 'iso/camera_math.dart';
 import 'iso/iso_projection.dart';
 import 'map_config.dart';
+import 'scatter/plot_clearing.dart';
 import 'scatter/scatter.dart';
 import 'terrain/decor_component.dart';
 import 'terrain/decor_pictures.dart';
@@ -37,6 +39,18 @@ class CityGame extends FlameGame with ScaleDetector, ScrollDetector {
     camera.viewfinder
       ..position = Vector2(center.x, center.y)
       ..zoom = MapConfig.initialZoom;
+  }
+
+  /// Removes the decor whose crown overlaps [plot], so the building site
+  /// is clear. The ground does not change.
+  void clearPlot(Plot plot) {
+    final touching = world.children
+        .whereType<DecorComponent>()
+        .where((c) => touchesPlot(c.decor, plot))
+        .toList();
+    for (final component in touching) {
+      component.removeFromParent();
+    }
   }
 
   @override

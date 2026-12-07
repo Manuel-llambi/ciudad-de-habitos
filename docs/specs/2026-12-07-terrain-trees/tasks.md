@@ -24,7 +24,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T11 | `DecorComponent`: posición, prioridad y `render` | 5.1 | [x] Hecho |
 | T12 | `CityGame`: `GroundLayer` reemplaza a `TerrainPlaceholder` y fondo `mapBackground` | 1.3, 5.2, 6.2, 7.1, 7.2 | [x] Hecho |
 | T13 | `CityGame`: un `DecorComponent` por elemento de la distribución | 5.1, 7.1 | [x] Hecho |
-| T14 | `CityGame.clearPlot` | 9.5 | [ ] Pendiente |
+| T14 | `CityGame.clearPlot` | 9.5 | [x] Hecho |
 | T15 | Verificación manual de fluidez y fidelidad en el A55 | 8.1, 8.2 | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -427,7 +427,14 @@ Agregar a `CityGame` `void clearPlot(Plot plot)`: recorre los `DecorComponent` d
 
 **Decision log:**
 
+- 2026-12-07 — `clearPlot` junta primero los componentes a quitar en una lista y después los remueve — **Justificación:** no modificar la colección de hijos mientras se la recorre.
+- 2026-12-07 — Se verificó con una mutación (condición invertida, `!touchesPlot`): fallan los dos tests; se restauró — **Justificación:** confirmar que 9.5 está cubierto en ambos sentidos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/city_game_test.dart`, grupo `clearPlot` (2 tests: retira solo lo que toca, parcela vacía)
+- **Notas:** `clearPlot` no tiene llamador todavía; lo invoca la feature de parcela.
 
 ## T15 — Verificación manual de fluidez y fidelidad en el A55
 

@@ -1,7 +1,10 @@
 import 'dart:ui';
 
+import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/map_config.dart';
+import 'package:ciudad_de_habitos/game/scatter/decor.dart';
+import 'package:ciudad_de_habitos/game/scatter/plot_clearing.dart';
 import 'package:ciudad_de_habitos/game/scatter/scatter.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
 import 'package:ciudad_de_habitos/game/terrain/ground_layer.dart';
@@ -97,6 +100,48 @@ void main() {
         expect(depth, greaterThanOrEqualTo(previousDepth));
         previousDepth = depth;
       }
+    });
+  });
+
+  group('clearPlot', () {
+    List<Decor> decorIn(CityGame game) => game.world.children
+        .whereType<DecorComponent>()
+        .map((c) => c.decor)
+        .toList();
+
+    testWidgets('removes only the elements that touch the plot', (
+      tester,
+    ) async {
+      final game = await pumpCityGame(tester);
+      final ground = game.world.children.whereType<GroundLayer>().single;
+      const plot = Plot(12, 3);
+
+      game.clearPlot(plot);
+      await tester.pump();
+
+      final expected = decorOutsidePlot(
+        scatterDecor(MapConfig.terrainSeed),
+        plot,
+      );
+      expect(decorIn(game), expected);
+      expect(expected.length, lessThan(45));
+      expect(game.world.children.whereType<GroundLayer>().single, ground);
+    });
+
+    testWidgets('leaves everything when nothing touches the plot', (
+      tester,
+    ) async {
+      final game = await pumpCityGame(tester);
+      final decor = scatterDecor(MapConfig.terrainSeed);
+      final emptyPlot = [
+        for (var x = 0; x <= 14; x++)
+          for (var y = 0; y <= 14; y++) Plot(x, y),
+      ].firstWhere((p) => decorOutsidePlot(decor, p).length == decor.length);
+
+      game.clearPlot(emptyPlot);
+      await tester.pump();
+
+      expect(decorIn(game), hasLength(45));
     });
   });
 
