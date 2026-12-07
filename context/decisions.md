@@ -10,7 +10,7 @@
 | 2026-12-06 | Se guarda solo: hábito (nombre, motivo, hora, parcela, semilla) y lista de fechas cumplidas | Estado mínimo; todo lo demás se deriva | Vigente |
 | 2026-12-06 | MVP con construcción acelerada: 7 días cumplidos completan el edificio (estados 0 a 7) | Validar el gancho en una semana | Vigente |
 | 2026-12-06 | El día cambia a la medianoche local del dispositivo | Definición única de "hoy" | Vigente |
-| 2026-12-06 | Aleatoriedad con semilla guardada con el hábito | El terreno se ve igual al reabrir | Vigente |
+| 2026-12-06 | Aleatoriedad con semilla guardada con el hábito | El terreno se ve igual al reabrir | Reemplazada para el terreno (ver 2026-12-07); la semilla del hábito queda para detalles propios del hábito |
 | 2026-12-06 | Proyección isométrica con tile de 64×32 px: `pantalla = ((x − y) × 32, (x + y) × 16 − altura)`; orden de dibujo por `x + y` | Misma fórmula que el prototipo web | Vigente |
 | 2026-12-06 | Orden de trabajo: el dominio puro con tests va primero (antes que el mapa) | Probar la regla de construcción sin depender de la escena | Vigente |
 | 2026-12-06 | Rectángulos de color como placeholders hasta tener el arte | No bloquear el desarrollo por los assets | Vigente |
@@ -21,6 +21,8 @@
 | 2026-12-07 | Estados del edificio 0 a 7 mapeados a las etapas del lienzo (0 parcela marcada, 1 excavación, 2 cimientos, 3 estructura, 4 tercer piso, 5 quinto piso, 6 techo y vidrios, 7 inaugurado); base de parcela 128×64 px y altura máxima de encuadre de 128 px al tile de 64×32 | Define encuadre y base comunes para que las transiciones no salten | **Propuesta, pendiente de confirmar** |
 | 2026-12-07 | Barra de progreso continua (no por pasos), rellena en múltiplos de 1/7, con porcentaje | El Design System la define continua; el spec habla de "barra de 7 días" | **Pendiente de confirmar** |
 | 2026-12-07 | Amarillo `#FFC83D` y gris `#CFC5B8` propuestos para los badges de estado (post-MVP) | Faltaban los tonos exactos en el Design System | **Propuesta, pendiente de confirmar** |
+| 2026-12-07 | Semilla del terreno fija en el código (`MapConfig.terrainSeed`) y generador de números propio (no `dart:math` `Random`) | Los árboles existen antes de crear el hábito; la secuencia de `Random` puede cambiar entre versiones del SDK | Vigente |
+| 2026-12-07 | Un elemento del terreno se retira de la parcela si su círculo (base y radio) se superpone con el cuadrado 2×2 | Ninguna copa invade la obra | Vigente |
 
 ## No se delega a la IA
 
