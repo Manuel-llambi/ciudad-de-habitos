@@ -21,4 +21,7 @@ abstract final class MapConfig {
   /// Decor elements to place, and how many tries before giving up.
   static const int decorCount = 45;
   static const int decorMaxAttempts = 2000;
+
+  /// Small grass strokes drawn on the ground.
+  static const int tuftCount = 60;
 }

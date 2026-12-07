@@ -34,6 +34,26 @@ List<Decor> scatterDecor(
   return sortByDepth(placed);
 }
 
+/// Grass tuft positions (tile coordinates) inside the map. They may overlap.
+///
+/// Uses its own sequence (seed + 1) so tufts never mirror the decor.
+List<Point<double>> scatterTufts(int seed, {int count = MapConfig.tuftCount}) {
+  final rng = SeededRandom(seed + 1);
+  const span = MapConfig.size - 0.2;
+  return [
+    for (var i = 0; i < count; i++)
+      Point(0.1 + rng.nextDouble() * span, 0.1 + rng.nextDouble() * span),
+  ];
+}
+
+/// World-space centers of the background clouds, all outside the map.
+const List<Point<double>> cloudCenters = [
+  Point(-420, 40),
+  Point(380, 20),
+  Point(-520, 520),
+  Point(520, 480),
+];
+
 /// Sorts decor back to front: x + y ascending, ties by y.
 List<Decor> sortByDepth(List<Decor> decor) => [...decor]
   ..sort((a, b) {

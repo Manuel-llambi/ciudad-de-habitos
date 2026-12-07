@@ -2,8 +2,12 @@ import 'dart:math';
 
 import 'package:ciudad_de_habitos/game/map_config.dart';
 import 'package:ciudad_de_habitos/game/scatter/decor.dart';
+import 'package:ciudad_de_habitos/game/iso/iso_projection.dart';
 import 'package:ciudad_de_habitos/game/scatter/scatter.dart';
+import 'package:ciudad_de_habitos/game/scatter/seeded_random.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../iso/point_matchers.dart';
 
 /// Checks margin (3.1) and minimum spacing (3.2) of a decor list.
 void expectWellSpread(List<Decor> decor, String label) {
@@ -36,6 +40,38 @@ void expectDepthOrder(List<Decor> decor, String label) {
 }
 
 void main() {
+  group('scatterTufts', () {
+    test('places 60 grass tufts inside the map, always the same', () {
+      final tufts = scatterTufts(MapConfig.terrainSeed);
+
+      expect(tufts, hasLength(60));
+      for (final t in tufts) {
+        expect(t.x, inInclusiveRange(0, 16), reason: '$t');
+        expect(t.y, inInclusiveRange(0, 16), reason: '$t');
+      }
+      expect(scatterTufts(MapConfig.terrainSeed), tufts);
+    });
+
+    test('uses its own sequence (seed + 1), not the decor one', () {
+      final rng = SeededRandom(2027);
+      final x = 0.1 + rng.nextDouble() * 15.8;
+      final y = 0.1 + rng.nextDouble() * 15.8;
+
+      expect(scatterTufts(2026).first, isPointCloseTo(x, y));
+    });
+  });
+
+  group('cloudCenters', () {
+    test('every cloud floats outside the map diamond', () {
+      for (final center in cloudCenters) {
+        final tile = worldToTile(center);
+        final outside =
+            tile.x < 0 || tile.x > 16 || tile.y < 0 || tile.y > 16;
+        expect(outside, isTrue, reason: 'cloud at $center is over the map');
+      }
+    });
+  });
+
   group('depth order', () {
     test('scatterDecor returns the list sorted by depth', () {
       for (var seed = 0; seed < 20; seed++) {

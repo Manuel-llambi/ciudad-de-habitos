@@ -15,7 +15,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T2 | `DecorKind`, `Decor` y `pickKind` por franjas de pesos | 4.1 | [x] Hecho |
 | T3 | `scatterDecor`: margen, distancia mínima, corte por intentos y semilla del terreno | 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 4.2 | [x] Hecho |
 | T4 | Orden por profundidad de `scatterDecor` y `depthPriority` | 3.4, 5.1 | [x] Hecho |
-| T5 | `scatterTufts` y `cloudCenters` | 1.4, 6.1 | [ ] Pendiente |
+| T5 | `scatterTufts` y `cloudCenters` | 1.4, 6.1 | [x] Hecho |
 | T6 | `touchesPlot` y `decorOutsidePlot` | 9.1, 9.2, 9.3, 9.4 | [ ] Pendiente |
 | T7 | `SceneColors` del suelo y `GroundLayer`: borde y damero | 1.1, 1.2, 1.3, 5.2 | [ ] Pendiente |
 | T8 | `GroundLayer`: nubes y motitas | 1.4, 6.1 | [ ] Pendiente |
@@ -191,7 +191,14 @@ Agregar `tuftCount = 60` a `MapConfig` y a `scatter.dart` `List<Point<double>> s
 
 **Decision log:**
 
+- 2026-12-07 — Fórmula de las motitas `0.1 + d × (size − 0.2)` con `SeededRandom(seed + 1)`, confirmada por el usuario al aprobar tasks.md — **Justificación:** rango [0,1; 15,9] del diseño y secuencia propia.
+- 2026-12-07 — Se verificó con dos mutaciones (motitas con la semilla de los elementos; una nube en (100, 200), sobre el mapa): falla el test correspondiente en cada caso; se restauró — **Justificación:** confirmar que la semilla propia y 6.1 están cubiertos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/scatter/scatter_test.dart`, grupos `scatterTufts` (2 tests) y `cloudCenters` (1 test)
+- **Notas:** ninguna.
 
 ## T6 — `touchesPlot` y `decorOutsidePlot`
 
