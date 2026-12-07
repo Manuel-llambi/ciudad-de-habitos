@@ -13,7 +13,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 |----|-------|------------|--------|
 | T1 | `SeededRandom` (mulberry32 de 32 bits) con valores fijados | 2.1, 2.3 | [x] Hecho |
 | T2 | `DecorKind`, `Decor` y `pickKind` por franjas de pesos | 4.1 | [x] Hecho |
-| T3 | `scatterDecor`: margen, distancia mínima, corte por intentos y semilla del terreno | 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 4.2 | [ ] Pendiente |
+| T3 | `scatterDecor`: margen, distancia mínima, corte por intentos y semilla del terreno | 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 4.2 | [x] Hecho |
 | T4 | Orden por profundidad de `scatterDecor` y `depthPriority` | 3.4, 5.1 | [ ] Pendiente |
 | T5 | `scatterTufts` y `cloudCenters` | 1.4, 6.1 | [ ] Pendiente |
 | T6 | `touchesPlot` y `decorOutsidePlot` | 9.1, 9.2, 9.3, 9.4 | [ ] Pendiente |
@@ -139,7 +139,14 @@ Agregar a `MapConfig` `terrainSeed = 2026`, `decorCount = 45` y `decorMaxAttempt
 
 **Decision log:**
 
+- 2026-12-07 — La semilla 2026 se mantiene: produce 45 elementos y los 7 tipos, como anticipó la simulación del planner — **Justificación:** cumple 2.4 y 4.2 sin cambios.
+- 2026-12-07 — Se verificó con dos mutaciones (sin margen al borde; distancia mínima con un solo radio): fallan los tests de reparto y de pedido imposible; se restauró — **Justificación:** confirmar que 3.1 y 3.2 están cubiertos. No se mutó el conteo de intentos: la mutación natural (contar solo los aceptados) cuelga el test de 10 000 en vez de hacerlo fallar.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/scatter/scatter_test.dart` (7 tests: determinismo, semillas distintas, 45 elementos, 7 tipos, margen y separación en 21 semillas, pedido imposible, tope de intentos)
+- **Notas:** ninguna.
 
 ## T4 — Orden por profundidad de `scatterDecor` y `depthPriority`
 

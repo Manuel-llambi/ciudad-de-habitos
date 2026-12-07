@@ -14,4 +14,11 @@ abstract final class MapConfig {
 
   /// Exponential zoom change per pixel of mouse-wheel scroll.
   static const double scrollZoomSensitivity = 0.0015;
+
+  /// Fixed seed of the terrain: the city looks the same on every launch.
+  static const int terrainSeed = 2026;
+
+  /// Decor elements to place, and how many tries before giving up.
+  static const int decorCount = 45;
+  static const int decorMaxAttempts = 2000;
 }
