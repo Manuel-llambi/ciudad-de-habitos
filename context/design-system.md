@@ -208,7 +208,7 @@ Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del 
 
 - Terreno verde en damero de dos tonos (`grassLight` / `grassDark`) con motitas de pasto (`grassTuft`). Reemplaza los verdes placeholder de `TerrainPlaceholder`.
 - Fondo del mapa `mapBackground`, con el grosor del terreno en `mapEdgeLight` / `mapEdgeShadow` (unos 9 px de alto al tile de 64×32) y nubes decorativas.
-- Árboles con forma blanda, hechos de círculos solapados con tres tonos, sin contornos. Tipos: redondo, grande, pino y cerezo (el cerezo, poco frecuente, es el único con acento cálido). Complementos: arbustos (a veces con flores), parches de flores y rocas. La semilla del hábito decide tipo y posición (ver `decisions.md`).
+- Árboles con forma blanda, hechos de círculos solapados con tres tonos, sin contornos. Tipos: redondo, grande, pino y cerezo (el cerezo, poco frecuente, es el único con acento cálido). Complementos: arbustos (a veces con flores), parches de flores y rocas. Una semilla fija del terreno (`MapConfig.terrainSeed`) decide tipo y posición; no depende del hábito (ver `decisions.md`).
 - Estanque, caminos y calles quedan definidos en el lienzo pero fuera del MVP.
 - Proporciones: copa redonda de unos 36 px de diámetro al tile de 112×56 (≈ 21 px en el juego); el pino es más alto y angosto; el árbol grande mide algo más de 1,4 veces el redondo.
 
