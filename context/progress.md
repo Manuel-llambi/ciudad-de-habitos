@@ -4,27 +4,31 @@
 
 ## Estado actual
 
-Fase 0 terminada: proyecto Flutter corriendo en un Samsung A55 con hot reload, dependencias instaladas (`flame`, `flutter_riverpod`, `flame_riverpod`, `shared_preferences`, `intl`) y carpetas `lib/domain`, `data`, `game` y `ui` vacías. Harness de desarrollo instalado.
+Fase 1 terminada: dominio puro en `lib/domain/` (`CalendarDate`, `ReminderTime`, `Plot`, `BuildingStage`/`stageFor`, `Habit` y excepciones) con 37 tests en `test/domain/`, más el test de la plantilla. `flutter analyze` sin problemas. Las carpetas `lib/data`, `game` y `ui` siguen vacías.
 
 ## Hecho recientemente
 
 - 2026-12-06: app plantilla corriendo en el A55.
 - 2026-12-07: dependencias y estructura de capas commiteadas.
 - 2026-12-07: harness instalado (`CLAUDE.md`, `context/`, `docs/specs/`, `sources/`, `.claude/`).
+- 2026-12-07: feature "Dominio: hábito, función de construcción y reglas de día" completa (T1–T8, `docs/specs/2026-12-07-domain-habit/`). Se agregó `characters` como dependencia directa.
 
 ## Decisiones tácticas
 
 - 2026-12-06: plan por fases (reordena la sección 9 del brief del MVP): 0 entorno · 1 dominio con tests · 2 mapa y cámara (validar fps con `--profile`) · 3 parcela, formulario y guardado · 4 edificio, casilla, animación y cambio de día · 5 herramientas de prueba y criterios de aceptación.
+- 2026-12-07: durante TDD se "prueba el test" con mutaciones en las reglas delicadas (conteo en grafemas, orden de chequeos en `complete`).
 
 ## Pendientes
 
 - Confirmar el método de guardado local (ver `context/decisions.md`).
-- Resolver las preguntas abiertas de `context/spec.md`.
+- Resolver la pregunta abierta de `context/spec.md` (nombre de la ciudad editable).
 - Completar los `TODO:` de `context/`.
+- `ReminderTime` no tiene `==`; la feature de guardado local probablemente lo necesite.
+- Cambio de horario a medianoche: no verificado en un dispositivo (ver Outcome de T1).
 
 ## Próximo paso al retomar
 
-Fase 1: ejecución TDD de `docs/specs/2026-12-07-domain-habit/tasks.md`, empezando por T1 (`CalendarDate`). Spec completo aprobado (requirements, design y tasks). Explicar cada test en lenguaje simple mientras se ejecuta.
+Fase 2: `brainstorming` de la feature "Mapa con cámara (arrastre y zoom)" sobre un mapa de 16×16 tiles, y validar los fps en el A55 con `flutter run --profile`. Seguir explicando cada test en lenguaje simple durante el TDD.
 
 ## Bloqueos
 
