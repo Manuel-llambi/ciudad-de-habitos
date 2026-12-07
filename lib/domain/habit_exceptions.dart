@@ -12,3 +12,13 @@ class InvalidHabitException implements Exception {
   @override
   String toString() => 'InvalidHabitException(${field.name}): $reason';
 }
+
+/// Thrown when a new day is completed on a habit that already reached its
+/// goal. Only a bug can cause it: the UI hides the checkbox once completed.
+class HabitAlreadyCompletedException implements Exception {
+  const HabitAlreadyCompletedException();
+
+  @override
+  String toString() =>
+      'HabitAlreadyCompletedException: the habit already reached its goal';
+}

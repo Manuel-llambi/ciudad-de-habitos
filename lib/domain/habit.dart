@@ -18,6 +18,9 @@ class Habit {
     required Set<CalendarDate> completedDates,
   }) : completedDates = Set.unmodifiable(completedDates);
 
+  /// Completed days needed to finish the habit in the MVP.
+  static const goalDays = 7;
+
   /// Maximum lengths, in visible characters (grapheme clusters), so they
   /// match how Flutter's TextField counts maxLength.
   static const maxNameLength = 24;
@@ -73,12 +76,21 @@ class Habit {
   /// Building stage, derived from the completed days; never stored.
   BuildingStage get stage => stageFor(completedCount);
 
+  /// Whether the habit reached [goalDays]. Since only today can be undone,
+  /// the seventh day can be undone on that same day (MVP-only rule), and
+  /// from the next day on the habit stays completed.
+  bool get isCompleted => completedCount >= goalDays;
+
   bool isCompletedOn(CalendarDate date) => completedDates.contains(date);
 
   /// Marks [today] as completed. Completing the same day twice returns this
-  /// same habit, so a day never counts twice.
+  /// same habit, so a day never counts twice. Throws
+  /// [HabitAlreadyCompletedException] for a new day on a completed habit.
   Habit complete(CalendarDate today) {
+    // The repeated-day check must come first: a double tap on the seventh
+    // day must not throw.
     if (isCompletedOn(today)) return this;
+    if (isCompleted) throw const HabitAlreadyCompletedException();
     return _withCompletedDates({...completedDates, today});
   }
 

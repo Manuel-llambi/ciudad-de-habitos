@@ -18,7 +18,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T5 | Validación de largo de nombre y motivo en grafemas (agrega `characters`) | 1.3, 1.4, 1.5 | [x] Hecho |
 | T6 | `Habit.complete` para días nuevos y repetidos, y `stage` derivada | 2.4, 3.1, 3.2, 3.3, 5.1 | [x] Hecho |
 | T7 | `Habit.uncomplete` del día de hoy | 4.1, 4.2 | [x] Hecho |
-| T8 | Hábito completado: `isCompleted` y `HabitAlreadyCompletedException` | 6.1, 6.2, 6.3, 6.4 | [ ] Pendiente |
+| T8 | Hábito completado: `isCompleted` y `HabitAlreadyCompletedException` | 6.1, 6.2, 6.3, 6.4 | [x] Hecho |
 
 ### Cobertura de requisitos
 
@@ -256,4 +256,11 @@ Orden rojo→verde: 6.1 y 6.2 fallan primero porque `isCompleted` no existe, y 6
 
 **Decision log:**
 
+- 2026-12-07 — Comentario en `complete` explicando que el chequeo de día repetido va antes que el de completado — **Justificación:** el orden es la regla de 6.4 y no es obvio leyendo el código.
+- 2026-12-07 — Se verificó 6.4 con una mutación: al invertir el orden de los chequeos el test falla; se restauró — **Justificación:** confirmar que la guarda del orden funciona.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/domain/habit_test.dart`, grupo `completed habit` (4 tests: 6.1, 6.2, 6.3, 6.4)
+- **Notas:** la regla de destildar el día 7 el mismo día es solo del MVP (ver requirements.md, Requirement 6).

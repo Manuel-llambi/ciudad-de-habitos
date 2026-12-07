@@ -140,6 +140,50 @@ void main() {
     });
   });
 
+  group('completed habit', () {
+    final dia7 = dia1.addDays(6);
+    final sixDays = [for (var i = 0; i < 6; i++) dia1.addDays(i)];
+
+    test('6.1 a seventh completed day completes the habit', () {
+      final habit = completedOn(sixDays);
+
+      expect(habit.isCompleted, isFalse);
+
+      final completed = habit.complete(dia7);
+
+      expect(completed.completedCount, Habit.goalDays);
+      expect(completed.isCompleted, isTrue);
+      expect(completed.stage, BuildingStage.inaugurated);
+    });
+
+    test('6.2 the seventh day can be undone on that same day', () {
+      final undone = completedOn([...sixDays, dia7]).uncomplete(dia7);
+
+      expect(undone.completedCount, 6);
+      expect(undone.isCompleted, isFalse);
+      expect(undone.isCompletedOn(dia7), isFalse);
+    });
+
+    test('6.3 a completed habit rejects a new day', () {
+      final habit = completedOn([...sixDays, dia7]);
+
+      expect(
+        () => habit.complete(dia7.addDays(1)),
+        throwsA(isA<HabitAlreadyCompletedException>()),
+      );
+      expect(habit.completedCount, 7);
+    });
+
+    test('6.4 completing the seventh day again does not throw', () {
+      final habit = completedOn([...sixDays, dia7]);
+      final again = habit.complete(dia7);
+
+      expect(again, same(habit));
+      expect(again.completedCount, 7);
+      expect(again.isCompleted, isTrue);
+    });
+  });
+
   group('Habit.create length validation', () {
     test('1.3 rejects an empty or blank name', () {
       expect(() => createWith(name: ''), throwsInvalid(HabitField.name));
