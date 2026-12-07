@@ -17,7 +17,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T4 | `Plot` y `Habit.create` con recorte de nombre y motivo | 1.1, 1.2 | [x] Hecho |
 | T5 | Validación de largo de nombre y motivo en grafemas (agrega `characters`) | 1.3, 1.4, 1.5 | [x] Hecho |
 | T6 | `Habit.complete` para días nuevos y repetidos, y `stage` derivada | 2.4, 3.1, 3.2, 3.3, 5.1 | [x] Hecho |
-| T7 | `Habit.uncomplete` del día de hoy | 4.1, 4.2 | [ ] Pendiente |
+| T7 | `Habit.uncomplete` del día de hoy | 4.1, 4.2 | [x] Hecho |
 | T8 | Hábito completado: `isCompleted` y `HabitAlreadyCompletedException` | 6.1, 6.2, 6.3, 6.4 | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -226,7 +226,13 @@ Los tests arman los hábitos con `Habit.create(...)` seguido de llamadas a `comp
 
 **Decision log:**
 
+- 2026-12-07 — `uncomplete` copia el conjunto y quita `today` sobre la copia, reusando `_withCompletedDates` de T6 — **Justificación:** el conjunto original es no modificable; se mantiene un solo lugar donde se arma el hábito nuevo.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/domain/habit_test.dart`, grupo `Habit.uncomplete` (4 tests: 4.1, 4.2, hábito nuevo, conservación de datos)
+- **Notas:** ninguna.
 
 ## T8 — Hábito completado: `isCompleted` y `HabitAlreadyCompletedException`
 

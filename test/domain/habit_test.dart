@@ -92,6 +92,54 @@ void main() {
     });
   });
 
+  group('Habit.uncomplete', () {
+    final hoy = dia1.addDays(1);
+
+    test('4.1 undoing today removes only today', () {
+      final habit = completedOn([dia1, hoy]);
+      final undone = habit.uncomplete(hoy);
+
+      expect(undone.completedCount, 1);
+      expect(undone.isCompletedOn(hoy), isFalse);
+      expect(undone.isCompletedOn(dia1), isTrue);
+    });
+
+    test('4.2 undoing a day not completed today changes nothing', () {
+      final habit = completedOn([dia1]);
+      final undone = habit.uncomplete(hoy);
+
+      expect(undone, same(habit));
+      expect(undone.completedCount, 1);
+      expect(undone.isCompletedOn(dia1), isTrue);
+    });
+
+    test('undoing a new habit returns it unchanged', () {
+      final habit = createWith();
+
+      expect(habit.uncomplete(hoy), same(habit));
+      expect(habit.completedCount, 0);
+    });
+
+    test('undoing returns a new habit and keeps the original', () {
+      final habit = completedOn([dia1, hoy]);
+      final undone = habit.uncomplete(hoy);
+
+      expect(habit.completedCount, 2);
+      expect(habit.isCompletedOn(hoy), isTrue);
+      expect(undone, isNot(same(habit)));
+      expect(undone.name, habit.name);
+      expect(undone.purpose, habit.purpose);
+      expect(undone.reminder.hour, habit.reminder.hour);
+      expect(undone.reminder.minute, habit.reminder.minute);
+      expect(undone.plot, habit.plot);
+      expect(undone.seed, habit.seed);
+      expect(
+        () => undone.completedDates.add(hoy),
+        throwsUnsupportedError,
+      );
+    });
+  });
+
   group('Habit.create length validation', () {
     test('1.3 rejects an empty or blank name', () {
       expect(() => createWith(name: ''), throwsInvalid(HabitField.name));

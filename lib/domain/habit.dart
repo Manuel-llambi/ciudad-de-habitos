@@ -82,6 +82,13 @@ class Habit {
     return _withCompletedDates({...completedDates, today});
   }
 
+  /// Undoes [today]'s completion, to fix a mistaken tap. Only today can be
+  /// undone, so past days are never removed.
+  Habit uncomplete(CalendarDate today) {
+    if (!isCompletedOn(today)) return this;
+    return _withCompletedDates({...completedDates}..remove(today));
+  }
+
   Habit _withCompletedDates(Set<CalendarDate> dates) => Habit._(
     name: name,
     purpose: purpose,
