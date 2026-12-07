@@ -3,11 +3,7 @@ import 'dart:math';
 import 'package:ciudad_de_habitos/game/iso/iso_projection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Matches a [Point<double>] within [tolerance] on each axis.
-Matcher isPointCloseTo(double x, double y, [double tolerance = 1e-9]) =>
-    isA<Point<double>>()
-        .having((p) => p.x, 'x', closeTo(x, tolerance))
-        .having((p) => p.y, 'y', closeTo(y, tolerance));
+import 'point_matchers.dart';
 
 void main() {
   group('tileToWorld', () {

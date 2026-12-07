@@ -12,7 +12,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `MapConfig` (medidas del mapa), `tileToWorld` y `worldToTile` | 2.1, 2.2 | [x] Hecho |
-| T2 | `TerrainTile` y `terrainTiles()`: 256 tiles en damero | 1.2 | [ ] Pendiente |
+| T2 | `TerrainTile` y `terrainTiles()`: 256 tiles en damero | 1.2 | [x] Hecho |
 | T3 | `clampToMap`: límite del centro al rombo | 3.2, 3.3 | [ ] Pendiente |
 | T4 | `CameraView`, `screenToWorld` y `anchoredView` (anclaje sin límites) | 3.1, 4.2, 5.2 | [ ] Pendiente |
 | T5 | `clampZoom` y zoom limitado dentro de `anchoredView` | 4.1, 4.3 | [ ] Pendiente |
@@ -88,7 +88,14 @@ Crear `lib/game/iso/terrain_tiles.dart` con `class TerrainTile` (`const TerrainT
 
 **Decision log:**
 
+- 2026-12-07 — `isPointCloseTo` se movió a `test/game/iso/point_matchers.dart`, compartido por los tests de `lib/game/iso/` — **Justificación:** T3 a T7 también comparan puntos con tolerancia.
+- 2026-12-07 — Se verificó con dos mutaciones (`isEven` en vez de `isOdd`; esquinas 3 y 4 intercambiadas): ambas hacen fallar los tests; se restauró — **Justificación:** confirmar que el damero y el orden de las esquinas están cubiertos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/iso/terrain_tiles_test.dart` (4 tests: cantidad, damero, orden de esquinas, esquina final)
+- **Notas:** con varios archivos, `flutter test` compila todo junto: un archivo de test que no compila hace fallar la carga de los demás.
 
 ## T3 — `clampToMap`: límite del centro al rombo
 
