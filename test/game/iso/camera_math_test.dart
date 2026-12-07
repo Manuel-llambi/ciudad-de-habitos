@@ -29,4 +29,66 @@ void main() {
       expect(clampToMap(const Point(0, 900)), isPointCloseTo(0, 512));
     });
   });
+
+  const screenCenter = Point<double>(200, 400);
+  const zooms = [0.5, 1.0, 2.5];
+
+  group('screenToWorld', () {
+    test('the screen center shows the camera center', () {
+      for (final zoom in zooms) {
+        final view = CameraView(center: const Point(0, 256), zoom: zoom);
+        expect(
+          screenToWorld(screenCenter, view, screenCenter),
+          isPointCloseTo(0, 256),
+          reason: 'zoom $zoom',
+        );
+      }
+    });
+  });
+
+  group('anchoredView', () {
+    test('keeps the anchor world point under the focal point', () {
+      const anchor = Point<double>(0, 256);
+      const focal = Point<double>(300, 400);
+      for (final zoom in zooms) {
+        final view = anchoredView(
+          anchorWorld: anchor,
+          focalScreen: focal,
+          screenCenter: screenCenter,
+          zoom: zoom,
+        );
+        expect(view.zoom, zoom, reason: 'zoom $zoom');
+        expect(
+          screenToWorld(focal, view, screenCenter),
+          isPointCloseTo(anchor.x, anchor.y),
+          reason: 'zoom $zoom',
+        );
+      }
+    });
+
+    test('divides the focal offset by the zoom', () {
+      final view = anchoredView(
+        anchorWorld: const Point(0, 256),
+        focalScreen: const Point(300, 400),
+        screenCenter: screenCenter,
+        zoom: 2,
+      );
+      expect(view.center, isPointCloseTo(-50, 256));
+    });
+
+    test('a one-finger drag moves the center by (-dx / z, -dy / z)', () {
+      const start = CameraView(center: Point(0, 256), zoom: 2);
+      final anchor = screenToWorld(const Point(100, 100), start, screenCenter);
+
+      // Finger moved (dx, dy) = (30, -20).
+      final view = anchoredView(
+        anchorWorld: anchor,
+        focalScreen: const Point(130, 80),
+        screenCenter: screenCenter,
+        zoom: 2,
+      );
+
+      expect(view.center, isPointCloseTo(-15, 266));
+    });
+  });
 }

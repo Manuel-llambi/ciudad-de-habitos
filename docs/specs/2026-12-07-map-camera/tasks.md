@@ -14,7 +14,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T1 | `MapConfig` (medidas del mapa), `tileToWorld` y `worldToTile` | 2.1, 2.2 | [x] Hecho |
 | T2 | `TerrainTile` y `terrainTiles()`: 256 tiles en damero | 1.2 | [x] Hecho |
 | T3 | `clampToMap`: límite del centro al rombo | 3.2, 3.3 | [x] Hecho |
-| T4 | `CameraView`, `screenToWorld` y `anchoredView` (anclaje sin límites) | 3.1, 4.2, 5.2 | [ ] Pendiente |
+| T4 | `CameraView`, `screenToWorld` y `anchoredView` (anclaje sin límites) | 3.1, 4.2, 5.2 | [x] Hecho |
 | T5 | `clampZoom` y zoom limitado dentro de `anchoredView` | 4.1, 4.3 | [ ] Pendiente |
 | T6 | `anchoredView` aplica `clampToMap` después del anclaje | 3.4, 4.4 | [ ] Pendiente |
 | T7 | Factor de zoom de la rueda (`zoomAfterScroll`) | 5.1 | [ ] Pendiente |
@@ -140,7 +140,14 @@ Agregar a `lib/game/iso/camera_math.dart` la clase inmutable `CameraView({requir
 
 **Decision log:**
 
+- 2026-12-07 — La división por el zoom se escribe `* (1 / zoom)` — **Justificación:** `Point` de `dart:math` tiene `operator *` pero no `operator /`.
+- 2026-12-07 — Se verificó con dos mutaciones en `anchoredView` (multiplicar por el zoom; signo `+` en vez de `−`): ambas hacen fallar el test de anclaje; se restauró — **Justificación:** confirmar que los tests detectan el zoom invertido y el arrastre al revés.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/iso/camera_math_test.dart`, grupos `screenToWorld` (1 test) y `anchoredView` (3 tests: anclaje, división por el zoom, arrastre)
+- **Notas:** ninguna.
 
 ## T5 — `clampZoom` y zoom limitado dentro de `anchoredView`
 
