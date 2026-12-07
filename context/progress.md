@@ -31,7 +31,7 @@ Fases 1 y 2 terminadas. Dominio puro en `lib/domain/`. Escena en `lib/game/`: ma
 
 ## Próximo paso al retomar
 
-Feature "Terreno y árboles con semilla fija". La paleta de la escena (pasto, árboles, fondo) ya está definida como tokens en `context/design-system.md` y anotada en `decisions.md`; hay que usarla en lugar de los verdes placeholder de `TerrainPlaceholder`. Antes de empezar, confirmar las decisiones marcadas como pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
+Feature "Terreno y árboles con semilla fija": spec aprobado en `docs/specs/2026-12-07-terrain-trees/` (T1–T15). Ejecutar por TDD empezando por T1 (`SeededRandom`). Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
 
 ## Bloqueos
 
