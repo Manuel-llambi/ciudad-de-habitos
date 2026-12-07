@@ -23,7 +23,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T10 | `CityApp` a pantalla completa, `main.dart` nuevo y baja del test de la plantilla | 1.3 | [x] Hecho |
 | T11 | `CityGame.onScaleStart`/`onScaleUpdate`: arrastre y pellizco | 3.1, 3.4, 4.1, 4.2, 4.3, 4.4 | [x] Hecho |
 | T12 | `CityGame.onScroll`: zoom con la rueda anclado al puntero | 5.1, 5.2 | [x] Hecho |
-| T13 | Verificación manual de fluidez en el A55 | 6.1 | [ ] Pendiente |
+| T13 | Verificación manual de fluidez en el A55 | 6.1 | [x] Hecho |
 
 ### Cobertura de requisitos
 
@@ -379,4 +379,10 @@ Tarea sin test automático: 6.1 es una verificación manual (requirements.md, Re
 
 **Decision log:**
 
+- 2026-12-07 — Prueba hecha por el usuario en el Samsung A55 con `flutter run --profile` y el performance overlay activado (30 s de arrastre y pellizco, topes de zoom, bordes y transición de 1 a 2 dedos). Resultado informado por el usuario: "quedó perfecto" — **Justificación:** 6.1 es una verificación manual; no se registraron tiempos por frame.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** verificación manual (6.1); cierre con `flutter analyze` sin problemas y `flutter test` con 77 tests en verde.
+- **Notas:** `showPerfOverlay` volvió a `false` (sin commitear el `true`).
