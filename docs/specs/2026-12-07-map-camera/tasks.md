@@ -20,7 +20,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T7 | Factor de zoom de la rueda (`zoomAfterScroll`) | 5.1 | [x] Hecho |
 | T8 | `TerrainPlaceholder`: dos `Path` precalculados y su `render` | 1.2 | [x] Hecho |
 | T9 | `CityGame.onLoad`: terreno en el `world` y cámara inicial | 1.1, 1.2 | [x] Hecho |
-| T10 | `CityApp` a pantalla completa, `main.dart` nuevo y baja del test de la plantilla | 1.3 | [ ] Pendiente |
+| T10 | `CityApp` a pantalla completa, `main.dart` nuevo y baja del test de la plantilla | 1.3 | [x] Hecho |
 | T11 | `CityGame.onScaleStart`/`onScaleUpdate`: arrastre y pellizco | 3.1, 3.4, 4.1, 4.2, 4.3, 4.4 | [ ] Pendiente |
 | T12 | `CityGame.onScroll`: zoom con la rueda anclado al puntero | 5.1, 5.2 | [ ] Pendiente |
 | T13 | Verificación manual de fluidez en el A55 | 6.1 | [ ] Pendiente |
@@ -296,7 +296,15 @@ Crear `lib/ui/city_app.dart` con `const bool showPerfOverlay = false;` y `class 
 
 **Decision log:**
 
+- 2026-12-07 — `CityApp` es `StatefulWidget` (no `StatelessWidget` como dice design.md) y crea el `CityGame` una sola vez en su `State` — **Justificación:** con `StatelessWidget`, cada rebuild (por ejemplo, hot reload) crearía un juego nuevo y la cámara volvería al centro. La interfaz pública (`const CityApp()`) no cambia.
+- 2026-12-07 — `debugShowCheckedModeBanner: false` — **Justificación:** el cartel "DEBUG" tapa una esquina de la escena, que debe ocupar la pantalla completa.
+- 2026-12-07 — Se verificó con dos mutaciones (`Scaffold` con `AppBar`; overlay en `true`): falla el test correspondiente en cada caso; se restauró — **Justificación:** confirmar que 1.3 y la guarda del overlay están cubiertos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/city_app_test.dart` (2 tests: pantalla completa 1.3, overlay apagado); se eliminó `test/widget_test.dart`.
+- **Notas:** se eliminó `lib/ui/.gitkeep`. `lib/main.dart` quedó en `runApp(const CityApp())`.
 
 ## T11 — `CityGame.onScaleStart`/`onScaleUpdate`: arrastre y pellizco
 
