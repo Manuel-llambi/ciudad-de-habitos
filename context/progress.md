@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-Fases 1 y 2 terminadas. Dominio puro en `lib/domain/`. Escena en `lib/game/`: matemática de cámara en Dart puro (`iso/iso_projection.dart`, `iso/camera_math.dart`, `iso/terrain_tiles.dart`), `TerrainPlaceholder` (damero de dos verdes) y `CityGame` con arrastre, pellizco y rueda. `lib/ui/city_app.dart` monta la escena a pantalla completa; ya no queda nada de la plantilla. 77 tests, `flutter analyze` sin problemas. Fluidez validada a mano en el A55 con `--profile`. `lib/data/` sigue vacía.
+Fases 1 y 2 terminadas, más el terreno de la escena. Dominio puro en `lib/domain/`. Escena en `lib/game/`: matemática de cámara en Dart puro (`iso/`); distribución del terreno en Dart puro (`scatter/`: `SeededRandom` mulberry32, `DecorKind`, `scatterDecor`, motitas, nubes, `touchesPlot`); dibujo en `terrain/` (`SceneColors`, `GroundLayer`, `decor_painters`, `DecorPictures`, `DecorComponent`); `CityGame` con arrastre, pellizco, rueda, 45 elementos por profundidad y `clearPlot(Plot)` (sin llamador todavía). `lib/ui/city_app.dart` monta la escena a pantalla completa. 142 tests, `flutter analyze` sin problemas. Fluidez y fidelidad validadas a mano en el A55. `lib/data/` sigue vacía.
 
 ## Hecho recientemente
 
@@ -13,12 +13,14 @@ Fases 1 y 2 terminadas. Dominio puro en `lib/domain/`. Escena en `lib/game/`: ma
 - 2026-12-07: harness instalado (`CLAUDE.md`, `context/`, `docs/specs/`, `sources/`, `.claude/`).
 - 2026-12-07: feature "Dominio: hábito, función de construcción y reglas de día" completa (T1–T8, `docs/specs/2026-12-07-domain-habit/`). Se agregó `characters` como dependencia directa.
 - 2026-12-07: feature "Mapa con cámara (arrastre y zoom)" completa (T1–T13, `docs/specs/2026-12-07-map-camera/`). El usuario validó la fluidez y la transición de 1 a 2 dedos en el A55.
-- 2026-12-07: estilo visual definido en `context/design-system.md` (color, tipografía, formas, tokens de escena, edificio en 8 estados y terreno), a partir del lienzo de diseño. Sin commitear todavía.
+- 2026-12-07: estilo visual definido en `context/design-system.md` (color, tipografía, formas, tokens de escena, edificio en 8 estados y terreno), a partir del lienzo de diseño.
+- 2026-12-07: feature "Terreno y árboles con semilla fija" completa (T1–T16, `docs/specs/2026-12-07-terrain-trees/`). T16 corrigió el tronco del árbol grande, detectado por el usuario en el A55.
 
 ## Decisiones tácticas
 
 - 2026-12-06: plan por fases (reordena la sección 9 del brief del MVP): 0 entorno · 1 dominio con tests · 2 mapa y cámara (validar fps con `--profile`) · 3 parcela, formulario y guardado · 4 edificio, casilla, animación y cambio de día · 5 herramientas de prueba y criterios de aceptación.
 - 2026-12-07: mapa y cámara con `ScaleDetector`/`ScrollDetector` (detectores del `Game`) y matemática en Dart puro en `lib/game/iso/`; el centro de la cámara se limita al rombo en coordenadas de tile. La rueda del ratón se verifica solo con tests (no hay target de escritorio). Paleta de la escena como tokens antes de "Terreno y árboles".
+- 2026-12-07: terreno con semilla fija `MapConfig.terrainSeed = 2026` y generador propio (no `dart:math` `Random`); elementos en posiciones libres con distancia mínima; suelo en un `Picture` y elementos como componentes con `priority` por profundidad, para que el edificio se intercale. Lo que falle en la verificación manual se registra como tarea nueva.
 - 2026-12-07: durante TDD se "prueba el test" con mutaciones en las reglas delicadas (conteo en grafemas, orden de chequeos en `complete`).
 
 ## Pendientes
@@ -31,7 +33,7 @@ Fases 1 y 2 terminadas. Dominio puro en `lib/domain/`. Escena en `lib/game/`: ma
 
 ## Próximo paso al retomar
 
-Feature "Terreno y árboles con semilla fija": spec aprobado en `docs/specs/2026-12-07-terrain-trees/` (T1–T15). Ejecutar por TDD empezando por T1 (`SeededRandom`). Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
+Fase 3: `brainstorming` de la feature "Selección de parcela y validez" (tocar el terreno → parcela 2×2 verde o roja, botones "Construir acá"/"Cancelar", cartel de bienvenida). Al crear el hábito se llama a `CityGame.clearPlot(plot)`; `worldToTile` traduce el toque a tile. Riesgo conocido: convivencia del toque con `ScaleDetector` (salida prevista: `TapDetector` en el `Game`). Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
 
 ## Bloqueos
 
