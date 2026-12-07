@@ -11,7 +11,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `CalendarDate`: fecha local sin hora, igualdad por valor y `addDays` | 7.1, 7.2, 7.3, 7.4 | [ ] Pendiente |
+| T1 | `CalendarDate`: fecha local sin hora, igualdad por valor y `addDays` | 7.1, 7.2, 7.3, 7.4 | [x] Hecho |
 | T2 | `BuildingStage` y `stageFor` | 2.1, 2.2, 2.3 | [ ] Pendiente |
 | T3 | `ReminderTime` validada y excepciones de validación (`HabitField`, `InvalidHabitException`) | 1.6 | [ ] Pendiente |
 | T4 | `Plot` y `Habit.create` con recorte de nombre y motivo | 1.1, 1.2 | [ ] Pendiente |
@@ -54,7 +54,13 @@ Crear `lib/domain/calendar_date.dart` con la clase `CalendarDate` según design.
 
 **Decision log:**
 
+- 2026-12-07 — `addDays` delega en `DateTime(year, month, day + days)` en vez de sumar días a mano — **Justificación:** `DateTime` ya normaliza desbordes de mes y año; menos código propio que mantener.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/domain/calendar_date_test.dart` (5 tests: 7.1, 7.2, 7.3, 7.4 y `toString`)
+- **Notas:** se eliminó `lib/domain/.gitkeep`. El riesgo de cambio de horario a medianoche señalado en la planificación no se verificó en un dispositivo; los tests usan días sin cambio de horario.
 
 ## T2 — `BuildingStage` y `stageFor`
 
