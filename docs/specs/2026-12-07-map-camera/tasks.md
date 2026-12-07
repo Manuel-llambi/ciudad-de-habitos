@@ -22,7 +22,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T9 | `CityGame.onLoad`: terreno en el `world` y cámara inicial | 1.1, 1.2 | [x] Hecho |
 | T10 | `CityApp` a pantalla completa, `main.dart` nuevo y baja del test de la plantilla | 1.3 | [x] Hecho |
 | T11 | `CityGame.onScaleStart`/`onScaleUpdate`: arrastre y pellizco | 3.1, 3.4, 4.1, 4.2, 4.3, 4.4 | [x] Hecho |
-| T12 | `CityGame.onScroll`: zoom con la rueda anclado al puntero | 5.1, 5.2 | [ ] Pendiente |
+| T12 | `CityGame.onScroll`: zoom con la rueda anclado al puntero | 5.1, 5.2 | [x] Hecho |
 | T13 | Verificación manual de fluidez en el A55 | 6.1 | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -353,7 +353,14 @@ Agregar a `CityGame` el mixin `ScrollDetector` y `onScroll` (design.md, CityGame
 
 **Decision log:**
 
+- 2026-12-07 — El test de 5.2 calcula el punto bajo el puntero con la fórmula de `screenToWorld` sobre `Vector2` en vez de importar `camera_math` — **Justificación:** verifica el resultado de la escena de forma independiente de la función que usa la implementación.
+- 2026-12-07 — Se verificó con dos mutaciones (signo de la rueda invertido; ancla en el centro de la cámara en vez del puntero): fallan los 4 tests de la rueda y el de anclaje, respectivamente; se restauró — **Justificación:** confirmar la dirección de la rueda y el anclaje al puntero.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/city_game_test.dart`, grupo `mouse wheel` (4 tests: sube, baja, tope 2,5, anclaje al puntero)
+- **Notas:** sin target de escritorio, la rueda queda verificada solo con tests (requirements.md, Resueltas).
 
 ## T13 — Verificación manual de fluidez en el A55
 

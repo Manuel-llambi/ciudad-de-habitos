@@ -11,7 +11,7 @@ import 'terrain_placeholder.dart';
 /// The city scene: terrain in the world and a camera over it.
 ///
 /// Only translates gestures into calls to the pure camera math.
-class CityGame extends FlameGame with ScaleDetector {
+class CityGame extends FlameGame with ScaleDetector, ScrollDetector {
   late double _startZoom;
   late Point<double> _anchorWorld;
 
@@ -45,6 +45,20 @@ class CityGame extends FlameGame with ScaleDetector {
         focalScreen: _toPoint(info.eventPosition.widget),
         screenCenter: _screenCenter,
         zoom: _startZoom * info.raw.scale,
+      ),
+    );
+  }
+
+  @override
+  void onScroll(PointerScrollInfo info) {
+    final focal = _toPoint(info.eventPosition.widget);
+    final view = _currentView;
+    _apply(
+      anchoredView(
+        anchorWorld: screenToWorld(focal, view, _screenCenter),
+        focalScreen: focal,
+        screenCenter: _screenCenter,
+        zoom: zoomAfterScroll(view.zoom, info.scrollDelta.global.y),
       ),
     );
   }

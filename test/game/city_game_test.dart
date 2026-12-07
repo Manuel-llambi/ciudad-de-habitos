@@ -48,6 +48,16 @@ void scaleGesture(
   );
 }
 
+/// Sends one mouse-wheel event at [at] with vertical scroll [dy].
+void scroll(CityGame game, {required Offset at, required double dy}) {
+  game.onScroll(
+    PointerScrollInfo.fromDetails(
+      game,
+      PointerScrollEvent(position: at, scrollDelta: Offset(0, dy)),
+    ),
+  );
+}
+
 void main() {
   testWidgets('starts at the map center with zoom 1', (tester) async {
     final game = await pumpCityGame(tester);
@@ -131,6 +141,41 @@ void main() {
 
       expect(game.camera.viewfinder.zoom, 0.5);
       expect(game.camera.viewfinder.position, isVectorCloseTo(0, 512));
+    });
+  });
+
+  group('mouse wheel', () {
+    const center = Offset(200, 400);
+
+    testWidgets('scrolling up zooms in', (tester) async {
+      final game = await pumpCityGame(tester);
+      scroll(game, at: center, dy: -100);
+      expect(game.camera.viewfinder.zoom, greaterThan(1));
+    });
+
+    testWidgets('scrolling down zooms out', (tester) async {
+      final game = await pumpCityGame(tester);
+      scroll(game, at: center, dy: 100);
+      expect(game.camera.viewfinder.zoom, lessThan(1));
+    });
+
+    testWidgets('a big scroll stops at the zoom limit', (tester) async {
+      final game = await pumpCityGame(tester);
+      scroll(game, at: center, dy: -1000); // unclamped zoom would be ~4.48
+      expect(game.camera.viewfinder.zoom, 2.5);
+    });
+
+    testWidgets('keeps the world point under the pointer', (tester) async {
+      final game = await pumpCityGame(tester);
+
+      scroll(game, at: const Offset(300, 400), dy: -100);
+
+      // World point under (300, 400) was (100, 256) before the scroll.
+      final viewfinder = game.camera.viewfinder;
+      final underPointer =
+          viewfinder.position +
+          (Vector2(300, 400) - Vector2(200, 400)) / viewfinder.zoom;
+      expect(underPointer, isVectorCloseTo(100, 256));
     });
   });
 }
