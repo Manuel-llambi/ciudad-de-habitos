@@ -25,7 +25,7 @@ Reemplaza el damero placeholder por el terreno del diseño: pasto con la paleta 
 
 - 1.1 **Dado** que la escena cargó, **cuando** se dibuja el suelo, **entonces** los tiles con `x + y` par usan `grassLight` (`#B7DA9A`) y los impares `grassDark` (`#AED493`); por ejemplo, el centro del tile (0, 0) es `grassLight` y el del tile (1, 0) es `grassDark`.
 - 1.2 **Dado** que la escena cargó, **cuando** se dibuja el suelo, **entonces** debajo de los dos lados inferiores del rombo hay un grosor de 9 px: la cara izquierda (bajo el lado de (0, 16) a (16, 16)) en `mapEdgeLight` y la cara derecha (bajo el lado de (16, 0) a (16, 16)) en `mapEdgeShadow`.
-- 1.3 **Dado** que la escena cargó, **cuando** se muestra la app, **entonces** todo lo que queda fuera del terreno es del color `mapBackground` (`#FFF1DD`).
+- 1.3 **Dado** que la escena cargó, **cuando** se muestra la app, **entonces** el fondo del juego es del color `mapBackground` (`#FFF1DD`), y sobre ese fondo se dibujan las nubes (6.1) y el grosor del borde del terreno (1.2).
 - 1.4 **Dado** la semilla del terreno, **cuando** se calculan las motitas de pasto, **entonces** todas quedan dentro del rombo del mapa y se dibujan en `grassTuft`.
 
 ### Requirement 2: Distribución determinista con semilla fija
@@ -103,8 +103,8 @@ Reemplaza el damero placeholder por el terreno del diseño: pasto con la paleta 
 **Criterios de aceptación:**
 
 - 9.1 **Dado** una parcela con origen en el tile (px, py), que ocupa el cuadrado [px, px + 2] × [py, py + 2] en coordenadas de tile, y un elemento cuya base está dentro de ese cuadrado, **cuando** se calculan los elementos a retirar, **entonces** ese elemento está incluido.
-- 9.2 **Dado** un elemento con la base fuera del cuadrado pero a una distancia del cuadrado menor que su radio (su copa toca la parcela), **cuando** se calculan los elementos a retirar, **entonces** está incluido; por ejemplo, con la parcela (4, 4) y un elemento en (6,5; 5) de radio 0,6.
-- 9.3 **Dado** un elemento a una distancia del cuadrado mayor o igual que su radio, **cuando** se calculan los elementos a retirar, **entonces** no está incluido; por ejemplo, con la parcela (4, 4) y un elemento en (6,5; 5) de radio 0,4, o en (6,5; 5) de radio 0,5 (solo se toca el borde).
+- 9.2 **Dado** un elemento con la base fuera del cuadrado pero a una distancia del cuadrado menor que su radio (su copa toca la parcela), **cuando** se calculan los elementos a retirar, **entonces** está incluido; por ejemplo, con la parcela (4, 4) y un árbol grande (radio 0,5) en (6,4; 5), a distancia 0,4.
+- 9.3 **Dado** un elemento a una distancia del cuadrado mayor o igual que su radio, **cuando** se calculan los elementos a retirar, **entonces** no está incluido; por ejemplo, con la parcela (4, 4), un árbol grande (radio 0,5) en (6,6; 5), a distancia 0,6, o en (6,5; 5), a distancia 0,5 (solo toca el borde), y unas flores (radio 0,2) en (6,5; 5).
 - 9.4 **Dado** una distribución y una parcela, **cuando** se separan los elementos a retirar, **entonces** los que quedan conservan el orden por profundidad y ninguno toca la parcela.
 - 9.5 **Dado** la escena cargada y una parcela, **cuando** se despeja la parcela, **entonces** los componentes de los elementos retirados salen del mundo, el resto sigue montado y el suelo no cambia.
 
