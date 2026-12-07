@@ -23,6 +23,11 @@ Point<double> screenToWorld(
 double clampZoom(double zoom) =>
     zoom.clamp(MapConfig.minZoom, MapConfig.maxZoom);
 
+/// Zoom after a mouse-wheel scroll of [scrollDy] pixels (negative = up =
+/// zoom in). Does not limit: [anchoredView] applies [clampZoom].
+double zoomAfterScroll(double zoom, double scrollDy) =>
+    zoom * exp(-scrollDy * MapConfig.scrollZoomSensitivity);
+
 /// Camera that shows [anchorWorld] under [focalScreen] with [zoom],
 /// limited by [clampZoom]. The limited zoom is used for the anchor too.
 /// The resulting center is then kept inside the map with [clampToMap]:

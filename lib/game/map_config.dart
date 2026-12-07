@@ -10,4 +10,7 @@ abstract final class MapConfig {
   /// Camera zoom limits.
   static const double minZoom = 0.5;
   static const double maxZoom = 2.5;
+
+  /// Exponential zoom change per pixel of mouse-wheel scroll.
+  static const double scrollZoomSensitivity = 0.0015;
 }

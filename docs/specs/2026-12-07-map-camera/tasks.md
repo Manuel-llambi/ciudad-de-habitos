@@ -17,7 +17,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T4 | `CameraView`, `screenToWorld` y `anchoredView` (anclaje sin límites) | 3.1, 4.2, 5.2 | [x] Hecho |
 | T5 | `clampZoom` y zoom limitado dentro de `anchoredView` | 4.1, 4.3 | [x] Hecho |
 | T6 | `anchoredView` aplica `clampToMap` después del anclaje | 3.4, 4.4 | [x] Hecho |
-| T7 | Factor de zoom de la rueda (`zoomAfterScroll`) | 5.1 | [ ] Pendiente |
+| T7 | Factor de zoom de la rueda (`zoomAfterScroll`) | 5.1 | [x] Hecho |
 | T8 | `TerrainPlaceholder`: dos `Path` precalculados y su `render` | 1.2 | [ ] Pendiente |
 | T9 | `CityGame.onLoad`: terreno en el `world` y cámara inicial | 1.1, 1.2 | [ ] Pendiente |
 | T10 | `CityApp` a pantalla completa, `main.dart` nuevo y baja del test de la plantilla | 1.3 | [ ] Pendiente |
@@ -218,7 +218,13 @@ Agregar `scrollZoomSensitivity = 0.0015` a `MapConfig` y a `camera_math.dart` la
 
 **Decision log:**
 
+- 2026-12-07 — Se verificó con una mutación (signo del exponente invertido): fallan los 3 tests de `zoomAfterScroll`; se restauró — **Justificación:** confirmar que una rueda al revés se detecta.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/iso/camera_math_test.dart`, grupo `zoomAfterScroll` (3 tests: sube y baja, topes vía `anchoredView`, no limita y sin scroll no cambia)
+- **Notas:** ninguna.
 
 ## T8 — `TerrainPlaceholder`: dos `Path` precalculados y su `render`
 

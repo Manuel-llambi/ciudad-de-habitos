@@ -152,6 +152,30 @@ void main() {
     });
   });
 
+  group('zoomAfterScroll', () {
+    test('scrolling up zooms in and scrolling down zooms out', () {
+      expect(zoomAfterScroll(1, -100), closeTo(1.1618, 1e-4));
+      expect(zoomAfterScroll(1, 100), closeTo(0.8607, 1e-4));
+    });
+
+    test('the wheel never takes the camera zoom out of range', () {
+      CameraView wheel(double zoom, double dy) => anchoredView(
+        anchorWorld: const Point(0, 256),
+        focalScreen: screenCenter,
+        screenCenter: screenCenter,
+        zoom: zoomAfterScroll(zoom, dy),
+      );
+
+      expect(wheel(2.5, -100).zoom, 2.5);
+      expect(wheel(0.5, 100).zoom, 0.5);
+    });
+
+    test('does not limit by itself and keeps the zoom without scroll', () {
+      expect(zoomAfterScroll(2.5, -100), closeTo(2.9046, 1e-4));
+      expect(zoomAfterScroll(1.3, 0), 1.3);
+    });
+  });
+
   group('clampZoom', () {
     test('limits the zoom to 0.5x..2.5x', () {
       expect(clampZoom(3), 2.5);
