@@ -13,6 +13,7 @@ Fases 1 y 2 terminadas. Dominio puro en `lib/domain/`. Escena en `lib/game/`: ma
 - 2026-12-07: harness instalado (`CLAUDE.md`, `context/`, `docs/specs/`, `sources/`, `.claude/`).
 - 2026-12-07: feature "Dominio: hábito, función de construcción y reglas de día" completa (T1–T8, `docs/specs/2026-12-07-domain-habit/`). Se agregó `characters` como dependencia directa.
 - 2026-12-07: feature "Mapa con cámara (arrastre y zoom)" completa (T1–T13, `docs/specs/2026-12-07-map-camera/`). El usuario validó la fluidez y la transición de 1 a 2 dedos en el A55.
+- 2026-12-07: estilo visual definido en `context/design-system.md` (color, tipografía, formas, tokens de escena, edificio en 8 estados y terreno), a partir del lienzo de diseño. Sin commitear todavía.
 
 ## Decisiones tácticas
 
@@ -30,7 +31,7 @@ Fases 1 y 2 terminadas. Dominio puro en `lib/domain/`. Escena en `lib/game/`: ma
 
 ## Próximo paso al retomar
 
-Feature "Terreno y árboles con semilla fija". **Antes del brainstorming**, definir la paleta de la escena (pasto, árboles, fondo) como tokens en `context/design-system.md` y anotarlo en `decisions.md`; reemplaza los verdes placeholder de `TerrainPlaceholder`. Seguir explicando cada test en lenguaje simple durante el TDD.
+Feature "Terreno y árboles con semilla fija". La paleta de la escena (pasto, árboles, fondo) ya está definida como tokens en `context/design-system.md` y anotada en `decisions.md`; hay que usarla en lugar de los verdes placeholder de `TerrainPlaceholder`. Antes de empezar, confirmar las decisiones marcadas como pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
 
 ## Bloqueos
 
