@@ -21,7 +21,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T8 | `TerrainPlaceholder`: dos `Path` precalculados y su `render` | 1.2 | [x] Hecho |
 | T9 | `CityGame.onLoad`: terreno en el `world` y cámara inicial | 1.1, 1.2 | [x] Hecho |
 | T10 | `CityApp` a pantalla completa, `main.dart` nuevo y baja del test de la plantilla | 1.3 | [x] Hecho |
-| T11 | `CityGame.onScaleStart`/`onScaleUpdate`: arrastre y pellizco | 3.1, 3.4, 4.1, 4.2, 4.3, 4.4 | [ ] Pendiente |
+| T11 | `CityGame.onScaleStart`/`onScaleUpdate`: arrastre y pellizco | 3.1, 3.4, 4.1, 4.2, 4.3, 4.4 | [x] Hecho |
 | T12 | `CityGame.onScroll`: zoom con la rueda anclado al puntero | 5.1, 5.2 | [ ] Pendiente |
 | T13 | Verificación manual de fluidez en el A55 | 6.1 | [ ] Pendiente |
 
@@ -327,7 +327,15 @@ Tests en `test/game/city_game_test.dart`: se monta el juego en un `GameWidget` c
 
 **Decision log:**
 
+- 2026-12-07 — Los tests llaman a los handlers con `ScaleStartInfo.fromDetails`/`ScaleUpdateInfo.fromDetails` (helper `scaleGesture`) sobre una pantalla de prueba de 400 × 800 con `devicePixelRatio = 1` — **Justificación:** números exactos, sin la distancia de arranque (slop) del reconocedor de Flutter.
+- 2026-12-07 — El test de topes encadena dos gestos (×10 y luego ×0,1 desde 2,5) — **Justificación:** cubre los dos topes en un mismo test; 2,5 × 0,1 = 0,25 queda bajo el mínimo.
+- 2026-12-07 — Se verificó con dos mutaciones (ignorar `info.raw.scale`; foco fijo en el centro de la pantalla): fallan 3 y 4 tests, respectivamente; se restauró — **Justificación:** confirmar que la escala y la posición del dedo llegan a la cámara.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/city_game_test.dart`, grupo `drag and pinch` (5 tests: arrastre 3.1, pellizco 4.1/4.2, topes 4.3, borde por arrastre 3.4, borde por pellizco 4.4)
+- **Notas:** la transición de 1 a 2 dedos en medio del gesto se revisa en el A55 (T13).
 
 ## T12 — `CityGame.onScroll`: zoom con la rueda anclado al puntero
 

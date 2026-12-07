@@ -1,13 +1,20 @@
 import 'dart:math';
 
+import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 
+import 'iso/camera_math.dart';
 import 'iso/iso_projection.dart';
 import 'map_config.dart';
 import 'terrain_placeholder.dart';
 
 /// The city scene: terrain in the world and a camera over it.
-class CityGame extends FlameGame {
+///
+/// Only translates gestures into calls to the pure camera math.
+class CityGame extends FlameGame with ScaleDetector {
+  late double _startZoom;
+  late Point<double> _anchorWorld;
+
   @override
   Future<void> onLoad() async {
     world.add(TerrainPlaceholder());
@@ -19,4 +26,42 @@ class CityGame extends FlameGame {
       ..position = Vector2(center.x, center.y)
       ..zoom = MapConfig.initialZoom;
   }
+
+  @override
+  void onScaleStart(ScaleStartInfo info) {
+    _startZoom = camera.viewfinder.zoom;
+    _anchorWorld = screenToWorld(
+      _toPoint(info.eventPosition.widget),
+      _currentView,
+      _screenCenter,
+    );
+  }
+
+  @override
+  void onScaleUpdate(ScaleUpdateInfo info) {
+    _apply(
+      anchoredView(
+        anchorWorld: _anchorWorld,
+        focalScreen: _toPoint(info.eventPosition.widget),
+        screenCenter: _screenCenter,
+        zoom: _startZoom * info.raw.scale,
+      ),
+    );
+  }
+
+  CameraView get _currentView => CameraView(
+    center: _toPoint(camera.viewfinder.position),
+    zoom: camera.viewfinder.zoom,
+  );
+
+  // Read on every event so rotation or resizing is picked up.
+  Point<double> get _screenCenter => _toPoint(camera.viewport.size / 2);
+
+  void _apply(CameraView view) {
+    camera.viewfinder
+      ..position = Vector2(view.center.x, view.center.y)
+      ..zoom = view.zoom;
+  }
+
+  static Point<double> _toPoint(Vector2 v) => Point(v.x, v.y);
 }

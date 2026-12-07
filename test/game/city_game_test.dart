@@ -1,15 +1,51 @@
+import 'dart:ui';
+
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/terrain_placeholder.dart';
+import 'package:flame/events.dart';
 import 'package:flame/game.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Mounts the game on a 400 x 800 logical screen (center (200, 400)).
 Future<CityGame> pumpCityGame(WidgetTester tester) async {
+  tester.view
+    ..physicalSize = const Size(400, 800)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
   final game = CityGame();
   await tester.pumpWidget(GameWidget(game: game));
   await tester.runAsync(() => game.loaded);
   await tester.pump();
   await tester.pump();
   return game;
+}
+
+/// Matches a [Vector2] within a small tolerance on each axis.
+Matcher isVectorCloseTo(double x, double y) => isA<Vector2>()
+    .having((v) => v.x, 'x', closeTo(x, 1e-6))
+    .having((v) => v.y, 'y', closeTo(y, 1e-6));
+
+/// Runs one scale gesture: start at [from], one update at [to] with [scale].
+void scaleGesture(
+  CityGame game, {
+  required Offset from,
+  required Offset to,
+  double scale = 1,
+}) {
+  game.onScaleStart(
+    ScaleStartInfo.fromDetails(
+      game,
+      ScaleStartDetails(focalPoint: from, localFocalPoint: from),
+    ),
+  );
+  game.onScaleUpdate(
+    ScaleUpdateInfo.fromDetails(
+      game,
+      ScaleUpdateDetails(focalPoint: to, localFocalPoint: to, scale: scale),
+    ),
+  );
 }
 
 void main() {
@@ -24,5 +60,77 @@ void main() {
     final game = await pumpCityGame(tester);
 
     expect(game.world.children.whereType<TerrainPlaceholder>(), hasLength(1));
+  });
+
+  group('drag and pinch', () {
+    testWidgets('a one-finger drag moves the map with the finger', (
+      tester,
+    ) async {
+      final game = await pumpCityGame(tester);
+
+      scaleGesture(
+        game,
+        from: const Offset(100, 100),
+        to: const Offset(130, 80),
+      );
+
+      expect(game.camera.viewfinder.position, isVectorCloseTo(-30, 276));
+      expect(game.camera.viewfinder.zoom, 1);
+    });
+
+    testWidgets('a pinch zooms around the point between the fingers', (
+      tester,
+    ) async {
+      final game = await pumpCityGame(tester);
+
+      scaleGesture(
+        game,
+        from: const Offset(300, 400),
+        to: const Offset(300, 400),
+        scale: 2,
+      );
+
+      expect(game.camera.viewfinder.zoom, 2);
+      expect(game.camera.viewfinder.position, isVectorCloseTo(50, 256));
+    });
+
+    testWidgets('a pinch stops at the zoom limits', (tester) async {
+      final game = await pumpCityGame(tester);
+      const center = Offset(200, 400);
+
+      scaleGesture(game, from: center, to: center, scale: 10);
+      expect(game.camera.viewfinder.zoom, 2.5);
+
+      scaleGesture(game, from: center, to: center, scale: 0.1);
+      expect(game.camera.viewfinder.zoom, 0.5);
+    });
+
+    testWidgets('an exaggerated drag stops at the map edge', (tester) async {
+      final game = await pumpCityGame(tester);
+
+      scaleGesture(
+        game,
+        from: const Offset(200, 400),
+        to: const Offset(5200, 400),
+      ); // unclamped center would be (-5000, 256)
+
+      expect(game.camera.viewfinder.position, isVectorCloseTo(-512, 256));
+    });
+
+    testWidgets('a zoom-out pinch past the edge stops at the edge', (
+      tester,
+    ) async {
+      final game = await pumpCityGame(tester);
+
+      scaleGesture(
+        game,
+        from: const Offset(200, 0),
+        to: const Offset(200, 0),
+        scale: 0.5,
+      ); // unclamped center would be (0, 656)
+
+      expect(game.camera.viewfinder.zoom, 0.5);
+      expect(game.camera.viewfinder.position, isVectorCloseTo(0, 512));
+    });
   });
 }
