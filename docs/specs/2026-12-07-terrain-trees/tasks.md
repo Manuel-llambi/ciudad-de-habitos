@@ -17,7 +17,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T4 | Orden por profundidad de `scatterDecor` y `depthPriority` | 3.4, 5.1 | [x] Hecho |
 | T5 | `scatterTufts` y `cloudCenters` | 1.4, 6.1 | [x] Hecho |
 | T6 | `touchesPlot` y `decorOutsidePlot` | 9.1, 9.2, 9.3, 9.4 | [x] Hecho |
-| T7 | `SceneColors` del suelo y `GroundLayer`: borde y damero | 1.1, 1.2, 1.3, 5.2 | [ ] Pendiente |
+| T7 | `SceneColors` del suelo y `GroundLayer`: borde y damero | 1.1, 1.2, 1.3, 5.2 | [x] Hecho |
 | T8 | `GroundLayer`: nubes y motitas | 1.4, 6.1 | [ ] Pendiente |
 | T9 | `SceneColors` de vegetación y `paintDecor` para los 7 tipos | 4.3 | [ ] Pendiente |
 | T10 | `DecorPictures`: un `Picture` por tipo, grabado una vez | 8.1 | [ ] Pendiente |
@@ -246,7 +246,14 @@ Crear `lib/game/terrain/scene_colors.dart` con `abstract final class SceneColors
 
 **Decision log:**
 
+- 2026-12-07 — Las caras del borde se arman desde las esquinas en tile (`tileToWorld`) en vez de escribir los puntos del mundo — **Justificación:** siguen siendo correctas si cambia el tamaño del mapa.
+- 2026-12-07 — Se verificó con dos mutaciones (colores de las caras intercambiados; grosor 15 en vez de 9): falla el test del borde en ambas; se restauró — **Justificación:** confirmar que 1.2 está cubierto.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/terrain/ground_layer_test.dart` (7 tests: damero, borde, afuera, orden de capas, prioridad, valores de tokens, render)
+- **Notas:** `GroundLayer` todavía no está en la escena; se monta en T12.
 
 ## T8 — `GroundLayer`: nubes y motitas
 
