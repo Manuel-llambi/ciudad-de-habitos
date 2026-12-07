@@ -13,7 +13,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 |----|-------|------------|--------|
 | T1 | `CalendarDate`: fecha local sin hora, igualdad por valor y `addDays` | 7.1, 7.2, 7.3, 7.4 | [x] Hecho |
 | T2 | `BuildingStage` y `stageFor` | 2.1, 2.2, 2.3 | [x] Hecho |
-| T3 | `ReminderTime` validada y excepciones de validación (`HabitField`, `InvalidHabitException`) | 1.6 | [ ] Pendiente |
+| T3 | `ReminderTime` validada y excepciones de validación (`HabitField`, `InvalidHabitException`) | 1.6 | [x] Hecho |
 | T4 | `Plot` y `Habit.create` con recorte de nombre y motivo | 1.1, 1.2 | [ ] Pendiente |
 | T5 | Validación de largo de nombre y motivo en grafemas (agrega `characters`) | 1.3, 1.4, 1.5 | [ ] Pendiente |
 | T6 | `Habit.complete` para días nuevos y repetidos, y `stage` derivada | 2.4, 3.1, 3.2, 3.3, 5.1 | [ ] Pendiente |
@@ -104,7 +104,13 @@ Crear `lib/domain/habit_exceptions.dart` con `enum HabitField { name, purpose, r
 
 **Decision log:**
 
+- 2026-12-07 — `InvalidHabitException` sobrescribe `toString` con el campo y el motivo — **Justificación:** el mensaje de un test que falla o de un crash se entiende sin depurar.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/domain/reminder_time_test.dart` (3 tests: 1.6 rechazo, 1.6 aceptación, minuto negativo)
+- **Notas:** `ReminderTime` no tiene `==`, por decisión del diseño; la feature de guardado local probablemente lo necesite.
 
 ## T4 — `Plot` y `Habit.create` con recorte de nombre y motivo
 
