@@ -1,4 +1,7 @@
+import 'package:characters/characters.dart';
+
 import 'calendar_date.dart';
+import 'habit_exceptions.dart';
 import 'plot.dart';
 import 'reminder_time.dart';
 
@@ -14,7 +17,13 @@ class Habit {
     required Set<CalendarDate> completedDates,
   }) : completedDates = Set.unmodifiable(completedDates);
 
-  /// Creates a new habit with no completed days. Trims [name] and [purpose].
+  /// Maximum lengths, in visible characters (grapheme clusters), so they
+  /// match how Flutter's TextField counts maxLength.
+  static const maxNameLength = 24;
+  static const maxPurposeLength = 90;
+
+  /// Creates a new habit with no completed days. Trims [name] and [purpose]
+  /// and throws [InvalidHabitException] if either is out of bounds.
   factory Habit.create({
     required String name,
     String purpose = '',
@@ -22,9 +31,28 @@ class Habit {
     required Plot plot,
     required int seed,
   }) {
+    final trimmedName = name.trim();
+    final nameLength = trimmedName.characters.length;
+    if (nameLength == 0 || nameLength > maxNameLength) {
+      throw InvalidHabitException(
+        HabitField.name,
+        'name must have 1 to $maxNameLength characters, got $nameLength',
+      );
+    }
+
+    final trimmedPurpose = purpose.trim();
+    final purposeLength = trimmedPurpose.characters.length;
+    if (purposeLength > maxPurposeLength) {
+      throw InvalidHabitException(
+        HabitField.purpose,
+        'purpose must have at most $maxPurposeLength characters, '
+        'got $purposeLength',
+      );
+    }
+
     return Habit._(
-      name: name.trim(),
-      purpose: purpose.trim(),
+      name: trimmedName,
+      purpose: trimmedPurpose,
       reminder: reminder,
       plot: plot,
       seed: seed,

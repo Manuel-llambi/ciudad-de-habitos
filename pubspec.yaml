@@ -40,6 +40,7 @@ dependencies:
   flame_riverpod: ^5.5.5
   shared_preferences: ^2.5.6
   intl: ^0.20.3
+  characters: ^1.4.1
 
 dev_dependencies:
   flutter_test:

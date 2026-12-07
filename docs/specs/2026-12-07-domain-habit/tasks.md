@@ -15,7 +15,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T2 | `BuildingStage` y `stageFor` | 2.1, 2.2, 2.3 | [x] Hecho |
 | T3 | `ReminderTime` validada y excepciones de validación (`HabitField`, `InvalidHabitException`) | 1.6 | [x] Hecho |
 | T4 | `Plot` y `Habit.create` con recorte de nombre y motivo | 1.1, 1.2 | [x] Hecho |
-| T5 | Validación de largo de nombre y motivo en grafemas (agrega `characters`) | 1.3, 1.4, 1.5 | [ ] Pendiente |
+| T5 | Validación de largo de nombre y motivo en grafemas (agrega `characters`) | 1.3, 1.4, 1.5 | [x] Hecho |
 | T6 | `Habit.complete` para días nuevos y repetidos, y `stage` derivada | 2.4, 3.1, 3.2, 3.3, 5.1 | [ ] Pendiente |
 | T7 | `Habit.uncomplete` del día de hoy | 4.1, 4.2 | [ ] Pendiente |
 | T8 | Hábito completado: `isCompleted` y `HabitAlreadyCompletedException` | 6.1, 6.2, 6.3, 6.4 | [ ] Pendiente |
@@ -166,7 +166,14 @@ Tests en `test/domain/habit_test.dart`, un test con nombre propio por criterio. 
 
 **Decision log:**
 
+- 2026-12-07 — Se verificó el test del emoji con una mutación: al contar con `String.length` el test falla; se restauró `.characters.length` — **Justificación:** confirmar que el test protege la decisión de diseño y no pasa por casualidad.
+- 2026-12-07 — `characters: ^1.4.1` (versión elegida por `flutter pub add`) — **Justificación:** compatible con el SDK actual.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/domain/habit_test.dart`, grupo de validación de largo (7 tests: 1.3, 1.4 rechazo, 1.4 aceptación, 1.4 recorte, 1.4 emoji, 1.5 rechazo, 1.5 aceptación)
+- **Notas:** `pubspec.yaml` y `pubspec.lock` actualizados con `characters` como dependencia directa.
 
 ## T6 — `Habit.complete` para días nuevos y repetidos, y `stage` derivada
 
