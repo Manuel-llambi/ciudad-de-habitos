@@ -18,7 +18,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T5 | `clampZoom` y zoom limitado dentro de `anchoredView` | 4.1, 4.3 | [x] Hecho |
 | T6 | `anchoredView` aplica `clampToMap` después del anclaje | 3.4, 4.4 | [x] Hecho |
 | T7 | Factor de zoom de la rueda (`zoomAfterScroll`) | 5.1 | [x] Hecho |
-| T8 | `TerrainPlaceholder`: dos `Path` precalculados y su `render` | 1.2 | [ ] Pendiente |
+| T8 | `TerrainPlaceholder`: dos `Path` precalculados y su `render` | 1.2 | [x] Hecho |
 | T9 | `CityGame.onLoad`: terreno en el `world` y cámara inicial | 1.1, 1.2 | [ ] Pendiente |
 | T10 | `CityApp` a pantalla completa, `main.dart` nuevo y baja del test de la plantilla | 1.3 | [ ] Pendiente |
 | T11 | `CityGame.onScaleStart`/`onScaleUpdate`: arrastre y pellizco | 3.1, 3.4, 4.1, 4.2, 4.3, 4.4 | [ ] Pendiente |
@@ -243,7 +243,15 @@ Crear `lib/game/terrain_placeholder.dart` con `class TerrainPlaceholder extends 
 
 **Decision log:**
 
+- 2026-12-07 — Los dos `Path` se exponen con getters `@visibleForTesting` (`lightPath`, `darkPath`) — **Justificación:** probar qué tile cae en qué tono con `Path.contains`, sin dibujar ni comparar píxeles.
+- 2026-12-07 — Los `Paint` se crean una vez como campos, no en cada `render` — **Justificación:** evitar asignaciones por frame (criterio 6.1).
+- 2026-12-07 — Se verificó con dos mutaciones (tonos invertidos; recorrido cortado en 255 tiles): fallan el test de tonos y el de cobertura, respectivamente; se restauró — **Justificación:** confirmar que ambos criterios de 1.2 están cubiertos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/terrain_placeholder_test.dart` (3 tests: tonos, cobertura, render)
+- **Notas:** colores `0xFF7CB342` y `0xFF689F38`, placeholders hasta tener los tokens de la escena.
 
 ## T9 — `CityGame.onLoad`: terreno en el `world` y cámara inicial
 
