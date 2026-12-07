@@ -75,7 +75,7 @@ void _crown(
 
 void _paintRoundTree(Canvas canvas, double scale) {
   _shadow(canvas, 22 * scale, 8 * scale);
-  _trunk(canvas, 9 * scale, 3 * scale);
+  _trunk(canvas, 13 * scale, 3 * scale);
   _crown(
     canvas,
     Offset(0, -17 * scale),
@@ -89,7 +89,7 @@ void _paintRoundTree(Canvas canvas, double scale) {
 void _paintBigTree(Canvas canvas) {
   const s = 1.4;
   _shadow(canvas, 30, 11);
-  _trunk(canvas, 11, 4);
+  _trunk(canvas, 18, 4);
   for (final (center, radius) in const [
     (Offset(-6, -19), 8.0),
     (Offset(6, -20), 8.5),
@@ -137,7 +137,7 @@ void _paintPine(Canvas canvas) {
 
 void _paintCherry(Canvas canvas) {
   _shadow(canvas, 22, 8);
-  _trunk(canvas, 9, 3);
+  _trunk(canvas, 13, 3);
   const center = Offset(0, -17);
   _crown(
     canvas,

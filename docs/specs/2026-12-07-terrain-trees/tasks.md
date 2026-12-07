@@ -25,7 +25,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T12 | `CityGame`: `GroundLayer` reemplaza a `TerrainPlaceholder` y fondo `mapBackground` | 1.3, 5.2, 6.2, 7.1, 7.2 | [x] Hecho |
 | T13 | `CityGame`: un `DecorComponent` por elemento de la distribución | 5.1, 7.1 | [x] Hecho |
 | T14 | `CityGame.clearPlot` | 9.5 | [x] Hecho |
-| T16 | Tronco que llega a la copa | 4.3, 8.2 | [ ] Pendiente |
+| T16 | Tronco que llega a la copa | 4.3, 8.2 | [x] Hecho |
 | T15 | Verificación manual de fluidez y fidelidad en el A55 | 8.1, 8.2 | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -457,7 +457,15 @@ Procedimiento del test de píxeles, por tipo: `PictureRecorder` → `Canvas` →
 
 **Decision log:**
 
+- 2026-12-07 — Rojo verificado: antes de alargar los troncos, el test de píxeles falló solo para `bigTree`, con un hueco en la fila −12 (lo que vio el usuario en el A55); `roundTree`, `cherry` y `pine` pasaban.
+- 2026-12-07 — Alturas finales del tronco: `bigTree` 18 px, `roundTree` y `cherry` 13 px; el pino no cambia — **Justificación:** el extremo superior queda dentro de la copa con margen; se confirmó en un render a 8× que el tronco entra en la "V" de los lóbulos.
+- 2026-12-07 — Se verificó con una mutación (tronco de `bigTree` dibujado después de la copa): falla el test de orden; se restauró — **Justificación:** confirmar que la parte del tronco dentro de la copa queda tapada.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/terrain/decor_painters_test.dart`, grupo `trunk reaches the crown` (5 tests: columna sin huecos en 4 tipos, orden tronco → copa)
+- **Notas:** hallazgo del usuario durante T15.
 
 ## T15 — Verificación manual de fluidez y fidelidad en el A55
 

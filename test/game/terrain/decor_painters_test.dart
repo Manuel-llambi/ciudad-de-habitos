@@ -69,6 +69,69 @@ void main() {
     });
   }
 
+  group('trunk reaches the crown', () {
+    const crownCenterHeight = {
+      DecorKind.roundTree: 17,
+      DecorKind.cherry: 17,
+      DecorKind.bigTree: 20,
+      DecorKind.pine: 20,
+    };
+
+    for (final MapEntry(key: kind, value: height)
+        in crownCenterHeight.entries) {
+      test('$kind has no gap between trunk and crown', () async {
+        final recorder = PictureRecorder();
+        final canvas = Canvas(recorder)..translate(32, 48);
+        paintDecor(canvas, kind);
+        final picture = recorder.endRecording();
+        final image = await picture.toImage(64, 64);
+        final bytes = (await image.toByteData(
+          format: ImageByteFormat.rawRgba,
+        ))!;
+
+        for (var y = -3; y >= -height; y--) {
+          final alpha = bytes.getUint8(((48 + y) * 64 + 32) * 4 + 3);
+          expect(alpha, 255, reason: '$kind: gap at row $y');
+        }
+        image.dispose();
+        picture.dispose();
+      });
+    }
+
+    test('the trunk is drawn before the crown', () {
+      final trunk = SceneColors.trunk.toARGB32();
+      final crowns = {
+        DecorKind.roundTree: [
+          SceneColors.treeShadow,
+          SceneColors.tree,
+          SceneColors.treeLight,
+        ],
+        DecorKind.bigTree: [
+          SceneColors.treeShadow,
+          SceneColors.tree,
+          SceneColors.treeLight,
+        ],
+        DecorKind.cherry: [
+          SceneColors.cherryShadow,
+          SceneColors.cherry,
+          SceneColors.cherryLight,
+        ],
+      };
+      for (final MapEntry(key: kind, value: crown) in crowns.entries) {
+        final canvas = SpyCanvas();
+        paintDecor(canvas, kind);
+        final colors = canvas.paints.map((p) => p.color.toARGB32()).toList();
+        final crownValues = crown.map((c) => c.toARGB32()).toSet();
+
+        expect(
+          colors.indexOf(trunk),
+          lessThan(colors.indexWhere(crownValues.contains)),
+          reason: '$kind',
+        );
+      }
+    });
+  });
+
   test('scene tokens match the design system', () {
     expect(SceneColors.treeLight, const Color(0xFF7CC672));
     expect(SceneColors.tree, const Color(0xFF5FAE5C));
