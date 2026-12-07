@@ -14,7 +14,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T1 | `SeededRandom` (mulberry32 de 32 bits) con valores fijados | 2.1, 2.3 | [x] Hecho |
 | T2 | `DecorKind`, `Decor` y `pickKind` por franjas de pesos | 4.1 | [x] Hecho |
 | T3 | `scatterDecor`: margen, distancia mínima, corte por intentos y semilla del terreno | 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 4.2 | [x] Hecho |
-| T4 | Orden por profundidad de `scatterDecor` y `depthPriority` | 3.4, 5.1 | [ ] Pendiente |
+| T4 | Orden por profundidad de `scatterDecor` y `depthPriority` | 3.4, 5.1 | [x] Hecho |
 | T5 | `scatterTufts` y `cloudCenters` | 1.4, 6.1 | [ ] Pendiente |
 | T6 | `touchesPlot` y `decorOutsidePlot` | 9.1, 9.2, 9.3, 9.4 | [ ] Pendiente |
 | T7 | `SceneColors` del suelo y `GroundLayer`: borde y damero | 1.1, 1.2, 1.3, 5.2 | [ ] Pendiente |
@@ -165,7 +165,14 @@ Agregar a `MapConfig` `terrainSeed = 2026`, `decorCount = 45` y `decorMaxAttempt
 
 **Decision log:**
 
+- 2026-12-07 — Se agregó la función pública `sortByDepth` en `scatter.dart` (no figura en design.md) — **Justificación:** probar el desempate por `y` con una lista armada a mano, sin `@visibleForTesting` en Dart puro.
+- 2026-12-07 — Se verificó con dos mutaciones (desempate invertido; lista sin ordenar): fallan el test de desempate y los de orden y prioridad, respectivamente; se restauró — **Justificación:** confirmar que 3.4 y 5.1 están cubiertos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/scatter/scatter_test.dart`, grupo `depth order` (3 tests: orden en 21 semillas, desempate, `depthPriority`)
+- **Notas:** ninguna.
 
 ## T5 — `scatterTufts` y `cloudCenters`
 

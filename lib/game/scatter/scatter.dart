@@ -31,5 +31,15 @@ List<Decor> scatterDecor(
     );
     if (fits) placed.add(Decor(kind, tile));
   }
-  return placed;
+  return sortByDepth(placed);
 }
+
+/// Sorts decor back to front: x + y ascending, ties by y.
+List<Decor> sortByDepth(List<Decor> decor) => [...decor]
+  ..sort((a, b) {
+    final byDepth = (a.tile.x + a.tile.y).compareTo(b.tile.x + b.tile.y);
+    return byDepth != 0 ? byDepth : a.tile.y.compareTo(b.tile.y);
+  });
+
+/// Draw priority of an element at [tile]: farther back draws first.
+int depthPriority(Point<double> tile) => ((tile.x + tile.y) * 1000).floor();
