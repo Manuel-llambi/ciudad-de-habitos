@@ -40,8 +40,7 @@ CameraView anchoredView({
   required double zoom,
 }) {
   final limitedZoom = clampZoom(zoom);
-  final center =
-      anchorWorld - (focalScreen - screenCenter) * (1 / limitedZoom);
+  final center = anchorWorld - (focalScreen - screenCenter) * (1 / limitedZoom);
   return CameraView(center: clampToMap(center), zoom: limitedZoom);
 }
 
