@@ -1,4 +1,5 @@
 import 'package:characters/characters.dart';
+import 'package:ciudad_de_habitos/domain/building_stage.dart';
 import 'package:ciudad_de_habitos/domain/calendar_date.dart';
 import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/habit_exceptions.dart';
@@ -18,7 +19,79 @@ Matcher throwsInvalid(HabitField field) => throwsA(
   isA<InvalidHabitException>().having((e) => e.field, 'field', field),
 );
 
+const dia1 = CalendarDate(2026, 12, 7);
+
+/// A habit completed on each of [dates], built through the public API.
+Habit completedOn(List<CalendarDate> dates) =>
+    dates.fold(createWith(), (habit, date) => habit.complete(date));
+
 void main() {
+  group('Habit.complete', () {
+    test('3.1 completing today adds one completed day', () {
+      final once = createWith().complete(dia1);
+      final twice = once.complete(dia1.addDays(1));
+
+      expect(once.completedCount, 1);
+      expect(once.isCompletedOn(dia1), isTrue);
+      expect(twice.completedCount, 2);
+    });
+
+    test('3.2 completing the same day twice does not add another day', () {
+      final habit = completedOn([dia1]);
+      final again = habit.complete(dia1);
+
+      expect(again.completedCount, 1);
+      expect(again.isCompletedOn(dia1), isTrue);
+      expect(again, same(habit));
+    });
+
+    test('3.3 completing returns a new habit and keeps the original', () {
+      final habit = createWith();
+      final completed = habit.complete(dia1);
+
+      expect(habit.completedCount, 0);
+      expect(habit.isCompletedOn(dia1), isFalse);
+      expect(completed, isNot(same(habit)));
+    });
+
+    test('2.4 the stage matches stageFor of the completed days', () {
+      for (final n in [0, 1, 3]) {
+        final dates = [for (var i = 0; i < n; i++) dia1.addDays(i)];
+
+        expect(completedOn(dates).stage, stageFor(n), reason: 'for $n days');
+      }
+    });
+
+    test('5.1 a missed day stops the building without going back', () {
+      final dia2 = dia1.addDays(1);
+      final dia4 = dia1.addDays(3);
+      final habit = completedOn([dia1, dia2]); // dia3 is missed
+
+      expect(habit.stage, BuildingStage.foundations);
+
+      final afterDia4 = habit.complete(dia4);
+
+      expect(afterDia4.stage, BuildingStage.structure);
+      expect(afterDia4.completedDates, {dia1, dia2, dia4});
+    });
+
+    test('completing keeps the habit data and an unmodifiable set', () {
+      final habit = createWith(purpose: 'Para dormir mejor');
+      final completed = habit.complete(dia1);
+
+      expect(completed.name, habit.name);
+      expect(completed.purpose, habit.purpose);
+      expect(completed.reminder.hour, habit.reminder.hour);
+      expect(completed.reminder.minute, habit.reminder.minute);
+      expect(completed.plot, habit.plot);
+      expect(completed.seed, habit.seed);
+      expect(
+        () => completed.completedDates.add(dia1.addDays(1)),
+        throwsUnsupportedError,
+      );
+    });
+  });
+
   group('Habit.create length validation', () {
     test('1.3 rejects an empty or blank name', () {
       expect(() => createWith(name: ''), throwsInvalid(HabitField.name));

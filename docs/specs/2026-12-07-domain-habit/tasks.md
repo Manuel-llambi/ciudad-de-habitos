@@ -16,7 +16,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T3 | `ReminderTime` validada y excepciones de validación (`HabitField`, `InvalidHabitException`) | 1.6 | [x] Hecho |
 | T4 | `Plot` y `Habit.create` con recorte de nombre y motivo | 1.1, 1.2 | [x] Hecho |
 | T5 | Validación de largo de nombre y motivo en grafemas (agrega `characters`) | 1.3, 1.4, 1.5 | [x] Hecho |
-| T6 | `Habit.complete` para días nuevos y repetidos, y `stage` derivada | 2.4, 3.1, 3.2, 3.3, 5.1 | [ ] Pendiente |
+| T6 | `Habit.complete` para días nuevos y repetidos, y `stage` derivada | 2.4, 3.1, 3.2, 3.3, 5.1 | [x] Hecho |
 | T7 | `Habit.uncomplete` del día de hoy | 4.1, 4.2 | [ ] Pendiente |
 | T8 | Hábito completado: `isCompleted` y `HabitAlreadyCompletedException` | 6.1, 6.2, 6.3, 6.4 | [ ] Pendiente |
 
@@ -197,7 +197,14 @@ No hay forma pública de crear un `Habit` con fechas cumplidas (reconstruirlo es
 
 **Decision log:**
 
+- 2026-12-07 — Ayudante privado `_withCompletedDates` que copia los datos y reemplaza solo las fechas — **Justificación:** `complete` y `uncomplete` (T7) arman el hábito nuevo igual; un solo lugar que copiar.
+- 2026-12-07 — Ayudante de test `completedOn([...])` que arma hábitos cumplidos encadenando `complete` — **Justificación:** no hay forma pública de crear un hábito con fechas; se usa solo la API real.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/domain/habit_test.dart`, grupo `Habit.complete` (6 tests: 3.1, 3.2, 3.3, 2.4, 5.1, conservación de datos)
+- **Notas:** 5.1 no necesitó código propio: sale de derivar `stage` de `completedCount`.
 
 ## T7 — `Habit.uncomplete` del día de hoy
 

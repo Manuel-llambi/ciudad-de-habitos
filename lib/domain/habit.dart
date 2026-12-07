@@ -1,5 +1,6 @@
 import 'package:characters/characters.dart';
 
+import 'building_stage.dart';
 import 'calendar_date.dart';
 import 'habit_exceptions.dart';
 import 'plot.dart';
@@ -68,4 +69,25 @@ class Habit {
   final Set<CalendarDate> completedDates;
 
   int get completedCount => completedDates.length;
+
+  /// Building stage, derived from the completed days; never stored.
+  BuildingStage get stage => stageFor(completedCount);
+
+  bool isCompletedOn(CalendarDate date) => completedDates.contains(date);
+
+  /// Marks [today] as completed. Completing the same day twice returns this
+  /// same habit, so a day never counts twice.
+  Habit complete(CalendarDate today) {
+    if (isCompletedOn(today)) return this;
+    return _withCompletedDates({...completedDates, today});
+  }
+
+  Habit _withCompletedDates(Set<CalendarDate> dates) => Habit._(
+    name: name,
+    purpose: purpose,
+    reminder: reminder,
+    plot: plot,
+    seed: seed,
+    completedDates: dates,
+  );
 }
