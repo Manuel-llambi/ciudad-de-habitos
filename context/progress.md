@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-Fase 1 terminada: dominio puro en `lib/domain/` (`CalendarDate`, `ReminderTime`, `Plot`, `BuildingStage`/`stageFor`, `Habit` y excepciones) con 37 tests en `test/domain/`, más el test de la plantilla. `flutter analyze` sin problemas. Las carpetas `lib/data`, `game` y `ui` siguen vacías.
+Fases 1 y 2 terminadas. Dominio puro en `lib/domain/`. Escena en `lib/game/`: matemática de cámara en Dart puro (`iso/iso_projection.dart`, `iso/camera_math.dart`, `iso/terrain_tiles.dart`), `TerrainPlaceholder` (damero de dos verdes) y `CityGame` con arrastre, pellizco y rueda. `lib/ui/city_app.dart` monta la escena a pantalla completa; ya no queda nada de la plantilla. 77 tests, `flutter analyze` sin problemas. Fluidez validada a mano en el A55 con `--profile`. `lib/data/` sigue vacía.
 
 ## Hecho recientemente
 
@@ -12,6 +12,7 @@ Fase 1 terminada: dominio puro en `lib/domain/` (`CalendarDate`, `ReminderTime`,
 - 2026-12-07: dependencias y estructura de capas commiteadas.
 - 2026-12-07: harness instalado (`CLAUDE.md`, `context/`, `docs/specs/`, `sources/`, `.claude/`).
 - 2026-12-07: feature "Dominio: hábito, función de construcción y reglas de día" completa (T1–T8, `docs/specs/2026-12-07-domain-habit/`). Se agregó `characters` como dependencia directa.
+- 2026-12-07: feature "Mapa con cámara (arrastre y zoom)" completa (T1–T13, `docs/specs/2026-12-07-map-camera/`). El usuario validó la fluidez y la transición de 1 a 2 dedos en el A55.
 
 ## Decisiones tácticas
 
@@ -29,7 +30,7 @@ Fase 1 terminada: dominio puro en `lib/domain/` (`CalendarDate`, `ReminderTime`,
 
 ## Próximo paso al retomar
 
-Fase 2: ejecutar por TDD el spec aprobado `docs/specs/2026-12-07-map-camera/` (T1–T13), empezando por T1. T13 valida los fps en el A55 con `flutter run --profile`. Seguir explicando cada test en lenguaje simple durante el TDD.
+Feature "Terreno y árboles con semilla fija". **Antes del brainstorming**, definir la paleta de la escena (pasto, árboles, fondo) como tokens en `context/design-system.md` y anotarlo en `decisions.md`; reemplaza los verdes placeholder de `TerrainPlaceholder`. Seguir explicando cada test en lenguaje simple durante el TDD.
 
 ## Bloqueos
 

@@ -81,7 +81,7 @@ Las apps de hábitos usan una racha binaria que vuelve a cero al fallar un día,
 | Feature | Spec |
 |---|---|
 | Dominio: hábito, función de construcción y reglas de día | [docs/specs/2026-12-07-domain-habit/](../docs/specs/2026-12-07-domain-habit/) (hecha 2026-12-07) |
-| Mapa con cámara (arrastre y zoom) | TODO |
+| Mapa con cámara (arrastre y zoom) | [docs/specs/2026-12-07-map-camera/](../docs/specs/2026-12-07-map-camera/) (hecha 2026-12-07) |
 | Terreno y árboles con semilla fija | TODO |
 | Selección de parcela y validez | TODO |
 | Formulario y guardado local del hábito | TODO |
