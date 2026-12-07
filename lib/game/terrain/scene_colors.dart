@@ -11,4 +11,27 @@ abstract final class SceneColors {
   static const grassDark = Color(0xFFAED493);
   static const grassTuft = Color(0xFF8FC074);
   static const cloud = Color(0xFFFFF8EE);
+
+  // Vegetation, rock and flowers.
+  static const treeLight = Color(0xFF7CC672);
+  static const tree = Color(0xFF5FAE5C);
+  static const treeShadow = Color(0xFF3F8C4A);
+  static const pine = Color(0xFF4C9F78);
+  static const pineLight = Color(0xFF6DBB93);
+  static const pineShadow = Color(0xFF357C5B);
+  static const cherry = Color(0xFFFFB48A);
+  static const cherryLight = Color(0xFFFFD2B5);
+  static const cherryShadow = Color(0xFFF08F66);
+  static const trunk = Color(0xFF8A5A3B);
+  static const trunkShadow = Color(0xFF6E4630);
+  static const rock = Color(0xFFB5AA9C);
+  static const rockLight = Color(0xFFCFC5B8);
+  static const rockHighlight = Color(0xFFE3DACD);
+  static const orange = Color(0xFFFF8A2B);
+  static const yellow = Color(0xFFFFC83D);
+  static const coral = Color(0xFFD6452F);
+  static const cream = Color(0xFFFFF8EE);
+
+  /// Soft contact shadow under loose elements: ink at 13 % opacity.
+  static const contactShadow = Color(0x212B2520);
 }
