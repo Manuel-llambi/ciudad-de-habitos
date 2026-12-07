@@ -21,7 +21,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T8 | `GroundLayer`: nubes y motitas | 1.4, 6.1 | [x] Hecho |
 | T9 | `SceneColors` de vegetación y `paintDecor` para los 7 tipos | 4.3 | [x] Hecho |
 | T10 | `DecorPictures`: un `Picture` por tipo, grabado una vez | 8.1 | [x] Hecho |
-| T11 | `DecorComponent`: posición, prioridad y `render` | 5.1 | [ ] Pendiente |
+| T11 | `DecorComponent`: posición, prioridad y `render` | 5.1 | [x] Hecho |
 | T12 | `CityGame`: `GroundLayer` reemplaza a `TerrainPlaceholder` y fondo `mapBackground` | 1.3, 5.2, 6.2, 7.1, 7.2 | [ ] Pendiente |
 | T13 | `CityGame`: un `DecorComponent` por elemento de la distribución | 5.1, 7.1 | [ ] Pendiente |
 | T14 | `CityGame.clearPlot` | 9.5 | [ ] Pendiente |
@@ -350,7 +350,14 @@ Crear `lib/game/terrain/decor_component.dart` con `class DecorComponent extends 
 
 **Decision log:**
 
+- 2026-12-07 — El rojo se confirmó quitando la implementación ya escrita y corriendo el test (falla al no encontrar `decor_component.dart`); después se restauró — **Justificación:** mantener el paso rojo del ciclo aunque el código se escribió antes de correr el test.
+- 2026-12-07 — Se verificó con dos mutaciones (prioridad solo por `x`; posición sin proyectar): falla el test correspondiente en cada caso; se restauró — **Justificación:** confirmar que 5.1 y la posición están cubiertos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/terrain/decor_component_test.dart` (3 tests: posición, prioridad, render)
+- **Notas:** ninguna.
 
 ## T12 — `CityGame`: `GroundLayer` reemplaza a `TerrainPlaceholder` y fondo `mapBackground`
 
