@@ -24,7 +24,7 @@ Fase 0 terminada: proyecto Flutter corriendo en un Samsung A55 con hot reload, d
 
 ## Próximo paso al retomar
 
-Fase 1: correr `brainstorming` y después `specify` para la feature "Dominio: hábito, función de construcción y reglas de día".
+Fase 1: ejecución TDD de `docs/specs/2026-12-07-domain-habit/tasks.md`, empezando por T1 (`CalendarDate`). Spec completo aprobado (requirements, design y tasks). Explicar cada test en lenguaje simple mientras se ejecuta.
 
 ## Bloqueos
 
