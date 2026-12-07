@@ -20,7 +20,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T7 | `SceneColors` del suelo y `GroundLayer`: borde y damero | 1.1, 1.2, 1.3, 5.2 | [x] Hecho |
 | T8 | `GroundLayer`: nubes y motitas | 1.4, 6.1 | [x] Hecho |
 | T9 | `SceneColors` de vegetación y `paintDecor` para los 7 tipos | 4.3 | [x] Hecho |
-| T10 | `DecorPictures`: un `Picture` por tipo, grabado una vez | 8.1 | [ ] Pendiente |
+| T10 | `DecorPictures`: un `Picture` por tipo, grabado una vez | 8.1 | [x] Hecho |
 | T11 | `DecorComponent`: posición, prioridad y `render` | 5.1 | [ ] Pendiente |
 | T12 | `CityGame`: `GroundLayer` reemplaza a `TerrainPlaceholder` y fondo `mapBackground` | 1.3, 5.2, 6.2, 7.1, 7.2 | [ ] Pendiente |
 | T13 | `CityGame`: un `DecorComponent` por elemento de la distribución | 5.1, 7.1 | [ ] Pendiente |
@@ -326,7 +326,13 @@ Crear `lib/game/terrain/decor_pictures.dart` con `class DecorPictures` (design.m
 
 **Decision log:**
 
+- 2026-12-07 — Se verificó con dos mutaciones (grabar en cada pedido; `dispose` sin liberar): falla el test correspondiente en cada caso; se restauró — **Justificación:** confirmar el reuso y la liberación.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/terrain/decor_pictures_test.dart` (2 tests: reuso por tipo, `dispose`)
+- **Notas:** ninguna.
 
 ## T11 — `DecorComponent`: posición, prioridad y `render`
 
