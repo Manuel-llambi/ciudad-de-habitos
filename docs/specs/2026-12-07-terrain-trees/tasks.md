@@ -18,7 +18,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T5 | `scatterTufts` y `cloudCenters` | 1.4, 6.1 | [x] Hecho |
 | T6 | `touchesPlot` y `decorOutsidePlot` | 9.1, 9.2, 9.3, 9.4 | [x] Hecho |
 | T7 | `SceneColors` del suelo y `GroundLayer`: borde y damero | 1.1, 1.2, 1.3, 5.2 | [x] Hecho |
-| T8 | `GroundLayer`: nubes y motitas | 1.4, 6.1 | [ ] Pendiente |
+| T8 | `GroundLayer`: nubes y motitas | 1.4, 6.1 | [x] Hecho |
 | T9 | `SceneColors` de vegetación y `paintDecor` para los 7 tipos | 4.3 | [ ] Pendiente |
 | T10 | `DecorPictures`: un `Picture` por tipo, grabado una vez | 8.1 | [ ] Pendiente |
 | T11 | `DecorComponent`: posición, prioridad y `render` | 5.1 | [ ] Pendiente |
@@ -272,7 +272,16 @@ Agregar a `SceneColors` `cloud` (`#FFF8EE`) y `grassTuft` (`#8FC074`). `GroundLa
 
 **Decision log:**
 
+- 2026-12-07 — `GroundLayerPart` suma `strokeWidth` (null = relleno) — **Justificación:** las motitas son trazos; la tarea lo preveía.
+- 2026-12-07 — Se reemplazó el test de T7 "edge first" por uno con el orden completo (nubes, borde, damero, motitas) — **Justificación:** las nubes pasan a ser la primera capa, así que el test anterior dejaba de valer por diseño, no por un error.
+- 2026-12-07 — Nube: óvalo de 84×26 más dos círculos (radios 15 y 18) encima; motita: "v" de 4×3 px con trazo de 1,2 — **Justificación:** forma blanda a criterio de quien implementa, según la tarea.
+- 2026-12-07 — Se verificó con dos mutaciones (nubes opacas; nubes corridas 200 px): falla el test de las nubes en ambas; se restauró — **Justificación:** confirmar que 6.1 y la opacidad están cubiertos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/terrain/ground_layer_test.dart` (9 tests; nuevos: orden completo, nubes, motitas dentro del mapa)
+- **Notas:** ninguna.
 
 ## T9 — `SceneColors` de vegetación y `paintDecor` para los 7 tipos
 

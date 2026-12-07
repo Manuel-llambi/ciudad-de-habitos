@@ -7,12 +7,14 @@ import 'package:flutter/foundation.dart';
 import '../iso/iso_projection.dart';
 import '../iso/terrain_tiles.dart';
 import '../map_config.dart';
+import '../scatter/scatter.dart';
 import 'scene_colors.dart';
 
-typedef GroundLayerPart = ({Path path, Color color});
+/// One flat layer: filled when [strokeWidth] is null, stroked otherwise.
+typedef GroundLayerPart = ({Path path, Color color, double? strokeWidth});
 
 /// Everything flat on the map, recorded once into a [Picture]:
-/// the terrain edge and the grass checkerboard.
+/// clouds, the terrain edge, the grass checkerboard and grass tufts.
 class GroundLayer extends Component {
   GroundLayer() : super(priority: -1);
 
@@ -26,9 +28,23 @@ class GroundLayer extends Component {
   @override
   Future<void> onLoad() async {
     _layers
-      ..add((path: _leftEdge(), color: SceneColors.mapEdgeLight))
-      ..add((path: _rightEdge(), color: SceneColors.mapEdgeShadow))
-      ..addAll(_checkerboard());
+      ..add((path: _clouds(), color: _cloudColor, strokeWidth: null))
+      ..add((
+        path: _leftEdge(),
+        color: SceneColors.mapEdgeLight,
+        strokeWidth: null,
+      ))
+      ..add((
+        path: _rightEdge(),
+        color: SceneColors.mapEdgeShadow,
+        strokeWidth: null,
+      ))
+      ..addAll(_checkerboard())
+      ..add((
+        path: _tufts(),
+        color: SceneColors.grassTuft,
+        strokeWidth: _tuftStroke,
+      ));
     _picture = _record();
   }
 
@@ -49,7 +65,15 @@ class GroundLayer extends Component {
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
     for (final layer in _layers) {
-      canvas.drawPath(layer.path, Paint()..color = layer.color);
+      final paint = Paint()..color = layer.color;
+      final stroke = layer.strokeWidth;
+      if (stroke != null) {
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.round;
+      }
+      canvas.drawPath(layer.path, paint);
     }
     return recorder.endRecording();
   }
@@ -78,8 +102,41 @@ class GroundLayer extends Component {
       (tile.isDark ? dark : light).addPolygon(points, true);
     }
     return [
-      (path: light, color: SceneColors.grassLight),
-      (path: dark, color: SceneColors.grassDark),
+      (path: light, color: SceneColors.grassLight, strokeWidth: null),
+      (path: dark, color: SceneColors.grassDark, strokeWidth: null),
     ];
+  }
+
+  static final _cloudColor = SceneColors.cloud.withValues(alpha: 0.95);
+  static const double _tuftStroke = 1.2;
+
+  /// Soft clouds: a wide oval with two puffs on top, around each center.
+  static Path _clouds() {
+    final path = Path();
+    for (final c in cloudCenters) {
+      final center = Offset(c.x, c.y);
+      path
+        ..addOval(Rect.fromCenter(center: center, width: 84, height: 26))
+        ..addOval(
+          Rect.fromCircle(center: center + const Offset(-14, -10), radius: 15),
+        )
+        ..addOval(
+          Rect.fromCircle(center: center + const Offset(12, -12), radius: 18),
+        );
+    }
+    return path;
+  }
+
+  /// Short "v" strokes, one per tuft position.
+  static Path _tufts() {
+    final path = Path();
+    for (final t in scatterTufts(MapConfig.terrainSeed)) {
+      final base = _world(t.x, t.y);
+      path
+        ..moveTo(base.dx - 2, base.dy - 3)
+        ..lineTo(base.dx, base.dy)
+        ..lineTo(base.dx + 2, base.dy - 3);
+    }
+    return path;
   }
 }

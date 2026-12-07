@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:ciudad_de_habitos/game/scatter/scatter.dart';
 import 'package:ciudad_de_habitos/game/terrain/ground_layer.dart';
 import 'package:ciudad_de_habitos/game/terrain/scene_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,15 +35,38 @@ void main() {
     expect(colorsAt(const Offset(0, -10)), isEmpty);
   });
 
-  test('draws the edge first and the grass on top', () {
-    expect(ground.layers.map((l) => l.color).take(2), [
+  test('draws clouds, edge, grass and tufts in that order', () {
+    final colors = ground.layers.map((l) => l.color).toList();
+
+    expect(colors, hasLength(6));
+    expect(colors.first.withValues(alpha: 1), SceneColors.cloud);
+    expect(colors.sublist(1, 3), [
       SceneColors.mapEdgeLight,
       SceneColors.mapEdgeShadow,
     ]);
-    expect(ground.layers.map((l) => l.color).skip(2).toSet(), {
+    expect(colors.sublist(3, 5).toSet(), {
       SceneColors.grassLight,
       SceneColors.grassDark,
     });
+    expect(colors.last, SceneColors.grassTuft);
+  });
+
+  test('floats a cloud over every cloud center', () {
+    final clouds = ground.layers.first;
+
+    expect(clouds.color.a, closeTo(0.95, 0.01));
+    for (final c in cloudCenters) {
+      expect(clouds.path.contains(Offset(c.x, c.y)), isTrue, reason: '$c');
+    }
+  });
+
+  test('keeps the grass tufts inside the map', () {
+    final bounds = ground.layers.last.path.getBounds();
+
+    expect(bounds.left, greaterThanOrEqualTo(-512));
+    expect(bounds.right, lessThanOrEqualTo(512));
+    expect(bounds.top, greaterThanOrEqualTo(0));
+    expect(bounds.bottom, lessThanOrEqualTo(512));
   });
 
   test('sits below every other element', () {

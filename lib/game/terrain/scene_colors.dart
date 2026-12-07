@@ -9,4 +9,6 @@ abstract final class SceneColors {
   static const mapEdgeShadow = Color(0xFFCDAE86);
   static const grassLight = Color(0xFFB7DA9A);
   static const grassDark = Color(0xFFAED493);
+  static const grassTuft = Color(0xFF8FC074);
+  static const cloud = Color(0xFFFFF8EE);
 }
