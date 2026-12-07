@@ -12,7 +12,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `SeededRandom` (mulberry32 de 32 bits) con valores fijados | 2.1, 2.3 | [x] Hecho |
-| T2 | `DecorKind`, `Decor` y `pickKind` por franjas de pesos | 4.1 | [ ] Pendiente |
+| T2 | `DecorKind`, `Decor` y `pickKind` por franjas de pesos | 4.1 | [x] Hecho |
 | T3 | `scatterDecor`: margen, distancia mínima, corte por intentos y semilla del terreno | 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 4.2 | [ ] Pendiente |
 | T4 | Orden por profundidad de `scatterDecor` y `depthPriority` | 3.4, 5.1 | [ ] Pendiente |
 | T5 | `scatterTufts` y `cloudCenters` | 1.4, 6.1 | [ ] Pendiente |
@@ -109,7 +109,14 @@ Crear `lib/game/scatter/decor.dart` con el `enum DecorKind` (7 valores con `weig
 
 **Decision log:**
 
+- 2026-12-07 — `pickKind` devuelve el último tipo si el redondeo deja `r` por encima de la suma acumulada — **Justificación:** los pesos suman 1 solo aproximadamente en `double`.
+- 2026-12-07 — Se verificó con dos mutaciones (comparar contra el peso propio en vez del acumulado; cerezo con peso 0,15): fallan el test de franjas y el del cerezo, respectivamente; se restauró — **Justificación:** confirmar que las franjas y la rareza del cerezo están cubiertas.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/scatter/decor_test.dart` (4 tests: franjas, rango inválido, cerezo y suma de pesos, igualdad de `Decor`)
+- **Notas:** ninguna.
 
 ## T3 — `scatterDecor`: margen, distancia mínima, corte por intentos y semilla del terreno
 
