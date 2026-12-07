@@ -11,7 +11,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `SeededRandom` (mulberry32 de 32 bits) con valores fijados | 2.1, 2.3 | [ ] Pendiente |
+| T1 | `SeededRandom` (mulberry32 de 32 bits) con valores fijados | 2.1, 2.3 | [x] Hecho |
 | T2 | `DecorKind`, `Decor` y `pickKind` por franjas de pesos | 4.1 | [ ] Pendiente |
 | T3 | `scatterDecor`: margen, distancia mínima, corte por intentos y semilla del terreno | 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 4.2 | [ ] Pendiente |
 | T4 | Orden por profundidad de `scatterDecor` y `depthPriority` | 3.4, 5.1 | [ ] Pendiente |
@@ -82,7 +82,14 @@ Los valores esperados de los tests están **precalculados por el planner** con e
 
 **Decision log:**
 
+- 2026-12-07 — Los valores esperados se copiaron de la tarea y se volvieron a cruzar contra mulberry32 de referencia en Node antes de implementar — **Justificación:** confirmar que el test fija la secuencia correcta.
+- 2026-12-07 — Se verificó con dos mutaciones (sin máscara en el primer paso; `>> 16` en vez de `>> 15`): falla el test de la secuencia de referencia en ambas; se restauró — **Justificación:** confirmar que cualquier desvío del algoritmo se detecta.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/scatter/seeded_random_test.dart` (5 tests: secuencia de referencia, `nextDouble`, repetibilidad, rango, semilla a 32 bits)
+- **Notas:** ninguna.
 
 ## T2 — `DecorKind`, `Decor` y `pickKind` por franjas de pesos
 
