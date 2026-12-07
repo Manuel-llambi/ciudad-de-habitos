@@ -25,6 +25,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T12 | `CityGame`: `GroundLayer` reemplaza a `TerrainPlaceholder` y fondo `mapBackground` | 1.3, 5.2, 6.2, 7.1, 7.2 | [x] Hecho |
 | T13 | `CityGame`: un `DecorComponent` por elemento de la distribución | 5.1, 7.1 | [x] Hecho |
 | T14 | `CityGame.clearPlot` | 9.5 | [x] Hecho |
+| T16 | Tronco que llega a la copa | 4.3, 8.2 | [ ] Pendiente |
 | T15 | Verificación manual de fluidez y fidelidad en el A55 | 8.1, 8.2 | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -43,7 +44,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | 3.4 | T4 |
 | 4.1 | T2 |
 | 4.2 | T3 |
-| 4.3 | T9 |
+| 4.3 | T9, T16 (tronco unido a la copa) |
 | 5.1 | T4 (fórmula), T11 (componente), T13 (escena) |
 | 5.2 | T7 (`priority = -1`), T12 (primero en el `world`) |
 | 6.1 | T5 (centros), T8 (dibujo en esos centros) |
@@ -51,7 +52,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | 7.1 | T12 (un suelo, sin `TerrainPlaceholder`), T13 (45 elementos) |
 | 7.2 | T12 |
 | 8.1 | T10 (soporte: un `Picture` por tipo), T15 (medición) |
-| 8.2 | T15 |
+| 8.2 | T16 (corrección detectada en T15: tronco cortado antes de la copa), T15 |
 | 9.1, 9.2, 9.3, 9.4 | T6 |
 | 9.5 | T14 |
 
@@ -436,10 +437,32 @@ Agregar a `CityGame` `void clearPlot(Plot plot)`: recorre los `DecorComponent` d
 - **Tests:** `test/game/city_game_test.dart`, grupo `clearPlot` (2 tests: retira solo lo que toca, parcela vacía)
 - **Notas:** `clearPlot` no tiene llamador todavía; lo invoca la feature de parcela.
 
+## T16 — Tronco que llega a la copa
+
+**Requisitos:** 4.3, 8.2
+**Depende de:** T9
+
+**Descripción:**
+
+Hallazgo de T15 en el A55: en `bigTree` el tronco (alto 11) termina debajo de la "V" que forman los dos lóbulos bajos de la copa (centros (−6, −19) r 8 y (6, −20) r 8,5; lóbulo superior en (0, −26)), y entre tronco y copa se ve el pasto. En `roundTree` y `cherry` (tronco 9, copa con centro (0, −17) y radio 10,5) el tronco se une, pero con poco margen. En `lib/game/terrain/decor_painters.dart`, alargar el tronco de cada árbol para que entre en su copa: `bigTree` a ≈ 18 px y `roundTree`/`cherry` a ≈ 13 px (alturas finales a criterio de quien implementa, siempre que el extremo superior quede tapado por la copa). El tronco se sigue dibujando antes que la copa, así la parte que se mete en ella queda oculta. El tronco del pino es solo la base debajo de los pisos y no cambia, pero entra en el test como resguardo. Sin cambios en design.md: no fija alturas de tronco. Tests en `test/game/terrain/decor_painters_test.dart`, grupo `trunk reaches the crown`, con `test` asíncrono (no `testWidgets`, donde `toImage` exigiría `runAsync`).
+
+Procedimiento del test de píxeles, por tipo: `PictureRecorder` → `Canvas` → `canvas.translate(32, 48)` → `paintDecor` → `endRecording().toImage(64, 64)` → `toByteData(format: ImageByteFormat.rawRgba)`. Con esa traslación entera, el píxel (32, 48 + y) cubre el área del canvas [0, 1) × [y, y + 1); el alfa está en el byte `((48 + y) × 64 + 32) × 4 + 3`. Se recorren las filas `y = −3, −4, …, −C`, que cubren de y = −2 (justo encima de la sombra de contacto, que es translúcida) hasta la altura `−C` del centro de la copa: `C = 17` para `roundTree` y `cherry`, `C = 20` para `bigTree` y `pine`. Se liberan `Picture` e `Image` al terminar.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 8.2 / 4.3 — para `roundTree`, `bigTree`, `cherry` y `pine`, cada píxel de la columna x = 0 entre y = −2 y la altura del centro de la copa (filas descriptas arriba) tiene alfa 255: el tronco llega a la copa sin pasto en medio. Falla hoy para `bigTree` (con tronco 11 la fila que cubre [−12, −11) queda con cobertura parcial entre el tronco y el lóbulo izquierdo); `roundTree`, `cherry` y `pine` pasan desde el inicio y quedan como resguardo. El mensaje de falla nombra el tipo y la fila.
+- Diseño (orden de dibujo) — con el `SpyCanvas` de T9 (registra los `Paint` en orden; colores comparados con `toARGB32()`), para `roundTree`, `bigTree` y `cherry` el primer `Paint` de color `trunk` aparece antes que el primero de los tonos de copa (`treeShadow`/`tree`/`treeLight` o `cherryShadow`/`cherry`/`cherryLight`): la parte del tronco que entra en la copa queda tapada. Falla si el tronco se dibuja después de la copa.
+- 4.3 — los tests de T9 (no lanza, solo tokens, solo relleno, con `contactShadow`) siguen pasando sin cambios.
+- Verificación del rojo — antes de alargar los troncos, el test de píxeles falla solo para `bigTree`; se anota en el Decision log junto con una mutación (por ejemplo, volver `bigTree` a tronco 11 o dibujar el tronco después de la copa) que haga fallar el test correspondiente.
+
+**Decision log:**
+
+**Outcome:**
+
 ## T15 — Verificación manual de fluidez y fidelidad en el A55
 
 **Requisitos:** 8.1, 8.2
-**Depende de:** T1–T14
+**Depende de:** T1–T14, T16
 
 **Descripción:**
 
