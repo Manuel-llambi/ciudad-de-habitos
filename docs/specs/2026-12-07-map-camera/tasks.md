@@ -11,7 +11,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `MapConfig` (medidas del mapa), `tileToWorld` y `worldToTile` | 2.1, 2.2 | [ ] Pendiente |
+| T1 | `MapConfig` (medidas del mapa), `tileToWorld` y `worldToTile` | 2.1, 2.2 | [x] Hecho |
 | T2 | `TerrainTile` y `terrainTiles()`: 256 tiles en damero | 1.2 | [ ] Pendiente |
 | T3 | `clampToMap`: límite del centro al rombo | 3.2, 3.3 | [ ] Pendiente |
 | T4 | `CameraView`, `screenToWorld` y `anchoredView` (anclaje sin límites) | 3.1, 4.2, 5.2 | [ ] Pendiente |
@@ -61,7 +61,15 @@ Crear `lib/game/map_config.dart` con `abstract final class MapConfig` y solo las
 
 **Decision log:**
 
+- 2026-12-07 — Las mitades del tile (`_halfWidth`, `_halfHeight`) se derivan de `MapConfig` en vez de escribir 32 y 16 — **Justificación:** una sola fuente para el tamaño del tile.
+- 2026-12-07 — Matcher local `isPointCloseTo` (tolerancia 1e-9 por eje) en el test — **Justificación:** los puntos fraccionarios no se comparan con `==` exacto.
+- 2026-12-07 — Se verificó la inversa con dos mutaciones (x e y intercambiados; signo de `wx / 32` invertido): ambas hacen fallar los tests; se restauró — **Justificación:** confirmar que los tests detectan los errores típicos de la inversa.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/iso/iso_projection_test.dart` (3 tests: 2.1, inversa sola, 2.2)
+- **Notas:** se eliminó `lib/game/.gitkeep`.
 
 ## T2 — `TerrainTile` y `terrainTiles()`: 256 tiles en damero
 
