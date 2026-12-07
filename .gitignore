@@ -46,3 +46,11 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Secrets and local config (see context/data-rules.md)
+.env*
+*.jks
+*.keystore
+android/key.properties
+.claude/settings.local.json
+node_modules/

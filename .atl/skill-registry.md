@@ -6,6 +6,7 @@ Last updated: 2026-12-07
 
 ## Sources scanned
 
+- .claude\skills
 - C:\Users\manue\.agents\skills
 - C:\Users\manue\.claude\skills
 - C:\Users\manue\.gemini\skills
@@ -22,6 +23,7 @@ Last updated: 2026-12-07
 
 | Skill | Trigger / description | Scope | Path |
 | --- | --- | --- | --- |
+| `brainstorming` | Trigger: brainstorm, idea para una nueva feature, antes de implementar, diseñar una feature. Convierte una idea vaga en un diseño aprobado mediante un diálogo de una pregunta a la vez, antes de escribir código. | project | `C:\Users\manue\Desktop\Ciudad de habitos\.claude\skills\brainstorming\SKILL.md` |
 | `branch-pr` | Create Gentle AI pull requests with issue-first checks. Trigger: creating, opening, or preparing PRs for review. | user | `C:\Users\manue\.claude\skills\branch-pr\SKILL.md` |
 | `chained-pr` | Trigger: PRs over 400 lines, stacked PRs, review slices. Split oversized changes into chained PRs that protect review focus. | user | `C:\Users\manue\.claude\skills\chained-pr\SKILL.md` |
 | `cognitive-doc-design` | Design docs that reduce cognitive load. Trigger: writing guides, READMEs, RFCs, onboarding, architecture, or review-facing docs. | user | `C:\Users\manue\.claude\skills\cognitive-doc-design\SKILL.md` |
@@ -35,8 +37,10 @@ Last updated: 2026-12-07
 | `impeccable` | Use when the user wants to design, redesign, shape, critique, audit, polish, clarify, distill, harden, optimize, adapt, animate, colorize, extract, or otherwise improve a frontend interface. Covers websites, landing pages, dashboards, product UI, app shells, components, forms, settings, onboarding, and empty states. Handles UX review, visual hierarchy, information architecture, cognitive load, accessibility, performance, responsive behavior, theming, anti-patterns, typography, fonts, spacing, layout, alignment, color, motion, micro-interactions, UX copy, error states, edge cases, i18n, and reusable design systems or tokens. Also use for bland designs that need to become bolder or more delightful, loud designs that should become quieter, live browser iteration on UI elements, or ambitious visual effects that should feel technically extraordinary. Not for backend-only or non-UI tasks. | user | `C:\Users\manue\.agents\skills\impeccable\SKILL.md` |
 | `issue-creation` | Create Gentle AI issues with issue-first checks. Trigger: creating GitHub issues, bug reports, or feature requests. | user | `C:\Users\manue\.claude\skills\issue-creation\SKILL.md` |
 | `judgment-day` | Trigger: judgment day, dual review, adversarial review, juzgar. Run explicit blind dual review with at most two scoped fix/re-judgment rounds. | user | `C:\Users\manue\.claude\skills\judgment-day\SKILL.md` |
+| `planning-task` | Trigger: crear tasks.md, iterar tasks.md, planificar tareas del spec, retomar planeación, bootstrap de tareas. Convierte un requirements.md y design.md ya aprobados en un tasks.md 100% convergido, lanzando el subagente planner en modo bootstrap y luego una tarea por invocación hasta que todas obtengan veredicto CRITERIA MET. | project | `C:\Users\manue\Desktop\Ciudad de habitos\.claude\skills\planning-task\SKILL.md` |
 | `skill-creator` | Trigger: new skills, agent instructions, documenting AI usage patterns. Create LLM-first skills with valid frontmatter. | user | `C:\Users\manue\.claude\skills\skill-creator\SKILL.md` |
 | `skill-improver` | Trigger: improve skills, audit skills, refactor skills, skill quality. Audit and upgrade existing LLM-first skills. | user | `C:\Users\manue\.claude\skills\skill-improver\SKILL.md` |
+| `specify` | Trigger: spec this out, escribir requirements, definir la feature, before we build, escribir el spec. Convierte una idea aprobada en requirements.md (historias de usuario con criterios de aceptación Dado/Cuando/Entonces), design.md (arquitectura) y tasks.md (checklist de implementación con decision log), cada uno con su propia aprobación. | project | `C:\Users\manue\Desktop\Ciudad de habitos\.claude\skills\specify\SKILL.md` |
 | `ui-ux-pro-max` | UI/UX design intelligence for web, mobile, and desktop. This skill should be used when designing, building, reviewing, or fixing interfaces, including pages, components, design systems, accessibility, interaction, responsive layout, typography, color, charts, and stack-specific UI implementation. Searchable local data: 79 searchable styles (50 active), 192 product palettes and reasoning profiles, 74 font pairings, 119 UX guidelines, 105 icons, 17 GSAP presets, 25 chart types, and 22 stacks. | user | `C:\Users\manue\.agents\skills\ui-ux-pro-max\SKILL.md` |
 | `web-design-guidelines` | Review UI code for Web Interface Guidelines compliance. Use when asked to "review my UI", "check accessibility", "audit design", "review UX", or "check my site against best practices". | user | `C:\Users\manue\.agents\skills\web-design-guidelines\SKILL.md` |
 | `work-unit-commits` | Plan commits as reviewable work units. Trigger: implementation, commit splitting, chained PRs, or keeping tests and docs with code. | user | `C:\Users\manue\.claude\skills\work-unit-commits\SKILL.md` |
