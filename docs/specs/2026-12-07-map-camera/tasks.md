@@ -19,7 +19,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T6 | `anchoredView` aplica `clampToMap` después del anclaje | 3.4, 4.4 | [x] Hecho |
 | T7 | Factor de zoom de la rueda (`zoomAfterScroll`) | 5.1 | [x] Hecho |
 | T8 | `TerrainPlaceholder`: dos `Path` precalculados y su `render` | 1.2 | [x] Hecho |
-| T9 | `CityGame.onLoad`: terreno en el `world` y cámara inicial | 1.1, 1.2 | [ ] Pendiente |
+| T9 | `CityGame.onLoad`: terreno en el `world` y cámara inicial | 1.1, 1.2 | [x] Hecho |
 | T10 | `CityApp` a pantalla completa, `main.dart` nuevo y baja del test de la plantilla | 1.3 | [ ] Pendiente |
 | T11 | `CityGame.onScaleStart`/`onScaleUpdate`: arrastre y pellizco | 3.1, 3.4, 4.1, 4.2, 4.3, 4.4 | [ ] Pendiente |
 | T12 | `CityGame.onScroll`: zoom con la rueda anclado al puntero | 5.1, 5.2 | [ ] Pendiente |
@@ -269,7 +269,15 @@ Agregar `initialZoom = 1` a `MapConfig`. Crear `lib/game/city_game.dart` con `cl
 
 **Decision log:**
 
+- 2026-12-07 — Alcanzó `flutter_test`: el helper `pumpCityGame` monta un `GameWidget`, espera `game.loaded` con `tester.runAsync` y hace dos `pump` para que el `world` procese los hijos encolados. No se sumó `flame_test` — **Justificación:** sin fricción, se mantiene la decisión del diseño.
+- 2026-12-07 — El centro inicial se calcula como `tileToWorld((size / 2, size / 2))` en vez de escribir (0, 256) — **Justificación:** sigue siendo correcto si cambia el tamaño del mapa.
+- 2026-12-07 — Se verificó con dos mutaciones (sin `world.add`; centro en el tile (7, 7)): falla el test correspondiente en cada caso; se restauró — **Justificación:** confirmar que 1.1 y 1.2 están cubiertos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/city_game_test.dart` (2 tests: cámara inicial 1.1, terreno en el `world` 1.2)
+- **Notas:** ninguna.
 
 ## T10 — `CityApp` a pantalla completa, `main.dart` nuevo y baja del test de la plantilla
 
