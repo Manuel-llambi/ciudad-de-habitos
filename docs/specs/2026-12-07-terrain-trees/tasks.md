@@ -16,7 +16,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T3 | `scatterDecor`: margen, distancia mínima, corte por intentos y semilla del terreno | 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 4.2 | [x] Hecho |
 | T4 | Orden por profundidad de `scatterDecor` y `depthPriority` | 3.4, 5.1 | [x] Hecho |
 | T5 | `scatterTufts` y `cloudCenters` | 1.4, 6.1 | [x] Hecho |
-| T6 | `touchesPlot` y `decorOutsidePlot` | 9.1, 9.2, 9.3, 9.4 | [ ] Pendiente |
+| T6 | `touchesPlot` y `decorOutsidePlot` | 9.1, 9.2, 9.3, 9.4 | [x] Hecho |
 | T7 | `SceneColors` del suelo y `GroundLayer`: borde y damero | 1.1, 1.2, 1.3, 5.2 | [ ] Pendiente |
 | T8 | `GroundLayer`: nubes y motitas | 1.4, 6.1 | [ ] Pendiente |
 | T9 | `SceneColors` de vegetación y `paintDecor` para los 7 tipos | 4.3 | [ ] Pendiente |
@@ -218,7 +218,14 @@ Crear `lib/game/scatter/plot_clearing.dart` con `bool touchesPlot(Decor decor, P
 
 **Decision log:**
 
+- 2026-12-07 — `touchesPlot` calcula el punto más cercano de la parcela con `clamp` por eje y compara la distancia euclídea a ese punto — **Justificación:** da 0 adentro, la distancia al borde a los costados y a la esquina en diagonal, con una sola fórmula.
+- 2026-12-07 — Se verificó con dos mutaciones (`<=` en vez de `<`; distancia máxima por eje en vez de euclídea): falla el test del borde y el de la diagonal, respectivamente; se restauró — **Justificación:** confirmar que 9.3 y el caso diagonal de 9.2 están cubiertos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/scatter/plot_clearing_test.dart` (5 tests: sobre la parcela, copa que toca, diagonal, a distancia del radio o más, `decorOutsidePlot`)
+- **Notas:** ninguna.
 
 ## T7 — `SceneColors` del suelo y `GroundLayer`: borde y damero
 
