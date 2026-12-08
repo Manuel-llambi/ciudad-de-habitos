@@ -23,7 +23,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T10 | `PlotCard`: acciones y estilo de los botones | 1.3, 4.3, 4.4, 4.5, 5.1, 5.2 | [x] Hecho |
 | T11 | `CityApp`: tema y `PlotCard` sobre la escena, flujo completo | 1.1, 1.2, 5.1, 5.3 | [x] Hecho |
 | T12 | Verificación manual en el A55 | 2.3, 2.5 | [ ] Pendiente |
-| T13 | `buildAppTheme`: roles tipográficos `titleMedium`, `bodyMedium` y `labelLarge` con un `GoogleFonts.nunito` por peso | 1.1, 4.3, 4.4 (soporte) | [ ] Pendiente |
+| T13 | `buildAppTheme`: roles tipográficos `titleMedium`, `bodyMedium` y `labelLarge` con un `GoogleFonts.nunito` por peso | 1.1, 4.3, 4.4 (soporte) | [x] Hecho |
 | T14 | `PlotCard`: `Material` transparente alrededor de la tarjeta, y textos y botones con los roles del tema cambiando solo el color | 1.1, 4.3, 4.4 (guarda: 1.2, 2.4) | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -534,7 +534,18 @@ Hoy fallan los tres roles: tamaño, peso y familia salen de la tipografía por d
 
 **Decision log:**
 
+- 2026-12-08 — Rojo: grupo `default text theme` en `test/ui/app_theme_test.dart` con `setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false)` y cuatro tests que llaman a `buildAppTheme()` sin argumento. Fallaron los tres de roles por la razón esperada (el rol sale de la tipografía por defecto: `fontSize` nulo en el primer `expect`, porque el `TextTheme` base de `ThemeData` no trae tamaños); el de `bodyLarge` con `Nunito_regular` pasó desde el principio porque es una guarda contra cambiar la base. El comentario de arriba del archivo se ajustó para nombrar la excepción del grupo; los 12 tests previos no se tocaron — **Justificación:** criterios de T13 y regla de T8.
+- 2026-12-08 — Verde: función privada `_nunitoTextTheme()` con `GoogleFonts.nunitoTextTheme().copyWith(titleMedium: GoogleFonts.nunito(17, w800), bodyMedium: GoogleFonts.nunito(14, w600), labelLarge: GoogleFonts.nunito(15, w800))` y comentario de `buildAppTheme` actualizado. Un `textTheme` recibido se sigue usando tal cual — **Justificación:** design.md (AppColors y tema, Decisiones).
+- 2026-12-08 — Mutación 1 (la que pide la tarea): roles armados con `nunitoTextTheme().<rol>?.copyWith(fontSize: …, fontWeight: …)`. Fallan los tres tests de roles por la familia (`Nunito_regular` en vez de `Nunito_800`/`Nunito_600`). En el entorno de test la familia sale `Nunito_regular` y no `Nunito_500` como anticipaba la descripción, porque la tipografía base no trae pesos; el bug que se detecta es el mismo — **Justificación:** criterio "un archivo por peso".
+- 2026-12-08 — Mutación 2: base cambiada por `const TextTheme()`. Falla "the other roles keep the Nunito text theme" (`Roboto` en vez de `Nunito_regular`) — **Justificación:** criterio "base Nunito".
+- 2026-12-08 — Mutación 3: `labelLarge` con `FontWeight.w700`. Falla el test de `labelLarge` por el peso. Las tres mutaciones se revirtieron — **Justificación:** comprobar que el peso se mide aparte de la familia.
+- 2026-12-08 — Sin red: con `allowRuntimeFetching = false` (y en `test()` sin binding) la carga de la fuente falla en el acto y solo imprime el aviso `google_fonts was unable to load font …`; no hay pedido HTTP. Fuera del grupo nuevo ningún test llama a `buildAppTheme()` ni a `CityApp()` sin `textTheme` (verificado con `rg`) — **Justificación:** criterio "sin regresiones".
+
 **Outcome:**
+
+- **Estado:** Hecho.
+- **Tests:** 4 nuevos en `test/ui/app_theme_test.dart` (grupo `default text theme`); `flutter analyze` sin issues y `flutter test` 218 pasando (214 + 4).
+- **Notas:** los avisos de `debugPrint` de `google_fonts` en el grupo nuevo son esperables y no fallan. T14 (`PlotCard` con los roles del tema) y la nueva pasada de T12 siguen pendientes.
 
 ## T14 — `PlotCard`: `Material` transparente alrededor de la tarjeta, y textos y botones con los roles del tema cambiando solo el color
 

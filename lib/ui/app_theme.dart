@@ -6,8 +6,9 @@ import 'app_colors.dart';
 /// App theme built from the design tokens.
 ///
 /// Without [textTheme] it uses Nunito through GoogleFonts, which downloads the
-/// font at runtime. A given [textTheme] is used as is and never goes through
-/// GoogleFonts, so tests can build the theme without a network request.
+/// font at runtime, with the typography roles of the design system built by
+/// [_nunitoTextTheme]. A given [textTheme] is used as is and never goes
+/// through GoogleFonts, so tests can build the theme without a network request.
 ThemeData buildAppTheme({TextTheme? textTheme}) => ThemeData(
   colorScheme: const ColorScheme.light(
     primary: AppColors.orange,
@@ -18,5 +19,17 @@ ThemeData buildAppTheme({TextTheme? textTheme}) => ThemeData(
     onSurface: AppColors.ink,
     error: AppColors.coral,
   ),
-  textTheme: textTheme ?? GoogleFonts.nunitoTextTheme(),
+  textTheme: textTheme ?? _nunitoTextTheme(),
+);
+
+/// Nunito text theme with the roles the app uses.
+///
+/// Each role is a `GoogleFonts.nunito` style with its own weight, so it loads
+/// the font file of that weight (for example `Nunito_800`). Changing the weight
+/// of a GoogleFonts style with `copyWith` keeps the loaded file and renders a
+/// synthetic bold instead. Widgets take these roles and only change the color.
+TextTheme _nunitoTextTheme() => GoogleFonts.nunitoTextTheme().copyWith(
+  titleMedium: GoogleFonts.nunito(fontSize: 17, fontWeight: FontWeight.w800),
+  bodyMedium: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w600),
+  labelLarge: GoogleFonts.nunito(fontSize: 15, fontWeight: FontWeight.w800),
 );

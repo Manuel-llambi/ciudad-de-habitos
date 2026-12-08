@@ -1,10 +1,13 @@
 import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-// Every test passes a textTheme: buildAppTheme() without one calls
-// GoogleFonts, which starts a network request that fails under flutter test.
+// Every test outside the 'default text theme' group passes a textTheme:
+// buildAppTheme() without one calls GoogleFonts, which would start a network
+// request. That group turns runtime fetching off, so the font load fails
+// locally (only a debugPrint) and no request is made.
 const TextTheme base = TextTheme(bodyMedium: TextStyle(fontFamily: 'TestFont'));
 
 void main() {
@@ -49,6 +52,38 @@ void main() {
       final theme = buildAppTheme(textTheme: base);
 
       expect(theme.textTheme.bodyMedium?.fontFamily, 'TestFont');
+    });
+  });
+
+  group('default text theme', () {
+    setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
+    test('titleMedium is Nunito 17/800 from the 800 file', () {
+      final style = buildAppTheme().textTheme.titleMedium;
+
+      expect(style?.fontSize, 17);
+      expect(style?.fontWeight, FontWeight.w800);
+      expect(style?.fontFamily, 'Nunito_800');
+    });
+
+    test('bodyMedium is Nunito 14/600 from the 600 file', () {
+      final style = buildAppTheme().textTheme.bodyMedium;
+
+      expect(style?.fontSize, 14);
+      expect(style?.fontWeight, FontWeight.w600);
+      expect(style?.fontFamily, 'Nunito_600');
+    });
+
+    test('labelLarge is Nunito 15/800 from the 800 file', () {
+      final style = buildAppTheme().textTheme.labelLarge;
+
+      expect(style?.fontSize, 15);
+      expect(style?.fontWeight, FontWeight.w800);
+      expect(style?.fontFamily, 'Nunito_800');
+    });
+
+    test('the other roles keep the Nunito text theme', () {
+      expect(buildAppTheme().textTheme.bodyLarge?.fontFamily, 'Nunito_regular');
     });
   });
 }
