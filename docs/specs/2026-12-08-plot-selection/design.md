@@ -132,7 +132,13 @@ class GhostPlotComponent extends PositionComponent
 
 - `abstract final class AppColors`: los 9 tokens del "Núcleo de la interfaz" (`orange`, `ink`, `inkSoft`, `peach`, `cream`, `green`, `coral`, `checkboxBorder`, `progressTrack`), con los valores tal cual design-system.md.
 - `abstract final class AppShapes`: `radiusButton = 14`, `radiusCard = 22`, `touchTarget = 44`. Solo los que usa esta feature.
-- `ThemeData buildAppTheme({TextTheme? textTheme})`: `ColorScheme` según design-system.md (Tokens) y `textTheme` en Nunito. Por defecto aplica `GoogleFonts.nunitoTextTheme()`; los tests pasan un `TextTheme` base para no depender de la red.
+- `ThemeData buildAppTheme({TextTheme? textTheme})`: `ColorScheme` según design-system.md (Tokens) y `textTheme` en Nunito. Por defecto usa `GoogleFonts.nunitoTextTheme()` con los roles tipográficos de esta feature reemplazados por estilos armados con `GoogleFonts.nunito(fontSize: …, fontWeight: …)`, así cada peso baja su propio archivo:
+  - `titleMedium`: 17/800 (título de la tarjeta; "Título de ventana inferior" en design-system.md);
+  - `bodyMedium`: 14/600 (texto de la tarjeta; "Cuerpo");
+  - `labelLarge`: 15/800 (botones; "Botón").
+
+  Los tests pasan un `TextTheme` base para no depender de la red.
+- **Regla de uso de los roles:** los widgets toman el estilo del rol del tema (`Theme.of(context).textTheme.<rol>`) y solo le cambian el color. Nunca cambian el peso ni el tamaño con `copyWith` o con un `TextStyle` propio: `google_fonts` nombra la familia con el peso adentro (por ejemplo `Nunito_regular`), y otro peso sale como negrita sintética del archivo cargado. Los demás roles de la tabla de Tipografía se agregan cuando una feature los use.
 - **Dependencia nueva:** `google_fonts`. Como baja la fuente en tiempo de ejecución, se agrega `<uses-permission android:name="android.permission.INTERNET"/>` al `AndroidManifest.xml` de `main`: hoy solo está en `debug` y `profile`, y sin el permiso la versión release caería siempre a la fuente del sistema.
 
 ### PlotCard (`lib/ui/plot_card.dart`) — Req. 1, 4, 5.1
@@ -241,5 +247,6 @@ No se persiste nada: la parcela confirmada la guarda la feature siguiente junto 
 - **Decisión:** `flame_riverpod` como puente entre escena y estado. — **Justificación:** es la decisión vigente en `decisions.md` y mantiene a la escena y a la interfaz sin importarse entre sí. — **Alternativa considerada:** callbacks y setters en `CityGame` conectados desde un widget. Son más fáciles de testear con un juego suelto, pero se apartan de la decisión del stack.
 - **Decisión:** el fantasma es un solo componente que se muestra u oculta, en lugar de crearlo y borrarlo. — **Justificación:** es más simple y no genera trabajo por cada toque. — **Alternativa considerada:** agregarlo y quitarlo del `world` en cada cambio de estado.
 - **Decisión:** Nunito vía `google_fonts` (elegido por el usuario). — **Justificación:** no hay archivos de fuente que mantener. — **Costo aceptado:** necesita red la primera vez y el permiso `INTERNET` en release; los tests usan un `TextTheme` base.
+- **Decisión:** los roles tipográficos viven en el tema, con un `GoogleFonts.nunito(fontWeight: …)` por peso, y los widgets solo cambian el color (2026-12-08, tras la primera pasada de T12). — **Justificación:** con `GoogleFonts.nunitoTextTheme()` más `copyWith(fontWeight: …)` el 800 salía como negrita sintética de la regular. — **Alternativa considerada:** empaquetar Nunito en `assets/fonts/`; se descartó para mantener la elección de `google_fonts`.
 - **Decisión:** una sola tarjeta inferior para bienvenida, parcela válida e inválida. — **Justificación:** es lo que muestran las pantallas de `sources/screenshots/`, y la interfaz no salta de lugar entre estados. — **Alternativa considerada:** cartel arriba y botones abajo (la propuesta del brainstorming), reemplazada por las pantallas del usuario.
 - **Decisión:** el fantasma se dibuja por encima de los árboles. — **Justificación:** la parcela nunca queda tapada (3.6). — **Alternativa considerada:** intercalarlo por profundidad. Se descartó porque un árbol delante taparía el rombo justo cuando se está eligiendo.
