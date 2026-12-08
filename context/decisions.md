@@ -25,6 +25,7 @@
 | 2026-12-07 | Un elemento del terreno se retira de la parcela si su círculo (base y radio) se superpone con el cuadrado 2×2 | Ninguna copa invade la obra | Vigente |
 | 2026-12-08 | Cartel de bienvenida y botones de parcela unificados en una tarjeta inferior (tarjeta de parcela) con textos nuevos; ícono de la parcela fantasma como círculo con check o cruz `cream`; botón principal deshabilitado en `progressTrack` / `inkSoft` | Pantallas del usuario en `sources/screenshots/`; la interfaz no salta de lugar entre estados | Vigente |
 | 2026-12-08 | Nunito vía `google_fonts` (descarga en tiempo de ejecución) y permiso `INTERNET` en el manifest de release | Sin archivos de fuente que mantener; sin red cae a la fuente del sistema. Los tests usan un `TextTheme` base | Vigente |
+| 2026-12-08 | Los roles tipográficos se definen en el tema con un `GoogleFonts.nunito(fontWeight: …)` por peso; los widgets toman el rol y solo cambian el color, nunca el peso ni el tamaño | `google_fonts` nombra la familia con el peso (`Nunito_regular`); cambiar el peso con `copyWith` da negrita sintética. Detectado en el A55 | Vigente |
 
 ## No se delega a la IA
 
