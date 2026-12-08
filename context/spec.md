@@ -1,6 +1,6 @@
 # Spec general: Ciudad de Hábitos
 
-**Última actualización:** 2026-12-07
+**Última actualización:** 2026-12-08
 **Estado:** Aprobado (2026-12-07)
 **Fuentes:** `sources/brief/MVP 1 - Ciudad de Hábitos (Flutter + Flame).md` (principal), `sources/brief/Mecánicas y Especificaciones de la Ciudad de Hábitos.md`, `sources/brief/Guía Técnica para Desarrollar la Ciudad de Hábitos.md`
 
@@ -83,7 +83,7 @@ Las apps de hábitos usan una racha binaria que vuelve a cero al fallar un día,
 | Dominio: hábito, función de construcción y reglas de día | [docs/specs/2026-12-07-domain-habit/](../docs/specs/2026-12-07-domain-habit/) (hecha 2026-12-07) |
 | Mapa con cámara (arrastre y zoom) | [docs/specs/2026-12-07-map-camera/](../docs/specs/2026-12-07-map-camera/) (hecha 2026-12-07) |
 | Terreno y árboles con semilla fija | [docs/specs/2026-12-07-terrain-trees/](../docs/specs/2026-12-07-terrain-trees/) (hecha 2026-12-07) |
-| Selección de parcela y validez | TODO |
+| Selección de parcela y validez | [docs/specs/2026-12-08-plot-selection/](../docs/specs/2026-12-08-plot-selection/) (hecha 2026-12-08) |
 | Formulario y guardado local del hábito | TODO |
 | Edificio en estado 0 y badge | TODO |
 | Casilla de cumplido, animación de avance y cambio de día | TODO |
