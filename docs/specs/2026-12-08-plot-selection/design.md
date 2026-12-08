@@ -158,7 +158,8 @@ class GhostPlotComponent extends PositionComponent
 ### CityApp (`lib/ui/city_app.dart`, modificado) — Req. 1, 4
 
 - `runApp(ProviderScope(child: CityApp()))` en `main.dart`.
-- `MaterialApp(theme: buildAppTheme(), home: Stack(children: [RiverpodAwareGameWidget(key: _gameKey, game: _game), Align(alignment: Alignment.bottomCenter, child: PlotCard())]))`. El juego y la `GlobalKey` se crean una sola vez, como hoy.
+- `CityApp({TextTheme? textTheme})`: el parámetro opcional se pasa a `buildAppTheme(textTheme: textTheme)`, así los tests de `CityApp` no dependen de la red. En producción va `null` y queda Nunito.
+- `MaterialApp(theme: buildAppTheme(textTheme: textTheme), home: Stack(children: [RiverpodAwareGameWidget(key: _gameKey, game: _game), Align(alignment: Alignment.bottomCenter, child: PlotCard())]))`. El juego y la `GlobalKey` se crean una sola vez, como hoy.
 
 ## Interfaz (UI)
 
@@ -231,6 +232,7 @@ No se persiste nada: la parcela confirmada la guarda la feature siguiente junto 
 ## Riesgos
 
 - **`TapDetector` junto a `ScaleDetector`:** la primera tarea de la escena verifica que Flame acepte combinarlos y que un toque no mueva la cámara. Si falla, el plan B es detectar el toque dentro de `ScaleDetector`: un gesto de un dedo, corto y con poco movimiento, cuenta como toque. Eso se anota en el Decision log.
+- **`TapDetector` está deprecado en Flame 1.38.2** (`@Deprecated('Use TapCallbacks instead')`). Se usa igual, con `// ignore: deprecated_member_use` y el motivo anotado, porque `TapCallbacks` vive en los componentes, y el diseño de map-camera ya descartó mezclar detectores del `Game` con callbacks de componentes. Si se aplica el plan B, no hace falta ni el `TapDetector` ni el `ignore`. Migrar todos los gestos a callbacks de componentes queda para cuando Flame elimine los detectores.
 - **`flame_riverpod`:** esta es la primera vez que se usa. La misma tarea verifica `RiverpodGameMixin`, `RiverpodComponentMixin` y `RiverpodAwareGameWidget` con la versión instalada (5.5.5), además de cómo probarlos en `testWidgets`.
 
 ## Decisiones de diseño y trade-offs
