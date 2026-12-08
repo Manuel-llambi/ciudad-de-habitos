@@ -11,7 +11,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `plotAt`: parcela centrada en la esquina de tile más cercana | 2.1, 2.2 | [ ] Pendiente |
+| T1 | `plotAt`: parcela centrada en la esquina de tile más cercana | 2.1, 2.2 | [x] Hecho |
 | T2 | `MapConfig.plotSize`, `isPlotValid` y `plot_clearing.dart` con la constante compartida | 3.1, 3.2, 3.3, 3.4, 3.5 | [ ] Pendiente |
 | T3 | `PlotSelectionState` y `PlotSelection`: transiciones del `Notifier` | 2.4, 3.4, 4.5, 5.1, 5.2, 5.3 | [ ] Pendiente |
 | T4 | Migración a `flame_riverpod` sin cambio de comportamiento: `RiverpodGameMixin`, `ProviderScope` y `RiverpodAwareGameWidget` | — (cableado) | [ ] Pendiente |
@@ -66,7 +66,13 @@ Crear `lib/game/plot/plot_placement.dart` con `Plot plotAt(Point<double> tile) =
 
 **Decision log:**
 
+- 2026-12-08 — Se verificó con cuatro mutaciones (`floor()` en lugar de `round()`, sin el `− 1`, `(x + 0.5).floor()` y redondeo al par): las cuatro hacen fallar al menos un test; se restauró — **Justificación:** confirmar que el test fija la esquina, el `− 1` y la regla de redondeo.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/plot/plot_placement_test.dart` (4 tests: ejemplo de 2.1, cuatro esquinas del tile, mitad de camino, coordenadas negativas y fuera del mapa)
+- **Notas:** ninguna.
 
 ## T2 — `MapConfig.plotSize`, `isPlotValid` y `plot_clearing.dart` con la constante compartida
 
