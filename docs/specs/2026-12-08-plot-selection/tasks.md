@@ -23,18 +23,20 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T10 | `PlotCard`: acciones y estilo de los botones | 1.3, 4.3, 4.4, 4.5, 5.1, 5.2 | [x] Hecho |
 | T11 | `CityApp`: tema y `PlotCard` sobre la escena, flujo completo | 1.1, 1.2, 5.1, 5.3 | [x] Hecho |
 | T12 | Verificación manual en el A55 | 2.3, 2.5 | [ ] Pendiente |
+| T13 | `buildAppTheme`: roles tipográficos `titleMedium`, `bodyMedium` y `labelLarge` con un `GoogleFonts.nunito` por peso | 1.1, 4.3, 4.4 (soporte) | [ ] Pendiente |
+| T14 | `PlotCard`: `Material` transparente alrededor de la tarjeta, y textos y botones con los roles del tema cambiando solo el color | 1.1, 4.3, 4.4 (guarda: 1.2, 2.4) | [ ] Pendiente |
 
 ### Cobertura de requisitos
 
 | Criterio | Tarea |
 |----------|-------|
-| 1.1 | T9 (tarjeta con `NoPlot`), T11 (al abrir la app) |
-| 1.2 | T9 (de `NoPlot` a `ChoosingPlot` con `ref.watch`), T11 (después de un toque real) |
+| 1.1 | T9 (tarjeta con `NoPlot`), T11 (al abrir la app), T13 (rol `titleMedium` 17/800 con el archivo de Nunito de ese peso), T14 (título sin subrayado de respaldo, con el rol del tema y solo el color propio) |
+| 1.2 | T9 (de `NoPlot` a `ChoosingPlot` con `ref.watch`), T11 (después de un toque real), T14 (guarda: la tarjeta no se traga los toques) |
 | 1.3 | T10 |
 | 1.4 | T9 |
 | 2.1, 2.2 | T1 |
 | 2.3 | T5 (automático, con posición y zoom de cámara fijados), T12 (bajo el dedo en el A55) |
-| 2.4 | T3 (regla), T5 (dos toques en la escena), T6 (el fantasma se mueve) |
+| 2.4 | T3 (regla), T5 (dos toques en la escena), T6 (el fantasma se mueve), T14 (guarda: segundo toque con la tarjeta de parcela montada) |
 | 2.5 | T5 (toque, arrastre y pellizco en `testWidgets`), T12 (en el A55) |
 | 3.1, 3.2 | T2 (regla), T6 (validez del fantasma), T7 (colores e ícono) |
 | 3.3 | T2 |
@@ -42,7 +44,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | 3.5 | T2 |
 | 3.6 | T6 |
 | 4.1, 4.2 | T9 |
-| 4.3, 4.4 | T9 (ícono, círculo, textos y habilitado), T10 (estilo del botón) |
+| 4.3, 4.4 | T9 (ícono, círculo, textos y habilitado), T10 (estilo del botón), T13 (roles `titleMedium` 17/800, `bodyMedium` 14/600 y `labelLarge` 15/800, un archivo de Nunito por peso), T14 (título, texto y etiquetas de los botones con el rol del tema y solo el color propio; sin subrayado de respaldo) |
 | 4.5 | T3 (regla), T6 (el fantasma se oculta), T10 (botón "Cancelar") |
 | 5.1 | T3 (regla), T6 (fantasma visible y válido), T7 (dibujo verde), T10 (botón), T11 (flujo completo) |
 | 5.2 | T3 (regla), T10 (botón deshabilitado) |
@@ -478,7 +480,7 @@ Si el `RiverpodAwareGameWidget` deja de ocupar toda la pantalla dentro del `Stac
 ## T12 — Verificación manual en el A55
 
 **Requisitos:** 2.3, 2.5
-**Depende de:** T1–T11
+**Depende de:** T1–T11, T13 y T14 (abiertas por la primera pasada: título y texto de la tarjeta con el doble subrayado amarillo, y tipografía de la tarjeta y de los botones que no es Nunito o sale en negrita sintética; T12 se repite completa cuando T13 y T14 estén `[x] Hecho`)
 
 **Descripción:**
 
@@ -500,6 +502,88 @@ Tarea sin test automático (design.md, Estrategia de testing, Manual en el A55).
 - Diseño (fidelidad, T9) — el usuario confirma que la tarjeta en sus tres estados (bienvenida, válida, inválida) y el fantasma válido e inválido se corresponden con las capturas, incluidos los espacios entre círculo, textos y botones y los márgenes de la tarjeta; que tras "Construir acá" la tarjeta desaparece y el fantasma queda verde; y que el último toque del paso 3 no cambia nada (5.3 ya está cubierto en T11; acá es parte del recorrido).
 - Diseño (tipografía y permiso, T8) — la búsqueda encuentra `android.permission.INTERNET` en el manifiesto de `main`, y en la build release los textos de la tarjeta y de los botones se ven en Nunito (terminaciones redondeadas, como en las capturas) y no en la tipografía por defecto de Android.
 - Cierre — `flutter analyze && flutter test` pasa, y T12 no deja cambios en `lib/`, `test/` ni `android/`.
+
+**Decision log:**
+
+- 2026-12-08 — Primera pasada en el A55 (debug). Paso 1 (toque bajo el dedo en 0,5×, 1× y 2,5×): OK según el usuario. Paso 2 (arrastre y pellizco sin parcela, con válida y con inválida): OK. Paso 3: el título y el texto de la tarjeta salen con doble subrayado amarillo y la tipografía no es la de las capturas. Causas verificadas en el SDK: sin `Material` ancestro el texto hereda el estilo de respaldo de `MaterialApp` (monospace subrayado); el `textStyle` de los botones descarta la familia del tema (Roboto); y cambiar el peso de un estilo de `google_fonts` con `copyWith` da negrita sintética. Se abrieron T13 y T14 (design.md actualizado con los roles tipográficos, aprobado por el usuario); el resto del paso 3 y los pasos 4–5 quedan para la nueva pasada — **Justificación:** regla de Registro de T12.
+
+**Outcome:**
+
+## T13 — `buildAppTheme`: roles tipográficos `titleMedium`, `bodyMedium` y `labelLarge` con un `GoogleFonts.nunito` por peso
+
+**Requisitos:** 1.1, 4.3, 4.4 (soporte: tipografía de la tarjeta y de los botones)
+**Depende de:** T8
+
+**Descripción:**
+
+Abierta por la primera pasada de T12 en el A55 (con T14): la tarjeta y los botones no salían en Nunito ExtraBold/SemiBold. `GoogleFonts.nunitoTextTheme()` arma cada rol con el peso de la tipografía por defecto (Material 3: `titleMedium` 16/`w500`, `bodyMedium` 14/`w400`, `labelLarge` 14/`w500`) y `google_fonts` nombra la familia con el peso adentro (`Nunito_500`, `Nunito_regular`): un `copyWith(fontWeight: w800)` posterior no cambia el archivo cargado y el 800 sale como negrita sintética. design.md (AppColors y tema, Regla de uso de los roles, Decisiones) resuelve esto en el tema; `context/decisions.md` (2026-12-08) lo registra. T8 está `[x] Hecho` y no se edita; la corrección va acá.
+
+Verde, en `lib/ui/app_theme.dart`: el camino por defecto pasa a `textTheme ?? GoogleFonts.nunitoTextTheme().copyWith(titleMedium: GoogleFonts.nunito(fontSize: 17, fontWeight: FontWeight.w800), bodyMedium: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w600), labelLarge: GoogleFonts.nunito(fontSize: 15, fontWeight: FontWeight.w800))` (puede ir en una función privada `_nunitoTextTheme()`). Cada `GoogleFonts.nunito(fontWeight: …)` elige el archivo de ese peso (`Nunito_800`, `Nunito_600`). Los demás roles quedan como los deja `nunitoTextTheme()`. Un `textTheme` recibido se sigue usando tal cual, sin pasar por `GoogleFonts` (T8). Se actualiza el comentario de la función.
+
+Rojo, en `test/ui/app_theme_test.dart`: grupo nuevo `default text theme` con `setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false)` y tests que llaman a `buildAppTheme()` sin argumento. Es la única excepción a la regla de T8 ("ningún test llama a `buildAppTheme()` sin `textTheme`"), y vale solo con `allowRuntimeFetching` en falso. Por qué se puede probar sin red: `GoogleFonts.nunito(...)` devuelve el `TextStyle` en el acto (`fontSize`, `fontWeight` y `fontFamily = 'Nunito_<variante>'`) y la carga del archivo va aparte, en un `Future` cuyo error `google_fonts` atrapa (`loadingFuture.whenComplete(...).ignore()` en `google_fonts_base.dart` 9.0.0). Con `allowRuntimeFetching = false` no hay pedido HTTP: la carga falla con una `Exception` que solo se imprime con `debugPrint`. El planner lo comprobó el 2026-12-08 con un test descartable (`test()` y `testWidgets()` con `GoogleFonts.nunito(fontSize: 17, fontWeight: FontWeight.w800)`): los dos pasaron y la salida mostró los avisos `google_fonts was unable to load font Nunito-ExtraBold`, que son esperables y no rompen el test. Alternativa descartada: extraer una función pura que reciba un constructor de estilo y probarla con uno falso. No mediría la familia real `Nunito_800`, que es justo lo que falló, y suma una API que design.md no tiene.
+
+Hoy fallan los tres roles: tamaño, peso y familia salen de la tipografía por defecto (`titleMedium` con `Nunito_500` y 16, `bodyMedium` con `Nunito_regular` y `w400`, `labelLarge` con `Nunito_500` y 14).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- Soporte de 1.1 / 4.3 / 4.4 (título y texto) — `buildAppTheme().textTheme.titleMedium` tiene `fontSize` 17, `fontWeight == FontWeight.w800` y `fontFamily == 'Nunito_800'`; `bodyMedium` tiene 14, `FontWeight.w600` y `'Nunito_600'`.
+- Soporte de 4.3 / 4.4 (botones) — `labelLarge` tiene 15, `FontWeight.w800` y `'Nunito_800'`.
+- Diseño (un archivo por peso) — falla si los roles se arman como `nunitoTextTheme()` más `copyWith(fontSize: …, fontWeight: …)`: la familia queda `Nunito_500` o `Nunito_regular` (el bug de la negrita sintética). Quien ejecuta lo prueba con esa mutación y la anota en el Decision log.
+- Diseño (base Nunito) — `buildAppTheme().textTheme.bodyLarge?.fontFamily == 'Nunito_regular'`: los demás roles siguen saliendo de `nunitoTextTheme()`. Falla si la base se cambia por un `TextTheme` vacío.
+- Diseño (sin regresiones) — los 12 tests previos de `app_theme_test.dart` pasan sin cambios, incluido "uses the given textTheme as is, without GoogleFonts". Fuera del grupo nuevo, ningún test llama a `buildAppTheme()` ni a `CityApp()` sin `textTheme`. `flutter analyze` no reporta nada. Los avisos de `debugPrint` del grupo nuevo no cuentan como falla.
+
+**Decision log:**
+
+**Outcome:**
+
+## T14 — `PlotCard`: `Material` transparente alrededor de la tarjeta, y textos y botones con los roles del tema cambiando solo el color
+
+**Requisitos:** 1.1, 4.3, 4.4 (guarda: 1.2, 2.4)
+**Depende de:** T11
+
+**Descripción:**
+
+Abierta por la primera pasada de T12 en el A55, que encontró tres fallas de la tarjeta (la cuarta, la negrita sintética del tema, es T13):
+
+1. **Subrayado y familia del título y el texto.** El título y el texto salen con el doble subrayado amarillo y en `monospace`. En `lib/ui/` no hay ningún `Material` ni `Scaffold` por encima de los `Text` de `PlotCard`: la tarjeta va en el `Stack` de `home` de `MaterialApp`, sobre el `RiverpodAwareGameWidget` (T11). Entonces su `DefaultTextStyle` es el de respaldo que `MaterialApp` le pasa a `WidgetsApp` (`_errorTextStyle` en `material_ui` `src/app.dart`: `monospace`, subrayado doble amarillo).
+2. **Familia de las etiquetas de los botones.** "Cancelar" y "Construir acá" salen en Roboto. `ButtonStyleButton` resuelve cada propiedad como `widgetValue ?? themeValue ?? defaultValue`, sin mezclarlas (`effectiveValue` en `button_style_button.dart`). Así, el `textStyle` de `FilledButton.styleFrom` de T10 (15/`w800`, sin `fontFamily`) reemplaza entero al `labelLarge` del tema, que es el que trae la familia.
+3. **Tamaño y peso fuera del tema.** T9 y T10 fijan 17/800, 14/600 y 15/800 con `TextStyle` propios. design.md (Regla de uso de los roles) ahora pide tomar el rol del tema (`titleMedium`, `bodyMedium`, `labelLarge`, definidos en T13) y cambiar solo el color.
+
+T9 y T10 están `[x] Hecho` y no se editan; la corrección va acá. Los tests de T9 y T10 no vieron las fallas por tres razones. `pumpPlotCard` monta `home: const Scaffold(body: PlotCard())`, y el `Material` del `Scaffold` tapa la falla 1. Su tema solo define `bodyMedium`, así que no se podía ver la familia de los botones. Y ningún test mira la familia ni la decoración efectivas.
+
+Verde, en `lib/ui/plot_card.dart`:
+
+- La rama que arma la tarjeta queda `SafeArea(child: Material(type: MaterialType.transparency, child: Container(...)))`; el `Container` de T9 no cambia. Se usa `MaterialType.transparency` porque no pinta color ni sombra (la tarjeta conserva su `BoxDecoration` `cream` con radio y sombra de T9), aplica el `DefaultTextStyle` del tema (`bodyMedium`) y no absorbe toques (con `transparency`, `absorbHitTest` es falso). Se descarta un `Material` o `Scaffold` a pantalla completa en `CityApp`: taparía la escena y se tragaría los toques (mutación 3 de T11). También se descarta un `DefaultTextStyle` suelto: arreglaría el subrayado, pero los `Text` quedarían sin el `Material` que Material espera encima. `ConfirmedPlot` sigue devolviendo `SizedBox.shrink()`, sin `Material`. `city_app.dart` no cambia.
+- `_CardContent`: el título usa `style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.ink)` y el texto `bodyMedium?.copyWith(color: AppColors.inkSoft)`, sin `fontSize` ni `fontWeight`. Se borra el comentario "No fontFamily". Se usa `?.` y no `!`: con un tema sin el rol, el `Text` cae al `DefaultTextStyle` en vez de lanzar.
+- `_buttonStyle`: se quita el `textStyle` de `FilledButton.styleFrom`, y el resto de T10 no cambia. Sin `textStyle`, `FilledButton` usa por defecto `Theme.of(context).textTheme.labelLarge` (documentado en `filled_button.dart`), y `ButtonStyleButton` le cambia solo el color con `resolvedTextStyle?.copyWith(color: resolvedForegroundColor)`. El color sigue saliendo de `foregroundColor` y `disabledForegroundColor`. Se actualiza el comentario de `_buttonStyle`. Alternativas descartadas: `textStyle: labelLarge` explícito (hace lo mismo que el valor por defecto y obliga a pasar el `BuildContext`), `labelLarge.copyWith(fontSize: 15, fontWeight: w800)` (viola la regla y vuelve a dar negrita sintética) y un `filledButtonTheme` en `buildAppTheme` (cambia el tema que fija design.md).
+
+Rojo:
+
+- **Tema base compartido.** Archivo nuevo `test/ui/test_text_theme.dart` con `const TextTheme testTextTheme`. Define `titleMedium: TextStyle(fontFamily: 'TestFont', fontSize: 17, fontWeight: FontWeight.w800)`, `bodyMedium: TextStyle(fontFamily: 'TestFont', fontSize: 14, fontWeight: FontWeight.w600)` y `labelLarge: TextStyle(fontFamily: 'TestFont', fontSize: 15, fontWeight: FontWeight.w800)`: los roles y tamaños de design.md, sin red. Lo importan `plot_card_test.dart` y `city_app_test.dart`. `app_theme_test.dart` conserva su `base`.
+- **`pumpPlotCard`.** Cambia `home: const Scaffold(body: PlotCard())` por `home: const Align(alignment: Alignment.bottomCenter, child: PlotCard())`, el mismo montaje que `CityApp` (T11). Suma un parámetro opcional `{TextTheme textTheme = testTextTheme}`, que pasa a `buildAppTheme(textTheme: textTheme)`. Sin el cambio de `home`, el test del subrayado pasaría hoy por el `Material` del `Scaffold`.
+- **`pumpCityApp`.** Pasa a montar `CityApp(textTheme: testTextTheme)`.
+- **Cuerpos de los tests de T9, T10 y T11: no cambian.** El test de estilo de T9 lee el `style` del `Text` ("Parcela lista" con 17/`w800`/`ink`, el texto con 14/`w600`/`inkSoft`). Los de T10 leen el `textStyle` del `Material` de cada botón (15/`w800`/`ink`). Ahora esos tamaños y pesos llegan de `testTextTheme` a través del rol, así que las mismas aserciones siguen verificando 17/800, 14/600 y 15/800. Solo cambian los dos helpers. Si algún cuerpo tuviera que cambiar, quien ejecuta lo anota en el Decision log con el motivo.
+- **Test de la regla.** En `plot_card_test.dart`, un `const TextTheme oddTextTheme` local con roles distinguibles y tamaños y pesos distintos de los del diseño: `titleMedium: TextStyle(fontFamily: 'TitleFont', fontSize: 30, fontWeight: FontWeight.w300)`, `bodyMedium: TextStyle(fontFamily: 'BodyFont', fontSize: 11, fontWeight: FontWeight.w200)` y `labelLarge: TextStyle(fontFamily: 'LabelFont', fontSize: 21, fontWeight: FontWeight.w100)`. Se monta con `pumpPlotCard(tester, container, textTheme: oddTextTheme)`. Con los tamaños del diseño, un widget que fije 17/800 a mano pasaría igual. Con `oddTextTheme`, solo pasa si toma el rol y cambia nada más que el color.
+- **Lectura del estilo.** El estilo efectivo de cada texto se lee del `RichText` que arma el `Text`: `tester.widget<RichText>(find.descendant(of: find.text(texto), matching: find.byType(RichText))).text.style`. Para las etiquetas de los botones, ese estilo ya es el `DefaultTextStyle` del `Material` del botón, porque sus `Text` no tienen `style`.
+- **Por qué falla hoy.** El título y el texto tienen `decoration == TextDecoration.underline`, la familia `monospace` y 17/800 o 14/600 en vez de los del tema. Las etiquetas tienen `fontFamily` nula y 15/800. Quien ejecuta confirma en el Decision log que el rojo falla por eso y no por compilación ni por el cambio de los helpers.
+- **Guarda en `city_app_test.dart`.** Un test nuevo con `pumpCityApp` (T11).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.1 / 4.3 / 4.4 (textos, regla del rol) — con `oddTextTheme`, en `NoPlot` (título de bienvenida), en `ChoosingPlot(Plot(4, 7))` (título y texto de válida) y en `ChoosingPlot(Plot(15, 5))` (título y texto de inválida):
+  - cada título tiene estilo efectivo con `fontFamily == 'TitleFont'`, `fontSize` 30, `FontWeight.w300` y `color` `AppColors.ink`;
+  - cada texto tiene `'BodyFont'`, 11, `FontWeight.w200` y `AppColors.inkSoft`;
+  - todos tienen `decoration` nula o `TextDecoration.none`.
+
+  Falla sin el `Material` (subrayado doble), con `TextStyle` propios (tamaño, peso o familia fijos) o con `copyWith(fontSize:…/fontWeight:…)` sobre el rol.
+- 4.3 / 4.4 (botones, regla del rol) — con `oddTextTheme` y `ChoosingPlot(Plot(4, 7))`, el estilo efectivo de "Cancelar" y de "Construir acá" tiene `fontFamily == 'LabelFont'`, `fontSize` 21, `FontWeight.w100` y `color` `AppColors.ink`. Con `ChoosingPlot(Plot(15, 5))`, el de "Construir acá" (deshabilitado) tiene `'LabelFont'`, 21, `FontWeight.w100` y `AppColors.inkSoft`. Falla con el `textStyle` suelto de T10 (`fontFamily` nula, 15/800).
+- Diseño (solo la tarjeta) — debajo de `PlotCard` hay exactamente un `Material` con `type == MaterialType.transparency`; los de los botones son `MaterialType.button`. Ese `Material` es ancestro del `Container` `cream` de la tarjeta (finder `card` de T9) y descendiente del `SafeArea`, y `tester.getSize` del `Material` es igual a `tester.getSize(card)`. Falla si el `Material` envuelve otra cosa que la tarjeta.
+- 1.2 / 2.4 (guarda, `city_app_test.dart`) — con `pumpCityApp`, `tester.tapAt(const Offset(129.6, 352))` y `pump` dejan `ChoosingPlot(Plot(4, 7))`, y se ve "Parcela lista". Con esa tarjeta montada (con botones y el `Material` nuevo), `tester.tapAt(const Offset(200, 400))` y `pump` dejan `ChoosingPlot(Plot(7, 7))`. Ese toque cae fuera de la tarjeta, que empieza por debajo de y = 400 (ver T5). Pasa desde el principio: es de guarda, como el toque con la bienvenida montada del test de flujo de T11, que sigue pasando. Falla si el `Material` pasa a cubrir la pantalla con un tipo que absorbe toques (por ejemplo, `MaterialType.canvas` con color transparente alrededor del `Align` de `CityApp`).
+- Diseño (sin regresiones):
+  - los tests de T9 y T10 en `plot_card_test.dart` y los de T11 en `city_app_test.dart` pasan sin cambios en sus cuerpos: solo cambian `pumpPlotCard` (`home`, parámetro `textTheme` y `testTextTheme`) y `pumpCityApp` (`testTextTheme`), y el test de fila de T10 sigue dando alto 48 e igual ancho con `labelLarge` 15;
+  - ningún test fuera del grupo `default text theme` de T13 llama a `buildAppTheme()` ni a `CityApp()` sin `textTheme`;
+  - `plot_card.dart` no tiene ningún `fontSize` ni `fontWeight` (búsqueda, sin test) y sigue sin importar nada de `lib/game/` salvo `plot_selection.dart`;
+  - `flutter analyze` no reporta nada.
 
 **Decision log:**
 
