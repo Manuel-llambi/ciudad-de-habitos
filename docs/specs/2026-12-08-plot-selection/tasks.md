@@ -13,7 +13,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 |----|-------|------------|--------|
 | T1 | `plotAt`: parcela centrada en la esquina de tile más cercana | 2.1, 2.2 | [x] Hecho |
 | T2 | `MapConfig.plotSize`, `isPlotValid` y `plot_clearing.dart` con la constante compartida | 3.1, 3.2, 3.3, 3.4, 3.5 | [x] Hecho |
-| T3 | `PlotSelectionState` y `PlotSelection`: transiciones del `Notifier` | 2.4, 3.4, 4.5, 5.1, 5.2, 5.3 | [ ] Pendiente |
+| T3 | `PlotSelectionState` y `PlotSelection`: transiciones del `Notifier` | 2.4, 3.4, 4.5, 5.1, 5.2, 5.3 | [x] Hecho |
 | T4 | Migración a `flame_riverpod` sin cambio de comportamiento: `RiverpodGameMixin`, `ProviderScope` y `RiverpodAwareGameWidget` | — (cableado) | [ ] Pendiente |
 | T5 | `CityGame` con `TapDetector`: toque → `select` (verifica el riesgo de gestos) | 2.3, 2.4, 2.5 | [ ] Pendiente |
 | T6 | `GhostPlotComponent`: visibilidad, parcela, validez, rombo y prioridad según el estado | 2.4, 3.1, 3.2, 3.4, 3.6, 4.5, 5.1, 5.4 | [ ] Pendiente |
@@ -124,7 +124,14 @@ Crear `lib/game/plot/plot_selection.dart` según design.md (Selección): `sealed
 
 **Decision log:**
 
+- 2026-12-08 — El test de igualdad crea las instancias en tiempo de ejecución (helper `p(x, y)` y `NoPlot()` sin `const`) — **Justificación:** dos `const` iguales son el mismo objeto y el test pasaría aunque no hubiera `==`.
+- 2026-12-08 — Se verificó con cuatro mutaciones (`confirm` sin mirar la validez, `select` sin mirar el estado, `cancel` sin mirar el estado, `==` de `ChoosingPlot` sin comparar la parcela): las cuatro hacen fallar al menos un test; se restauró — **Justificación:** confirmar que cada regla del `Notifier` está fijada.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/plot/plot_selection_test.dart` (11 tests: estado inicial, `select` con parcela válida e inválida, `cancel`, `confirm`, bloqueo después de confirmar, igualdad y validez derivada).
+- **Notas:** `plot_selection.dart` solo importa `flutter_riverpod`, `domain/plot.dart` y `plot_placement.dart`.
 
 ## T4 — Migración a `flame_riverpod` sin cambio de comportamiento: `RiverpodGameMixin`, `ProviderScope` y `RiverpodAwareGameWidget`
 
