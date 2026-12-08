@@ -21,7 +21,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T8 | `AppColors`, `AppShapes`, `buildAppTheme`, `google_fonts` y permiso `INTERNET` | 1.1, 4.3, 4.4 (soporte) | [x] Hecho |
 | T9 | `PlotCard`: contenido y estilo de la tarjeta por estado | 1.1, 1.2, 1.4, 4.1, 4.2, 4.3, 4.4 | [x] Hecho |
 | T10 | `PlotCard`: acciones y estilo de los botones | 1.3, 4.3, 4.4, 4.5, 5.1, 5.2 | [x] Hecho |
-| T11 | `CityApp`: tema y `PlotCard` sobre la escena, flujo completo | 1.1, 1.2, 5.1, 5.3 | [ ] Pendiente |
+| T11 | `CityApp`: tema y `PlotCard` sobre la escena, flujo completo | 1.1, 1.2, 5.1, 5.3 | [x] Hecho |
 | T12 | Verificación manual en el A55 | 2.3, 2.5 | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -461,7 +461,19 @@ Si el `RiverpodAwareGameWidget` deja de ocupar toda la pantalla dentro del `Stac
 
 **Decision log:**
 
+- 2026-12-08 — `pumpCityApp` es un helper local en `city_app_test.dart` (pantalla 400 × 800, `devicePixelRatio` 1, `CityApp(textTheme: TextTheme(bodyMedium: TextStyle(fontFamily: 'TestFont')))`, `runAsync(game.loaded)` y dos `pump`, como `pumpCityGame`); el juego se toma con `.game!` porque `RiverpodAwareGameWidget.game` es nullable; `containerOf` se importa de `test/game/city_game_harness.dart` — **Justificación:** reutilizar el helper compartido de T4/T6 y los puntos de toque de T5 sin red.
+- 2026-12-08 — El `Stack` va sin `fit: StackFit.expand` — **Justificación:** el test previo "the city scene fills the whole screen" sigue pasando sin cambios: el `RiverpodAwareGameWidget` ocupa toda la pantalla como hijo sin posicionar.
+- 2026-12-08 — Los cinco criterios de flujo van en 4 tests nuevos (bienvenida 1.1, posición, tema, y un solo test de flujo 1.2 → 5.1 → 5.3 en secuencia) — **Justificación:** 5.1 y 5.3 se definen "en el mismo flujo" y "a continuación"; partirlos obligaría a repetir los pasos previos.
+- 2026-12-08 — Rojo en dos pasos: primero no compilaba (`No named parameter with the name 'textTheme'`); con solo el parámetro agregado, fallaron los 4 tests nuevos por la tarjeta ausente (bienvenida no encontrada, `PlotCard` no encontrada en posición y tema, y "Parcela lista" no encontrada en el flujo, aunque el toque ya dejaba `ChoosingPlot(Plot(4, 7))`); los 2 previos pasaron — **Justificación:** confirmar que los asserts fallan por lo que miden y no solo por compilación.
+- 2026-12-08 — Mutación 1: `PlotCard` directo en el `Stack`, sin el `Align` — **Justificación:** probar el criterio de posición; falló solo "the card sits at the bottom of the screen". Se revirtió.
+- 2026-12-08 — Mutación 2: `MaterialApp` sin `theme: buildAppTheme(...)` — **Justificación:** probar el criterio de tema; falló solo "the card uses the app theme with the given text theme". Se revirtió.
+- 2026-12-08 — Mutación 3: la tarjeta dentro de un `Scaffold(backgroundColor: Colors.transparent)` a pantalla completa encima del juego — **Justificación:** probar 1.2 ("falla si la capa de la tarjeta se traga los toques"); falló solo el test de flujo (`Expected: ChoosingPlot(Plot(4, 7))`, `Actual: NoPlot()`). Se revirtió.
+
 **Outcome:**
+
+- **Estado:** Hecho.
+- **Tests:** `test/ui/city_app_test.dart` (6 tests: los 2 previos de T4 montando con `pumpCityApp` sin cambios en sus aserciones, más bienvenida 1.1, posición, tema y flujo 1.2 → 5.1 → 5.3). `flutter analyze` sin issues; `flutter test` 214 tests pasando (210 + 4).
+- **Notas:** `main.dart` sin cambios y sin `textTheme` (búsqueda). Ningún test llama a `CityApp()` ni a `buildAppTheme()` sin `textTheme`. Después de cada toque, `pump` (nunca `pumpAndSettle`). `city_app.dart` importa de `lib/game/` solo `city_game.dart`.
 
 ## T12 — Verificación manual en el A55
 

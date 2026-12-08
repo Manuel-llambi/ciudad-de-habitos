@@ -2,15 +2,22 @@ import 'package:flame_riverpod/flame_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game/city_game.dart';
+import 'app_theme.dart';
+import 'plot_card.dart';
 
 /// Set to true only while measuring fps on a device (criterion 6.1).
 const bool showPerfOverlay = false;
 
-/// Root widget: the city scene fills the whole screen.
+/// Root widget: the city scene fills the whole screen and the plot card
+/// sits on top of it, at the bottom.
 ///
 /// Must sit below a [ProviderScope].
 class CityApp extends StatefulWidget {
-  const CityApp({super.key});
+  const CityApp({super.key, this.textTheme});
+
+  /// Overrides the app font; tests pass a local one to avoid the network.
+  /// Null in production, so the theme uses Nunito.
+  final TextTheme? textTheme;
 
   @override
   State<CityApp> createState() => _CityAppState();
@@ -27,6 +34,12 @@ class _CityAppState extends State<CityApp> {
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     showPerformanceOverlay: showPerfOverlay,
-    home: RiverpodAwareGameWidget(key: _gameKey, game: _game),
+    theme: buildAppTheme(textTheme: widget.textTheme),
+    home: Stack(
+      children: [
+        RiverpodAwareGameWidget(key: _gameKey, game: _game),
+        const Align(alignment: Alignment.bottomCenter, child: PlotCard()),
+      ],
+    ),
   );
 }
