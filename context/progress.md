@@ -1,6 +1,6 @@
 # Progreso
 
-**Última actualización:** 2026-12-07
+**Última actualización:** 2026-12-08
 
 ## Estado actual
 
@@ -15,6 +15,7 @@ Fases 1 y 2 terminadas, más el terreno de la escena. Dominio puro en `lib/domai
 - 2026-12-07: feature "Mapa con cámara (arrastre y zoom)" completa (T1–T13, `docs/specs/2026-12-07-map-camera/`). El usuario validó la fluidez y la transición de 1 a 2 dedos en el A55.
 - 2026-12-07: estilo visual definido en `context/design-system.md` (color, tipografía, formas, tokens de escena, edificio en 8 estados y terreno), a partir del lienzo de diseño.
 - 2026-12-07: feature "Terreno y árboles con semilla fija" completa (T1–T16, `docs/specs/2026-12-07-terrain-trees/`). T16 corrigió el tronco del árbol grande, detectado por el usuario en el A55.
+- 2026-12-08: spec de "Selección de parcela y validez" aprobado (requirements, design y tasks T1–T12, `docs/specs/2026-12-08-plot-selection/`). Cartel y botones unificados en una tarjeta inferior según las pantallas de `sources/screenshots/`; Nunito vía `google_fonts`.
 
 ## Decisiones tácticas
 
@@ -33,7 +34,7 @@ Fases 1 y 2 terminadas, más el terreno de la escena. Dominio puro en `lib/domai
 
 ## Próximo paso al retomar
 
-Fase 3: `brainstorming` de la feature "Selección de parcela y validez" (tocar el terreno → parcela 2×2 verde o roja, botones "Construir acá"/"Cancelar", cartel de bienvenida). Al crear el hábito se llama a `CityGame.clearPlot(plot)`; `worldToTile` traduce el toque a tile. Riesgo conocido: convivencia del toque con `ScaleDetector` (salida prevista: `TapDetector` en el `Game`). Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
+Ejecución TDD de "Selección de parcela y validez" desde T1 (`docs/specs/2026-12-08-plot-selection/tasks.md`). Riesgos a confirmar en T4–T5: migración a `flame_riverpod` (`RiverpodAwareGameWidget`, `super.onLoad()`) y `TapDetector` (deprecado en Flame 1.38.2) junto a `ScaleDetector`; plan B en `design.md`. Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
 
 ## Bloqueos
 
