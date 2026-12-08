@@ -34,7 +34,7 @@ Fases 1 y 2 terminadas, más el terreno de la escena. Dominio puro en `lib/domai
 
 ## Próximo paso al retomar
 
-Ejecución TDD de "Selección de parcela y validez" desde T1 (`docs/specs/2026-12-08-plot-selection/tasks.md`). Riesgos a confirmar en T4–T5: migración a `flame_riverpod` (`RiverpodAwareGameWidget`, `super.onLoad()`) y `TapDetector` (deprecado en Flame 1.38.2) junto a `ScaleDetector`; plan B en `design.md`. Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
+"Selección de parcela y validez": T1–T11 hechas (214 tests, `flutter analyze` limpio). Falta T12, verificación manual en el A55 y en release (pasos en `docs/specs/2026-12-08-plot-selection/tasks.md`); lo que falle se registra como tarea nueva. Al cerrar: link en la tabla de features de `context/spec.md`. Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso).
 
 ## Bloqueos
 
