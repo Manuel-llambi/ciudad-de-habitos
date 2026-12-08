@@ -1,6 +1,6 @@
 # Decisiones permanentes
 
-**Última actualización:** 2026-12-07
+**Última actualización:** 2026-12-08
 
 | Fecha | Decisión | Motivo | Estado |
 |---|---|---|---|
@@ -23,6 +23,8 @@
 | 2026-12-07 | Amarillo `#FFC83D` y gris `#CFC5B8` propuestos para los badges de estado (post-MVP) | Faltaban los tonos exactos en el Design System | **Propuesta, pendiente de confirmar** |
 | 2026-12-07 | Semilla del terreno fija en el código (`MapConfig.terrainSeed`) y generador de números propio (no `dart:math` `Random`) | Los árboles existen antes de crear el hábito; la secuencia de `Random` puede cambiar entre versiones del SDK | Vigente |
 | 2026-12-07 | Un elemento del terreno se retira de la parcela si su círculo (base y radio) se superpone con el cuadrado 2×2 | Ninguna copa invade la obra | Vigente |
+| 2026-12-08 | Cartel de bienvenida y botones de parcela unificados en una tarjeta inferior (tarjeta de parcela) con textos nuevos; ícono de la parcela fantasma como círculo con check o cruz `cream`; botón principal deshabilitado en `progressTrack` / `inkSoft` | Pantallas del usuario en `sources/screenshots/`; la interfaz no salta de lugar entre estados | Vigente |
+| 2026-12-08 | Nunito vía `google_fonts` (descarga en tiempo de ejecución) y permiso `INTERNET` en el manifest de release | Sin archivos de fuente que mantener; sin red cae a la fuente del sistema. Los tests usan un `TextTheme` base | Vigente |
 
 ## No se delega a la IA
 

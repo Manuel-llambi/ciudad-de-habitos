@@ -5,7 +5,7 @@
 
 ## Voz y tono
 
-- Textos de interfaz en español rioplatense, cercano y breve, como en el brief ("Tocá el terreno para elegir dónde construir", "Construir acá", "Cancelar").
+- Textos de interfaz en español rioplatense, cercano y breve, como en el brief ("Elegí una parcela para construir tu hábito", "Construir acá", "Cancelar").
 - TODO: confirmar el idioma y el tono definitivos de la interfaz.
 
 ## Principios
@@ -224,9 +224,9 @@ Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del 
 
 | Componente | Descripción | Estilo |
 |---|---|---|
-| Cartel de bienvenida | Invita a tocar el terreno en la primera apertura | Tarjeta `cream`, radio 22, texto `ink` 14/600, sombra de tarjeta |
-| Parcela fantasma | 2×2 tiles, verde o roja según validez | Relleno `green` o `coral` al 35 %, borde de 2 px del mismo color, ícono de check o cruz (no solo color). No usar el borde punteado naranja: ese es el marcador de parcela libre (**propuesta**) |
-| Botones de parcela | "Construir acá" y "Cancelar" | "Construir acá": fondo `orange`, texto `ink` 800, radio 14, alto mínimo 44. "Cancelar": fondo `peach`, texto `ink` |
+| Tarjeta de parcela | Tarjeta inferior que guía la elección de parcela; cambia de contenido según el estado (bienvenida, parcela lista, parcela inválida) y desaparece al confirmar. Reemplaza al cartel de bienvenida y a los botones sueltos | Tarjeta `cream`, radio 22, sombra de tarjeta, padding 20, abajo con margen 16. Fila: círculo de 48 px con ícono de 24 px + título 17/800 `ink` y texto 14/600 `inkSoft`. Bienvenida: círculo `peach` con ícono de ubicación `ink`, "Elegí una parcela para construir tu hábito". Válida: círculo `green` con check `cream`, "Parcela lista" / "Tocá otro lugar si querés moverla.". Inválida: círculo `coral` con "!" `cream`, "Esa parcela se sale del terreno" / "Tocá un lugar más adentro para construir tu hábito.". Ver `sources/screenshots/Primera vista del terreno@2x.png`, `Parcela válida@2x.png` y `Parcela inválida@2x.png` |
+| Parcela fantasma | 2×2 tiles, verde o roja según validez | Relleno `green` o `coral` al 35 %, borde de 2 px del mismo color y, en el centro, círculo de 24 px del mismo color con check o cruz `cream` (trazo 3 px, puntas redondeadas): no depende solo del color. En la escena se usan los tokens `plotValid` y `plotInvalid` (copias de `green` y `coral`). No usar el borde punteado naranja: ese es el marcador de parcela libre (**propuesta**) |
+| Botones de parcela | "Cancelar" y "Construir acá", dentro de la tarjeta de parcela | Dos del mismo ancho, separados 12, alto 48, radio 14, texto 15/800. "Cancelar" (izquierda): fondo `peach`, texto `ink`. "Construir acá" (derecha): fondo `orange`, texto `ink`, sombra de botón principal. Deshabilitado: fondo `progressTrack`, texto `inkSoft`, sin sombra |
 | Formulario de hábito | Ventana inferior: nombre (24), para qué (90), hora de recordatorio, duración fija de 7 días | Sheet `cream` con esquinas superiores de 24 y grab handle de 44×5; inputs de radio 14 con borde `checkboxBorder` |
 | Badge del edificio | Casilla de cumplido + nombre, flota sobre la parcela | Pill `cream` con sombra; casilla de 30 px (radio 9) a la izquierda; nombre 14/800; badge de etapa `peach` debajo; zona táctil de la casilla de 44×44 |
 | Casilla de cumplido | Marca el día | Vacía: borde 2 px `checkboxBorder`; tildada: fondo `green` con check `cream` y animación breve ("pop") |
