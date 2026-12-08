@@ -25,6 +25,9 @@ abstract final class MapConfig {
   /// Small grass strokes drawn on the ground.
   static const int tuftCount = 60;
 
+  /// Side of a habit plot, in tiles.
+  static const int plotSize = 2;
+
   /// Height in world pixels of the terrain edge under the map.
   static const double edgeThickness = 9;
 }

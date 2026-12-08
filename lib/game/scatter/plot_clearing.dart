@@ -1,18 +1,16 @@
 import 'dart:math';
 
 import '../../domain/plot.dart';
+import '../map_config.dart';
 import 'decor.dart';
-
-/// Side of a plot, in tiles.
-const double _plotSide = 2;
 
 /// Whether the element's circle (base point and radius) overlaps the 2x2
 /// plot square, so it must be cleared before building.
 bool touchesPlot(Decor decor, Plot plot) {
   final p = decor.tile;
   final closest = Point(
-    p.x.clamp(plot.x * 1.0, plot.x + _plotSide),
-    p.y.clamp(plot.y * 1.0, plot.y + _plotSide),
+    p.x.clamp(plot.x * 1.0, (plot.x + MapConfig.plotSize).toDouble()),
+    p.y.clamp(plot.y * 1.0, (plot.y + MapConfig.plotSize).toDouble()),
   );
   return p.distanceTo(closest) < decor.kind.radius;
 }

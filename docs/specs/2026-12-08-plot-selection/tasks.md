@@ -12,7 +12,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `plotAt`: parcela centrada en la esquina de tile más cercana | 2.1, 2.2 | [x] Hecho |
-| T2 | `MapConfig.plotSize`, `isPlotValid` y `plot_clearing.dart` con la constante compartida | 3.1, 3.2, 3.3, 3.4, 3.5 | [ ] Pendiente |
+| T2 | `MapConfig.plotSize`, `isPlotValid` y `plot_clearing.dart` con la constante compartida | 3.1, 3.2, 3.3, 3.4, 3.5 | [x] Hecho |
 | T3 | `PlotSelectionState` y `PlotSelection`: transiciones del `Notifier` | 2.4, 3.4, 4.5, 5.1, 5.2, 5.3 | [ ] Pendiente |
 | T4 | Migración a `flame_riverpod` sin cambio de comportamiento: `RiverpodGameMixin`, `ProviderScope` y `RiverpodAwareGameWidget` | — (cableado) | [ ] Pendiente |
 | T5 | `CityGame` con `TapDetector`: toque → `select` (verifica el riesgo de gestos) | 2.3, 2.4, 2.5 | [ ] Pendiente |
@@ -93,7 +93,13 @@ Rojo: grupo `isPlotValid` en `test/game/plot/plot_placement_test.dart` (no compi
 
 **Decision log:**
 
+- 2026-12-08 — Se verificó con tres mutaciones (`<` en vez de `<=` en el límite superior, `x <= size` sin sumar `plotSize`, sin el chequeo `y >= 0`): las tres hacen fallar al menos un test; se restauró — **Justificación:** confirmar que los bordes de la regla están fijados.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/plot/plot_placement_test.dart`, grupo `isPlotValid` (5 tests: `plotSize`, parcelas dentro incluidas las esquinas, un tile afuera por cada borde, toque sobre el fondo, elementos sobre la parcela). `plot_clearing_test.dart` pasa sin cambios.
+- **Notas:** `_plotSide` ya no existe en `lib/`.
 
 ## T3 — `PlotSelectionState` y `PlotSelection`: transiciones del `Notifier`
 
