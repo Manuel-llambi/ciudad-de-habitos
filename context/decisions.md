@@ -14,7 +14,7 @@
 | 2026-12-06 | Proyección isométrica con tile de 64×32 px: `pantalla = ((x − y) × 32, (x + y) × 16 − altura)`; orden de dibujo por `x + y` | Misma fórmula que el prototipo web | Vigente |
 | 2026-12-06 | Orden de trabajo: el dominio puro con tests va primero (antes que el mapa) | Probar la regla de construcción sin depender de la escena | Vigente |
 | 2026-12-06 | Rectángulos de color como placeholders hasta tener el arte | No bloquear el desarrollo por los assets | Vigente |
-| 2026-12-06 | Guardado local: `shared_preferences` + JSON detrás de un `HabitRepository` (alternativa: `drift`) | Más simple para un solo hábito; la interfaz permite cambiarlo | **Pendiente de confirmar** |
+| 2026-12-06 | Guardado local: `shared_preferences` + JSON detrás de un `HabitRepository` (alternativa: `drift`) | Más simple para un solo hábito; la interfaz permite cambiarlo | Vigente (confirmada por el usuario el 2026-12-08) |
 | 2026-12-07 | Estilo visual: un solo color característico (naranja `#FF8A2B`), texto sobre naranja en tinta `#2B2520` (nunca blanco), tipografía Nunito, radios 9/14/22/pill, sombras cálidas sin bordes duros. Tokens en `context/design-system.md` | Semántica suave, amigable y minimalista; el blanco sobre naranja no pasa contraste AA | Vigente |
 | 2026-12-07 | Tokens de la escena (suelo, vegetación, agua y piedra, fondo del mapa) y materiales del edificio definidos en `context/design-system.md`; reemplazan los verdes placeholder de `TerrainPlaceholder` | Cierra el paso previo a la feature "Terreno y árboles con semilla fija" | Vigente |
 | 2026-12-07 | Edificio del MVP: un solo tipo, residencial de 5 pisos, pared durazno y techo naranja a dos aguas | Cumple "un solo tipo de edificio"; el techo naranja refuerza el color característico | Vigente |

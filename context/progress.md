@@ -25,11 +25,11 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-07: terreno con semilla fija `MapConfig.terrainSeed = 2026` y generador propio (no `dart:math` `Random`); elementos en posiciones libres con distancia mínima; suelo en un `Picture` y elementos como componentes con `priority` por profundidad, para que el edificio se intercale. Lo que falle en la verificación manual se registra como tarea nueva.
 - 2026-12-07: durante TDD se "prueba el test" con mutaciones en las reglas delicadas (conteo en grafemas, orden de chequeos en `complete`).
 - 2026-12-08: desde T4 la implementación de cada tarea se delega a un agente (TDD + mutaciones + Decision log) y se verifica con `flutter analyze && flutter test` antes de commitear.
+- 2026-12-08: el usuario confirmó el guardado local con `shared_preferences` + JSON detrás de `HabitRepository`.
 - 2026-12-08: los widgets toman los roles tipográficos del tema y solo cambian el color (ver `decisions.md`); los tests de UI montan sin `Scaffold` y con `testTextTheme`.
 
 ## Pendientes
 
-- Confirmar el método de guardado local (ver `context/decisions.md`).
 - Resolver la pregunta abierta de `context/spec.md` (nombre de la ciudad editable).
 - Completar los `TODO:` de `context/`.
 - `ReminderTime` no tiene `==`; la feature de guardado local probablemente lo necesite.
@@ -37,7 +37,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-Fase 3, siguiente feature: `brainstorming` de "Formulario y guardado local del hábito". Se engancha en `ConfirmedPlot`: abre el formulario (nombre 24, para qué 90, hora, duración fija de 7 días), guarda el hábito, llama a `CityGame.clearPlot(plot)` y centra la cámara en la parcela. Antes: confirmar el método de guardado local (`decisions.md`, pendiente) y tener en cuenta que `ReminderTime` no tiene `==`. Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
+Fase 3, siguiente feature: `brainstorming` de "Formulario y guardado local del hábito". Se engancha en `ConfirmedPlot`: abre el formulario (nombre 24, para qué 90, hora, duración fija de 7 días), guarda el hábito, llama a `CityGame.clearPlot(plot)` y centra la cámara en la parcela. Guardado: `shared_preferences` + JSON detrás de `HabitRepository` (confirmado 2026-12-08). Tener en cuenta que `ReminderTime` no tiene `==`. Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
 
 ## Bloqueos
 
