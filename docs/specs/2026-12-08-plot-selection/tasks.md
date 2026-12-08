@@ -18,7 +18,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T5 | `CityGame` con `TapDetector`: toque → `select` (verifica el riesgo de gestos) | 2.3, 2.4, 2.5 | [x] Hecho |
 | T6 | `GhostPlotComponent`: visibilidad, parcela, validez, rombo y prioridad según el estado | 2.4, 3.1, 3.2, 3.4, 3.6, 4.5, 5.1, 5.4 | [x] Hecho |
 | T7 | `SceneColors.plotValid`/`plotInvalid` y dibujo del fantasma | 3.1, 3.2, 5.1 | [x] Hecho |
-| T8 | `AppColors`, `AppShapes`, `buildAppTheme`, `google_fonts` y permiso `INTERNET` | 1.1, 4.3, 4.4 (soporte) | [ ] Pendiente |
+| T8 | `AppColors`, `AppShapes`, `buildAppTheme`, `google_fonts` y permiso `INTERNET` | 1.1, 4.3, 4.4 (soporte) | [x] Hecho |
 | T9 | `PlotCard`: contenido y estilo de la tarjeta por estado | 1.1, 1.2, 1.4, 4.1, 4.2, 4.3, 4.4 | [ ] Pendiente |
 | T10 | `PlotCard`: acciones y estilo de los botones | 1.3, 4.3, 4.4, 4.5, 5.1, 5.2 | [ ] Pendiente |
 | T11 | `CityApp`: tema y `PlotCard` sobre la escena, flujo completo | 1.1, 1.2, 5.1, 5.3 | [ ] Pendiente |
@@ -334,7 +334,18 @@ Ningún test llama a `buildAppTheme()` sin `textTheme`: el camino por defecto (N
 
 **Decision log:**
 
+- 2026-12-08 — `google_fonts` queda en `^9.0.0` (resuelto 9.0.0 con Dart 3.14.2) — **Justificación:** es la versión que eligió `flutter pub add` como compatible con el SDK.
+- 2026-12-08 — `AppShapes` vive en `lib/ui/app_colors.dart` junto a `AppColors` — **Justificación:** así lo pide la descripción de la tarea; no hace falta otro archivo para tres constantes.
+- 2026-12-08 — Un `test` por token de color (9) dentro de un `group('AppColors')`, más uno para `AppShapes` y dos para `buildAppTheme` — **Justificación:** el criterio pide un `expect` por token; con un test por token, un valor mal copiado se ve por nombre en la salida.
+- 2026-12-08 — Mutación 1: `textTheme` recibido pasado por `GoogleFonts.nunitoTextTheme(textTheme)` — **Justificación:** probar el criterio "sin red"; falló el test del `textTheme` (`Expected: 'TestFont'`, `Actual: 'Nunito_regular'`). Se revirtió.
+- 2026-12-08 — Mutación 2: `primary` y `secondary` intercambiados — **Justificación:** probar el criterio del tema; falló el test del `ColorScheme`. Se revirtió.
+- 2026-12-08 — Mutación 3: `cream` con otro valor (`0xFFFFF8EF`) — **Justificación:** probar los tokens; falló solo el test `AppColors cream`. Se revirtió.
+
 **Outcome:**
+
+- **Estado:** Hecho.
+- **Tests:** `test/ui/app_theme_test.dart` (12 tests: 9 tokens de color, `AppShapes`, `ColorScheme` y `textTheme` sin red). Rojo: no compilaba (no existían `AppColors`, `AppShapes` ni `buildAppTheme`). `flutter analyze` sin issues; `flutter test` 198 tests pasando (186 + 12).
+- **Notas:** `google_fonts: ^9.0.0` en `pubspec.yaml`. `ColorScheme.light` con los 7 roles de design-system.md (`onError` queda por defecto). Permiso `INTERNET` agregado a `android/app/src/main/AndroidManifest.xml` (comprobado con búsqueda; la build release se revisa en T12). Ningún test llama a `buildAppTheme()` sin `textTheme`.
 
 ## T9 — `PlotCard`: contenido y estilo de la tarjeta por estado
 
