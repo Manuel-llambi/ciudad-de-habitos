@@ -12,6 +12,7 @@ import '../domain/plot.dart';
 import 'iso/camera_math.dart';
 import 'iso/iso_projection.dart';
 import 'map_config.dart';
+import 'plot/ghost_plot_component.dart';
 import 'plot/plot_placement.dart';
 import 'plot/plot_selection.dart';
 import 'scatter/plot_clearing.dart';
@@ -46,6 +47,7 @@ class CityGame extends FlameGame
     for (final decor in scatterDecor(MapConfig.terrainSeed)) {
       world.add(DecorComponent(decor, _decorPictures));
     }
+    world.add(GhostPlotComponent());
 
     final center = tileToWorld(
       const Point(MapConfig.size / 2, MapConfig.size / 2),

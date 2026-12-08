@@ -16,7 +16,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T3 | `PlotSelectionState` y `PlotSelection`: transiciones del `Notifier` | 2.4, 3.4, 4.5, 5.1, 5.2, 5.3 | [x] Hecho |
 | T4 | Migración a `flame_riverpod` sin cambio de comportamiento: `RiverpodGameMixin`, `ProviderScope` y `RiverpodAwareGameWidget` | — (cableado) | [x] Hecho |
 | T5 | `CityGame` con `TapDetector`: toque → `select` (verifica el riesgo de gestos) | 2.3, 2.4, 2.5 | [x] Hecho |
-| T6 | `GhostPlotComponent`: visibilidad, parcela, validez, rombo y prioridad según el estado | 2.4, 3.1, 3.2, 3.4, 3.6, 4.5, 5.1, 5.4 | [ ] Pendiente |
+| T6 | `GhostPlotComponent`: visibilidad, parcela, validez, rombo y prioridad según el estado | 2.4, 3.1, 3.2, 3.4, 3.6, 4.5, 5.1, 5.4 | [x] Hecho |
 | T7 | `SceneColors.plotValid`/`plotInvalid` y dibujo del fantasma | 3.1, 3.2, 5.1 | [ ] Pendiente |
 | T8 | `AppColors`, `AppShapes`, `buildAppTheme`, `google_fonts` y permiso `INTERNET` | 1.1, 4.3, 4.4 (soporte) | [ ] Pendiente |
 | T9 | `PlotCard`: contenido y estilo de la tarjeta por estado | 1.1, 1.2, 1.4, 4.1, 4.2, 4.3, 4.4 | [ ] Pendiente |
@@ -247,7 +247,18 @@ Rojo: `test/game/plot/ghost_plot_component_test.dart` (no compila: no existe `Gh
 
 **Decision log:**
 
+- 2026-12-08 — `pumpCityGame` y `containerOf` se mueven de `test/game/city_game_test.dart` a `test/game/city_game_harness.dart`, que importan los dos tests — **Justificación:** importar un archivo de test con `main` desde otro funciona pero es confuso; con el helper compartido `city_game_test.dart` pierde los imports de `flame_riverpod` y `flutter_riverpod`, que ya no usa.
+- 2026-12-08 — Alcanzan los dos `pump` de `pumpCityGame` después de `game.loaded`, y un `pump` después de cada cambio de estado — **Justificación:** el callback de `addToGameWidgetBuild` registrado antes de `super.onMount()` se copia al juego, el `forceBuild()` del montaje hace que `ref.listen` exista, y cada cambio de estado llega al listener en el siguiente `pump`; no hizo falta leer el estado al montar (no hay `fireImmediately`).
+- 2026-12-08 — El test de 3.1 suma `outline` contiene `tileToWorld(Point(5.5, 8.5))` — **Justificación:** la mutación del rombo de 1 tile pasaba con los puntos del plan, porque (5, 8) es un vértice del rombo de 1 tile y `Path.contains` lo cuenta como adentro; (5,5; 8,5) está dentro del 2×2 y fuera del rombo de 1 tile.
+- 2026-12-08 — Mutación 1: `addToGameWidgetBuild` después de `super.onMount()` — **Justificación:** probar el test; fallaron 6 de 9 (el fantasma siguió oculto y con `plot` nulo); pasaron solo los que no dependen del listener (montaje, prioridad, guarda de 5.4). Se revirtió.
+- 2026-12-08 — Mutación 2: rombo de 1 tile (`const s = 1`) — **Justificación:** probar el test; con los puntos del plan pasaba todo (ver decisión anterior); con el punto (5,5; 8,5) falla "shows a valid plot as a 2x2 diamond". Se revirtió.
+- 2026-12-08 — Mutación 3: `ConfirmedPlot` oculta el fantasma — **Justificación:** probar el test de 5.1; falló solo "stays visible and valid once confirmed". Se revirtió.
+
 **Outcome:**
+
+- **Estado:** Hecho.
+- **Tests:** `test/game/plot/ghost_plot_component_test.dart` (9 tests: montaje, 3.1, 2.4, 3.2/3.4, 4.5 ×2, 5.1, 3.6, guarda de 5.4). Rojo: no compilaba porque no existían `GhostPlotComponent` ni `ghostPriority`. `flutter analyze` sin issues; `flutter test` 180 tests pasando (171 + 9).
+- **Notas:** `GhostPlotComponent` con `HasVisibility` y `RiverpodComponentMixin`, `priority: ghostPriority`, oculto de entrada; el listener aplica `NoPlot` → oculto, `ChoosingPlot` → visible con `plot` e `isValid`, `ConfirmedPlot` → visible y válido. `render` vacío (el dibujo es T7). `CityGame.onLoad` lo agrega al `world` después de los `DecorComponent`. Desvíos: helper de test compartido y un punto extra en el test de 3.1 (ver Decision log).
 
 ## T7 — `SceneColors.plotValid`/`plotInvalid` y dibujo del fantasma
 
