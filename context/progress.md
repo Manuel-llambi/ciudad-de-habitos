@@ -37,7 +37,13 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-Fase 3, siguiente feature: `brainstorming` de "Formulario y guardado local del hábito". Se engancha en `ConfirmedPlot`: abre el formulario (nombre 24, para qué 90, hora, duración fija de 7 días), guarda el hábito, llama a `CityGame.clearPlot(plot)` y centra la cámara en la parcela. Guardado: `shared_preferences` + JSON detrás de `HabitRepository` (confirmado 2026-12-08). Tener en cuenta que `ReminderTime` no tiene `==`. Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
+Fase 3, siguiente feature: `brainstorming` de "Formulario y guardado local del hábito". Se engancha en `ConfirmedPlot`: abre el formulario (nombre 24, para qué 90, hora, duración fija de 7 días), guarda el hábito, llama a `CityGame.clearPlot(plot)` y centra la cámara en la parcela. Guardado: `shared_preferences` + JSON detrás de `HabitRepository` (confirmado 2026-12-08). Tener en cuenta que `ReminderTime` no tiene `==`. Puntos de partida para el brainstorming:
+- Con `ConfirmedPlot`, `PlotCard` devuelve `SizedBox.shrink()`. Ese es el lugar donde se engancha el formulario.
+- El formulario ya está en el inventario de `context/design-system.md` (Formulario de hábito: sheet `cream`, esquinas de 24 y grab handle).
+- Usar los roles tipográficos del tema y montar los tests de UI con `testTextTheme`.
+- Volver a elegir otra parcela después de confirmar quedó fuera de alcance de la feature anterior. Decidir si el formulario necesita "Volver" o "Cancelar".
+
+Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
 
 ## Bloqueos
 
