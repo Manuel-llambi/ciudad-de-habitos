@@ -23,7 +23,7 @@ Permite elegir dónde construir: tocar el terreno muestra una parcela de 2×2 ti
 
 **Criterios de aceptación:**
 
-- 1.1 **Dado** que no hay parcela en pantalla ni confirmada, **cuando** se muestra la app, **entonces** se ve el cartel "Tocá el terreno para elegir dónde construir".
+- 1.1 **Dado** que no hay parcela en pantalla ni confirmada, **cuando** se muestra la app, **entonces** se ve el cartel "Elegí una parcela para construir tu hábito" con el ícono de ubicación.
 - 1.2 **Dado** que se ve el cartel, **cuando** se toca el terreno y aparece una parcela, **entonces** el cartel deja de verse.
 - 1.3 **Dado** que hay una parcela en pantalla, **cuando** se toca "Cancelar", **entonces** el cartel vuelve a verse.
 - 1.4 **Dado** que la parcela está confirmada, **cuando** se muestra la app, **entonces** el cartel no se ve.
@@ -46,8 +46,8 @@ Permite elegir dónde construir: tocar el terreno muestra una parcela de 2×2 ti
 
 **Criterios de aceptación:**
 
-- 3.1 **Dado** una parcela cuyos 4 tiles están dentro del mapa de 16×16 (origen entre 0 y 14 en ambos ejes), **cuando** se muestra, **entonces** es válida y se dibuja con relleno `green` al 35 %, borde de 2 px `green` e ícono de check.
-- 3.2 **Dado** una parcela con al menos un tile fuera del mapa (origen menor que 0 o mayor que 14 en algún eje), **cuando** se muestra, **entonces** es inválida y se dibuja con relleno `coral` al 35 %, borde de 2 px `coral` e ícono de cruz.
+- 3.1 **Dado** una parcela cuyos 4 tiles están dentro del mapa de 16×16 (origen entre 0 y 14 en ambos ejes), **cuando** se muestra, **entonces** es válida y se dibuja en `green` (relleno translúcido y borde) con un círculo `green` y un check `cream` en el centro.
+- 3.2 **Dado** una parcela con al menos un tile fuera del mapa (origen menor que 0 o mayor que 14 en algún eje), **cuando** se muestra, **entonces** es inválida y se dibuja en `coral` (relleno translúcido y borde) con un círculo `coral` y una cruz `cream` en el centro.
 - 3.3 **Dado** las parcelas de las 4 esquinas del mapa ((0, 0), (14, 0), (0, 14) y (14, 14)), **cuando** se evalúa su validez, **entonces** las 4 son válidas.
 - 3.4 **Dado** un toque sobre el fondo, lejos del terreno, **cuando** se calcula la parcela, **entonces** se muestra igual en ese lugar, inválida.
 - 3.5 **Dado** una parcela dentro del mapa que se superpone con árboles u otros elementos, **cuando** se evalúa su validez, **entonces** es válida: los elementos no bloquean la parcela.
@@ -61,8 +61,8 @@ Permite elegir dónde construir: tocar el terreno muestra una parcela de 2×2 ti
 
 - 4.1 **Dado** que hay una parcela en pantalla, **cuando** se muestra la app, **entonces** se ven los botones "Construir acá" y "Cancelar".
 - 4.2 **Dado** que no hay parcela en pantalla o que la parcela está confirmada, **cuando** se muestra la app, **entonces** los botones no se ven.
-- 4.3 **Dado** una parcela válida en pantalla, **cuando** se muestran los botones, **entonces** "Construir acá" está habilitado y no se ve el texto de parcela inválida.
-- 4.4 **Dado** una parcela inválida en pantalla, **cuando** se muestran los botones, **entonces** "Construir acá" está deshabilitado y se ve el texto "Esta parcela queda fuera del mapa".
+- 4.3 **Dado** una parcela válida en pantalla, **cuando** se muestran los botones, **entonces** "Construir acá" está habilitado y la tarjeta muestra el ícono de check, el título "Parcela lista" y el texto "Tocá otro lugar si querés moverla.".
+- 4.4 **Dado** una parcela inválida en pantalla, **cuando** se muestran los botones, **entonces** "Construir acá" está deshabilitado y la tarjeta muestra el ícono "!", el título "Esa parcela se sale del terreno" y el texto "Tocá un lugar más adentro para construir tu hábito.".
 - 4.5 **Dado** que hay una parcela en pantalla, **cuando** se toca "Cancelar", **entonces** la parcela desaparece y no queda ninguna seleccionada.
 
 ### Requirement 5: Confirmar la parcela
