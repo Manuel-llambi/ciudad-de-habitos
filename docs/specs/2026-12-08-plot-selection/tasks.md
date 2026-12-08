@@ -22,7 +22,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T9 | `PlotCard`: contenido y estilo de la tarjeta por estado | 1.1, 1.2, 1.4, 4.1, 4.2, 4.3, 4.4 | [x] Hecho |
 | T10 | `PlotCard`: acciones y estilo de los botones | 1.3, 4.3, 4.4, 4.5, 5.1, 5.2 | [x] Hecho |
 | T11 | `CityApp`: tema y `PlotCard` sobre la escena, flujo completo | 1.1, 1.2, 5.1, 5.3 | [x] Hecho |
-| T12 | Verificación manual en el A55 | 2.3, 2.5 | [ ] Pendiente |
+| T12 | Verificación manual en el A55 | 2.3, 2.5 | [x] Hecho |
 | T13 | `buildAppTheme`: roles tipográficos `titleMedium`, `bodyMedium` y `labelLarge` con un `GoogleFonts.nunito` por peso | 1.1, 4.3, 4.4 (soporte) | [x] Hecho |
 | T14 | `PlotCard`: `Material` transparente alrededor de la tarjeta, y textos y botones con los roles del tema cambiando solo el color | 1.1, 4.3, 4.4 (guarda: 1.2, 2.4) | [x] Hecho |
 
@@ -506,8 +506,13 @@ Tarea sin test automático (design.md, Estrategia de testing, Manual en el A55).
 **Decision log:**
 
 - 2026-12-08 — Primera pasada en el A55 (debug). Paso 1 (toque bajo el dedo en 0,5×, 1× y 2,5×): OK según el usuario. Paso 2 (arrastre y pellizco sin parcela, con válida y con inválida): OK. Paso 3: el título y el texto de la tarjeta salen con doble subrayado amarillo y la tipografía no es la de las capturas. Causas verificadas en el SDK: sin `Material` ancestro el texto hereda el estilo de respaldo de `MaterialApp` (monospace subrayado); el `textStyle` de los botones descarta la familia del tema (Roboto); y cambiar el peso de un estilo de `google_fonts` con `copyWith` da negrita sintética. Se abrieron T13 y T14 (design.md actualizado con los roles tipográficos, aprobado por el usuario); el resto del paso 3 y los pasos 4–5 quedan para la nueva pasada — **Justificación:** regla de Registro de T12.
+- 2026-12-08 — Segunda pasada completa, con T13 y T14 hechas. Paso 1 (toque bajo el dedo en 0,5×, 1× y 2,5×): OK. Paso 2 (arrastre y pellizco sin parcela, con válida y con inválida): OK. Paso 3 (flujo completo y fidelidad contra las tres capturas, sin subrayado y en Nunito): "se ve perfecto". Paso 4: el manifiesto de `main` tiene `android.permission.INTERNET` (búsqueda) y en `flutter run --release` la tarjeta y los botones se ven en Nunito. Paso 5: `flutter analyze` sin problemas y 223 tests pasando; T12 no dejó cambios en `lib/`, `test/` ni `android/` — **Justificación:** regla de Registro de T12.
 
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** manual en el Samsung A55 (debug y release); suite completa de 223 tests en verde.
+- **Notas:** la primera pasada abrió T13 y T14 (subrayado de respaldo, tipografía y negrita sintética de `google_fonts`).
 
 ## T13 — `buildAppTheme`: roles tipográficos `titleMedium`, `bodyMedium` y `labelLarge` con un `GoogleFonts.nunito` por peso
 
