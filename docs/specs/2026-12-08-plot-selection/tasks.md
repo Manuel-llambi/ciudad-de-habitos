@@ -20,7 +20,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T7 | `SceneColors.plotValid`/`plotInvalid` y dibujo del fantasma | 3.1, 3.2, 5.1 | [x] Hecho |
 | T8 | `AppColors`, `AppShapes`, `buildAppTheme`, `google_fonts` y permiso `INTERNET` | 1.1, 4.3, 4.4 (soporte) | [x] Hecho |
 | T9 | `PlotCard`: contenido y estilo de la tarjeta por estado | 1.1, 1.2, 1.4, 4.1, 4.2, 4.3, 4.4 | [x] Hecho |
-| T10 | `PlotCard`: acciones y estilo de los botones | 1.3, 4.3, 4.4, 4.5, 5.1, 5.2 | [ ] Pendiente |
+| T10 | `PlotCard`: acciones y estilo de los botones | 1.3, 4.3, 4.4, 4.5, 5.1, 5.2 | [x] Hecho |
 | T11 | `CityApp`: tema y `PlotCard` sobre la escena, flujo completo | 1.1, 1.2, 5.1, 5.3 | [ ] Pendiente |
 | T12 | Verificación manual en el A55 | 2.3, 2.5 | [ ] Pendiente |
 
@@ -419,7 +419,18 @@ Rojo: grupo `buttons` en `test/ui/plot_card_test.dart`, con el helper `pumpPlotC
 
 **Decision log:**
 
+- 2026-12-08 — Un `_buttonStyle({backgroundColor})` privado arma el `FilledButton.styleFrom` común (alto 48, radio `AppShapes.radiusButton`, texto 15/800 sin `fontFamily`, `elevation: 0`, texto `ink`, deshabilitado `progressTrack`/`inkSoft`) y cada botón solo cambia el fondo — **Justificación:** los dos botones comparten todo salvo el fondo; un solo lugar evita que se desalineen.
+- 2026-12-08 — "Construir acá" es un `_BuildButton` privado que envuelve el `FilledButton` en el `DecoratedBox` con la sombra de botón principal solo si `onPressed != null`; deshabilitado devuelve el botón sin envoltorio — **Justificación:** la sombra con color y desplazamiento propios no se puede expresar con `elevation`, y el diseño pide deshabilitado sin sombra.
+- 2026-12-08 — Rojo: fallaron 6 de 7 tests nuevos por la razón esperada (los `onPressed` de T9 no cambiaban el estado: `Expected: NoPlot`/`ConfirmedPlot`, `Actual: ChoosingPlot`; "Cancelar" pintado `orange` por el tema en vez de `peach`; deshabilitado con el gris por defecto del tema; anchos distintos sin `Expanded`). El de 5.2 pasó desde el principio, como guarda — **Justificación:** confirmar que cada assert falla por lo que mide y no por compilación.
+- 2026-12-08 — Mutación 1: acciones intercambiadas ("Cancelar" llama a `confirm()` y "Construir acá" a `cancel()`) — **Justificación:** probar 1.3/4.5 y 5.1; fallaron los dos tests de "Cancelar" y el de confirmar (el de 5.2 sigue pasando porque el botón está deshabilitado). Se revirtió.
+- 2026-12-08 — Mutación 2: deshabilitado conservando la sombra (sin el `return` temprano de `_BuildButton`) — **Justificación:** probar 4.4 ("falla si el deshabilitado conserva la sombra"); falló solo el test de estilo deshabilitado. Se revirtió.
+- 2026-12-08 — Mutación 3: fondos intercambiados (`orange` en "Cancelar", `peach` en "Construir acá") — **Justificación:** probar 4.3 ("falla con los fondos intercambiados"); fallaron los tests de estilo habilitado y deshabilitado. Se revirtió.
+
 **Outcome:**
+
+- **Estado:** Hecho.
+- **Tests:** grupo `buttons` en `test/ui/plot_card_test.dart` (7 tests: "Cancelar" desde parcela válida e inválida, confirmar con parcela válida, guarda 5.2, estilo habilitado, estilo deshabilitado y fila), con `pumpPlotCard`. `flutter analyze` sin issues; `flutter test` 210 tests pasando (203 + 7).
+- **Notas:** los tests de T9 pasan sin cambios en sus cuerpos. `lib/ui/plot_card.dart` sigue importando de `lib/game/` solo `plot_selection.dart`. Ningún test llama a `buildAppTheme()` sin `textTheme`. El estilo se mide sobre el `Material` que pinta cada botón.
 
 ## T11 — `CityApp`: tema y `PlotCard` sobre la escena, flujo completo
 

@@ -176,4 +176,146 @@ void main() {
       expect(body.color, AppColors.inkSoft);
     });
   });
+
+  group('buttons', () {
+    const mainShadow = BoxShadow(
+      color: Color(0x59D66414),
+      offset: Offset(0, 6),
+      blurRadius: 16,
+    );
+
+    Finder cancelButton() => buttonWithText('Cancelar');
+    Finder buildButton() => buttonWithText('Construir acá');
+
+    // The Material a ButtonStyleButton paints, with the resolved style.
+    Material paintedMaterial(WidgetTester tester, Finder button) =>
+        tester.widget<Material>(
+          find.descendant(of: button, matching: find.byType(Material)).first,
+        );
+
+    Finder mainShadowAbove(Finder button) => find.ancestor(
+      of: button,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            ((w.decoration as BoxDecoration).boxShadow ?? const []).contains(
+              mainShadow,
+            ),
+      ),
+    );
+
+    Future<ProviderContainer> pumpWithPlot(
+      WidgetTester tester,
+      Plot plot,
+    ) async {
+      final container = ProviderContainer.test();
+      container.read(plotSelectionProvider.notifier).select(plot);
+      await pumpPlotCard(tester, container);
+      return container;
+    }
+
+    for (final plot in const [Plot(4, 7), Plot(15, 5)]) {
+      testWidgets('Cancel from $plot goes back to the welcome', (tester) async {
+        final container = await pumpWithPlot(tester, plot);
+
+        await tester.tap(cancelButton());
+        await tester.pump();
+
+        expect(container.read(plotSelectionProvider), const NoPlot());
+        expect(find.text(welcomeTitle), findsOneWidget);
+        expect(anyButton, findsNothing);
+      });
+    }
+
+    testWidgets('Build here on a valid plot confirms it and hides the card', (
+      tester,
+    ) async {
+      final container = await pumpWithPlot(tester, const Plot(4, 7));
+
+      await tester.tap(buildButton());
+      await tester.pump();
+
+      expect(
+        container.read(plotSelectionProvider),
+        const ConfirmedPlot(Plot(4, 7)),
+      );
+      Finder under(Finder matching) =>
+          find.descendant(of: find.byType(PlotCard), matching: matching);
+      expect(under(find.byType(Text)), findsNothing);
+      expect(under(find.byType(Icon)), findsNothing);
+      expect(under(anyButton), findsNothing);
+    });
+
+    testWidgets('Build here on an invalid plot does nothing (guard)', (
+      tester,
+    ) async {
+      final container = await pumpWithPlot(tester, const Plot(15, 5));
+
+      await tester.tap(buildButton());
+      await tester.pump();
+
+      expect(
+        container.read(plotSelectionProvider),
+        const ChoosingPlot(Plot(15, 5)),
+      );
+      expect(find.text(invalidTitle), findsOneWidget);
+    });
+
+    testWidgets('enabled buttons follow the design system', (tester) async {
+      await pumpWithPlot(tester, const Plot(4, 7));
+
+      final build = paintedMaterial(tester, buildButton());
+      final cancel = paintedMaterial(tester, cancelButton());
+      expect(build.color, AppColors.orange);
+      expect(cancel.color, AppColors.peach);
+      for (final material in [build, cancel]) {
+        expect(
+          material.shape,
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        );
+        expect(material.elevation, 0);
+        expect(material.textStyle!.color, AppColors.ink);
+        expect(material.textStyle!.fontSize, 15);
+        expect(material.textStyle!.fontWeight, FontWeight.w800);
+      }
+      expect(mainShadowAbove(buildButton()), findsOneWidget);
+      expect(mainShadowAbove(cancelButton()), findsNothing);
+    });
+
+    testWidgets('disabled Build here is flat with muted colors', (
+      tester,
+    ) async {
+      await pumpWithPlot(tester, const Plot(15, 5));
+
+      final build = paintedMaterial(tester, buildButton());
+      expect(build.color, AppColors.progressTrack);
+      expect(build.textStyle!.color, AppColors.inkSoft);
+      expect(build.elevation, 0);
+      expect(mainShadowAbove(buildButton()), findsNothing);
+      final cancel = paintedMaterial(tester, cancelButton());
+      expect(cancel.color, AppColors.peach);
+      expect(cancel.textStyle!.color, AppColors.ink);
+    });
+
+    testWidgets('buttons share the row with equal width and a 12 gap', (
+      tester,
+    ) async {
+      await pumpWithPlot(tester, const Plot(4, 7));
+
+      final cancelSize = tester.getSize(cancelButton());
+      final buildSize = tester.getSize(buildButton());
+      expect(cancelSize.width, buildSize.width);
+      expect(cancelSize.height, 48);
+      expect(buildSize.height, 48);
+      expect(
+        tester.getTopRight(cancelButton()).dx + 12,
+        tester.getTopLeft(buildButton()).dx,
+      );
+      expect(
+        tester.getTopLeft(cancelButton()).dy,
+        tester.getTopLeft(buildButton()).dy,
+      );
+    });
+  });
 }
