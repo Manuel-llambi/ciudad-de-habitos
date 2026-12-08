@@ -311,4 +311,116 @@ void main() {
       expect(underPointer, isVectorCloseTo(100, 256));
     });
   });
+
+  group('tap', () {
+    // Screen point of tile (5.4, 7.6), whose nearest corner gives Plot(4, 7).
+    const plotTap = Offset(129.6, 352);
+    const expected = ChoosingPlot(Plot(4, 7));
+
+    PlotSelectionState selectionOf(WidgetTester tester) =>
+        containerOf(tester).read(plotSelectionProvider);
+
+    testWidgets('selects the plot under the finger', (tester) async {
+      await pumpCityGame(tester);
+      expect(selectionOf(tester), const NoPlot());
+
+      await tester.tapAt(plotTap);
+      await tester.pump();
+
+      expect(selectionOf(tester), expected);
+    });
+
+    testWidgets('takes the zoom into account', (tester) async {
+      final game = await pumpCityGame(tester);
+      game.camera.viewfinder.zoom = 2;
+
+      await tester.tapAt(const Offset(59.2, 304));
+      await tester.pump();
+
+      expect(selectionOf(tester), expected); // ignoring zoom: Plot(2, 6)
+    });
+
+    testWidgets('takes the camera position into account', (tester) async {
+      final game = await pumpCityGame(tester);
+      game.camera.viewfinder.position = Vector2(64, 256);
+
+      await tester.tapAt(const Offset(65.6, 352));
+      await tester.pump();
+
+      expect(selectionOf(tester), expected); // fixed center: Plot(3, 8)
+    });
+
+    testWidgets('a second tap moves the selection', (tester) async {
+      await pumpCityGame(tester);
+
+      await tester.tapAt(plotTap);
+      await tester.pump();
+      expect(selectionOf(tester), expected);
+
+      await tester.tapAt(const Offset(200, 400));
+      await tester.pump();
+
+      expect(selectionOf(tester), const ChoosingPlot(Plot(7, 7)));
+    });
+
+    testWidgets('a tap does not move the camera', (tester) async {
+      final game = await pumpCityGame(tester);
+
+      await tester.tapAt(plotTap);
+      await tester.pump();
+
+      expect(game.camera.viewfinder.position, isVectorCloseTo(0, 256));
+      expect(game.camera.viewfinder.zoom, 1);
+    });
+
+    testWidgets('a drag moves the camera and selects nothing', (tester) async {
+      final game = await pumpCityGame(tester);
+
+      await tester.dragFrom(const Offset(200, 400), const Offset(-100, 0));
+      await tester.pump();
+
+      expect(game.camera.viewfinder.position, isNot(isVectorCloseTo(0, 256)));
+      expect(selectionOf(tester), const NoPlot());
+    });
+
+    testWidgets('a drag keeps the current selection', (tester) async {
+      final game = await pumpCityGame(tester);
+      containerOf(tester)
+          .read(plotSelectionProvider.notifier)
+          .select(const Plot(4, 7));
+
+      await tester.dragFrom(const Offset(200, 400), const Offset(-100, 0));
+      await tester.pump();
+
+      expect(game.camera.viewfinder.position, isNot(isVectorCloseTo(0, 256)));
+      expect(selectionOf(tester), expected);
+    });
+
+    testWidgets('a pinch zooms and keeps the current selection', (
+      tester,
+    ) async {
+      final game = await pumpCityGame(tester);
+      containerOf(tester)
+          .read(plotSelectionProvider.notifier)
+          .select(const Plot(4, 7));
+
+      final left = await tester.startGesture(const Offset(150, 400));
+      final right = await tester.startGesture(
+        const Offset(250, 400),
+        pointer: 2,
+      );
+      await tester.pump();
+      for (var step = 1; step <= 5; step++) {
+        await left.moveTo(Offset(150 - 10.0 * step, 400));
+        await right.moveTo(Offset(250 + 10.0 * step, 400));
+        await tester.pump();
+      }
+      await left.up();
+      await right.up();
+      await tester.pump();
+
+      expect(game.camera.viewfinder.zoom, isNot(1));
+      expect(selectionOf(tester), expected);
+    });
+  });
 }

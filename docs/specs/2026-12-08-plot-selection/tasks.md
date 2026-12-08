@@ -15,7 +15,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T2 | `MapConfig.plotSize`, `isPlotValid` y `plot_clearing.dart` con la constante compartida | 3.1, 3.2, 3.3, 3.4, 3.5 | [x] Hecho |
 | T3 | `PlotSelectionState` y `PlotSelection`: transiciones del `Notifier` | 2.4, 3.4, 4.5, 5.1, 5.2, 5.3 | [x] Hecho |
 | T4 | Migración a `flame_riverpod` sin cambio de comportamiento: `RiverpodGameMixin`, `ProviderScope` y `RiverpodAwareGameWidget` | — (cableado) | [x] Hecho |
-| T5 | `CityGame` con `TapDetector`: toque → `select` (verifica el riesgo de gestos) | 2.3, 2.4, 2.5 | [ ] Pendiente |
+| T5 | `CityGame` con `TapDetector`: toque → `select` (verifica el riesgo de gestos) | 2.3, 2.4, 2.5 | [x] Hecho |
 | T6 | `GhostPlotComponent`: visibilidad, parcela, validez, rombo y prioridad según el estado | 2.4, 3.1, 3.2, 3.4, 3.6, 4.5, 5.1, 5.4 | [ ] Pendiente |
 | T7 | `SceneColors.plotValid`/`plotInvalid` y dibujo del fantasma | 3.1, 3.2, 5.1 | [ ] Pendiente |
 | T8 | `AppColors`, `AppShapes`, `buildAppTheme`, `google_fonts` y permiso `INTERNET` | 1.1, 4.3, 4.4 (soporte) | [ ] Pendiente |
@@ -208,7 +208,17 @@ El centro de la pantalla con la cámara inicial es el mundo (0, 256), tile (8, 8
 
 **Decision log:**
 
+- 2026-12-08 — Se usa `TapDetector` junto a `ScaleDetector` (sin plan B) — **Justificación:** con gestos reales de `WidgetTester` el toque llega a `onTapUp` y no mueve la cámara, y el arrastre y el pellizco mueven la cámara sin disparar `onTapUp`; Flame reparte bien el gesto en el gesture arena.
+- 2026-12-08 — `TapDetector` se importa con `import 'package:flame/input.dart' show TapDetector;` y lleva `// ignore: deprecated_member_use` en el import y en el `with` — **Justificación:** en Flame 1.38.2 `package:flame/events.dart` no exporta `TapDetector` (solo `input.dart`), y está `@Deprecated('Use TapCallbacks instead')`; se mantiene porque design.md (CityGame, Riesgos) pide `TapDetector` y el diseño de map-camera descartó mezclar detectores del `Game` con callbacks de componentes.
+- 2026-12-08 — El pellizco se prueba con dos `TestGesture` reales (pointers 1 y 2, cinco pasos de 10 px hacia afuera) — **Justificación:** resultó estable en `testWidgets`; no hizo falta dejarlo para T12.
+- 2026-12-08 — Mutación 1: `onTapUp` con la cámara fija (`CameraView(center: Point(0, 256), zoom: 1)`) en vez de `_currentView` — **Justificación:** probar el test; fallaron "takes the zoom into account" (dio `Plot(2, 6)`) y "takes the camera position into account" (dio `Plot(3, 8)`), exactamente los valores precalculados. Se revirtió.
+- 2026-12-08 — Mutación 2: `onScaleStart` también llama a `select` con el punto inicial — **Justificación:** probar que los tests de 2.5 detectan un arrastre o pellizco que selecciona; fallaron los dos de arrastre y el de pellizco (dieron `Plot(7, 7)`). Se revirtió.
+
 **Outcome:**
+
+- **Estado:** Hecho.
+- **Tests:** grupo `tap` en `test/game/city_game_test.dart` (8 tests: tres de 2.3, uno de 2.4, toque/arrastre ×2/pellizco de 2.5). Rojo: los 4 de 2.3/2.4 fallaban con `NoPlot` porque `CityGame` no tenía `onTapUp`; los 4 de 2.5 pasaban desde el inicio como guardas. `flutter analyze` sin issues; `flutter test` 171 tests pasando (163 + 8).
+- **Notas:** `onTapUp` convierte pantalla → mundo → tile → `plotAt` y llama a `select` sin mirar el estado. TapDetector + ScaleDetector funcionó; no se aplicó el plan B.
 
 ## T6 — `GhostPlotComponent`: visibilidad, parcela, validez, rombo y prioridad según el estado
 

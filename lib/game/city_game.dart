@@ -3,12 +3,17 @@ import 'dart:ui';
 
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
+// TapDetector is only exported from input.dart, not from events.dart.
+// ignore: deprecated_member_use
+import 'package:flame/input.dart' show TapDetector;
 import 'package:flame_riverpod/flame_riverpod.dart';
 
 import '../domain/plot.dart';
 import 'iso/camera_math.dart';
 import 'iso/iso_projection.dart';
 import 'map_config.dart';
+import 'plot/plot_placement.dart';
+import 'plot/plot_selection.dart';
 import 'scatter/plot_clearing.dart';
 import 'scatter/scatter.dart';
 import 'terrain/decor_component.dart';
@@ -20,7 +25,12 @@ import 'terrain/scene_colors.dart';
 ///
 /// Only translates gestures into calls to the pure camera math.
 class CityGame extends FlameGame
-    with ScaleDetector, ScrollDetector, RiverpodGameMixin {
+    with
+        ScaleDetector,
+        ScrollDetector,
+        // ignore: deprecated_member_use
+        TapDetector,
+        RiverpodGameMixin {
   final DecorPictures _decorPictures = DecorPictures();
   late double _startZoom;
   late Point<double> _anchorWorld;
@@ -83,6 +93,17 @@ class CityGame extends FlameGame
         zoom: _startZoom * info.raw.scale,
       ),
     );
+  }
+
+  /// Selects the plot under the finger; `select` applies the state rules.
+  @override
+  void onTapUp(TapUpInfo info) {
+    final world = screenToWorld(
+      _toPoint(info.eventPosition.widget),
+      _currentView,
+      _screenCenter,
+    );
+    ref.read(plotSelectionProvider.notifier).select(plotAt(worldToTile(world)));
   }
 
   @override
