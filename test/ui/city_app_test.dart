@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game/city_game_harness.dart';
+import 'test_text_theme.dart';
 
 const _welcome = 'Elegí una parcela para construir tu hábito';
 
@@ -23,11 +24,7 @@ Future<CityGame> pumpCityApp(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
-    const ProviderScope(
-      child: CityApp(
-        textTheme: TextTheme(bodyMedium: TextStyle(fontFamily: 'TestFont')),
-      ),
-    ),
+    const ProviderScope(child: CityApp(textTheme: testTextTheme)),
   );
   final game = tester
       .widget<RiverpodAwareGameWidget<CityGame>>(
@@ -137,5 +134,28 @@ void main() {
     );
     expect(_ghostOf(game).plot, const Plot(4, 7));
     expect(_cardContent(), findsNothing);
+  });
+
+  testWidgets('a scene tap goes through while the plot card is shown', (
+    tester,
+  ) async {
+    await pumpCityApp(tester);
+
+    await tester.tapAt(const Offset(129.6, 352));
+    await tester.pump();
+    expect(
+      containerOf(tester).read(plotSelectionProvider),
+      const ChoosingPlot(Plot(4, 7)),
+    );
+    expect(find.text('Parcela lista'), findsOneWidget);
+
+    // 1.2 / 2.4: the card with its buttons and Material does not swallow a
+    // tap above it (the card starts below y = 400).
+    await tester.tapAt(const Offset(200, 400));
+    await tester.pump();
+    expect(
+      containerOf(tester).read(plotSelectionProvider),
+      const ChoosingPlot(Plot(7, 7)),
+    );
   });
 }

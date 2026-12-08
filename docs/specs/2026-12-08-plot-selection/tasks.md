@@ -24,7 +24,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T11 | `CityApp`: tema y `PlotCard` sobre la escena, flujo completo | 1.1, 1.2, 5.1, 5.3 | [x] Hecho |
 | T12 | Verificación manual en el A55 | 2.3, 2.5 | [ ] Pendiente |
 | T13 | `buildAppTheme`: roles tipográficos `titleMedium`, `bodyMedium` y `labelLarge` con un `GoogleFonts.nunito` por peso | 1.1, 4.3, 4.4 (soporte) | [x] Hecho |
-| T14 | `PlotCard`: `Material` transparente alrededor de la tarjeta, y textos y botones con los roles del tema cambiando solo el color | 1.1, 4.3, 4.4 (guarda: 1.2, 2.4) | [ ] Pendiente |
+| T14 | `PlotCard`: `Material` transparente alrededor de la tarjeta, y textos y botones con los roles del tema cambiando solo el color | 1.1, 4.3, 4.4 (guarda: 1.2, 2.4) | [x] Hecho |
 
 ### Cobertura de requisitos
 
@@ -598,4 +598,18 @@ Rojo:
 
 **Decision log:**
 
+- 2026-12-08 — Rojo: archivo nuevo `test/ui/test_text_theme.dart` con `testTextTheme` (roles 17/800, 14/600 y 15/800 en `TestFont`); `pumpPlotCard` monta `Align(alignment: Alignment.bottomCenter, child: PlotCard())` y recibe `{TextTheme textTheme = testTextTheme}`; `pumpCityApp` monta `CityApp(textTheme: testTextTheme)`. En `plot_card_test.dart`, `oddTextTheme`, el helper `effectiveStyle` (estilo del `RichText` del `Text`) y un grupo `theme roles` con cuatro tests (título de bienvenida; título, texto y etiquetas con parcela válida; título, texto y etiqueta deshabilitada con parcela inválida; un solo `Material` `transparency` alrededor de la tarjeta). En `city_app_test.dart`, la guarda "a scene tap goes through while the plot card is shown". Los cuatro tests de roles fallaron por la razón esperada y no por compilación ni por los helpers: con un test descartable se imprimió el estilo efectivo, título y texto con `monospace`, `TextDecoration.underline` y 17/`w800` o 14/`w600`; etiquetas con `fontFamily` nula y 15/`w800`. El de `Material` falló porque no había ninguno `transparency`. La guarda pasó desde el principio, como pide la tarea. Con el cambio de helpers, los tests de T9, T10 y T11 siguieron pasando — **Justificación:** criterios de T14.
+- 2026-12-08 — Cuerpos de los tests de T9, T10 y T11 sin cambios (verificado con `git diff -U0`: solo cambian `pumpPlotCard`, `pumpCityApp`, imports y los tests nuevos). El test de fila de T10 sigue dando alto 48 e igual ancho con `labelLarge` 15 — **Justificación:** criterio "sin regresiones".
+- 2026-12-08 — Verde, `lib/ui/plot_card.dart`: `SafeArea(child: Material(type: MaterialType.transparency, child: Container(...)))` con el `Container` de T9 igual; título con `textTheme.titleMedium?.copyWith(color: AppColors.ink)` y texto con `textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft)`; `textStyle` quitado de `_buttonStyle` y comentarios actualizados (se borró "No fontFamily"). `city_app.dart` no cambia. `plot_card.dart` no tiene `fontSize` ni `fontWeight` y solo importa `plot_selection.dart` de `lib/game/` (verificado con `rg`) — **Justificación:** design.md, Regla de uso de los roles.
+- 2026-12-08 — Mutación 1: `Material(color: Color(0x00000000))` (tipo `canvas`) a pantalla completa alrededor del `Align` de `CityApp`. Fallan la guarda nueva y el flujo de T11 (el toque no llega a la escena) — **Justificación:** criterio de guarda 1.2 / 2.4.
+- 2026-12-08 — Mutación 2: título con `const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)`. Fallan los tres tests de textos con `oddTextTheme` — **Justificación:** regla del rol.
+- 2026-12-08 — Mutación 3: `textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)` de vuelta en `_buttonStyle`. Fallan los dos tests con etiquetas (familia nula, 15/800) — **Justificación:** regla del rol en botones.
+- 2026-12-08 — Mutación 4: sin el `Material` (reemplazado por `KeyedSubtree`). Falla solo el test del `Material` transparente; los de textos pasan porque los roles del tema traen `decoration: TextDecoration.none` de la tipografía base de `ThemeData`, que pisa el subrayado del respaldo. El subrayado lo vigila entonces el test de estructura — **Justificación:** dejar claro qué test cubre la falla 1.
+- 2026-12-08 — Mutación 5: `titleMedium?.copyWith(color: …, fontSize: 17, fontWeight: FontWeight.w800)`. Fallan los tres tests de textos. Mutación 6: `Material` de la tarjeta con tipo `canvas` y color transparente. Falla el test del `Material` transparente. Todas las mutaciones se revirtieron — **Justificación:** criterios de T14.
+- 2026-12-08 — Sin red: fuera del grupo `default text theme` de T13 ningún test llama a `buildAppTheme()` ni a `CityApp()` sin `textTheme` (verificado con `rg`) — **Justificación:** regla de T8.
+
 **Outcome:**
+
+- **Estado:** Hecho.
+- **Tests:** 5 nuevos (4 en `test/ui/plot_card_test.dart`, grupo `theme roles`; 1 guarda en `test/ui/city_app_test.dart`); `flutter analyze` sin issues y `flutter test` 223 pasando (218 + 5).
+- **Notas:** `test/ui/test_text_theme.dart` es el tema base compartido de los tests de UI. Falta repetir completa la verificación manual de T12 en el A55.

@@ -43,46 +43,51 @@ class PlotCard extends ConsumerWidget {
     };
     if (content == null) return const SizedBox.shrink();
 
+    // A transparent Material gives the texts the theme DefaultTextStyle
+    // without painting anything or absorbing taps around the card.
     return SafeArea(
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.cream,
-          borderRadius: BorderRadius.circular(AppShapes.radiusCard),
-          boxShadow: const [_cardShadow],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            content,
-            if (state is ChoosingPlot) ...[
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () =>
-                          ref.read(plotSelectionProvider.notifier).cancel(),
-                      style: _buttonStyle(backgroundColor: AppColors.peach),
-                      child: const Text('Cancelar'),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.cream,
+            borderRadius: BorderRadius.circular(AppShapes.radiusCard),
+            boxShadow: const [_cardShadow],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              content,
+              if (state is ChoosingPlot) ...[
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () =>
+                            ref.read(plotSelectionProvider.notifier).cancel(),
+                        style: _buttonStyle(backgroundColor: AppColors.peach),
+                        child: const Text('Cancelar'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _BuildButton(
-                      onPressed: state.isValid
-                          ? () => ref
-                                .read(plotSelectionProvider.notifier)
-                                .confirm()
-                          : null,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _BuildButton(
+                        onPressed: state.isValid
+                            ? () => ref
+                                  .read(plotSelectionProvider.notifier)
+                                  .confirm()
+                            : null,
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -90,14 +95,14 @@ class PlotCard extends ConsumerWidget {
 }
 
 /// Shared look of the plot buttons ("Botones de parcela" in the design
-/// system). No fontFamily: the family (Nunito) comes from the theme.
+/// system). No textStyle: the label takes the theme labelLarge role and the
+/// button only changes its color (foregroundColor / disabledForegroundColor).
 ButtonStyle _buttonStyle({required Color backgroundColor}) =>
     FilledButton.styleFrom(
       minimumSize: const Size(0, 48),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppShapes.radiusButton),
       ),
-      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
       elevation: 0,
       foregroundColor: AppColors.ink,
       backgroundColor: backgroundColor,
@@ -155,6 +160,7 @@ class _CardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Row(
       children: [
         Container(
@@ -168,21 +174,14 @@ class _CardContent extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // No fontFamily: the family (Nunito) comes from the theme.
               Text(
                 title,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                ),
+                style: textTheme.titleMedium?.copyWith(color: AppColors.ink),
               ),
               if (body case final body?)
                 Text(
                   body,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                  style: textTheme.bodyMedium?.copyWith(
                     color: AppColors.inkSoft,
                   ),
                 ),

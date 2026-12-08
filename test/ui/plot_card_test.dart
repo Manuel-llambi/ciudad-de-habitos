@@ -7,29 +7,57 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Mounts [PlotCard] alone, bound to [container].
+import 'test_text_theme.dart';
+
+/// Mounts [PlotCard] alone, bound to [container], the way `CityApp` mounts
+/// it: aligned at the bottom with no Scaffold or Material above it.
 ///
 /// Always passes a textTheme: buildAppTheme() without one calls GoogleFonts,
 /// which starts a network request that fails under flutter test.
 Future<void> pumpPlotCard(
   WidgetTester tester,
-  ProviderContainer container,
-) async {
+  ProviderContainer container, {
+  TextTheme textTheme = testTextTheme,
+}) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        theme: buildAppTheme(
-          textTheme: const TextTheme(
-            bodyMedium: TextStyle(fontFamily: 'TestFont'),
-          ),
-        ),
-        home: const Scaffold(body: PlotCard()),
+        theme: buildAppTheme(textTheme: textTheme),
+        home: const Align(alignment: Alignment.bottomCenter, child: PlotCard()),
       ),
     ),
   );
   await tester.pump();
 }
+
+/// Roles with families, sizes and weights unlike the design ones, so a widget
+/// only matches them by taking the theme role and changing just the color.
+const oddTextTheme = TextTheme(
+  titleMedium: TextStyle(
+    fontFamily: 'TitleFont',
+    fontSize: 30,
+    fontWeight: FontWeight.w300,
+  ),
+  bodyMedium: TextStyle(
+    fontFamily: 'BodyFont',
+    fontSize: 11,
+    fontWeight: FontWeight.w200,
+  ),
+  labelLarge: TextStyle(
+    fontFamily: 'LabelFont',
+    fontSize: 21,
+    fontWeight: FontWeight.w100,
+  ),
+);
+
+/// Effective style of a text: the one of the RichText its Text builds.
+TextStyle effectiveStyle(WidgetTester tester, String text) => tester
+    .widget<RichText>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    )
+    .text
+    .style!;
 
 const welcomeTitle = 'Elegí una parcela para construir tu hábito';
 const validTitle = 'Parcela lista';
@@ -316,6 +344,119 @@ void main() {
         tester.getTopLeft(cancelButton()).dy,
         tester.getTopLeft(buildButton()).dy,
       );
+    });
+  });
+
+  group('theme roles', () {
+    void expectRole(
+      TextStyle style, {
+      required String family,
+      required double size,
+      required FontWeight weight,
+      required Color color,
+    }) {
+      expect(style.fontFamily, family);
+      expect(style.fontSize, size);
+      expect(style.fontWeight, weight);
+      expect(style.color, color);
+      expect(
+        style.decoration == null || style.decoration == TextDecoration.none,
+        isTrue,
+        reason: 'no fallback underline, got ${style.decoration}',
+      );
+    }
+
+    void expectTitle(WidgetTester tester, String text) => expectRole(
+      effectiveStyle(tester, text),
+      family: 'TitleFont',
+      size: 30,
+      weight: FontWeight.w300,
+      color: AppColors.ink,
+    );
+
+    void expectBody(WidgetTester tester, String text) => expectRole(
+      effectiveStyle(tester, text),
+      family: 'BodyFont',
+      size: 11,
+      weight: FontWeight.w200,
+      color: AppColors.inkSoft,
+    );
+
+    void expectLabel(WidgetTester tester, String text, Color color) =>
+        expectRole(
+          effectiveStyle(tester, text),
+          family: 'LabelFont',
+          size: 21,
+          weight: FontWeight.w100,
+          color: color,
+        );
+
+    Future<void> pumpOdd(WidgetTester tester, Plot? plot) async {
+      final container = ProviderContainer.test();
+      if (plot != null) {
+        container.read(plotSelectionProvider.notifier).select(plot);
+      }
+      await pumpPlotCard(tester, container, textTheme: oddTextTheme);
+    }
+
+    testWidgets('the welcome title takes the titleMedium role', (tester) async {
+      await pumpOdd(tester, null);
+
+      expectTitle(tester, welcomeTitle);
+    });
+
+    testWidgets('a valid plot takes the roles for title, text and buttons', (
+      tester,
+    ) async {
+      await pumpOdd(tester, const Plot(4, 7));
+
+      expectTitle(tester, validTitle);
+      expectBody(tester, validBody);
+      expectLabel(tester, 'Cancelar', AppColors.ink);
+      expectLabel(tester, 'Construir acá', AppColors.ink);
+    });
+
+    testWidgets('an invalid plot takes the roles, disabled label muted', (
+      tester,
+    ) async {
+      await pumpOdd(tester, const Plot(15, 5));
+
+      expectTitle(tester, invalidTitle);
+      expectBody(tester, invalidBody);
+      expectLabel(tester, 'Construir acá', AppColors.inkSoft);
+    });
+
+    testWidgets('a transparent Material wraps only the card', (tester) async {
+      final container = ProviderContainer.test();
+      container.read(plotSelectionProvider.notifier).select(const Plot(4, 7));
+      await pumpPlotCard(tester, container);
+
+      final materials = tester
+          .widgetList<Material>(
+            find.descendant(
+              of: find.byType(PlotCard),
+              matching: find.byType(Material),
+            ),
+          )
+          .toList();
+      final transparent = materials
+          .where((m) => m.type == MaterialType.transparency)
+          .toList();
+      expect(transparent, hasLength(1));
+      expect(
+        materials.where((m) => m.type != MaterialType.transparency),
+        everyElement(
+          isA<Material>().having((m) => m.type, 'type', MaterialType.button),
+        ),
+      );
+
+      final cardMaterial = find.byWidget(transparent.single);
+      expect(find.ancestor(of: card, matching: cardMaterial), findsOneWidget);
+      expect(
+        find.ancestor(of: cardMaterial, matching: find.byType(SafeArea)),
+        findsOneWidget,
+      );
+      expect(tester.getSize(cardMaterial), tester.getSize(card));
     });
   });
 }
