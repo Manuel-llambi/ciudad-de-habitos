@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
+import 'package:flame_riverpod/flame_riverpod.dart';
 
 import '../domain/plot.dart';
 import 'iso/camera_math.dart';
@@ -18,7 +19,8 @@ import 'terrain/scene_colors.dart';
 /// The city scene: terrain in the world and a camera over it.
 ///
 /// Only translates gestures into calls to the pure camera math.
-class CityGame extends FlameGame with ScaleDetector, ScrollDetector {
+class CityGame extends FlameGame
+    with ScaleDetector, ScrollDetector, RiverpodGameMixin {
   final DecorPictures _decorPictures = DecorPictures();
   late double _startZoom;
   late Point<double> _anchorWorld;
@@ -28,6 +30,8 @@ class CityGame extends FlameGame with ScaleDetector, ScrollDetector {
 
   @override
   Future<void> onLoad() async {
+    // RiverpodGameMixin.onLoad binds `ref` to this game.
+    await super.onLoad();
     world.add(GroundLayer());
     for (final decor in scatterDecor(MapConfig.terrainSeed)) {
       world.add(DecorComponent(decor, _decorPictures));

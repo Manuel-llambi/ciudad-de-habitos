@@ -1,4 +1,4 @@
-import 'package:flame/game.dart';
+import 'package:flame_riverpod/flame_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game/city_game.dart';
@@ -7,6 +7,8 @@ import '../game/city_game.dart';
 const bool showPerfOverlay = false;
 
 /// Root widget: the city scene fills the whole screen.
+///
+/// Must sit below a [ProviderScope].
 class CityApp extends StatefulWidget {
   const CityApp({super.key});
 
@@ -17,11 +19,14 @@ class CityApp extends StatefulWidget {
 class _CityAppState extends State<CityApp> {
   // Created once so rebuilds (e.g. hot reload) keep the camera where it is.
   final CityGame _game = CityGame();
+  // RiverpodGameMixin reaches the widget state through this key.
+  final GlobalKey<RiverpodAwareGameWidgetState<CityGame>> _gameKey =
+      GlobalKey();
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     showPerformanceOverlay: showPerfOverlay,
-    home: GameWidget(game: _game),
+    home: RiverpodAwareGameWidget(key: _gameKey, game: _game),
   );
 }

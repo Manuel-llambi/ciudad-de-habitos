@@ -14,7 +14,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T1 | `plotAt`: parcela centrada en la esquina de tile más cercana | 2.1, 2.2 | [x] Hecho |
 | T2 | `MapConfig.plotSize`, `isPlotValid` y `plot_clearing.dart` con la constante compartida | 3.1, 3.2, 3.3, 3.4, 3.5 | [x] Hecho |
 | T3 | `PlotSelectionState` y `PlotSelection`: transiciones del `Notifier` | 2.4, 3.4, 4.5, 5.1, 5.2, 5.3 | [x] Hecho |
-| T4 | Migración a `flame_riverpod` sin cambio de comportamiento: `RiverpodGameMixin`, `ProviderScope` y `RiverpodAwareGameWidget` | — (cableado) | [ ] Pendiente |
+| T4 | Migración a `flame_riverpod` sin cambio de comportamiento: `RiverpodGameMixin`, `ProviderScope` y `RiverpodAwareGameWidget` | — (cableado) | [x] Hecho |
 | T5 | `CityGame` con `TapDetector`: toque → `select` (verifica el riesgo de gestos) | 2.3, 2.4, 2.5 | [ ] Pendiente |
 | T6 | `GhostPlotComponent`: visibilidad, parcela, validez, rombo y prioridad según el estado | 2.4, 3.1, 3.2, 3.4, 3.6, 4.5, 5.1, 5.4 | [ ] Pendiente |
 | T7 | `SceneColors.plotValid`/`plotInvalid` y dibujo del fantasma | 3.1, 3.2, 5.1 | [ ] Pendiente |
@@ -161,7 +161,16 @@ Lo que se aprenda de `flame_riverpod` en `testWidgets` (si hacen falta más `pum
 
 **Decision log:**
 
+- 2026-12-08 — `pumpCityGame` no necesita más `pump`: con `RiverpodAwareGameWidget` alcanzan los mismos `runAsync(() => game.loaded)` y dos `pump` de antes — **Justificación:** el `forceBuild()` de `onMount` es un `setState` que se resuelve en esos `pump`; T5 y T6 pueden reutilizar el helper tal cual.
+- 2026-12-08 — El contenedor se lee con `ProviderScope.containerOf(tester.element(find.byType(RiverpodAwareGameWidget<CityGame>)))` (helper `containerOf`), y desde la escena con `game.ref.read(...)` — **Justificación:** es el mismo `ProviderContainer` que usa `RiverpodAwareGameWidgetState` (`ProviderScope.containerOf(context)`), verificado en el código de `flame_riverpod` 5.5.5.
+- 2026-12-08 — Se verificó con una mutación (quitar `await super.onLoad()`): `flutter analyze` reporta `must_call_super` y el test del puente falla; se restauró — **Justificación:** confirmar que el test fija la llamada a `super.onLoad()`.
+- 2026-12-08 — En `city_game_test.dart` se quitó `import 'dart:ui'`: con el nuevo `import 'package:flutter/widgets.dart'` (para `GlobalKey`) pasó a ser `unnecessary_import` — **Justificación:** dejar `flutter analyze` sin issues; no cambia ningún cuerpo de test.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/city_game_test.dart`, test nuevo `shares the provider container with the widget tree` (19 tests en el archivo; los 18 previos pasan sin cambios en sus cuerpos). `test/ui/city_app_test.dart`: `CityApp` dentro de `ProviderScope` y búsqueda de `RiverpodAwareGameWidget<CityGame>` (2 tests). Total: 163 tests, `flutter analyze` sin issues.
+- **Notas:** `main.dart` monta `ProviderScope(child: CityApp())`; `CityApp` crea el juego y la `GlobalKey<RiverpodAwareGameWidgetState<CityGame>>` una sola vez en su `State`. Sin cambios en gestos ni `TapDetector` (T5).
 
 ## T5 — `CityGame` con `TapDetector`: toque → `select` (verifica el riesgo de gestos)
 

@@ -1,8 +1,7 @@
-import 'dart:ui';
-
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/map_config.dart';
+import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/game/scatter/decor.dart';
 import 'package:ciudad_de_habitos/game/scatter/plot_clearing.dart';
 import 'package:ciudad_de_habitos/game/scatter/scatter.dart';
@@ -11,7 +10,10 @@ import 'package:ciudad_de_habitos/game/terrain/ground_layer.dart';
 import 'package:ciudad_de_habitos/game/terrain/scene_colors.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
+import 'package:flame_riverpod/flame_riverpod.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Mounts the game on a 400 x 800 logical screen (center (200, 400)).
@@ -22,12 +24,24 @@ Future<CityGame> pumpCityGame(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 
   final game = CityGame();
-  await tester.pumpWidget(GameWidget(game: game));
+  await tester.pumpWidget(
+    ProviderScope(
+      child: RiverpodAwareGameWidget(
+        key: GlobalKey<RiverpodAwareGameWidgetState<CityGame>>(),
+        game: game,
+      ),
+    ),
+  );
   await tester.runAsync(() => game.loaded);
   await tester.pump();
   await tester.pump();
   return game;
 }
+
+/// The provider container shared by the game and the widget tree.
+ProviderContainer containerOf(WidgetTester tester) => ProviderScope.containerOf(
+  tester.element(find.byType(RiverpodAwareGameWidget<CityGame>)),
+);
 
 /// Matches a [Vector2] within a small tolerance on each axis.
 Matcher isVectorCloseTo(double x, double y) => isA<Vector2>()
@@ -66,6 +80,21 @@ void scroll(CityGame game, {required Offset at, required double dy}) {
 }
 
 void main() {
+  testWidgets('shares the provider container with the widget tree', (
+    tester,
+  ) async {
+    final game = await pumpCityGame(tester);
+
+    containerOf(tester)
+        .read(plotSelectionProvider.notifier)
+        .select(const Plot(4, 7));
+
+    expect(
+      game.ref.read(plotSelectionProvider),
+      const ChoosingPlot(Plot(4, 7)),
+    );
+  });
+
   testWidgets('starts at the map center with zoom 1', (tester) async {
     final game = await pumpCityGame(tester);
 
