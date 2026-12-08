@@ -33,6 +33,10 @@ abstract final class SceneColors {
   static const coral = Color(0xFFD6452F);
   static const cream = Color(0xFFFFF8EE);
 
+  // Ghost plot. plotInvalid repeats coral on purpose: same value, other use.
+  static const plotValid = Color(0xFF2A7F47);
+  static const plotInvalid = Color(0xFFD6452F);
+
   /// Soft contact shadow under loose elements: ink at 13 % opacity.
   static const contactShadow = Color(0x212B2520);
 }

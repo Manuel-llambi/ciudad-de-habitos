@@ -17,7 +17,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T4 | Migración a `flame_riverpod` sin cambio de comportamiento: `RiverpodGameMixin`, `ProviderScope` y `RiverpodAwareGameWidget` | — (cableado) | [x] Hecho |
 | T5 | `CityGame` con `TapDetector`: toque → `select` (verifica el riesgo de gestos) | 2.3, 2.4, 2.5 | [x] Hecho |
 | T6 | `GhostPlotComponent`: visibilidad, parcela, validez, rombo y prioridad según el estado | 2.4, 3.1, 3.2, 3.4, 3.6, 4.5, 5.1, 5.4 | [x] Hecho |
-| T7 | `SceneColors.plotValid`/`plotInvalid` y dibujo del fantasma | 3.1, 3.2, 5.1 | [ ] Pendiente |
+| T7 | `SceneColors.plotValid`/`plotInvalid` y dibujo del fantasma | 3.1, 3.2, 5.1 | [x] Hecho |
 | T8 | `AppColors`, `AppShapes`, `buildAppTheme`, `google_fonts` y permiso `INTERNET` | 1.1, 4.3, 4.4 (soporte) | [ ] Pendiente |
 | T9 | `PlotCard`: contenido y estilo de la tarjeta por estado | 1.1, 1.2, 1.4, 4.1, 4.2, 4.3, 4.4 | [ ] Pendiente |
 | T10 | `PlotCard`: acciones y estilo de los botones | 1.3, 4.3, 4.4, 4.5, 5.1, 5.2 | [ ] Pendiente |
@@ -292,7 +292,18 @@ Rojo: grupo `render` en `test/game/plot/ghost_plot_component_test.dart` (no comp
 
 **Decision log:**
 
+- 2026-12-08 — Geometría del ícono, en píxeles de mundo desde el centro: check de (−5, 0) a (−1,5; 3,5) y de ahí a (5,5; −4); cruz con las diagonales de (±4,5; ±4,5) — **Justificación:** el plan no fijaba los puntos; quedan dentro del círculo de radio 12 con margen para el trazo de 3 px y se parecen a `Parcela válida@2x.png`. La fidelidad se revisa en T12.
+- 2026-12-08 — El centro se calcula con `tileToWorld(Point(x + plotSize / 2, y + plotSize / 2))` en vez de `x + 1.0` — **Justificación:** da el mismo punto y sale de la misma constante que el rombo.
+- 2026-12-08 — `RecordingCanvas` no sobreescribe `save`, y los tests filtran las llamadas que reciben un `Paint` para comprobar la secuencia — **Justificación:** `render` no usa `save`/`restore`; el test de "sin parcela" sí mira todas las llamadas sin filtrar.
+- 2026-12-08 — Mutación 1: check y cruz intercambiados (`if (!_isValid)`) — **Justificación:** probar el test del ícono; fallaron los tres tests de dibujo (válida, inválida, confirmada). Se revirtió.
+- 2026-12-08 — Mutación 2: relleno sin alpha 0,35 — **Justificación:** probar la opacidad; fallaron los tres tests de dibujo. Se revirtió.
+- 2026-12-08 — Mutación 3: colores invertidos y Mutación 4: círculo en la esquina (x, y) en vez del centro del 2×2 — **Justificación:** probar los criterios "falla con los colores invertidos" y "falla si el círculo no está en el centro"; en los dos casos fallaron los tres tests de dibujo. Se revirtieron.
+
 **Outcome:**
+
+- **Estado:** Hecho.
+- **Tests:** grupo `render` en `test/game/plot/ghost_plot_component_test.dart` (6 tests: tokens, sin parcela, válida con check, inválida con cruz, confirmada con check, `Canvas` real sin lanzar). Rojo: primero no compilaba (no existían `SceneColors.plotValid` ni `plotInvalid`); con los tokens agregados y `render` vacío, los tres tests de dibujo fallaban con 0 llamadas (se esperaban al menos 5). `flutter analyze` sin issues; `flutter test` 186 tests pasando (180 + 6).
+- **Notas:** `render` dibuja relleno al 35 %, borde de 2 px, círculo de radio 12 y el ícono `cream` con dos `drawLine` (trazo 3 px, `StrokeCap.round`); no dibuja nada con `plot` nulo. El test de `Canvas(PictureRecorder())` va aparte del de tokens.
 
 ## T8 — `AppColors`, `AppShapes`, `buildAppTheme`, `google_fonts` y permiso `INTERNET`
 

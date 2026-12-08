@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../../domain/plot.dart';
 import '../iso/iso_projection.dart';
 import '../map_config.dart';
+import '../terrain/scene_colors.dart';
 import 'plot_selection.dart';
 
 /// Above any depth priority of the map (about 32 000 at most).
@@ -77,7 +78,55 @@ class GhostPlotComponent extends PositionComponent
     }
   }
 
-  // Drawing comes in T7.
+  /// Fill at 35 %, 2 px border, a 24 px circle at the center of the 2x2
+  /// and a cream check (valid) or cross (invalid) on it. Sizes are world
+  /// pixels, so they scale with the zoom.
   @override
-  void render(Canvas canvas) {}
+  void render(Canvas canvas) {
+    final plot = _plot;
+    if (plot == null) return;
+    final color = _isValid ? SceneColors.plotValid : SceneColors.plotInvalid;
+    const half = MapConfig.plotSize / 2;
+    final c = tileToWorld(Point(plot.x + half, plot.y + half));
+    final center = Offset(c.x, c.y);
+    final path = outline;
+
+    canvas
+      ..drawPath(path, Paint()..color = color.withValues(alpha: 0.35))
+      ..drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      )
+      ..drawCircle(center, 12, Paint()..color = color);
+
+    final icon = Paint()
+      ..color = SceneColors.cream
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    if (_isValid) {
+      // Check: two strokes sharing the bottom vertex.
+      final vertex = center + const Offset(-1.5, 3.5);
+      canvas
+        ..drawLine(center + const Offset(-5, 0), vertex, icon)
+        ..drawLine(vertex, center + const Offset(5.5, -4), icon);
+    } else {
+      // Cross: both diagonals, crossing at the center.
+      const d = 4.5;
+      canvas
+        ..drawLine(
+          center + const Offset(-d, -d),
+          center + const Offset(d, d),
+          icon,
+        )
+        ..drawLine(
+          center + const Offset(-d, d),
+          center + const Offset(d, -d),
+          icon,
+        );
+    }
+  }
 }
