@@ -19,7 +19,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T6 | `GhostPlotComponent`: visibilidad, parcela, validez, rombo y prioridad según el estado | 2.4, 3.1, 3.2, 3.4, 3.6, 4.5, 5.1, 5.4 | [x] Hecho |
 | T7 | `SceneColors.plotValid`/`plotInvalid` y dibujo del fantasma | 3.1, 3.2, 5.1 | [x] Hecho |
 | T8 | `AppColors`, `AppShapes`, `buildAppTheme`, `google_fonts` y permiso `INTERNET` | 1.1, 4.3, 4.4 (soporte) | [x] Hecho |
-| T9 | `PlotCard`: contenido y estilo de la tarjeta por estado | 1.1, 1.2, 1.4, 4.1, 4.2, 4.3, 4.4 | [ ] Pendiente |
+| T9 | `PlotCard`: contenido y estilo de la tarjeta por estado | 1.1, 1.2, 1.4, 4.1, 4.2, 4.3, 4.4 | [x] Hecho |
 | T10 | `PlotCard`: acciones y estilo de los botones | 1.3, 4.3, 4.4, 4.5, 5.1, 5.2 | [ ] Pendiente |
 | T11 | `CityApp`: tema y `PlotCard` sobre la escena, flujo completo | 1.1, 1.2, 5.1, 5.3 | [ ] Pendiente |
 | T12 | Verificación manual en el A55 | 2.3, 2.5 | [ ] Pendiente |
@@ -378,7 +378,18 @@ Rojo: `test/ui/plot_card_test.dart` (no compila: no existe `PlotCard`). Helper l
 
 **Decision log:**
 
+- 2026-12-08 — El contenido por estado sale de un `switch` sobre el estado sellado (`NoPlot()`, `ChoosingPlot(isValid: true)`, `ChoosingPlot()`, `ConfirmedPlot()`) que arma un `_CardContent` privado (círculo + título + texto opcional) — **Justificación:** la validez se lee de `ChoosingPlot.isValid` con un patrón, sin llamar a `isPlotValid`, y el compilador exige cubrir los tres estados.
+- 2026-12-08 — Los botones van en un `Row` sin `Expanded` ni separación — **Justificación:** el ancho igual, la separación de 12, el alto y los colores son T10; en T9 alcanza con que existan como `FilledButton` con el estilo por defecto.
+- 2026-12-08 — Rojo en dos pasos: primero no compilaba (no existía `PlotCard`); con un stub que devolvía `SizedBox.shrink()` fallaron 4 de 5 tests por contenido ausente, y el de `ConfirmedPlot` pasó desde el principio (es el caso de la tarjeta oculta, de guarda) — **Justificación:** confirmar que los asserts fallan por la razón esperada y no solo por compilación.
+- 2026-12-08 — Mutación 1: `ref.read` en vez de `ref.watch` — **Justificación:** probar el criterio 1.2; falló solo el test de `NoPlot` (seguía viéndose la bienvenida tras `select`). Se revirtió.
+- 2026-12-08 — Mutación 2: `ChoosingPlot(isValid: false)` en el caso de "Parcela lista" (contenidos de válida e inválida intercambiados) — **Justificación:** probar el criterio 4.4 ("falla si el contenido no sale de `isValid`"); fallaron 4 de 5 tests (todos salvo `ConfirmedPlot`). Se revirtió.
+- 2026-12-08 — Mutación 3: "Construir acá" con `onPressed: () {}` siempre — **Justificación:** probar el criterio 4.4 ("falla si la habilitación no sale de `isValid`"); falló solo el test de la parcela inválida (`Expected: false`, `Actual: <true>`). Se revirtió.
+
 **Outcome:**
+
+- **Estado:** Hecho.
+- **Tests:** `test/ui/plot_card_test.dart` (5 tests: grupo `content` con `NoPlot` + paso a "Parcela lista", válida, inválida y `ConfirmedPlot`; grupo `style` con tarjeta y tipografía) y helper `pumpPlotCard` para T10. `flutter analyze` sin issues; `flutter test` 203 tests pasando (198 + 5).
+- **Notas:** `lib/ui/plot_card.dart` importa de `lib/game/` solo `plot_selection.dart`. Ningún test llama a `buildAppTheme()` sin `textTheme`. Los `TextStyle` no llevan `fontFamily`. La separación entre círculo, textos y botones queda para T12.
 
 ## T10 — `PlotCard`: acciones y estilo de los botones
 
