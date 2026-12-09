@@ -1,7 +1,13 @@
+import 'package:ciudad_de_habitos/domain/habit.dart';
+import 'package:ciudad_de_habitos/domain/habit_exceptions.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
+import 'package:ciudad_de_habitos/domain/reminder_time.dart';
+import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../habit/fake_habit_repository.dart';
 
 void main() {
   const valid = Plot(4, 7);
@@ -126,6 +132,67 @@ void main() {
         ..select(invalid)
         ..back();
       expect(state(), const ChoosingPlot(invalid));
+    });
+  });
+
+  group('with a habit', () {
+    Future<void> createHabit(ProviderContainer c) => c
+        .read(habitStoreProvider.notifier)
+        .create(
+          name: 'Leer',
+          purpose: '',
+          reminder: ReminderTime(21, 0),
+          plot: valid,
+        );
+
+    test('8.2 / 6.8 a saved habit starts with no plot and ignores select', () {
+      final habit = Habit.create(
+        name: 'Leer',
+        reminder: ReminderTime(21, 0),
+        plot: valid,
+        seed: 1,
+      );
+      final c = ProviderContainer.test(
+        overrides: [initialHabitProvider.overrideWithValue(habit)],
+      );
+
+      expect(c.read(plotSelectionProvider), const NoPlot());
+      c.read(plotSelectionProvider.notifier).select(valid);
+      expect(c.read(plotSelectionProvider), const NoPlot());
+    });
+
+    test('6.5 creating the habit clears the confirmed plot', () async {
+      final c = ProviderContainer.test(
+        overrides: [
+          habitRepositoryProvider.overrideWithValue(FakeHabitRepository()),
+        ],
+      );
+      c.read(plotSelectionProvider.notifier)
+        ..select(valid)
+        ..confirm();
+      expect(c.read(plotSelectionProvider), const ConfirmedPlot(valid));
+
+      await createHabit(c);
+
+      expect(c.read(plotSelectionProvider), const NoPlot());
+      c.read(plotSelectionProvider.notifier).select(const Plot(10, 2));
+      expect(c.read(plotSelectionProvider), const NoPlot());
+    });
+
+    test('a failed save keeps the confirmed plot', () async {
+      final fake = FakeHabitRepository()..failNext = true;
+      final c = ProviderContainer.test(
+        overrides: [habitRepositoryProvider.overrideWithValue(fake)],
+      );
+      c.read(plotSelectionProvider.notifier)
+        ..select(valid)
+        ..confirm();
+
+      await expectLater(
+        createHabit(c),
+        throwsA(isA<HabitStorageException>()),
+      );
+      expect(c.read(plotSelectionProvider), const ConfirmedPlot(valid));
     });
   });
 

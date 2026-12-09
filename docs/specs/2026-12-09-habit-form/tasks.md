@@ -31,7 +31,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T5 | `HabitRepository`, `HabitStorageException` y `SharedPrefsHabitRepository` | 6.4, 7.1, 8.3, 8.4 | [x] Hecha |
 | T6 | Providers de hábito y `HabitStore.create`: guardar antes de publicar | 6.3, 6.4, 7.1, 7.2, 7.3, 8.1 | [x] Hecha |
 | T7 | `PlotSelection.back()` | 1.3, 1.4 | [x] Hecha |
-| T8 | `PlotSelection` se apaga con hábito creado | 6.5, 6.8, 8.2 | [ ] Pendiente |
+| T8 | `PlotSelection` se apaga con hábito creado | 6.5, 6.8, 8.2 | [x] Hecha |
 | T9 | `centeredOnPlot`: cámara centrada en la parcela | 6.6, 8.1 | [ ] Pendiente |
 | T10 | `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada | 8.1, 8.2 | [ ] Pendiente |
 | T11 | `CityGame.centerOnPlot` y `HabitSiteComponent`: limpiar y centrar al crear | 6.5, 6.6, 7.2 | [ ] Pendiente |
@@ -339,7 +339,15 @@ Tests en `test/game/plot/plot_selection_test.dart`, grupo `with a habit`, con `F
 
 **Decision log:**
 
+- 2026-12-09 — El caso de 8.2 / 6.8 solo sobreescribe `initialHabitProvider` (sin repositorio) — **Justificación:** `HabitStore.build` solo lee `initialHabitProvider`, así que no hace falta el falso; los tests previos con el contenedor sin overrides tampoco lo necesitan.
+- 2026-12-09 — Se verificó con dos mutaciones (`ref.read` en vez de `ref.watch` en `build`; `select` sin mirar el hábito): la primera hace fallar "creating the habit clears the confirmed plot" (queda `ConfirmedPlot`), la segunda ese mismo test y "a saved habit starts with no plot and ignores select"; se restauró — **Justificación:** confirmar que la reconstrucción por `watch` y la guarda de `select` están fijadas.
+- 2026-12-09 — Capas: `plot_selection.dart` importa `../habit/habit_providers.dart` y nada de `lib/ui/` (revisado con `rg`) — **Justificación:** criterio de capas, sin test.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/plot/plot_selection_test.dart`, grupo `with a habit` (3 tests: hábito inicial con `NoPlot` y `select` ignorado, crear el hábito apaga `ConfirmedPlot` y bloquea nuevas selecciones, un guardado fallido conserva `ConfirmedPlot`). Los tests previos (incluido `back`) y los de `ghost_plot_component_test.dart` pasan sin cambios. Suite: 266 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T9 — `centeredOnPlot`: cámara centrada en la parcela
 

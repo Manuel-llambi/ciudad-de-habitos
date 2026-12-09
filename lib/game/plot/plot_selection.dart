@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/plot.dart';
+import '../habit/habit_providers.dart';
 import 'plot_placement.dart';
 
 /// Where the user is in choosing the plot for the habit's building.
@@ -62,12 +63,18 @@ final class ConfirmedPlot extends PlotSelectionState {
 /// Owns the selection rules, so neither the scene nor the buttons can
 /// skip them.
 class PlotSelection extends Notifier<PlotSelectionState> {
+  /// Watches the habit so the selection resets to [NoPlot] when the habit
+  /// is created; from then on there is nothing left to choose.
   @override
-  PlotSelectionState build() => const NoPlot();
+  PlotSelectionState build() {
+    ref.watch(habitStoreProvider);
+    return const NoPlot();
+  }
 
-  /// Shows or moves the plot, valid or not. Ignored once confirmed.
+  /// Shows or moves the plot, valid or not. Ignored once confirmed or once
+  /// the habit exists.
   void select(Plot plot) {
-    if (state is ConfirmedPlot) return;
+    if (state is ConfirmedPlot || ref.read(habitStoreProvider) != null) return;
     state = ChoosingPlot(plot);
   }
 
