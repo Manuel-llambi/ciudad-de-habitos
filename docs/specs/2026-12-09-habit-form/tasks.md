@@ -43,7 +43,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T17 | `HabitFormSheet`: error al guardar y reintento | 7.1, 7.3 | [x] Hecha |
 | T18 | `BottomPanel`: tarjeta, formulario o nada | 1.1, 1.2, 6.5, 6.8, 8.2, 8.3 | [x] Hecha |
 | T19 | `CityApp` con `BottomPanel`: flujo completo | 1.1, 1.3, 6.5, 6.6, 6.8, 7.2, 8.1, 8.2, 8.3 | [x] Hecha |
-| T20 | `main`: cargar el hábito antes de `runApp` | 6.4 (soporte), 8.1, 8.2, 8.3 (cableado) | [ ] Pendiente |
+| T20 | `main`: cargar el hábito antes de `runApp` | 6.4 (soporte), 8.1, 8.2, 8.3 (cableado) | [x] Hecha |
 | T23 | `CityApp`: idioma español para Material (selector y hora en 24 h) | 4.4, 4.5 | [ ] Pendiente |
 | T21 | Estilo: velo detrás del formulario | 1.1 (estilo) | [ ] Pendiente |
 | T24 | Estilo: `Drawer` del formulario y título | 1.1 (estilo) | [ ] Pendiente |
@@ -799,7 +799,14 @@ Lo único que no se puede probar en `flutter test` es `WidgetsFlutterBinding.ens
 
 **Decision log:**
 
+- 2026-12-09 — Con el `main` síncrono, `await app.main()` no compila (`void`), lo que daría un rojo de compilación y no el de comportamiento. Para ver el rojo real, el helper llamó temporalmente `await Future.sync(app.main)`: fallaron 8.1 / 8.2 (bienvenida visible) y 6.4 (`UnimplementedError: overridden in main`), y 8.3 pasó como guarda. Después se volvió a `await app.main()` junto con el `main` nuevo — **Justificación:** respetar el ciclo pedido (rojo de comportamiento) sin dejar un rodeo en el test final.
+- 2026-12-09 — `isVectorCloseTo` se copió en `test/main_test.dart` — **Justificación:** igual que en T11 y T19, no hay archivo compartido.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/main_test.dart` (3 tests: un hábito guardado arranca limpio, centrado y sin tarjeta; lo creado queda escrito en `SharedPreferences`; sin nada guardado arranca como la primera vez). Suite: 317 tests; `flutter analyze` sin issues.
+- **Notas:** búsqueda en `lib/`: solo `main.dart` y `lib/data/shared_prefs_habit_repository.dart` importan `shared_preferences`. `WidgetsFlutterBinding.ensureInitialized()` queda para T22 (pasos 1 y 6).
 
 ## T23 — `CityApp`: idioma español para Material (selector y hora en 24 h)
 
