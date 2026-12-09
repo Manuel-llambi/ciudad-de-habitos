@@ -46,7 +46,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T20 | `main`: cargar el hábito antes de `runApp` | 6.4 (soporte), 8.1, 8.2, 8.3 (cableado) | [x] Hecha |
 | T23 | `CityApp`: idioma español para Material (selector y hora en 24 h) | 4.4, 4.5 | [x] Hecha |
 | T21 | Estilo: velo detrás del formulario | 1.1 (estilo) | [x] Hecha |
-| T24 | Estilo: `Drawer` del formulario y título | 1.1 (estilo) | [ ] Pendiente |
+| T24 | Estilo: `Drawer` del formulario y título | 1.1 (estilo) | [x] Hecha |
 | T25 | Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS) | 2.1, 3.1, 4.1 (estilo) | [ ] Pendiente |
 | T26 | Estilo: franja de duración | 5.1 (estilo) | [ ] Pendiente |
 | T27 | Estilo: mensaje de error al guardar | 7.1 (estilo) | [ ] Pendiente |
@@ -912,7 +912,17 @@ Ciclo TDD, un paso: rojo, el formulario de T12 no tiene decoración, ni handle, 
 
 **Decision log:**
 
+- 2026-12-09 — Rojo real después de agregar los tokens y `AppTextStyles` (cuyos tests fallaban por compilación): el sheet no tenía `DecoratedBox`, no había handle y el título medía 17 (rol `titleMedium`) en vez de 20.
+- 2026-12-09 — `AppTextStyles` es una `ThemeExtension` en `lib/ui/app_text_styles.dart` que `buildAppTheme` agrega siempre: sin `textTheme` usa `GoogleFonts.nunito(fontWeight: …)` por peso; con un `textTheme` dado (tests y `CityApp` de los tests) usa la familia de su `bodyMedium`, sin GoogleFonts — **Justificación:** A1 (estilos propios del formulario sin tocar los roles de `PlotCard`) y ningún test tuvo que cambiar sus helpers de montaje (`pumpForm`, `pumpPanel`, `pumpCityApp`).
+- 2026-12-09 — Las etiquetas, la franja y el mensaje de error siguen con `bodyMedium` y los botones sin estilo hasta T25–T28; el `Column` del `Drawer` ya separa todos sus hijos con `spacing16` — **Justificación:** cada tarea de estilo tiene su propio rojo; T25 agrupa etiqueta y campo con 6 entre ellos.
+- 2026-12-09 — El `Material` transparente sigue en `BottomPanel`; el padding inferior del `Drawer` (24) se suma al alto del teclado en el mismo `padding` del `SingleChildScrollView` — **Justificación:** los tests de T15 y T18 pasan sin cambios.
+- 2026-12-09 — La precondición de T19 `getRect(HabitFormSheet).top > 250` sigue cumpliéndose; no hizo falta mover el punto del mapa.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/habit_form_sheet_test.dart`, grupo `style` (3 tests: decoración del `Drawer`, handle de 40×4 centrado a 12 del borde y 16 sobre el título, estilo y posición del título); `app_theme_test.dart` (4 colores, medidas y `shadowXl` de `AppShapes`, estilos de `AppTextStyles` con Nunito por peso y con la familia del `textTheme` dado). Suite: 333 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T25 — Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS)
 

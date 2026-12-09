@@ -19,12 +19,53 @@ abstract final class AppColors {
 
   /// `color.bg.backdrop` at 50 %: the veil behind the habit form.
   static const Color bgBackdrop = Color(0x80181A1C);
+
+  /// `color.surface.overlay`: the habit form drawer.
+  static const Color surfaceOverlay = Color(0xFFFFF8EE);
+
+  /// `color.border.subtle`: the drawer border.
+  static const Color borderSubtle = Color(0xFFFFF1DD);
+
+  /// `color.border.strong`: the drawer grab handle.
+  static const Color borderStrong = Color(0xFFB5AA9C);
+
+  /// `color.text.default`.
+  static const Color textDefault = Color(0xFF1A1511);
 }
 
-/// Shape tokens used by this feature: corner radii and the minimum touch
-/// target, in logical pixels.
+/// Shape and layout tokens, in logical pixels: corner radii, the minimum
+/// touch target and, with their DS names, the radius, border width,
+/// spacing, size and shadow tokens the habit form uses.
 abstract final class AppShapes {
   static const double radiusButton = 14;
   static const double radiusCard = 22;
   static const double touchTarget = 44;
+
+  static const double radius24 = 24;
+  static const double radiusFull = 9999;
+
+  static const double borderWidth1 = 1;
+
+  static const double spacing12 = 12;
+  static const double spacing16 = 16;
+  static const double spacing24 = 24;
+
+  static const double size4 = 4;
+  static const double size40 = 40;
+
+  /// `shadow.xl`: bottom drawers and dialogs.
+  static const List<BoxShadow> shadowXl = [
+    BoxShadow(
+      color: Color(0x1F181A1C),
+      offset: Offset(0, 20),
+      blurRadius: 24,
+      spreadRadius: -4,
+    ),
+    BoxShadow(
+      color: Color(0x0A181A1C),
+      offset: Offset(0, 8),
+      blurRadius: 8,
+      spreadRadius: -4,
+    ),
+  ];
 }

@@ -2,13 +2,15 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'app_text_styles.dart';
 
 /// App theme built from the design tokens.
 ///
 /// Without [textTheme] it uses Nunito through GoogleFonts, which downloads the
 /// font at runtime, with the typography roles of the design system built by
 /// [_nunitoTextTheme]. A given [textTheme] is used as is and never goes
-/// through GoogleFonts, so tests can build the theme without a network request.
+/// through GoogleFonts, so tests can build the theme without a network request;
+/// the form text styles ([AppTextStyles]) then take its `bodyMedium` family.
 ThemeData buildAppTheme({TextTheme? textTheme}) => ThemeData(
   colorScheme: const ColorScheme.light(
     primary: AppColors.orange,
@@ -20,6 +22,11 @@ ThemeData buildAppTheme({TextTheme? textTheme}) => ThemeData(
     error: AppColors.coral,
   ),
   textTheme: textTheme ?? _nunitoTextTheme(),
+  extensions: [
+    textTheme == null
+        ? AppTextStyles.nunito()
+        : AppTextStyles.local(textTheme.bodyMedium?.fontFamily),
+  ],
 );
 
 /// Nunito text theme with the roles the app uses.

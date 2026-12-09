@@ -1,4 +1,5 @@
 import 'package:ciudad_de_habitos/ui/app_colors.dart';
+import 'package:ciudad_de_habitos/ui/app_text_styles.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -31,12 +32,53 @@ void main() {
       'bgBackdrop',
       () => expect(AppColors.bgBackdrop, const Color(0x80181A1C)),
     );
+    test(
+      'surfaceOverlay',
+      () => expect(AppColors.surfaceOverlay, const Color(0xFFFFF8EE)),
+    );
+    test(
+      'borderSubtle',
+      () => expect(AppColors.borderSubtle, const Color(0xFFFFF1DD)),
+    );
+    test(
+      'borderStrong',
+      () => expect(AppColors.borderStrong, const Color(0xFFB5AA9C)),
+    );
+    test(
+      'textDefault',
+      () => expect(AppColors.textDefault, const Color(0xFF1A1511)),
+    );
   });
 
   test('AppShapes has the button and card radii and the touch target', () {
     expect(AppShapes.radiusButton, 14);
     expect(AppShapes.radiusCard, 22);
     expect(AppShapes.touchTarget, 44);
+  });
+
+  test('AppShapes has the DS tokens of the form drawer', () {
+    expect(AppShapes.radius24, 24);
+    expect(AppShapes.radiusFull, 9999);
+    expect(AppShapes.borderWidth1, 1);
+    expect(AppShapes.spacing12, 12);
+    expect(AppShapes.spacing16, 16);
+    expect(AppShapes.spacing24, 24);
+    expect(AppShapes.size4, 4);
+    expect(AppShapes.size40, 40);
+    expect(AppShapes.shadowXl, const [
+      BoxShadow(
+        color: Color(0x1F181A1C),
+        offset: Offset(0, 20),
+        blurRadius: 24,
+        spreadRadius: -4,
+      ),
+      BoxShadow(
+        color: Color(0x0A181A1C),
+        offset: Offset(0, 8),
+        blurRadius: 8,
+        spreadRadius: -4,
+      ),
+    ]);
   });
 
   group('buildAppTheme', () {
@@ -56,6 +98,14 @@ void main() {
       final theme = buildAppTheme(textTheme: base);
 
       expect(theme.textTheme.bodyMedium?.fontFamily, 'TestFont');
+    });
+
+    test('form text styles take the given textTheme font family', () {
+      final styles = buildAppTheme(textTheme: base).extension<AppTextStyles>()!;
+
+      for (final style in styles.all) {
+        expect(style.fontFamily, 'TestFont');
+      }
     });
   });
 
@@ -84,6 +134,30 @@ void main() {
       expect(style?.fontSize, 15);
       expect(style?.fontWeight, FontWeight.w800);
       expect(style?.fontFamily, 'Nunito_800');
+    });
+
+    test('form text styles have the DS sizes, line heights and weights', () {
+      final styles = buildAppTheme().extension<AppTextStyles>()!;
+
+      void expectStyle(
+        TextStyle style,
+        double size,
+        double lineHeight,
+        FontWeight weight,
+        String family,
+      ) {
+        expect(style.fontSize, size);
+        expect(style.height, lineHeight / size);
+        expect(style.fontWeight, weight);
+        expect(style.fontFamily, family);
+      }
+
+      expectStyle(styles.drawerTitle, 20, 28, FontWeight.w700, 'Nunito_700');
+      expectStyle(styles.fieldLabel, 14, 20, FontWeight.w700, 'Nunito_700');
+      expectStyle(styles.body, 14, 20, FontWeight.w400, 'Nunito_regular');
+      expectStyle(styles.bodyStrong, 14, 20, FontWeight.w700, 'Nunito_700');
+      expectStyle(styles.button, 16, 24, FontWeight.w700, 'Nunito_700');
+      expectStyle(styles.error, 12, 16, FontWeight.w400, 'Nunito_regular');
     });
 
     test('the other roles keep the Nunito text theme', () {

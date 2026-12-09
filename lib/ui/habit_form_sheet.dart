@@ -7,6 +7,7 @@ import '../domain/reminder_time.dart';
 import '../game/habit/habit_providers.dart';
 import '../game/plot/plot_selection.dart';
 import 'app_colors.dart';
+import 'app_text_styles.dart';
 
 /// Bottom form that creates the habit on the confirmed plot: name,
 /// purpose, reminder time and the fixed 7 day duration.
@@ -84,67 +85,106 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final title = textTheme.titleMedium?.copyWith(color: AppColors.ink);
+    final styles = AppTextStyles.of(context);
+    final title = styles.drawerTitle.copyWith(color: AppColors.textDefault);
     final label = textTheme.bodyMedium?.copyWith(color: AppColors.ink);
 
-    // CityApp has no Scaffold, so this padding is what lifts the form
-    // above the keyboard.
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Nuevo hábito', style: title),
-          Text('¿Qué hábito querés construir?', style: label),
-          TextField(
-            controller: _name,
-            maxLength: Habit.maxNameLength,
-            buildCounter: _noCounter,
-            decoration: const InputDecoration(hintText: 'Leer 20 minutos'),
-          ),
-          Text('¿Para qué?', style: label),
-          TextField(
-            controller: _purpose,
-            minLines: 3,
-            maxLines: null,
-            maxLength: Habit.maxPurposeLength,
-            buildCounter: _noCounter,
-            decoration: const InputDecoration(hintText: 'Para dormir mejor'),
-          ),
-          Text('Recordatorio', style: label),
-          InkWell(
-            onTap: _pickTime,
-            child: Text(_reminder.format(context), style: label),
-          ),
-          Text('Duración: 7 días', style: label),
-          // The message color is style work (T27); here it takes the role.
-          if (_error)
-            Text(
-              'No se pudo guardar. Probá de nuevo.',
-              style: textTheme.bodyMedium,
+    // The DS drawer: its two layer shadow does not fit Material elevation.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceOverlay,
+        border: Border.all(
+          color: AppColors.borderSubtle,
+          width: AppShapes.borderWidth1,
+        ),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppShapes.radius24),
+        ),
+        boxShadow: AppShapes.shadowXl,
+      ),
+      // CityApp has no Scaffold, so the keyboard inset in this padding is
+      // what lifts the form above the keyboard.
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          AppShapes.spacing24,
+          AppShapes.spacing12,
+          AppShapes.spacing24,
+          AppShapes.spacing24 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppShapes.spacing16,
+          children: [
+            const Center(child: _GrabHandle()),
+            Text('Nuevo hábito', style: title),
+            Text('¿Qué hábito querés construir?', style: label),
+            TextField(
+              controller: _name,
+              maxLength: Habit.maxNameLength,
+              buildCounter: _noCounter,
+              decoration: const InputDecoration(hintText: 'Leer 20 minutos'),
             ),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () =>
-                      ref.read(plotSelectionProvider.notifier).back(),
-                  child: const Text('Volver'),
-                ),
+            Text('¿Para qué?', style: label),
+            TextField(
+              controller: _purpose,
+              minLines: 3,
+              maxLines: null,
+              maxLength: Habit.maxPurposeLength,
+              buildCounter: _noCounter,
+              decoration: const InputDecoration(hintText: 'Para dormir mejor'),
+            ),
+            Text('Recordatorio', style: label),
+            InkWell(
+              onTap: _pickTime,
+              child: Text(_reminder.format(context), style: label),
+            ),
+            Text('Duración: 7 días', style: label),
+            // The message color is style work (T27); here it takes the role.
+            if (_error)
+              Text(
+                'No se pudo guardar. Probá de nuevo.',
+                style: textTheme.bodyMedium,
               ),
-              Expanded(
-                child: FilledButton(
-                  onPressed: _canStart ? _start : null,
-                  child: const Text('Empezar obra'),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () =>
+                        ref.read(plotSelectionProvider.notifier).back(),
+                    child: const Text('Volver'),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _canStart ? _start : null,
+                    child: const Text('Empezar obra'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// The drawer grab handle: a fully rounded 40 x 4 bar.
+class _GrabHandle extends StatelessWidget {
+  const _GrabHandle();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    width: AppShapes.size40,
+    height: AppShapes.size4,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.borderStrong,
+        borderRadius: BorderRadius.all(Radius.circular(AppShapes.radiusFull)),
+      ),
+    ),
+  );
 }
 
 /// Hides the counter Flutter adds with `maxLength`: the form shows none.

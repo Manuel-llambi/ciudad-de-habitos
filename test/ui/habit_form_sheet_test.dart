@@ -5,6 +5,7 @@ import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
+import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -136,6 +137,16 @@ Future<ProviderContainer> pumpFormOnPlot(
   await tester.pump();
   return container;
 }
+
+/// Effective style of the text [label] (the one its [RichText] paints).
+TextStyle styleOf(WidgetTester tester, String label) => tester
+    .widget<RichText>(
+      find.descendant(of: find.text(label), matching: find.byType(RichText)),
+    )
+    .text
+    .style!;
+
+Finder get _sheet => find.byType(HabitFormSheet);
 
 void main() {
   group('initial content', () {
@@ -611,6 +622,70 @@ void main() {
       pending.completeError(const HabitStorageException('gone'));
       await tester.pump();
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('style', () {
+    testWidgets('1.1: the form is a DS drawer', (tester) async {
+      await pumpForm(tester);
+
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(of: _sheet, matching: find.byType(DecoratedBox)).first,
+      );
+      final decoration = box.decoration as BoxDecoration;
+      expect(decoration.color, AppColors.surfaceOverlay);
+      expect(
+        decoration.borderRadius,
+        const BorderRadius.vertical(top: Radius.circular(24)),
+      );
+      expect(
+        decoration.border,
+        Border.all(color: AppColors.borderSubtle, width: 1),
+      );
+      expect(decoration.boxShadow, AppShapes.shadowXl);
+    });
+
+    testWidgets('1.1: a grab handle sits centered above the title', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      final handle = find.descendant(
+        of: _sheet,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              (w.decoration as BoxDecoration).color == AppColors.borderStrong,
+        ),
+      );
+      expect(handle, findsOneWidget);
+      expect(
+        (tester.widget<DecoratedBox>(handle).decoration as BoxDecoration)
+            .borderRadius,
+        BorderRadius.circular(AppShapes.radiusFull),
+      );
+      final rect = tester.getRect(handle);
+      final sheet = tester.getRect(_sheet);
+      expect(rect.size, const Size(40, 4));
+      expect(rect.center.dx, sheet.center.dx);
+      expect(rect.top - sheet.top, 12);
+      expect(tester.getRect(find.text('Nuevo hábito')).top - rect.bottom, 16);
+    });
+
+    testWidgets('1.1: the title has the drawer title style', (tester) async {
+      await pumpForm(tester);
+
+      final style = styleOf(tester, 'Nuevo hábito');
+      expect(style.fontSize, 20);
+      expect(style.height, 28 / 20);
+      expect(style.fontWeight, FontWeight.w700);
+      expect(style.fontFamily, 'TestFont');
+      expect(style.color, AppColors.textDefault);
+      expect(
+        tester.getRect(find.text('Nuevo hábito')).left -
+            tester.getRect(_sheet).left,
+        24,
+      );
     });
   });
 }

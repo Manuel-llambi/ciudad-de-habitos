@@ -155,11 +155,10 @@ void main() {
       );
       final layers = stack.children;
       int layerOf(Finder finder) => layers.indexWhere(
-        (layer) =>
-            find
-                .descendant(of: find.byWidget(layer), matching: finder)
-                .evaluate()
-                .isNotEmpty,
+        (layer) => find
+            .descendant(of: find.byWidget(layer), matching: finder)
+            .evaluate()
+            .isNotEmpty,
       );
       expect(layerOf(veil()), lessThan(layerOf(find.byType(HabitFormSheet))));
       expect(tester.getRect(find.byType(HabitFormSheet)).bottom, screen.bottom);
