@@ -60,8 +60,8 @@ Después de confirmar la parcela, un formulario inferior permite crear el hábit
 - 4.1 **Dado** el formulario recién abierto, **cuando** se muestra, **entonces** se ve la etiqueta "Recordatorio" y el campo de hora con 21:00 elegida.
 - 4.2 **Dado** el campo de hora, **cuando** se toca, **entonces** se abre el selector de hora nativo de Material con la hora elegida.
 - 4.3 **Dado** el selector de hora abierto, **cuando** se elige otra hora y se confirma, **entonces** el campo muestra la nueva hora; **cuando** se cancela, **entonces** el campo conserva la hora anterior.
-- 4.4 **Dado** una hora elegida, **cuando** se muestra en el campo, **entonces** respeta el formato de 12 o 24 horas configurado en el dispositivo (por ejemplo, "21:00" o "9:00 PM").
-- 4.5 **Dado** el selector de hora abierto, **cuando** se muestra, **entonces** sus textos están en español (por ejemplo, "Cancelar" y "Aceptar"), no en inglés.
+- 4.4 **Dado** una hora elegida, **cuando** se muestra en el campo, **entonces** se ve en formato de 24 horas (por ejemplo, "21:00" o "7:30"), aunque el dispositivo esté configurado en 12 horas. _(modificado 2026-12-09: el español de Material usa siempre 24 h)_
+- 4.5 **Dado** el selector de hora abierto, **cuando** se muestra, **entonces** sus textos están en español (por ejemplo, "Cancelar" y "ACEPTAR"), no en inglés.
 
 ### Requirement 5: Duración informativa
 

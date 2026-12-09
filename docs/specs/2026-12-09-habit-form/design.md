@@ -166,7 +166,7 @@ CameraView centeredOnPlot(Plot plot, double zoom);
 
 - **Responsabilidad:** el formulario. `ConsumerStatefulWidget` que guarda los textos, la hora elegida (inicia en 21:00), si está guardando y si hubo error.
 - Campos con `maxLength` (24 y 90), que en Flutter cuenta caracteres visibles igual que el dominio; sin contador visible (ni propio ni el que Flutter muestra por defecto con `maxLength`).
-- Hora: `showTimePicker` con la hora actual del campo; se muestra con `TimeOfDay.format(context)`, que respeta el ajuste de 12/24 h del dispositivo.
+- Hora: `showTimePicker` con la hora actual del campo; se muestra con `TimeOfDay.format(context)`. Con el idioma español (`CityApp`), el formato es siempre 24 h `H:mm` ("21:00", "7:30"), sin importar el ajuste de 12/24 h del dispositivo.
 - "Empezar obra": habilitado si `name.trim()` no está vacío y no está guardando. Al tocarlo: guardando = true; `await habitStore.create(...)`; si lanza `HabitStorageException`, guardando = false y error = true.
 - "Volver": `plotSelection.back()`.
 - Envuelto en `SingleChildScrollView` con `padding` inferior `MediaQuery.viewInsetsOf(context).bottom`.
@@ -181,8 +181,8 @@ CameraView centeredOnPlot(Plot plot, double zoom);
 ### CityApp: idioma (modificado)
 
 - `MaterialApp` con `locale: Locale('es')`, `supportedLocales: [Locale('es')]` y `localizationsDelegates: GlobalMaterialLocalizations.delegates` (paquete `flutter_localizations` del SDK, dependencia nueva en `pubspec.yaml`).
-- Así el selector de hora y los demás textos de Material salen en español. El formato 12/24 h sigue saliendo de `MediaQuery.alwaysUse24HourFormat`.
-- **Requisitos:** 4.5.
+- Así el selector de hora y los demás textos de Material salen en español. `material_es.arb` define `timeOfDayFormat: "H:mm"` y `alwaysUse24HourFormat` solo puede forzar 24 h, nunca 12 h: la hora sale siempre en 24 h (criterio 4.4).
+- **Requisitos:** 4.4, 4.5.
 
 ### main (modificado)
 
@@ -302,7 +302,7 @@ JSON guardado en `shared_preferences` bajo la clave `habit`:
 - **Unitario (estado):** `HabitStore` con un repositorio falso en memoria y semilla fija: estado inicial, `create` guarda antes de publicar, fallo de guardado deja el estado igual. `PlotSelection.back()` y selección bloqueada con hábito.
 - **Unitario (cámara):** `centeredOnPlot` en una parcela central y en una de esquina (límite del mapa), con el zoom intacto.
 - **Escena:** `CityGame` con hábito inicial no tiene elementos en la parcela y la cámara arranca centrada; `HabitSiteComponent` retira árboles y centra al crearse el hábito.
-- **Widgets (con `testTextTheme`, sin `Scaffold`):** `HabitFormSheet` (textos, cortes en el límite, ningún contador visible, botón habilitado o no, hora por defecto y formato 12/24 h con `MediaQuery.alwaysUse24HourFormat`, selector de hora con confirmar y cancelar, error y reintento, doble toque) y `BottomPanel` (qué se ve en cada combinación de hábito y selección).
+- **Widgets (con `testTextTheme`, sin `Scaffold`):** `HabitFormSheet` (textos, cortes en el límite, ningún contador visible, botón habilitado o no, hora por defecto y formato 24 h aunque `MediaQuery.alwaysUse24HourFormat` sea falso, selector de hora con confirmar y cancelar, error y reintento, doble toque) y `BottomPanel` (qué se ve en cada combinación de hábito y selección).
 - **Casos borde:** emojis en el límite (cuentan como un carácter visible) y en el guardado; "para qué" vacío; nombre de 24 con espacios alrededor; parcela en la esquina del mapa.
 - **Manual en el A55:** crear el hábito, cerrar la app del todo, reabrir y ver la parcela limpia y centrada sin parpadeo; teclado tapando campos; selector de hora.
 
