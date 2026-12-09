@@ -26,7 +26,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 |----|-------|------------|--------|
 | T1 | `ReminderTime`: `==`, `hashCode` y `toString` | 9.1 (soporte) | [x] Hecha |
 | T2 | `Habit.restore` y `HabitField.completedDates` | 8.4, 9.1, 9.4 | [x] Hecha |
-| T3 | `HabitJsonCodec`: `encode` y `decode` de ida y vuelta | 9.1, 9.2, 9.3 | [ ] Pendiente |
+| T3 | `HabitJsonCodec`: `encode` y `decode` de ida y vuelta | 9.1, 9.2, 9.3 | [x] Hecha |
 | T4 | `HabitJsonCodec.decode`: datos dañados dan `null` | 8.4, 9.4 | [ ] Pendiente |
 | T5 | `HabitRepository`, `HabitStorageException` y `SharedPrefsHabitRepository` | 6.4, 7.1, 8.3, 8.4 | [ ] Pendiente |
 | T6 | Providers de hábito y `HabitStore.create`: guardar antes de publicar | 6.3, 6.4, 7.1, 7.2, 7.3, 8.1 | [ ] Pendiente |
@@ -170,7 +170,16 @@ Crear `lib/data/habit_json_codec.dart` con `abstract final class HabitJsonCodec`
 
 **Decision log:**
 
+- 2026-12-09 — En el test, los `Set<CalendarDate>` se arman en tiempo de ejecución (sin `const`), con las fechas por defecto dentro del helper `restoreWith` — **Justificación:** `CalendarDate` sobreescribe `==`, y Dart no permite esos objetos en un `Set` constante (error de compilación).
+- 2026-12-09 — `decode` queda con lectura directa (`as`) y un parser de fechas mínimo (`split('-')` + `int.parse`) — **Justificación:** esta tarea es solo el camino feliz; la validación de forma y de fechas es T4.
+- 2026-12-09 — Se verificó con dos mutaciones (sin `..sort()` en `encode`; `x` e `y` invertidos en `encode`): la primera hace fallar "completedDates are sorted", la segunda los tres tests de ida y vuelta; se restauró — **Justificación:** confirmar que el orden determinista y cada campo están fijados.
+- 2026-12-09 — Se borró `lib/data/.gitkeep` — **Justificación:** `habit_json_codec.dart` es el primer archivo de `lib/data/`.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/data/habit_json_codec_test.dart`, grupos `round trip` (4 tests: ida y vuelta, sin días, JSON de ejemplo de design.md, tildes y emojis con para qué vacío) y `saved format` (2 tests: claves exactas sin estado del edificio, fechas ordenadas). Suite: 237 tests; `flutter analyze` sin issues.
+- **Notas:** `habit_json_codec.dart` importa solo `dart:convert` y `lib/domain/`.
 
 ## T4 — `HabitJsonCodec.decode`: datos dañados dan `null`
 
