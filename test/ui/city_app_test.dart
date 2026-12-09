@@ -348,4 +348,96 @@ void main() {
       expect(find.text('Parcela lista'), findsNothing);
     });
   });
+
+  group('language', () {
+    Finder inDialog(String text) => find.descendant(
+      of: find.byType(TimePickerDialog),
+      matching: find.text(text),
+    );
+
+    /// Opens the form on the plot at (4, 7) and then the time picker from
+    /// the reminder field, found by its 21:00 text in the current locale.
+    Future<void> openPicker(WidgetTester tester) async {
+      await tester.tapAt(const Offset(129.6, 352));
+      await tester.pump();
+      await tester.tap(_buttonOf('Construir acá'));
+      await tester.pump();
+      final field = find.text(
+        const TimeOfDay(
+          hour: 21,
+          minute: 0,
+        ).format(tester.element(find.byType(HabitFormSheet))),
+      );
+      await tester.ensureVisible(field);
+      await tester.pump();
+      await tester.tap(field);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('4.5: the time picker speaks Spanish', (tester) async {
+      await pumpCityApp(tester);
+      await openPicker(tester);
+
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      expect(inDialog('Cancelar'), findsOneWidget);
+      expect(inDialog('ACEPTAR'), findsOneWidget);
+      expect(inDialog('Seleccionar hora'), findsOneWidget);
+      for (final english in ['Cancel', 'OK', 'Select time']) {
+        expect(find.text(english), findsNothing);
+      }
+      expect(
+        Localizations.localeOf(tester.element(find.byType(HabitFormSheet))),
+        const Locale('es'),
+      );
+
+      await tester.tap(inDialog('Cancelar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(TimePickerDialog), findsNothing);
+      expect(find.text('Nuevo hábito'), findsOneWidget);
+    });
+
+    testWidgets('4.4: the time shows in 24 h even on a 12 h device', (
+      tester,
+    ) async {
+      tester.platformDispatcher.alwaysUse24HourFormatTestValue = false;
+      addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
+      await pumpCityApp(tester);
+      await tester.tapAt(const Offset(129.6, 352));
+      await tester.pump();
+      await tester.tap(_buttonOf('Construir acá'));
+      await tester.pump();
+
+      expect(find.text('21:00'), findsOneWidget);
+      expect(find.textContaining('PM'), findsNothing);
+      expect(find.textContaining('AM'), findsNothing);
+
+      await tester.ensureVisible(find.text('21:00'));
+      await tester.pump();
+      await tester.tap(find.text('21:00'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      await tester.pump();
+      final fields = find.descendant(
+        of: find.byType(TimePickerDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), '7');
+      await tester.pump();
+      await tester.enterText(fields.at(1), '30');
+      await tester.pump();
+      await tester.tap(inDialog('ACEPTAR'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(TimePickerDialog), findsNothing);
+      expect(find.text('7:30'), findsOneWidget);
+      expect(find.text('07:30'), findsNothing);
+      expect(find.text('21:00'), findsNothing);
+      expect(find.textContaining('PM'), findsNothing);
+      expect(find.textContaining('AM'), findsNothing);
+    });
+  });
 }

@@ -35,6 +35,13 @@ class _CityAppState extends State<CityApp> {
     debugShowCheckedModeBanner: false,
     showPerformanceOverlay: showPerfOverlay,
     theme: buildAppTheme(textTheme: widget.textTheme),
+    // Spanish Material texts (time picker included). Its time format is
+    // always 24 h H:mm, whatever the device 12/24 h setting. The delegates
+    // are material_ui's own: the SDK flutter_localizations ones localize
+    // package:flutter/material, not these widgets.
+    locale: const Locale('es'),
+    supportedLocales: const [Locale('es')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     home: Stack(
       children: [
         RiverpodAwareGameWidget(key: _gameKey, game: _game),

@@ -44,7 +44,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T18 | `BottomPanel`: tarjeta, formulario o nada | 1.1, 1.2, 6.5, 6.8, 8.2, 8.3 | [x] Hecha |
 | T19 | `CityApp` con `BottomPanel`: flujo completo | 1.1, 1.3, 6.5, 6.6, 6.8, 7.2, 8.1, 8.2, 8.3 | [x] Hecha |
 | T20 | `main`: cargar el hábito antes de `runApp` | 6.4 (soporte), 8.1, 8.2, 8.3 (cableado) | [x] Hecha |
-| T23 | `CityApp`: idioma español para Material (selector y hora en 24 h) | 4.4, 4.5 | [ ] Pendiente |
+| T23 | `CityApp`: idioma español para Material (selector y hora en 24 h) | 4.4, 4.5 | [x] Hecha |
 | T21 | Estilo: velo detrás del formulario | 1.1 (estilo) | [ ] Pendiente |
 | T24 | Estilo: `Drawer` del formulario y título | 1.1 (estilo) | [ ] Pendiente |
 | T25 | Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS) | 2.1, 3.1, 4.1 (estilo) | [ ] Pendiente |
@@ -841,7 +841,16 @@ Nota del planner (textos reales, verificados en `flutter_localizations/lib/src/l
 
 **Decision log:**
 
+- 2026-12-09 — Rojo real con el `CityApp` de T19: 4.5 encontró el `TimePickerDialog` pero no "Cancelar"; 4.4 no encontró "21:00" (el campo mostraba "9:00 PM").
+- 2026-12-09 — **Desvío:** no se agregó `flutter_localizations` a `pubspec.yaml` ni se importa. Se usa `GlobalMaterialLocalizations.delegates` de `package:material_ui/material_ui.dart` — **Justificación:** la app usa `material_ui` (la biblioteca Material separada del SDK), que exporta su propio `GlobalMaterialLocalizations`. Importar también `flutter_localizations` da un error de compilación por nombre duplicado, y con sus delegados (probado con un prefijo de import, cambio descartado) los tests de 4.4 y 4.5 siguen en rojo: localizan `package:flutter/material`, no los widgets de `material_ui`, y el selector sigue en inglés. `material_ui` ya depende de `flutter_localizations` por dentro. El criterio "`flutter_localizations` se importa solo en `city_app.dart`" queda sin objeto: ningún archivo de `lib/` lo importa.
+- 2026-12-09 — `addTearDown` usa `clearAlwaysUse24HourTestValue` — **Justificación:** es el nombre real del método en `TestPlatformDispatcher` de este SDK; el `clearAlwaysUse24HourFormatTestValue` de la descripción no existe.
+- 2026-12-09 — Los `pump()` y `pump(500 ms)` de la descripción alcanzaron; no hizo falta más tiempo.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/city_app_test.dart`, grupo `language` (2 tests: el selector en español con "Cancelar", "ACEPTAR" y "Seleccionar hora", locale `es` y "Cancelar" cierra el diálogo; con el dispositivo en 12 h el campo muestra "21:00" y, después de elegir 7:30, "7:30"). Suite: 319 tests; `flutter analyze` sin issues.
+- **Notas:** `pumpForm` y `habit_form_sheet.dart` no cambiaron; los tests de T14 siguen igual. Sin dependencias nuevas.
 
 ## T21 — Estilo: velo detrás del formulario
 
