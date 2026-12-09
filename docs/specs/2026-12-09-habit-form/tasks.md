@@ -1,6 +1,6 @@
 # Tareas — Formulario y guardado local del hábito
 
-**Estado:** Borrador
+**Estado:** Aprobado (2026-12-09) para T1–T20 y T23. T21 y T24–T28 (estilo) quedan pendientes hasta tener un paquete de tokens del DS que lea Dart; A0–A7 se resuelven entonces.
 **Fecha:** 2026-12-09
 **Requisitos:** ./requirements.md
 **Diseño:** ./design.md
