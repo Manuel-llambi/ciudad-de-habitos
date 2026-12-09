@@ -36,8 +36,8 @@ Después de confirmar la parcela, un formulario inferior permite crear el hábit
 
 **Criterios de aceptación:**
 
-- 2.1 **Dado** el formulario abierto, **cuando** se muestra, **entonces** se ve la etiqueta "¿Qué hábito querés construir?", el campo vacío con el ejemplo "Leer 20 minutos" y el contador "0/24".
-- 2.2 **Dado** el campo de nombre, **cuando** se escribe, **entonces** el contador muestra la cantidad de caracteres visibles escritos (un emoji cuenta 1), por ejemplo "5/24".
+- 2.1 **Dado** el formulario abierto, **cuando** se muestra, **entonces** se ve la etiqueta "¿Qué hábito querés construir?", el campo vacío con el ejemplo "Leer 20 minutos".
+- 2.2 _(eliminado 2026-12-09: sin contador visible)_
 - 2.3 **Dado** un nombre de 24 caracteres visibles, **cuando** se intenta escribir uno más, **entonces** el campo no lo acepta y el nombre sigue teniendo 24.
 
 ### Requirement 3: Para qué
@@ -46,8 +46,8 @@ Después de confirmar la parcela, un formulario inferior permite crear el hábit
 
 **Criterios de aceptación:**
 
-- 3.1 **Dado** el formulario abierto, **cuando** se muestra, **entonces** se ve la etiqueta "¿Para qué?" seguida de "(opcional)", el campo de varias líneas vacío con el ejemplo "Para dormir mejor" y el contador "0/90".
-- 3.2 **Dado** el campo "para qué", **cuando** se escribe, **entonces** el contador muestra la cantidad de caracteres visibles escritos.
+- 3.1 **Dado** el formulario abierto, **cuando** se muestra, **entonces** se ve la etiqueta "¿Para qué?" seguida de "(opcional)", el campo de varias líneas vacío con el ejemplo "Para dormir mejor".
+- 3.2 _(eliminado 2026-12-09: sin contador visible)_
 - 3.3 **Dado** un texto de 90 caracteres visibles, **cuando** se intenta escribir uno más, **entonces** el campo no lo acepta.
 - 3.4 **Dado** el campo "para qué" vacío y un nombre válido, **cuando** se toca "Empezar obra", **entonces** el hábito se crea igual, con el "para qué" vacío.
 

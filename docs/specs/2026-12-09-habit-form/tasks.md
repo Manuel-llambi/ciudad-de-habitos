@@ -7,9 +7,9 @@
 
 ## Resumen de tareas
 
-Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa). Verificación de cada tarea: `flutter analyze && flutter test`. Los tests viven en `test/`, espejando `lib/` (`test/domain/`, `test/data/`, `test/ui/state/`, `test/game/`, `test/ui/`). `lib/domain/` es Dart puro; `lib/data/` es la única capa que importa `shared_preferences` (ya está en `pubspec.yaml`, `^2.5.6`, igual que `flutter_riverpod`, `flame_riverpod` y `characters`: no hay dependencias nuevas). Los widgets importan `package:material_ui/material_ui.dart` (convención de `lib/ui/`). Los tests de widgets usan `testTextTheme` (`test/ui/test_text_theme.dart`) y no montan `Scaffold`. Los tests de escena usan `pumpCityGame` y `containerOf` de `test/game/city_game_harness.dart`; los de la app, `pumpCityApp` de `test/ui/city_app_test.dart`. El repositorio falso en memoria que crea T6 (`test/ui/state/fake_habit_repository.dart`) lo reutilizan T8, T10, T11, T16–T19.
+Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa). Verificación de cada tarea: `flutter analyze && flutter test`. Los tests viven en `test/`, espejando `lib/` (`test/domain/`, `test/data/`, `test/game/`, `test/ui/`). `lib/domain/` es Dart puro; `lib/data/` es la única capa que importa `shared_preferences`; los providers de hábito viven en `lib/game/habit/` (la escena es dueña del estado y la interfaz lo lee, como `plotSelectionProvider`). `shared_preferences` (`^2.5.6`), `flutter_riverpod`, `flame_riverpod` y `characters` ya están en `pubspec.yaml`; la única dependencia nueva es `flutter_localizations` del SDK, para el selector de hora en español (criterio 4.5, design.md, CityApp: idioma). Los widgets importan `package:material_ui/material_ui.dart` (convención de `lib/ui/`). Los tests de widgets usan `testTextTheme` (`test/ui/test_text_theme.dart`) y no montan `Scaffold`. Los tests de escena usan `pumpCityGame` y `containerOf` de `test/game/city_game_harness.dart`; los de la app, `pumpCityApp` de `test/ui/city_app_test.dart`. El repositorio falso en memoria que crea T6 (`test/game/habit/fake_habit_repository.dart`) lo reutilizan T8, T10, T11, T16–T19.
 
-`context/design-system.md` todavía no tiene los elementos marcados "nuevo para la app" en design.md (Pantallas): velo sobre el mapa, campo con contador, campo de varias líneas, campo de hora, franja de duración, botón secundario de contorno, borde de foco y mensaje de error. Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existentes (`AppColors`, `AppShapes`, roles del tema) y no fijan estilos nuevos; todo el estilo de la pantalla aprobada (`screens/habit-form.png`) se concentra en T21, que **no se ejecuta hasta que esos elementos estén en `context/design-system.md` y anotados en `context/decisions.md`**. La pantalla de duración futura (`screens/habit-form-duration-future.png`) queda fuera de alcance.
+`context/design-system.md` todavía no tiene los elementos marcados "nuevo para la app" en design.md (Pantallas): velo sobre el mapa, campo de varias líneas, campo de hora, franja de duración, botón secundario de contorno, borde de foco y mensaje de error. Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existentes (`AppColors`, `AppShapes`, roles del tema) y no fijan estilos nuevos; todo el estilo de la pantalla aprobada (`screens/habit-form.png`) se concentra en T21, que **no se ejecuta hasta que esos elementos estén en `context/design-system.md` y anotados en `context/decisions.md`**. La pantalla de duración futura (`screens/habit-form-duration-future.png`) queda fuera de alcance.
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
@@ -25,7 +25,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T10 | `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada | 8.1, 8.2 | [ ] Pendiente |
 | T11 | `CityGame.centerOnPlot` y `HabitSiteComponent`: limpiar y centrar al crear | 6.5, 6.6, 7.2 | [ ] Pendiente |
 | T12 | `HabitFormSheet`: contenido inicial | 1.1, 2.1, 3.1, 4.1, 5.1, 6.1 | [ ] Pendiente |
-| T13 | `HabitFormSheet`: contadores, límites y "Empezar obra" habilitado | 2.2, 2.3, 3.2, 3.3, 6.1, 6.2 | [ ] Pendiente |
+| T13 | `HabitFormSheet`: límites y "Empezar obra" habilitado | 2.3, 3.3, 6.1, 6.2 | [ ] Pendiente |
 | T14 | `HabitFormSheet`: selector de hora y formato 12/24 h | 4.2, 4.3, 4.4 | [ ] Pendiente |
 | T15 | `HabitFormSheet`: desplazamiento sobre el teclado | 1.5 | [ ] Pendiente |
 | T16 | `HabitFormSheet`: "Empezar obra" crea el hábito y "Volver" regresa | 1.3, 3.4, 6.3, 6.7 | [ ] Pendiente |
@@ -46,9 +46,9 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | 1.4 | T7 |
 | 1.5 | T15, T22 (teclado real) |
 | 2.1 | T12, T21 (estilo) |
-| 2.2, 2.3 | T13 |
+| 2.3 | T13 |
 | 3.1 | T12, T21 (estilo) |
-| 3.2, 3.3 | T13 |
+| 3.3 | T13 |
 | 3.4 | T16 |
 | 4.1 | T12, T21 (estilo) |
 | 4.2, 4.3 | T14, T22 (selector real) |
@@ -61,12 +61,12 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | 6.5 | T8 (fantasma oculto vía `NoPlot`), T11 (árboles retirados), T18 (formulario oculto), T19 (flujo completo) |
 | 6.6 | T9 (matemática), T11 (al crear), T19 (flujo), T22 (en el dispositivo) |
 | 6.7 | T16 |
-| 6.8 | T8 (regla), T10 (toque en la escena), T18 (sin bienvenida), T19 (flujo) |
+| 6.8 | T8 (regla), T18 (sin bienvenida), T19 (flujo) |
 | 7.1 | T5 (excepción), T6 (estado intacto), T17 (mensaje y botón), T21 (estilo del mensaje) |
 | 7.2 | T6 (estado intacto), T11 (escena intacta), T19 (flujo) |
 | 7.3 | T6, T17 |
 | 8.1 | T6 (estado inicial), T9, T10, T19, T20 (cableado), T22 (sin parpadeo) |
-| 8.2 | T8, T10, T18, T19, T20 |
+| 8.2 | T8, T10 (toque en la escena), T18, T19, T20 |
 | 8.3 | T5, T18, T19, T20 |
 | 8.4 | T2 (validación de dominio), T4 (codec), T5 (no se borra) |
 | 9.1 | T1 (igualdad de la hora), T2, T3 |
@@ -123,7 +123,7 @@ Tests en `test/domain/habit_test.dart`, grupo nuevo `Habit.restore`, reusando `t
 
 **Descripción:**
 
-Crear `lib/data/habit_json_codec.dart` con `abstract final class HabitJsonCodec` (`static const version = 1`, `encode`, `decode`), según design.md (HabitJsonCodec, Modelos de datos). `encode` escribe exactamente `v`, `name`, `purpose`, `reminder: {hour, minute}`, `plot: {x, y}`, `seed` y `completedDates` como lista de `CalendarDate.toString()` ordenada (para que la salida sea determinista; `CalendarDate` no es `Comparable`, así que se ordenan los textos `AAAA-MM-DD`, cuyo orden alfabético coincide con el cronológico). `decode` lee ese formato, parsea las fechas `AAAA-MM-DD` con un parser propio del codec (privado; `CalendarDate` no tiene `parse` y no se le agrega) y reconstruye con `Habit.restore`. En esta tarea solo el camino feliz; los datos dañados son T4. Crea la carpeta `test/data/` (todavía no existe) con `test/data/habit_json_codec_test.dart`. Como `Habit` no tiene `==`, los tests comparan campo por campo (un helper local `expectSameHabit`: `name`, `purpose`, `reminder`, `plot`, `seed`, `completedDates` y `stage`). Los hábitos de prueba se arman con `Habit.restore` (T2) con los datos del ejemplo de design.md (Modelos de datos).
+Crear `lib/data/habit_json_codec.dart` con `abstract final class HabitJsonCodec` (`static const version = 1`, `encode`, `decode`), según design.md (HabitJsonCodec, Modelos de datos). `encode` escribe exactamente `v`, `name`, `purpose`, `reminder: {hour, minute}`, `plot: {x, y}`, `seed` y `completedDates` como lista de `CalendarDate.toString()` ordenada (para que la salida sea determinista; `CalendarDate` no es `Comparable`, así que se ordenan los textos `AAAA-MM-DD`, cuyo orden alfabético coincide con el cronológico). `decode` lee ese formato, parsea las fechas `AAAA-MM-DD` con un parser propio del codec (privado; `CalendarDate` no tiene `parse` y no se le agrega) y reconstruye con `Habit.restore`. En esta tarea solo el camino feliz; los datos dañados son T4. Como es el primer archivo de `lib/data/`, borrar `lib/data/.gitkeep` en esta tarea. Crea la carpeta `test/data/` (todavía no existe) con `test/data/habit_json_codec_test.dart`. Como `Habit` no tiene `==`, los tests comparan campo por campo (un helper local `expectSameHabit`: `name`, `purpose`, `reminder`, `plot`, `seed`, `completedDates` y `stage`). Los hábitos de prueba se arman con `Habit.restore` (T2) con los datos del ejemplo de design.md (Modelos de datos).
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
@@ -170,17 +170,20 @@ Crear `lib/data/habit_json_codec.dart` con `abstract final class HabitJsonCodec`
 
 **Descripción:**
 
-Dominio: crear `lib/domain/habit_repository.dart` con `abstract interface class HabitRepository` (`Habit? load()`, `Future<void> save(Habit)`) y agregar `HabitStorageException` a `lib/domain/habit_exceptions.dart` (design.md, HabitRepository). La interfaz no tiene test propio: la ejercita esta implementación y el falso de T6.
+Dominio: crear `lib/domain/habit_repository.dart` con `abstract interface class HabitRepository` (`Habit? load()`, `Future<void> save(Habit)`, con los comentarios de design.md) y agregar `HabitStorageException implements Exception` a `lib/domain/habit_exceptions.dart`, junto a las otras dos, con `toString` legible (design.md, HabitRepository). La interfaz y la excepción no tienen test propio (no pueden fallar solas): las ejercita esta implementación y el falso de T6.
 
-Data: crear `lib/data/shared_prefs_habit_repository.dart` con `SharedPrefsHabitRepository(SharedPreferences)` y `static const key = 'habit'` (design.md, SharedPrefsHabitRepository). `load` lee la clave y la pasa por `HabitJsonCodec.decode`; no lanza y no borra nada. `save` escribe `HabitJsonCodec.encode` y lanza `HabitStorageException` si `setString` devuelve `false` o lanza. Usa la API `SharedPreferences` (la de `getInstance`). Borrar `lib/data/.gitkeep`.
+Data: crear `lib/data/shared_prefs_habit_repository.dart` con `SharedPrefsHabitRepository(SharedPreferences)` y `static const key = 'habit'` (design.md, SharedPrefsHabitRepository). `load` lee la clave y la pasa por `HabitJsonCodec.decode`; no lanza y no borra nada. Ojo: `SharedPreferences.getString` (2.5.6) hace `as String?` y lanza `TypeError` si la clave guarda otro tipo; `load` lee con `_prefs.get(key)` y trata como dato dañado cualquier valor que no sea `String`. `save` escribe `HabitJsonCodec.encode` y lanza `HabitStorageException` si `setString` devuelve `false` o lanza (atrapa la excepción y lanza la propia). Usa la API `SharedPreferences` (la de `getInstance`). `lib/data/.gitkeep` ya lo borra T3.
 
-Tests en `test/data/shared_prefs_habit_repository_test.dart`, con `SharedPreferences.setMockInitialValues(...)` y `await SharedPreferences.getInstance()` por test. Para los fallos de escritura, un falso local `class _FailingPrefs implements SharedPreferences` que sobreescribe `setString` (devuelve `false` en un caso, lanza en otro) y deja el resto a `noSuchMethod`: no hace falta sumar `shared_preferences_platform_interface` como dependencia.
+Tests en `test/data/shared_prefs_habit_repository_test.dart` (la carpeta la crea T3), con `SharedPreferences.setMockInitialValues(...)` y `await SharedPreferences.getInstance()` por test. Los hábitos de prueba se arman con `Habit.restore` (T2) con los datos del ejemplo de design.md (Modelos de datos) y se comparan campo por campo, como en T3. Para los fallos de escritura, un falso local `class _FailingPrefs implements SharedPreferences` que sobreescribe `setString` (devuelve `false` en un caso, lanza en otro) y `noSuchMethod` para el resto: no hace falta sumar `shared_preferences_platform_interface` como dependencia.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
 - 8.3 — con valores iniciales vacíos, `load()` da `null`.
-- 6.4 — después de `await save(h)`, `prefs.getString('habit')` es `HabitJsonCodec.encode(h)`, y un `SharedPrefsHabitRepository` nuevo sobre la misma instancia devuelve con `load()` un hábito con los mismos datos.
+- 6.4 — después de `await save(h)` (con `h` con días cumplidos), `prefs.getString('habit')` es `HabitJsonCodec.encode(h)`, y un `SharedPrefsHabitRepository` nuevo sobre la misma instancia devuelve con `load()` un hábito con los mismos datos (nombre, para qué, `reminder`, `plot`, `seed`, `completedDates`). Falla si `save` no escribe o usa otra clave.
+- 6.4 (reemplazo) — dos `save` seguidos con hábitos distintos dejan en `load()` el segundo.
+- Diseño (lectura) — con el JSON de ejemplo de design.md como valor inicial de `'habit'`, `load()` da el hábito "Leer 20 minutos" (fija que `load` lee la clave `'habit'`, no solo lo que escribió `save`).
 - 8.4 — con `{'habit': 'basura'}` iniciales, `load()` da `null` y `prefs.getString('habit')` sigue siendo `'basura'`. Falla si `load` borra lo dañado.
+- 8.4 (tipo) — con `{'habit': 42}` iniciales, `load()` da `null` sin lanzar y `prefs.get('habit')` sigue siendo `42`. Falla si `load` usa `getString` (lanza `TypeError`).
 - 7.1 (soporte) — con `_FailingPrefs` que devuelve `false`, `save` lanza `HabitStorageException`; con `_FailingPrefs` que lanza, también (no se filtra la excepción original). Falla si `save` ignora el `false`.
 - Diseño (capas) — `shared_preferences` se importa solo en `lib/data/` (búsqueda en `lib/`, sin test); `habit_repository.dart` es Dart puro; `flutter analyze` sin issues.
 
@@ -195,18 +198,27 @@ Tests en `test/data/shared_prefs_habit_repository_test.dart`, con `SharedPrefere
 
 **Descripción:**
 
-Crear `lib/ui/state/habit_providers.dart` con `habitRepositoryProvider` (lanza `UnimplementedError` si no se sobreescribe), `initialHabitProvider` (`null` por defecto), `habitSeedProvider` (`() => Random().nextInt(1 << 31)`), `HabitStore extends Notifier<Habit?>` con `build() => ref.read(initialHabitProvider)` y `Future<void> create({name, purpose, reminder, plot})`, y `habitStoreProvider` (design.md, Providers de hábito). `create` arma `Habit.create(..., seed: ref.read(habitSeedProvider)())`, espera `repo.save(habit)` y recién entonces hace `state = habit`; si `save` lanza `HabitStorageException`, la relanza y el estado no cambia.
+Crear `lib/game/habit/habit_providers.dart` (carpeta nueva; design.md, Providers de hábito) con `habitRepositoryProvider` (lanza `UnimplementedError('overridden in main')` si no se sobreescribe), `initialHabitProvider` (`null` por defecto), `habitSeedProvider` (`() => Random().nextInt(1 << 31)`), `HabitStore extends Notifier<Habit?>` con `build() => ref.read(initialHabitProvider)` y `Future<void> create({required name, required purpose, required reminder, required plot})`, y `habitStoreProvider` (`NotifierProvider<HabitStore, Habit?>(HabitStore.new)`, mismo patrón que `plotSelectionProvider`). `create` arma `Habit.create(name: …, purpose: …, reminder: …, plot: …, seed: ref.read(habitSeedProvider)())`, espera `ref.read(habitRepositoryProvider).save(habit)` y recién entonces hace `state = habit`; si `save` lanza `HabitStorageException`, la deja salir y el estado no cambia. El archivo importa solo `dart:math`, `flutter_riverpod` y `lib/domain/` (nada de `lib/ui/` ni `lib/data/`).
 
-Crear `test/ui/state/fake_habit_repository.dart`: `FakeHabitRepository implements HabitRepository` en memoria, con `saved` (último hábito guardado), `saveCount`, un modo de fallo (`failNext` o similar, que lanza `HabitStorageException`) y la posibilidad de dejar `save` pendiente con un `Completer` para probar el orden. Lo reutilizan T8, T10, T11 y T16–T19. Tests en `test/ui/state/habit_providers_test.dart`, con `ProviderContainer.test(overrides: [...])`, semilla fija `() => 42`.
+Crear `test/game/habit/fake_habit_repository.dart`: `FakeHabitRepository implements HabitRepository` en memoria, con:
+
+- `Habit? saved` — el último hábito cuyo `save` terminó bien (no cambia si `save` falla o sigue pendiente).
+- `int saveCount` — cantidad de llamadas a `save`, incluidas las que fallan; se incrementa al entrar.
+- `bool failNext` — si es verdadero, el próximo `save` lanza `HabitStorageException` y lo vuelve a `false`.
+- `Completer<void>? pending` — si no es `null`, `save` espera su `future` antes de terminar (para probar el orden).
+- `load()` devuelve `saved`.
+
+Lo reutilizan T8, T10, T11 y T16–T19. Tests en `test/game/habit/habit_providers_test.dart`, con `ProviderContainer.test(overrides: [habitRepositoryProvider.overrideWithValue(fake), habitSeedProvider.overrideWithValue(() => 42)])` (técnica de `plot_selection_test.dart`). Los hábitos para `initialHabitProvider` se arman con `Habit.create` (no hace falta `restore`).
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 8.1 (estado inicial) — sin override de `initialHabitProvider`, `habitStoreProvider` es `null`; con `initialHabitProvider.overrideWithValue(h)`, es `h`.
-- 6.3 — `create(name: '  Leer  ', purpose: '  Para dormir  ', reminder: ReminderTime(7, 30), plot: Plot(4, 7))` deja en el estado un hábito con nombre `'Leer'`, para qué `'Para dormir'`, `ReminderTime(7, 30)`, `Plot(4, 7)`, semilla 42 y sin días cumplidos; `fake.saved` tiene esos mismos datos.
-- 6.4 — con `save` pendiente (`Completer` sin completar), después de llamar a `create` el estado sigue `null`; al completar el `Completer` y esperar `create`, el estado es el hábito. Falla si `create` publica antes de guardar.
-- 7.1 / 7.2 — con el falso en modo fallo, `create` lanza `HabitStorageException` (`throwsA(isA<HabitStorageException>())`) y el estado sigue `null`.
-- 7.3 — después de un fallo, un segundo `create` con el falso funcionando deja el hábito en el estado y `saveCount == 2`.
-- Diseño (semilla) — sin override, `habitSeedProvider` devuelve enteros en `[0, 2^31)` (por ejemplo, 100 llamadas dentro del rango).
+- 8.1 (estado inicial) — sin override de `initialHabitProvider`, `habitStoreProvider` es `null`; con `initialHabitProvider.overrideWithValue(h)`, es el mismo `h` (`same(h)`) y `fake.saveCount == 0` (leer el estado inicial no guarda).
+- 6.3 — `await create(name: '  Leer  ', purpose: '  Para dormir  ', reminder: ReminderTime(7, 30), plot: Plot(4, 7))` deja en el estado un hábito con nombre `'Leer'`, para qué `'Para dormir'`, `reminder == ReminderTime(7, 30)`, `plot == Plot(4, 7)`, `seed == 42` y `completedDates` vacío; `fake.saved` es ese mismo hábito (`same`) y `saveCount == 1`.
+- 6.4 — con `fake.pending = Completer()`, después de llamar a `create` sin esperarlo (y un `await Future<void>.delayed(Duration.zero)`), `saveCount == 1` y el estado sigue `null`; al completar `pending` y esperar el `Future` de `create`, el estado es el hábito. Falla si `create` publica antes de que `save` termine.
+- 7.1 / 7.2 — con `fake.failNext = true`, `create(...)` termina con `throwsA(isA<HabitStorageException>())`, el estado sigue `null` y `fake.saved` sigue `null`. Falla si `create` atrapa la excepción o publica antes de guardar.
+- 7.3 — después de ese fallo, un segundo `create` con los mismos datos (el falso ya funciona: `failNext` volvió a `false`) deja el hábito en el estado y `saveCount == 2`.
+- Diseño (semilla) — sin override de `habitSeedProvider`, 100 llamadas a la función que devuelve están todas en `[0, 2^31)`.
+- Diseño (capas) — `habit_providers.dart` no importa nada de `lib/ui/` ni de `lib/data/` (búsqueda, sin test); `flutter analyze` sin issues y los tests previos pasan.
 
 **Decision log:**
 
@@ -219,12 +231,12 @@ Crear `test/ui/state/fake_habit_repository.dart`: `FakeHabitRepository implement
 
 **Descripción:**
 
-En `lib/game/plot/plot_selection.dart`, agregar `void back()`: de `ConfirmedPlot(plot)` pasa a `ChoosingPlot(plot)`; en cualquier otro estado no hace nada (design.md, PlotSelection). Tests en `test/game/plot/plot_selection_test.dart`, grupo `back`, con la misma técnica de los tests existentes (`ConfirmedPlot` se alcanza con `select` + `confirm`).
+En `lib/game/plot/plot_selection.dart`, agregar `void back()`: de `ConfirmedPlot(plot)` pasa a `ChoosingPlot(plot)`; en cualquier otro estado no hace nada (design.md, PlotSelection). Tests en `test/game/plot/plot_selection_test.dart`, grupo `back`, con la misma técnica de los tests existentes (`ProviderContainer.test()` del `setUp`, las constantes `valid` = `Plot(4, 7)` e `invalid` = `Plot(15, 5)` del archivo, y `ConfirmedPlot` alcanzado con `select` + `confirm`). Sin hábito todavía: el cruce con `habitStoreProvider` es T8.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 1.3 / 1.4 — desde `ConfirmedPlot(Plot(4, 7))`, `back()` da `ChoosingPlot(Plot(4, 7))`, y después `confirm()` vuelve a `ConfirmedPlot(Plot(4, 7))` y `select(Plot(10, 2))` mueve la parcela (la elección quedó abierta de verdad).
-- 1.4 — `back()` desde `NoPlot` deja `NoPlot`; desde `ChoosingPlot(Plot(4, 7))` y desde `ChoosingPlot(Plot(15, 5))` deja el mismo estado. Falla si `back` no mira el estado.
+- 1.3 / 1.4 — desde `ConfirmedPlot(Plot(4, 7))`, `back()` da `ChoosingPlot(Plot(4, 7))`, y después `confirm()` vuelve a `ConfirmedPlot(Plot(4, 7))`; en un segundo caso, después de `back()`, `select(Plot(10, 2))` da `ChoosingPlot(Plot(10, 2))` (la elección quedó abierta de verdad). Falla si `back` pasa a `NoPlot` (perdería la parcela) o no cambia nada.
+- 1.4 — `back()` desde `NoPlot` deja `NoPlot`; desde `ChoosingPlot(Plot(4, 7))` y desde `ChoosingPlot(Plot(15, 5))` (inválida) deja el mismo estado. Falla si `back` no mira el estado (por ejemplo, si actúa como `cancel` desde `ChoosingPlot`).
 - Diseño (sin regresiones) — los 11 tests previos de `plot_selection_test.dart` pasan sin cambios.
 
 **Decision log:**
@@ -238,14 +250,17 @@ En `lib/game/plot/plot_selection.dart`, agregar `void back()`: de `ConfirmedPlot
 
 **Descripción:**
 
-`PlotSelection.build()` hace `ref.watch(habitStoreProvider)` y devuelve `NoPlot` (con o sin hábito: el `watch` es lo que hace que la selección se reconstruya al crearse el hábito). `select` no hace nada si `ref.read(habitStoreProvider) != null`, además de la regla actual con `ConfirmedPlot` (design.md, PlotSelection). `plot_selection.dart` suma el import de `lib/ui/state/habit_providers.dart`. `GhostPlotComponent` y `CityGame.onTapUp` no cambian. Tests en `test/game/plot/plot_selection_test.dart`, grupo `with a habit`, con `FakeHabitRepository` de T6.
+En `lib/game/plot/plot_selection.dart`, `PlotSelection.build()` hace `ref.watch(habitStoreProvider)` y devuelve `NoPlot` (con o sin hábito: el `watch` es lo que hace que la selección se reconstruya al crearse el hábito). `select` no hace nada si `ref.read(habitStoreProvider) != null`, además de la regla actual con `ConfirmedPlot` (design.md, PlotSelection). `plot_selection.dart` suma el import relativo `../habit/habit_providers.dart` (`lib/game/habit/habit_providers.dart`, de T6): las dos piezas quedan en `lib/game/` y la escena no importa nada de `lib/ui/`. `GhostPlotComponent` y `CityGame.onTapUp` no cambian.
+
+Tests en `test/game/plot/plot_selection_test.dart`, grupo `with a habit`, con `FakeHabitRepository` de `test/game/habit/fake_habit_repository.dart` (T6). Cada test del grupo arma su propio `ProviderContainer.test(overrides: [...])` en vez del contenedor del `setUp`: `habitRepositoryProvider.overrideWithValue(fake)` en los casos que llaman a `create`, e `initialHabitProvider.overrideWithValue(h)` en el de hábito inicial, con `h` armado con `Habit.create` (como en T6). `create` se llama con `container.read(habitStoreProvider.notifier).create(name: 'Leer', purpose: '', reminder: ReminderTime(21, 0), plot: Plot(4, 7))`. Los tests previos siguen con el contenedor sin overrides: `habitStoreProvider` arranca en `null` sin leer `habitRepositoryProvider`, así que no lanza `UnimplementedError`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
 - 8.2 / 6.8 (regla) — con `initialHabitProvider` sobreescrito con un hábito, el estado inicial es `NoPlot` y `select(Plot(4, 7))` lo deja en `NoPlot`. Falla si `select` no mira el hábito.
-- 6.5 (regla) — sin hábito inicial, `select(Plot(4, 7))` + `confirm()` da `ConfirmedPlot(Plot(4, 7))`; después de `await habitStore.create(...)` con el falso, la selección es `NoPlot` y un nuevo `select` no la cambia. Falla si `build` no observa el hábito (quedaría `ConfirmedPlot`).
-- 7.2 (guarda) — si `create` falla, la selección sigue en `ConfirmedPlot(Plot(4, 7))`.
-- Diseño (sin regresiones) — los tests previos de `plot_selection_test.dart` (sin overrides) y de `ghost_plot_component_test.dart` pasan sin cambios; `flutter analyze` sin issues.
+- 6.5 (regla) — sin hábito inicial, `select(Plot(4, 7))` + `confirm()` da `ConfirmedPlot(Plot(4, 7))`; después de `await create(...)` con el falso, la selección es `NoPlot` y un nuevo `select(Plot(10, 2))` la deja en `NoPlot`. Falla si `build` lee el hábito con `ref.read` en vez de `ref.watch` (quedaría `ConfirmedPlot`).
+- Diseño (guarda del fallo) — con `fake.failNext = true`, desde `ConfirmedPlot(Plot(4, 7))`, `create(...)` termina con `throwsA(isA<HabitStorageException>())` y la selección sigue en `ConfirmedPlot(Plot(4, 7))` (el formulario debe seguir visible para el reintento de 7.3, T17). Falla si la selección se apaga por intentar crear y no por el hábito publicado.
+- Diseño (capas) — `plot_selection.dart` no importa nada de `lib/ui/` (búsqueda, sin test).
+- Diseño (sin regresiones) — los tests previos de `plot_selection_test.dart` (sin overrides, incluido el grupo `back` si T7 ya está hecha) y de `ghost_plot_component_test.dart` pasan sin cambios; `flutter analyze` sin issues.
 
 **Decision log:**
 
@@ -258,16 +273,17 @@ En `lib/game/plot/plot_selection.dart`, agregar `void back()`: de `ConfirmedPlot
 
 **Descripción:**
 
-En `lib/game/iso/camera_math.dart`, agregar `CameraView centeredOnPlot(Plot plot, double zoom)`: centro en `tileToWorld(Point(plot.x + 1.0, plot.y + 1.0))` (el medio del 2×2, `MapConfig.plotSize / 2`), pasado por `clampToMap`, con `zoom` sin tocar (design.md, centeredOnPlot). Suma el import de `lib/domain/plot.dart`. Tests en `test/game/iso/camera_math_test.dart`, grupo `centeredOnPlot`, con los matchers de `point_matchers.dart`.
+En `lib/game/iso/camera_math.dart`, agregar `CameraView centeredOnPlot(Plot plot, double zoom)` con el comentario de design.md (centeredOnPlot): centro en `clampToMap(tileToWorld(Point(plot.x + half, plot.y + half)))` con `half = MapConfig.plotSize / 2` (el medio del 2×2; no un `1.0` fijo), y `zoom` devuelto tal cual, sin `clampZoom`. Suma el import relativo `../../domain/plot.dart` (`camera_math.dart` sigue sin imports de Flutter ni Flame). Tests en `test/game/iso/camera_math_test.dart`, grupo nuevo `centeredOnPlot`, con `isPointCloseTo` de `point_matchers.dart` sobre `view.center` y `view.zoom` comparado aparte (`CameraView` no tiene `==`); el test suma los imports de `package:ciudad_de_habitos/domain/plot.dart` y `package:ciudad_de_habitos/game/map_config.dart` (hoy no los tiene).
 
-Nota del planner: para toda parcela válida (0..14) el centro cae en tiles 1..15, dentro de `[0, 16]`, así que `clampToMap` no cambia nada; el caso de límite se prueba con una parcela fuera del mapa para fijar que el `clamp` está aplicado.
+Nota del planner: para toda parcela válida (origen 0..14) el centro cae en tiles 1..15, dentro de `[0, 16]`, así que `clampToMap` no cambia nada; el caso de límite se prueba con una parcela fuera del mapa para fijar que el `clamp` está aplicado. Sin `clamp`, ese caso daría `(-736, 272)`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 6.6 — `centeredOnPlot(Plot(4, 7), 1.7)` tiene centro `(-96, 208)` (`tileToWorld(5, 8)`) y zoom 1,7. Falla si se centra en el origen de la parcela (`(-96, 176)`, `tileToWorld(4, 7)`).
-- 6.6 (esquinas válidas) — `Plot(0, 0)` → centro `(0, 32)`; `Plot(14, 14)` → `(0, 480)`.
-- 6.6 (límite del mapa) — `centeredOnPlot(Plot(-4, 19), 1)` tiene centro `(-512, 256)` (tile (−3, 20) recortado a (0, 16)). Falla si no se aplica `clampToMap`.
-- 8.1 — el zoom devuelto es exactamente el recibido en los tres casos (incluido `MapConfig.initialZoom`).
+- 6.6 — `centeredOnPlot(Plot(4, 7), 1.7)` tiene centro `(-96, 208)` (`tileToWorld(5, 8)`) y zoom 1,7. Falla si se centra en el origen de la parcela (`(-96, 176)`, `tileToWorld(4, 7)`) o si confunde `x` con `y` (`(96, 208)`).
+- 6.6 (esquinas válidas) — `centeredOnPlot(Plot(0, 0), 0.5)` → centro `(0, 32)` y zoom 0,5; `centeredOnPlot(Plot(14, 14), 2.5)` → centro `(0, 480)` y zoom 2,5.
+- 6.6 (límite del mapa) — `centeredOnPlot(Plot(-4, 19), MapConfig.initialZoom)` tiene centro `(-512, 256)` (tile (−3, 20) recortado a (0, 16)) y zoom `MapConfig.initialZoom`. Falla si no se aplica `clampToMap`.
+- 8.1 / 6.6 (zoom intacto) — en los cuatro casos anteriores el zoom devuelto es exactamente el recibido (`equals`, no `closeTo`), cada uno con un valor distinto. Falla si la función fija `MapConfig.initialZoom` o un zoom constante.
+- Diseño (sin regresiones) — los tests previos de `camera_math_test.dart` pasan sin cambios; `flutter analyze` sin issues.
 
 **Decision log:**
 
@@ -276,22 +292,23 @@ Nota del planner: para toda parcela válida (0..14) el centro cae en tiles 1..15
 ## T10 — `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada
 
 **Requisitos:** 8.1, 8.2
-**Depende de:** T8, T9
+**Depende de:** T6 (`initialHabitProvider`, `habitStoreProvider`), T8 (toques ignorados con hábito), T9 (`centeredOnPlot`)
 
 **Descripción:**
 
-En `CityGame.onLoad`, después de `await super.onLoad()`, leer `ref.read(habitStoreProvider)`. Con hábito: no agregar los `DecorComponent` cuyo `touchesPlot(decor, habit.plot)` es verdadero (mismo criterio que `clearPlot`; se puede usar `decorOutsidePlot`) y arrancar con `centeredOnPlot(habit.plot, MapConfig.initialZoom)`. Sin hábito: igual que hoy (design.md, CityGame). Así no se ven árboles que luego desaparecen.
+En `lib/game/city_game.dart`, `CityGame.onLoad`, después de `await super.onLoad()`, leer `final habit = ref.read(habitStoreProvider);` (import relativo `habit/habit_providers.dart`, es decir `lib/game/habit/habit_providers.dart` de T6; la escena no importa nada de `lib/ui/`). Con hábito: agregar solo los elementos de `decorOutsidePlot(scatterDecor(MapConfig.terrainSeed), habit.plot)` (mismo `touchesPlot` que `clearPlot`, mismo orden) y arrancar con la cámara en `centeredOnPlot(habit.plot, MapConfig.initialZoom)` aplicada con `_apply`. Sin hábito: igual que hoy (centro del mapa, zoom inicial, 45 elementos). `GroundLayer` y `GhostPlotComponent` se agregan igual en los dos casos (el fantasma queda oculto porque la selección es `NoPlot`, T8). Así no se ven árboles que luego desaparecen (design.md, CityGame).
 
-`pumpCityGame` (`test/game/city_game_harness.dart`) suma un parámetro opcional `overrides` que pasa al `ProviderScope`; la firma sin argumentos sigue funcionando. Tests en `test/game/city_game_test.dart`, grupo `with a saved habit`, con `initialHabitProvider.overrideWithValue(...)` y un hábito en `Plot(12, 3)` (hay elementos encima, ver plot-selection T2).
+`ref.read` en `onLoad` está verificado en el código de `flame_riverpod` 5.5.5 (`lib/src/consumer.dart`, `widget.dart`) y `flame` 1.38.2 (`game_widget.dart`): `RiverpodGameMixin.onLoad` asigna `ref.game = this` antes de devolver; `ComponentRef.read` va a `game.widgetKey!.currentState`, cuyo `widgetKey` asigna `RiverpodAwareGameWidgetState.initState`; y `game.load()` lo dispara recién el `FutureBuilder` del `build` de `GameWidget` (`loaderFuture`), después de `initState`. Requisito: el `RiverpodAwareGameWidget` debe tener `key` (el harness y `CityApp` ya la pasan). No hace falta pasar el hábito por constructor.
 
-Riesgo: si `ref.read` no está disponible todavía en `onLoad` con `flame_riverpod` 5.5.5, se anota en el Decision log y se consulta antes de cambiar el diseño (no pasar el hábito por constructor sin aprobación).
+Harness: `pumpCityGame` (`test/game/city_game_harness.dart`) suma un parámetro con nombre opcional `List<Override> overrides = const []` que pasa a `ProviderScope(overrides: overrides, …)`; `Override` se importa de `package:flutter_riverpod/misc.dart` (Riverpod 3). Las llamadas sin argumentos siguen funcionando. Tests en `test/game/city_game_test.dart`, grupo nuevo `with a saved habit`, con `pumpCityGame(tester, overrides: [initialHabitProvider.overrideWithValue(habit)])` y `habit = Habit.create(name: 'Leer', reminder: ReminderTime(21, 0), plot: const Plot(12, 3), seed: 1)` (Plot(12, 3) tiene elementos encima: lo fija el test de `clearPlot` existente). No hace falta `FakeHabitRepository`: `HabitStore.build` solo lee `initialHabitProvider`. El helper `decorIn` del grupo `clearPlot` sube al nivel de `main` para reutilizarlo.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 8.1 (árboles) — con hábito en `Plot(12, 3)`, ningún `DecorComponent` del `world` toca `Plot(12, 3)` y la cantidad es `45 − scatterDecor(MapConfig.terrainSeed).where((d) => touchesPlot(d, Plot(12, 3))).length` (el test comprueba primero que esa cuenta es mayor que 0).
-- 8.1 (cámara) — con ese hábito, `camera.viewfinder.position` es `(288, 272)` (`tileToWorld(13, 4)`) y `zoom` es `MapConfig.initialZoom`, sin ningún `pump` extra después de `pumpCityGame` (la cámara arranca ahí, no se mueve después).
-- 8.2 (escena) — con hábito, `tester.tapAt(const Offset(200, 400))` deja la selección en `NoPlot` y el fantasma oculto.
-- 8.3 (guarda) — sin overrides, siguen los 45 `DecorComponent` y la cámara en `(0, 256)`: los tests previos de `city_game_test.dart` pasan sin cambios.
+- 8.1 (árboles) — con hábito en `Plot(12, 3)`, `decorIn(game)` es exactamente `decorOutsidePlot(scatterDecor(MapConfig.terrainSeed), Plot(12, 3))` (mismos elementos, mismo orden) y ese largo es menor que 45. Falla si `onLoad` no lee el hábito (habría 45) o si filtra con otra parcela.
+- 8.1 (cámara) — con ese hábito, justo después de `pumpCityGame` (sin gestos ni `pump` extra), `camera.viewfinder.position` es `isVectorCloseTo(288, 272)` (`tileToWorld(13, 4)`, el medio de la parcela) y `zoom` es `MapConfig.initialZoom`. Falla si arranca en el centro del mapa `(0, 256)` o en el origen de la parcela (`tileToWorld(12, 3)` = `(288, 240)`).
+- 8.2 (escena) — con hábito, `tester.tapAt(const Offset(200, 400))` + `pump` deja `containerOf(tester).read(plotSelectionProvider)` en `const NoPlot()` y el `GhostPlotComponent` del `world` con `isVisible == false`. Falla si el override no llega a la escena (sin hábito el toque daría `ChoosingPlot`).
+- Diseño (capas) — `city_game.dart` no importa nada de `lib/ui/` (búsqueda, sin test).
+- Diseño (sin regresiones) — sin overrides siguen los 45 `DecorComponent` y la cámara en `(0, 256)`: los tests previos de `city_game_test.dart`, `ghost_plot_component_test.dart` y `city_app_test.dart` pasan sin cambios; `flutter analyze` sin issues.
 
 **Decision log:**
 
@@ -327,15 +344,15 @@ Tests en `test/game/plot/habit_site_component_test.dart`, con `pumpCityGame(over
 
 **Descripción:**
 
-Crear `lib/ui/habit_form_sheet.dart` con `HabitFormSheet extends ConsumerStatefulWidget` (design.md, HabitFormSheet) que muestra, en orden y con los roles del tema (`titleMedium`, `bodyMedium`, `labelLarge`) y tokens existentes: título "Nuevo hábito"; etiqueta "¿Qué hábito querés construir?" con contador propio "0/24" a la derecha; `TextField` de una línea con ejemplo "Leer 20 minutos" y `maxLength: Habit.maxNameLength` sin el contador por defecto de Flutter; etiqueta "¿Para qué?" + "(opcional)" con contador "0/90"; `TextField` de varias líneas (`minLines: 3`) con ejemplo "Para dormir mejor" y `maxLength: Habit.maxPurposeLength`; etiqueta "Recordatorio" y el campo de hora (no editable como texto) con 21:00 mostrado con `TimeOfDay.format(context)`; franja "Duración: **7 días**" sin interacción; botones "Volver" y "Empezar obra", este último deshabilitado. Las acciones y el comportamiento son T13–T17; el estilo nuevo (velo, borde de foco, relleno, botón de contorno, sombra, franja) es T21: acá no se fijan colores ni medidas que `context/design-system.md` todavía no define.
+Crear `lib/ui/habit_form_sheet.dart` con `HabitFormSheet extends ConsumerStatefulWidget` (design.md, HabitFormSheet) que muestra, en orden y con los roles del tema (`titleMedium`, `bodyMedium`, `labelLarge`) y tokens existentes: título "Nuevo hábito"; etiqueta "¿Qué hábito querés construir?"; `TextField` de una línea con ejemplo "Leer 20 minutos" y `maxLength: Habit.maxNameLength`; etiqueta "¿Para qué?" + "(opcional)"; `TextField` de varias líneas (`minLines: 3`) con ejemplo "Para dormir mejor" y `maxLength: Habit.maxPurposeLength`; ninguno de los dos campos muestra contador (se oculta el que Flutter agrega por defecto con `maxLength`, por ejemplo con `buildCounter` que devuelve `null`); etiqueta "Recordatorio" y el campo de hora (no editable como texto) con 21:00 mostrado con `TimeOfDay.format(context)`; franja "Duración: **7 días**" sin interacción; botones "Volver" y "Empezar obra", este último deshabilitado. Las acciones y el comportamiento son T13–T17; el estilo nuevo (velo, borde de foco, relleno, botón de contorno, sombra, franja) es T21: acá no se fijan colores ni medidas que `context/design-system.md` todavía no define.
 
 Tests en `test/ui/habit_form_sheet_test.dart`, con un helper `pumpForm(tester, {overrides, use24h = true})` que monta `ProviderScope` → `MaterialApp(theme: buildAppTheme(textTheme: testTextTheme))` → `MediaQuery(alwaysUse24HourFormat: use24h)` → `Material` → `HabitFormSheet`, sin `Scaffold`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
 - 1.1 — se ven "Nuevo hábito", un botón "Volver" y un botón "Empezar obra" (`ButtonStyleButton` ancestros de cada texto).
-- 2.1 — se ven "¿Qué hábito querés construir?", el ejemplo "Leer 20 minutos" (como `hintText` del primer `TextField`, con el campo vacío) y "0/24" exactamente una vez (no aparece el contador por defecto debajo del campo).
-- 3.1 — se ven "¿Para qué?" y "(opcional)", el ejemplo "Para dormir mejor" en un `TextField` con `minLines >= 3` o `maxLines > 1`, y "0/90" exactamente una vez.
+- 2.1 — se ven "¿Qué hábito querés construir?", el ejemplo "Leer 20 minutos" (como `hintText` del primer `TextField`, con el campo vacío); no aparece ningún texto con forma de contador (`find.textContaining(RegExp(r'^\d+/\d+$'))` no encuentra nada), es decir, el contador por defecto de Flutter no se muestra.
+- 3.1 — se ven "¿Para qué?" y "(opcional)", el ejemplo "Para dormir mejor" en un `TextField` con `minLines >= 3` o `maxLines > 1`, y tampoco se muestra su contador por defecto.
 - 4.1 — se ven "Recordatorio" y "21:00"; hay exactamente dos `TextField` en el formulario (el de hora no es un campo de texto).
 - 5.1 — se ve "Duración: 7 días" (`find.text(..., findRichText: true)` si el número va en negrita con un `TextSpan`) y la franja no contiene `EditableText` ni widgets que respondan a toques (`InkWell`, `GestureDetector`, `ButtonStyleButton`).
 - 6.1 (inicial) — "Empezar obra" está deshabilitado (`onPressed == null`) con el nombre vacío.
@@ -344,21 +361,19 @@ Tests en `test/ui/habit_form_sheet_test.dart`, con un helper `pumpForm(tester, {
 
 **Outcome:**
 
-## T13 — `HabitFormSheet`: contadores, límites y "Empezar obra" habilitado
+## T13 — `HabitFormSheet`: límites y "Empezar obra" habilitado
 
-**Requisitos:** 2.2, 2.3, 3.2, 3.3, 6.1, 6.2
+**Requisitos:** 2.3, 3.3, 6.1, 6.2
 **Depende de:** T12
 
 **Descripción:**
 
-Los contadores reflejan la cantidad de caracteres visibles de cada campo (`text.characters.length`, igual que `maxLength` en Flutter y que el dominio), y "Empezar obra" se habilita cuando `name.trim()` no está vacío (design.md, HabitFormSheet). Tests en `test/ui/habit_form_sheet_test.dart`, grupo `typing`, con `tester.enterText` (pasa por los `inputFormatters`, incluido el de `maxLength`).
+Los campos cortan en su límite de caracteres visibles (`maxLength` en Flutter cuenta `text.characters.length`, igual que el dominio), sin contador visible, y "Empezar obra" se habilita cuando `name.trim()` no está vacío (design.md, HabitFormSheet). Tests en `test/ui/habit_form_sheet_test.dart`, grupo `typing`, con `tester.enterText` (pasa por los `inputFormatters`, incluido el de `maxLength`).
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 2.2 — escribir `'Leer.'` muestra "5/24"; escribir `'Café ☕'` muestra "6/24"; escribir `'👨‍👩‍👧'` (un emoji compuesto) muestra "1/24". Falla si el contador usa `text.length` (daría más).
-- 2.3 — escribir 25 caracteres deja en el campo los primeros 24 y el contador en "24/24"; con 23 letras más `'📚'` el campo acepta el emoji (24 visibles).
-- 3.2 — escribir `'Para dormir mejor'` en el para qué muestra "17/90".
-- 3.3 — escribir 91 caracteres deja 90 y "90/90".
+- 2.3 — escribir 25 caracteres deja en el campo los primeros 24; con 23 letras más `'📚'` el campo acepta el emoji (24 visibles); con 23 letras más `'👨‍👩‍👧'` (un emoji compuesto) también lo acepta. Falla si el límite usa `text.length` (cortaría antes). En ningún caso aparece un contador.
+- 3.3 — escribir 91 caracteres deja 90.
 - 6.1 — con el nombre `'   '`, "Empezar obra" sigue deshabilitado.
 - 6.2 — con `' a '`, se habilita; al borrar el nombre vuelve a deshabilitarse.
 
@@ -515,7 +530,7 @@ Sin test automático propio: `main` monta `CityApp` sin `textTheme`, así que en
 
 **Descripción:**
 
-Aplicar el estilo de `screens/habit-form.png` (design.md, Pantallas, elementos 1–13) con los tokens del design system, sin inventar valores: velo oscuro sobre el mapa detrás del sheet (elemento 1; definir en el DS qué widget lo pinta, probablemente `BottomPanel` cuando muestra el formulario, y si absorbe los toques); sheet `cream` con esquinas superiores de 24 y grab handle de 44×5 (ya en el DS); título del sheet más grande que `titleMedium` (según el rol que defina el DS); inputs de radio 14 con borde `checkboxBorder`, relleno blanco y borde de foco naranja oscuro; contadores; campo de hora con campana y reloj; franja de duración `peach` con ícono de calendario naranja; botón secundario de contorno con fondo `cream`; botón principal naranja con sombra inferior sólida; botones en forma de píldora; mensaje de error `coral`. Los tokens nuevos se agregan a `AppColors`/`AppShapes` en esta tarea. Tests de estilo en `test/ui/habit_form_sheet_test.dart` (y `bottom_panel_test.dart` para el velo), con la técnica de `plot_card_test.dart` (decoraciones, `TextStyle` y `ButtonStyle` resueltos).
+Aplicar el estilo de `screens/habit-form.png` (design.md, Pantallas, elementos 1–13) con los tokens del design system, sin inventar valores: velo oscuro sobre el mapa detrás del sheet (elemento 1; definir en el DS qué widget lo pinta, probablemente `BottomPanel` cuando muestra el formulario, y si absorbe los toques); sheet `cream` con esquinas superiores de 24 y grab handle de 44×5 (ya en el DS); título del sheet más grande que `titleMedium` (según el rol que defina el DS); inputs de radio 14 con borde `checkboxBorder`, relleno blanco y borde de foco naranja oscuro; campo de hora con campana y reloj; franja de duración `peach` con ícono de calendario naranja; botón secundario de contorno con fondo `cream`; botón principal naranja con sombra inferior sólida; botones en forma de píldora; mensaje de error `coral`. Los tokens nuevos se agregan a `AppColors`/`AppShapes` en esta tarea. Tests de estilo en `test/ui/habit_form_sheet_test.dart` (y `bottom_panel_test.dart` para el velo), con la técnica de `plot_card_test.dart` (decoraciones, `TextStyle` y `ButtonStyle` resueltos).
 
 **Criterios de aceptación (trazados desde requirements.md):**
 

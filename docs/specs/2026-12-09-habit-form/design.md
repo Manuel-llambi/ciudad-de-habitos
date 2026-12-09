@@ -165,7 +165,7 @@ CameraView centeredOnPlot(Plot plot, double zoom);
 ### HabitFormSheet (nuevo, `lib/ui/`)
 
 - **Responsabilidad:** el formulario. `ConsumerStatefulWidget` que guarda los textos, la hora elegida (inicia en 21:00), si está guardando y si hubo error.
-- Campos con `maxLength` (24 y 90), que en Flutter cuenta caracteres visibles igual que el dominio; contador propio sobre el campo, a la derecha de la etiqueta, como en la pantalla aprobada.
+- Campos con `maxLength` (24 y 90), que en Flutter cuenta caracteres visibles igual que el dominio; sin contador visible (ni propio ni el que Flutter muestra por defecto con `maxLength`).
 - Hora: `showTimePicker` con la hora actual del campo; se muestra con `TimeOfDay.format(context)`, que respeta el ajuste de 12/24 h del dispositivo.
 - "Empezar obra": habilitado si `name.trim()` no está vacío y no está guardando. Al tocarlo: guardando = true; `await habitStore.create(...)`; si lanza `HabitStorageException`, guardando = false y error = true.
 - "Volver": `plotSelection.back()`.
@@ -226,9 +226,9 @@ Future<void> main() async {
   2. Sheet `cream` con esquinas superiores redondeadas
   3. Grab handle (solo la barrita)
   4. Título "Nuevo hábito"
-  5. Etiqueta "¿Qué hábito querés construir?" con contador "0/24" — contador nuevo para la app
+  5. Etiqueta "¿Qué hábito querés construir?"
   6. Campo de texto de una línea, ejemplo "Leer 20 minutos", borde naranja con foco — borde de foco nuevo para la app
-  7. Etiqueta "¿Para qué?" + "(opcional)" en peso regular y color secundario, contador "0/90"
+  7. Etiqueta "¿Para qué?" + "(opcional)" en peso regular y color secundario
   8. Campo de texto de varias líneas (unas 3), ejemplo "Para dormir mejor" — nuevo para la app
   9. Etiqueta "Recordatorio"
   10. Campo de hora: campana, hora en el formato del dispositivo, reloj; abre el selector nativo — nuevo para la app
@@ -302,8 +302,8 @@ JSON guardado en `shared_preferences` bajo la clave `habit`:
 - **Unitario (estado):** `HabitStore` con un repositorio falso en memoria y semilla fija: estado inicial, `create` guarda antes de publicar, fallo de guardado deja el estado igual. `PlotSelection.back()` y selección bloqueada con hábito.
 - **Unitario (cámara):** `centeredOnPlot` en una parcela central y en una de esquina (límite del mapa), con el zoom intacto.
 - **Escena:** `CityGame` con hábito inicial no tiene elementos en la parcela y la cámara arranca centrada; `HabitSiteComponent` retira árboles y centra al crearse el hábito.
-- **Widgets (con `testTextTheme`, sin `Scaffold`):** `HabitFormSheet` (textos, contadores, cortes, botón habilitado o no, hora por defecto y formato 12/24 h con `MediaQuery.alwaysUse24HourFormat`, selector de hora con confirmar y cancelar, error y reintento, doble toque) y `BottomPanel` (qué se ve en cada combinación de hábito y selección).
-- **Casos borde:** emojis en el contador y en el guardado; "para qué" vacío; nombre de 24 con espacios alrededor; parcela en la esquina del mapa.
+- **Widgets (con `testTextTheme`, sin `Scaffold`):** `HabitFormSheet` (textos, cortes en el límite, ningún contador visible, botón habilitado o no, hora por defecto y formato 12/24 h con `MediaQuery.alwaysUse24HourFormat`, selector de hora con confirmar y cancelar, error y reintento, doble toque) y `BottomPanel` (qué se ve en cada combinación de hábito y selección).
+- **Casos borde:** emojis en el límite (cuentan como un carácter visible) y en el guardado; "para qué" vacío; nombre de 24 con espacios alrededor; parcela en la esquina del mapa.
 - **Manual en el A55:** crear el hábito, cerrar la app del todo, reabrir y ver la parcela limpia y centrada sin parpadeo; teclado tapando campos; selector de hora.
 
 ## Decisiones de diseño y trade-offs
