@@ -227,14 +227,14 @@ Future<void> main() async {
   3. Grab handle (solo la barrita)
   4. Título "Nuevo hábito"
   5. Etiqueta "¿Qué hábito querés construir?"
-  6. Campo de texto de una línea, ejemplo "Leer 20 minutos", borde naranja con foco — borde de foco nuevo para la app
-  7. Etiqueta "¿Para qué?" + "(opcional)" en peso regular y color secundario
+  6. Campo de texto de una línea, ejemplo "Leer 20 minutos", borde naranja con foco — borde de foco nuevo para la app. Alto: el del `Input` del DS (36 px); la imagen lo dibuja de 52 px y se adapta al DS (decisión del 2026-12-09)
+  7. Etiqueta "¿Para qué?". La marca "(opcional)" que dibuja la imagen se quitó (decisión del 2026-12-09); la etiqueta sigue el `Field.Label` del DS, como las demás. El campo sigue siendo opcional (3.4)
   8. Campo de texto de varias líneas (unas 3), ejemplo "Para dormir mejor" — nuevo para la app
   9. Etiqueta "Recordatorio"
   10. Campo de hora: campana, hora en el formato del dispositivo, reloj; abre el selector nativo — nuevo para la app
   11. Franja de duración: fondo `peach`, ícono de calendario naranja, "Duración: **7 días**" — nuevo para la app
-  12. Botón secundario "Volver" (contorno, fondo `cream`)
-  13. Botón principal "Empezar obra" (naranja con sombra inferior)
+  12. Botón secundario "Volver" (contorno, píldora). Sigue al `Button` Outline `lg` del DS: alto 44 px, relleno blanco (`bg.default`) y borde `border.default`; la imagen lo dibuja de 52 px, crema y con borde más oscuro, y se adapta al DS (decisión del 2026-12-09)
+  13. Botón principal "Empezar obra" (naranja, píldora). Sigue al `Button` Primary `lg` del DS: alto 44 px y sin sombra; la imagen lo dibuja de 52 px con una sombra inferior sólida de 4 px y se adapta al DS (decisión del 2026-12-09)
 - **Reporte del DS:** [habit-form / Nuevo hábito](https://www.figma.com/design/XsHRYuRuzQOj7FaXZ8KbIc/?node-id=57-2351). Al 2026-12-09: 13 elementos · 2 🟢 · 8 🟠 · 3 🔴.
 
 ### Nuevo hábito – duración (futuro)

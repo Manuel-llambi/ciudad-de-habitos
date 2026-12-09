@@ -46,7 +46,7 @@ Después de confirmar la parcela, un formulario inferior permite crear el hábit
 
 **Criterios de aceptación:**
 
-- 3.1 **Dado** el formulario abierto, **cuando** se muestra, **entonces** se ve la etiqueta "¿Para qué?" seguida de "(opcional)", el campo de varias líneas vacío con el ejemplo "Para dormir mejor".
+- 3.1 **Dado** el formulario abierto, **cuando** se muestra, **entonces** se ve la etiqueta "¿Para qué?" (sin marca de opcional; decisión del 2026-12-09), el campo de varias líneas vacío con el ejemplo "Para dormir mejor".
 - 3.2 _(eliminado 2026-12-09: sin contador visible)_
 - 3.3 **Dado** un texto de 90 caracteres visibles, **cuando** se intenta escribir uno más, **entonces** el campo no lo acepta.
 - 3.4 **Dado** el campo "para qué" vacío y un nombre válido, **cuando** se toca "Empezar obra", **entonces** el hábito se crea igual, con el "para qué" vacío.
