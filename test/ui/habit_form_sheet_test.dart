@@ -1,3 +1,9 @@
+import 'dart:async';
+
+import 'package:ciudad_de_habitos/domain/plot.dart';
+import 'package:ciudad_de_habitos/domain/reminder_time.dart';
+import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
+import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +11,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../game/habit/fake_habit_repository.dart';
 import 'test_text_theme.dart';
 
 /// Mounts [HabitFormSheet] alone, under a [Material] and without a
@@ -103,6 +110,30 @@ void setScreen(WidgetTester tester, double height, {double keyboard = 0}) {
     ..devicePixelRatio = 1
     ..viewInsets = FakeViewPadding(bottom: keyboard);
   addTearDown(tester.view.reset);
+}
+
+/// Mounts the form with [fake] as the repository and seed 42, and brings
+/// the selection to a confirmed [plot]. Returns the provider container.
+Future<ProviderContainer> pumpFormOnPlot(
+  WidgetTester tester,
+  FakeHabitRepository fake, {
+  Plot plot = const Plot(4, 7),
+}) async {
+  await pumpForm(
+    tester,
+    overrides: [
+      habitRepositoryProvider.overrideWithValue(fake),
+      habitSeedProvider.overrideWithValue(() => 42),
+    ],
+  );
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(HabitFormSheet)),
+  );
+  container.read(plotSelectionProvider.notifier)
+    ..select(plot)
+    ..confirm();
+  await tester.pump();
+  return container;
 }
 
 void main() {
@@ -389,5 +420,92 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  });
+
+  group('actions', () {
+    testWidgets('1.3: "Volver" goes back to choosing the same plot', (
+      tester,
+    ) async {
+      final fake = FakeHabitRepository();
+      final container = await pumpFormOnPlot(tester, fake);
+      expect(
+        container.read(plotSelectionProvider),
+        const ConfirmedPlot(Plot(4, 7)),
+      );
+
+      await tester.tap(buttonOf('Volver'));
+      await tester.pump();
+
+      expect(
+        container.read(plotSelectionProvider),
+        const ChoosingPlot(Plot(4, 7)),
+      );
+      expect(fake.saveCount, 0);
+      expect(container.read(habitStoreProvider), isNull);
+    });
+
+    testWidgets('6.3: "Empezar obra" saves and publishes the habit', (
+      tester,
+    ) async {
+      final fake = FakeHabitRepository();
+      final container = await pumpFormOnPlot(tester, fake);
+
+      await tester.enterText(find.byType(TextField).at(0), '  Leer  ');
+      await tester.enterText(find.byType(TextField).at(1), '  Para dormir  ');
+      await openPicker(tester, '21:00');
+      await typeTime(tester, '7', '30');
+      await confirmPicker(tester);
+      await tester.tap(buttonOf('Empezar obra'));
+      await tester.pump();
+
+      expect(fake.saveCount, 1);
+      final habit = fake.saved!;
+      expect(habit.name, 'Leer');
+      expect(habit.purpose, 'Para dormir');
+      expect(habit.reminder, ReminderTime(7, 30));
+      expect(habit.plot, const Plot(4, 7));
+      expect(habit.seed, 42);
+      expect(habit.completedDates, isEmpty);
+      expect(container.read(habitStoreProvider), same(habit));
+    });
+
+    testWidgets('3.4: an untouched purpose and time still create the habit', (
+      tester,
+    ) async {
+      final fake = FakeHabitRepository();
+      await pumpFormOnPlot(tester, fake, plot: const Plot(10, 2));
+
+      await tester.enterText(find.byType(TextField).at(0), 'Leer');
+      await tester.pump();
+      await tester.tap(buttonOf('Empezar obra'));
+      await tester.pump();
+
+      final habit = fake.saved!;
+      expect(habit.purpose, '');
+      expect(habit.plot, const Plot(10, 2));
+      expect(habit.reminder, ReminderTime(21, 0));
+    });
+
+    testWidgets('6.7: "Empezar obra" is disabled while saving', (tester) async {
+      final fake = FakeHabitRepository();
+      final container = await pumpFormOnPlot(tester, fake);
+      final pending = fake.pending = Completer<void>();
+
+      await tester.enterText(find.byType(TextField).at(0), 'Leer');
+      await tester.pump();
+      await tester.tap(buttonOf('Empezar obra'));
+      await tester.pump();
+      expect(buttonWidget(tester, 'Empezar obra').onPressed, isNull);
+      expect(fake.saveCount, 1);
+
+      await tester.tap(buttonOf('Empezar obra'));
+      await tester.pump();
+      expect(fake.saveCount, 1);
+
+      pending.complete();
+      await tester.pump();
+      expect(fake.saveCount, 1);
+      expect(container.read(habitStoreProvider), isNotNull);
+    });
   });
 }

@@ -39,7 +39,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T13 | `HabitFormSheet`: límites sin contador y "Empezar obra" habilitado | 2.3, 3.3, 6.1, 6.2 | [x] Hecha |
 | T14 | `HabitFormSheet`: selector de hora | 4.2, 4.3 | [x] Hecha |
 | T15 | `HabitFormSheet`: desplazamiento sobre el teclado | 1.5 | [x] Hecha |
-| T16 | `HabitFormSheet`: "Empezar obra" crea el hábito y "Volver" regresa | 1.3, 3.4, 6.3, 6.7 | [ ] Pendiente |
+| T16 | `HabitFormSheet`: "Empezar obra" crea el hábito y "Volver" regresa | 1.3, 3.4, 6.3, 6.7 | [x] Hecha |
 | T17 | `HabitFormSheet`: error al guardar y reintento | 7.1, 7.3 | [ ] Pendiente |
 | T18 | `BottomPanel`: tarjeta, formulario o nada | 1.1, 1.2, 6.5, 6.8, 8.2, 8.3 | [ ] Pendiente |
 | T19 | `CityApp` con `BottomPanel`: flujo completo | 1.1, 1.3, 6.5, 6.6, 6.8, 7.2, 8.1, 8.2, 8.3 | [ ] Pendiente |
@@ -634,7 +634,16 @@ Tests en `test/ui/habit_form_sheet_test.dart`, grupo `actions`, con `pumpForm(te
 
 **Decision log:**
 
+- 2026-12-09 — Rojos reales en el orden pedido: 1.3 (seguía `ConfirmedPlot`), 6.3 (`saveCount == 0`; 3.4 también falló ahí porque `fake.saved` era `null`, y pasó con el mismo verde, como guarda) y 6.7 (el botón seguía habilitado durante el guardado).
+- 2026-12-09 — Helper `pumpFormOnPlot(tester, fake, plot: …)` en el test: monta con el falso y la semilla 42, y lleva la selección a `ConfirmedPlot` — **Justificación:** lo repiten los tests de `actions` y los de T17.
+- 2026-12-09 — `ReminderTime` se construye sin `const` en los tests — **Justificación:** su constructor no es `const` (valida hora y minuto).
+- 2026-12-09 — `_start` es `Future<void>` con `setState(() => _saving = true)` antes del `await create(...)` y nada después — **Justificación:** criterio de diseño "sin `setState` tras el éxito"; el error lo maneja T17.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/habit_form_sheet_test.dart`, grupo `actions` (4 tests: "Volver" vuelve a elegir la misma parcela, "Empezar obra" guarda y publica el hábito con los datos recortados, para qué y hora sin tocar, botón deshabilitado mientras guarda). Suite: 298 tests; `flutter analyze` sin issues.
+- **Notas:** revisión al cerrar: `habit_form_sheet.dart` importa `lib/domain/` y `lib/game/`, nada de `lib/data/`.
 
 ## T17 — `HabitFormSheet`: error al guardar y reintento
 

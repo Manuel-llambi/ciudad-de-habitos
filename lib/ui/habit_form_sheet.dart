@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/habit.dart';
+import '../domain/reminder_time.dart';
+import '../game/habit/habit_providers.dart';
+import '../game/plot/plot_selection.dart';
 import 'app_colors.dart';
 
 /// Bottom form that creates the habit on the confirmed plot: name,
@@ -15,7 +18,12 @@ class HabitFormSheet extends ConsumerStatefulWidget {
 
 class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   late final TextEditingController _name;
+  final TextEditingController _purpose = TextEditingController();
   TimeOfDay _reminder = const TimeOfDay(hour: 21, minute: 0);
+
+  /// True while the habit is being saved, so a second tap cannot create
+  /// another one.
+  bool _saving = false;
 
   @override
   void initState() {
@@ -27,10 +35,11 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   @override
   void dispose() {
     _name.dispose();
+    _purpose.dispose();
     super.dispose();
   }
 
-  bool get _canStart => _name.text.trim().isNotEmpty;
+  bool get _canStart => _name.text.trim().isNotEmpty && !_saving;
 
   /// Opens the native Material time picker at the chosen time and keeps
   /// the new one only if the user confirms.
@@ -42,8 +51,21 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     if (picked != null && mounted) setState(() => _reminder = picked);
   }
 
-  /// Creates the habit: wired in T16.
-  void _start() {}
+  /// Creates the habit on the confirmed plot. The texts go as typed:
+  /// [Habit.create] trims them.
+  Future<void> _start() async {
+    // BottomPanel only shows the form with a confirmed plot.
+    final plot = (ref.read(plotSelectionProvider) as ConfirmedPlot).plot;
+    setState(() => _saving = true);
+    await ref
+        .read(habitStoreProvider.notifier)
+        .create(
+          name: _name.text,
+          purpose: _purpose.text,
+          reminder: ReminderTime(_reminder.hour, _reminder.minute),
+          plot: plot,
+        );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,12 +90,13 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
             decoration: const InputDecoration(hintText: 'Leer 20 minutos'),
           ),
           Text('¿Para qué?', style: label),
-          const TextField(
+          TextField(
+            controller: _purpose,
             minLines: 3,
             maxLines: null,
             maxLength: Habit.maxPurposeLength,
             buildCounter: _noCounter,
-            decoration: InputDecoration(hintText: 'Para dormir mejor'),
+            decoration: const InputDecoration(hintText: 'Para dormir mejor'),
           ),
           Text('Recordatorio', style: label),
           InkWell(
@@ -85,8 +108,8 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  // Goes back to choosing the plot: wired in T16.
-                  onPressed: () {},
+                  onPressed: () =>
+                      ref.read(plotSelectionProvider.notifier).back(),
                   child: const Text('Volver'),
                 ),
               ),
