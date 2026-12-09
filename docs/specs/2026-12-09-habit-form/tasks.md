@@ -1,26 +1,26 @@
 # Tareas — Formulario y guardado local del hábito
 
-**Estado:** Aprobado (2026-12-09) para T1–T20 y T23. T21 y T24–T28 (estilo) quedan pendientes hasta tener un paquete de tokens del DS que lea Dart; A0–A7 se resuelven entonces.
+**Estado:** Aprobado (2026-12-09) para T1–T20 y T23. T21 y T24–T28 (estilo): A0–A7 resueltos por el usuario el 2026-12-09 con valores del DS escritos a mano en `lib/ui/` (un paquete de tokens en Dart los reemplaza más adelante).
 **Fecha:** 2026-12-09
 **Requisitos:** ./requirements.md
 **Diseño:** ./design.md
 
 ## Resumen de tareas
 
-Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa). Verificación de cada tarea: `flutter analyze && flutter test`. Los tests viven en `test/`, espejando `lib/` (`test/domain/`, `test/data/`, `test/game/`, `test/ui/`). `lib/domain/` es Dart puro; `lib/data/` es la única capa que importa `shared_preferences`; los providers de hábito viven en `lib/game/habit/` (la escena es dueña del estado y la interfaz lo lee, como `plotSelectionProvider`). `shared_preferences` (`^2.5.6`), `flutter_riverpod`, `flame_riverpod` y `characters` ya están en `pubspec.yaml`; la única dependencia nueva es `flutter_localizations` del SDK, para el selector de hora en español (criterio 4.5, design.md, CityApp: idioma). Los widgets importan `package:material_ui/material_ui.dart` (convención de `lib/ui/`). Los tests de widgets usan `testTextTheme` (`test/ui/test_text_theme.dart`) y no montan `Scaffold`. Los tests de escena usan `pumpCityGame` y `containerOf` de `test/game/city_game_harness.dart`; los de la app, `pumpCityApp` de `test/ui/city_app_test.dart`. El repositorio falso en memoria que crea T6 (`test/game/habit/fake_habit_repository.dart`) lo reutilizan T8, T10, T11, T16–T19.
+Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa). Verificación de cada tarea: `flutter analyze && flutter test`. Los tests viven en `test/`, espejando `lib/` (`test/domain/`, `test/data/`, `test/game/`, `test/ui/`). `lib/domain/` es Dart puro; `lib/data/` es la única capa que importa `shared_preferences`; los providers de hábito viven en `lib/game/habit/` (la escena es dueña del estado y la interfaz lo lee, como `plotSelectionProvider`). `shared_preferences` (`^2.5.6`), `flutter_riverpod`, `flame_riverpod` y `characters` ya están en `pubspec.yaml`; el plan original sumaba `flutter_localizations` del SDK para el selector en español, pero T23 usó los delegados de `material_ui` sin dependencia nueva (ver su Decision log); la única dependencia nueva es `lucide_icons_flutter` (íconos del DS, T25–T27; decisión del 2026-12-09). Los widgets importan `package:material_ui/material_ui.dart` (convención de `lib/ui/`). Los tests de widgets usan `testTextTheme` (`test/ui/test_text_theme.dart`) y no montan `Scaffold`. Los tests de escena usan `pumpCityGame` y `containerOf` de `test/game/city_game_harness.dart`; los de la app, `pumpCityApp` de `test/ui/city_app_test.dart`. El repositorio falso en memoria que crea T6 (`test/game/habit/fake_habit_repository.dart`) lo reutilizan T8, T10, T11, T16–T19.
 
 Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existentes (`AppColors`, `AppShapes`, roles del tema) y no fijan estilos nuevos. El estilo de la pantalla aprobada (`screens/habit-form.png`, adaptada al DS adoptado el 2026-12-09) se reparte en T21 (velo), T24 (`Drawer` y título), T25 (etiquetas y campos), T26 (franja de duración), T27 (mensaje de error) y T28 (botones), con los tokens semánticos de `context/design-system.md`. La pantalla de duración futura (`screens/habit-form-duration-future.png`) queda fuera de alcance.
 
-**Pendientes para el estilo del formulario** (bloquean T21 y T24–T28; cada tarea dice cuáles le aplican; se resuelven en `context/design-system.md` / `context/decisions.md` o por decisión del usuario antes de ejecutarlas):
+**Pendientes para el estilo del formulario** — **resueltos** por el usuario el 2026-12-09 (`context/design-system.md`, Formulario de hábito, "Fuera del DS" e Íconos; `context/decisions.md`). Fuente de los valores: `Prueba-DS-AI`, `packages/react/src/*/*.module.css` y `packages/tokens/tokens/`.
 
-- **A0 — Alcance de tokens (decisión del usuario).** `lib/ui/` usa los tokens anteriores (`AppColors.orange`/`ink`/`cream`/…, `AppShapes.radiusButton` 14 y `radiusCard` 22, `ColorScheme` y `testTextTheme` con 17/800, 14/600 y 15/800) y `PlotCard` los usa todos. Migrar la app al DS no está en requirements.md ni en design.md de esta feature (design-system.md lo deja para "la feature de tokens"). Propuesta del planner: las tareas de estilo **agregan** solo los tokens del DS que usan (nombres del DS en camelCase, por ejemplo `AppColors.surfaceOverlay`, `AppShapes.radius12`), sin renombrar ni borrar los anteriores y sin tocar `PlotCard`; la migración completa va en una feature aparte.
-- **A1 — Roles tipográficos.** El DS pide `Drawer.Title` 20/28/700, `Field.Label` 14/20/700, cuerpo 14/20/400 y `Button` `lg` 16/24/700; el tema tiene `titleMedium` 17/800, `bodyMedium` 14/600 y `labelLarge` 15/800 (pesos que el DS no tiene), compartidos con `PlotCard`, y design.md (Interfaz) nombra `titleMedium`/`bodyMedium`/`labelLarge`. Falta definir qué rol del `TextTheme` lleva cada estilo del DS: cambiar los roles existentes toca `PlotCard` (migración, A0); roles nuevos contradicen lo que nombra design.md.
-- **A2 — Velo:** opacidad de `color.bg.backdrop` (el DS dice "con opacidad" sin valor).
-- **A3 — `Input`:** alto `size.36` frente a la zona táctil mínima `size.44`; y padding `spacing.12` (con texto 14/20, 12 arriba y abajo da 44, no 36: ¿es solo horizontal?).
-- **A4 — Grosores:** del borde de foco (`border.focus`) y del borde del botón de contorno ("Volver").
-- **A5 — `Button` deshabilitado:** tokens de fondo y texto (design-system.md dice "estado deshabilitado del `Button` del DS" sin valores).
-- **A6 — Grab handle:** color y radio (el DS solo fija 44×5).
-- **A7 — Íconos y medidas de los elementos nuevos:** set de íconos (campana, reloj, calendario, alerta) y tamaño; radio, padding y separaciones de la franja de duración y del campo de hora; padding del `Drawer` y separación entre campos.
+- **A0 — Alcance de tokens.** Resuelto: las tareas de estilo **agregan** solo los tokens del DS que usan, con los nombres del DS en camelCase (colores en `AppColors`, por ejemplo `surfaceOverlay`; medidas en `AppShapes`, por ejemplo `radius12`, `spacing16`, `size44`, `shadowXl`, `opacity40`), sin renombrar ni borrar los anteriores y sin tocar `PlotCard`. Cada token nuevo lleva su test de valor en `app_theme_test.dart`.
+- **A1 — Tipografía.** Resuelto: estilos de texto propios del formulario en `AppTextStyles` (extensión del tema, `ThemeExtension`), sin cambiar los roles del `TextTheme` compartidos con `PlotCard`. Cada estilo se arma con su peso (`GoogleFonts.nunito(fontWeight: …)`, nunca negrita sintética con `copyWith`; decisión del 2026-12-08); con un `textTheme` dado (tests), se arma con su familia, sin GoogleFonts. Estilos: título del `Drawer` 20/28/700; etiqueta de `Field` 14/20/700; cuerpo (texto escrito y ejemplo) 14/20/400; cuerpo en negrita 14/20/700 ("7 días"); botón `lg` 16/24/700; error 12/16/400. Los widgets solo cambian el color.
+- **A2 — Velo.** Resuelto: `color.bg.backdrop` = `Color(0x80181A1C)` (el alfa va en el color; sin constante de opacidad aparte). Solo pinta: no absorbe toques (T21).
+- **A3 — `Input`.** Resuelto: alto 44 (la regla DR5 del DS, zona táctil mínima `size.44`, gana sobre el `size.36` del `Input` en el teléfono), padding horizontal `spacing.12`, `radius.12`, fondo `bg.default`. Para qué: padding `spacing.8` vertical y `spacing.12` horizontal, alto mínimo `size.80`. Separación ícono–texto `spacing.8`.
+- **A4 — Grosores.** Resuelto: borde del `Input` `border-width.1` en `border.default`; foco `border-width.2` en `border.focus`, sin mover el contenido; "Volver" con borde `border-width.1` en `border.default`, fondo `bg.default` y texto `text.default`.
+- **A5 — `Button` deshabilitado.** Resuelto: todo el botón con `opacity.40` (0,4), sin colores propios.
+- **A6 — Grab handle.** Resuelto: 40×4 (reemplaza el 44×5), `border.strong` (`#B5AA9C`), totalmente redondeado (`radius.full`).
+- **A7 — Íconos y medidas.** Resuelto: Lucide con el paquete `lucide_icons_flutter` (dependencia nueva). Campana y reloj del campo de hora de 16 en `text.subtle`; calendario de la franja de 20 en `brand.default`; `CircleX` de 16 para el error. `Drawer`: padding 12 arriba y 24 a los lados y abajo, separación 16 entre bloques y entre campos, 6 entre etiqueta e `Input`, 12 entre los dos botones. Franja de duración (métricas del `Toast`): `brand.subtle`, sin borde ni sombra, `radius.8`, padding 16, separación 12 ícono–texto. Error al guardar: estilo `Field.Error` (fila con separación 6, ícono y texto en `danger.text` `#A42E1C`), arriba de los botones; reemplaza el `text.default` + ícono `danger.default` de design.md.
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
@@ -652,7 +652,7 @@ Tests en `test/ui/habit_form_sheet_test.dart`, grupo `actions`, con `pumpForm(te
 
 **Descripción:**
 
-Parte del `_start` de T16: `setState(() => saving = true)` y `await create(...)` sin `try`, así que hoy un `HabitStorageException` se escapa del `onPressed` y `saving` queda en `true` para siempre (botón deshabilitado). Esta tarea envuelve el `await` en `try { … } on HabitStorageException { … }` (solo esa excepción, design.md, HabitFormSheet): en el `catch`, `if (!mounted) return;` y después `setState(() { saving = false; error = true; })`. Con `error == true`, el formulario muestra el texto "No se pudo guardar. Probá de nuevo." arriba de los botones (design.md, Interfaz, Estados), con un rol del tema y sin color propio: el color del mensaje es estilo nuevo y lo fija T21 (7.1 estilo). Los datos no se tocan: los controladores y la hora no se limpian. El camino feliz no cambia (sigue sin `setState` después del `await`, T16).
+Parte del `_start` de T16: `setState(() => saving = true)` y `await create(...)` sin `try`, así que hoy un `HabitStorageException` se escapa del `onPressed` y `saving` queda en `true` para siempre (botón deshabilitado). Esta tarea envuelve el `await` en `try { … } on HabitStorageException { … }` (solo esa excepción, design.md, HabitFormSheet): en el `catch`, `if (!mounted) return;` y después `setState(() { saving = false; error = true; })`. Con `error == true`, el formulario muestra el texto "No se pudo guardar. Probá de nuevo." arriba de los botones (design.md, Interfaz, Estados), con un rol del tema y sin color propio: el color del mensaje es estilo nuevo y lo fija T27 (7.1 estilo). Los datos no se tocan: los controladores y la hora no se limpian. El camino feliz no cambia (sigue sin `setState` después del `await`, T16).
 
 Tests en `test/ui/habit_form_sheet_test.dart`, grupo `save error`, con el mismo montaje del grupo `actions` de T16 (`pumpForm` con el falso y la semilla 42, selección llevada a `ConfirmedPlot(Plot(4, 7))`, textos con `enterText`, hora con la técnica de T14, botón leído del `ButtonStyleButton` ancestro). El fallo se provoca con `fake.failNext = true`; para el paso 3, con `fake.pending = Completer()` completado después con `pending.completeError(<una HabitStorageException>)` (el falso de T6 espera `pending.future` dentro de `save`, así que ese error sale de `save` sin que `saved` cambie).
 
@@ -671,7 +671,7 @@ Ciclo TDD, en este orden (cada paso tiene su rojo real sobre el código del paso
 - 7.3 — después del fallo (`failNext` ya volvió a `false`), tocar otra vez "Empezar obra" + `pump` deja `fake.saveCount == 2`, en `fake.saved` un hábito con nombre `'Leer'`, para qué `'Para dormir'`, `reminder == ReminderTime(7, 30)`, `plot == Plot(4, 7)` y `seed == 42`, y `habitStoreProvider` es ese mismo hábito (`same(fake.saved)`). Guarda: falla si el reintento pierde algún dato o si el botón no se rehabilitó.
 - Diseño (desmontado) — con nombre `'Leer'` y `fake.pending = Completer()`, tocar "Empezar obra" + `pump`, desmontar con `tester.pumpWidget(const SizedBox())`, completar `pending` con una `HabitStorageException` y `pump`: `tester.takeException()` es `null` y el test no termina con un error asíncrono. Falla con el código del paso 2 (`setState() called after dispose()`).
 - Diseño (solo `HabitStorageException`) — el `catch` es `on HabitStorageException`, no un `catch` general (revisión al cerrar la tarea, sin test: otro error es un defecto y debe verse).
-- Diseño (sin estilo nuevo, sin regresiones, capas) — el mensaje no fija color ni medidas propias (lo hace T21); los tests de T12–T16 pasan sin cambios (el grupo `actions` de T16 no ve el mensaje porque el falso no falla); `habit_form_sheet.dart` sigue sin importar nada de `lib/data/` (importa `HabitStorageException` de `lib/domain/`); `flutter analyze` sin issues.
+- Diseño (sin estilo nuevo, sin regresiones, capas) — el mensaje no fija color ni medidas propias (lo hace T27); los tests de T12–T16 pasan sin cambios (el grupo `actions` de T16 no ve el mensaje porque el falso no falla); `habit_form_sheet.dart` sigue sin importar nada de `lib/data/` (importa `HabitStorageException` de `lib/domain/`); `flutter analyze` sin issues.
 
 **Decision log:**
 
@@ -815,7 +815,7 @@ Lo único que no se puede probar en `flutter test` es `WidgetsFlutterBinding.ens
 
 **Descripción:**
 
-En `pubspec.yaml`, sumar `flutter_localizations: {sdk: flutter}` en `dependencies` (y `flutter pub get`). Es compatible con lo que ya hay: el `flutter_localizations` de Flutter 3.50.2 pide `intl: ^0.20.3`, igual que el `pubspec.yaml`. En `lib/ui/city_app.dart`, el `MaterialApp` suma `locale: const Locale('es')`, `supportedLocales: const [Locale('es')]` y `localizationsDelegates: GlobalMaterialLocalizations.delegates` (import de `package:flutter_localizations/flutter_localizations.dart`), según design.md (CityApp: idioma). Con eso salen en español los textos del selector (4.5) y la hora del campo en 24 h `H:mm` aunque el dispositivo esté en 12 h (4.4): `material_es.arb` define `timeOfDayFormat: "H:mm"` y `alwaysUse24HourFormat` solo puede forzar 24 h. `HabitFormSheet` no cambia: ya formatea con `TimeOfDay.format(context)` (T14). El idioma se configura **solo en `CityApp`**: `pumpForm` (T12) no cambia, así los textos esperados de T14 ("21:00", "07:30", formato de `DefaultMaterialLocalizations` en 24 h) siguen valiendo y sus tests no se tocan.
+En `pubspec.yaml`, sumar `flutter_localizations: {sdk: flutter}` en `dependencies` (y `flutter pub get`). Es compatible con lo que ya hay: el `flutter_localizations` de Flutter 3.50.2 pide `intl: ^0.20.3`, igual que el `pubspec.yaml`. En `lib/ui/city_app.dart`, el `MaterialApp` suma `locale: const Locale('es')`, `supportedLocales: const [Locale('es')]` y `localizationsDelegates: GlobalMaterialLocalizations.delegates` (import de `package:flutter_localizations/flutter_localizations.dart`), según design.md (CityApp: idioma). Con eso salen en español los textos del selector (4.5) y la hora del campo en 24 h `H:mm` aunque el dispositivo esté en 12 h (4.4): `material_es.arb` define `timeOfDayFormat: "H:mm"` y `alwaysUse24HourFormat` solo puede forzar 24 h. `HabitFormSheet` no cambia: ya formatea con `TimeOfDay.format(context)` (T14). (Nota: al ejecutarla no se sumó `flutter_localizations`; se usaron los delegados de `material_ui`, ver Decision log.) El idioma se configura **solo en `CityApp`**: `pumpForm` (T12) no cambia, así los textos esperados de T14 ("21:00", "07:30", formato de `DefaultMaterialLocalizations` en 24 h) siguen valiendo y sus tests no se tocan.
 
 Tests en `test/ui/city_app_test.dart`, grupo nuevo `language`, recorriendo el formulario real: `pumpCityApp()` sin overrides (estos tests no guardan nada; el test de 1.1 de T19 recorre lo mismo sin overrides), `tapAt(Offset(129.6, 352))` + `pump`, tocar "Construir acá" + `pump`.
 
@@ -855,23 +855,23 @@ Nota del planner (textos reales, verificados en `flutter_localizations/lib/src/l
 ## T21 — Estilo: velo detrás del formulario
 
 **Requisitos:** 1.1 (estilo)
-**Depende de:** T18 (`BottomPanel`), T19 (guarda de 1.1 "toques fuera del formulario", que esta tarea no puede romper). **Bloqueada por:** A0 y A2 (ver "Pendientes para el estilo del formulario" en el Resumen).
+**Depende de:** T18 (`BottomPanel`), T19 (guarda de 1.1 "toques fuera del formulario", que esta tarea no puede romper). A0 y A2 resueltos (ver "Pendientes para el estilo del formulario" en el Resumen).
 
 **Descripción:**
 
-design.md, Pantallas, elemento 1 (velo oscuro sobre el mapa). Color: `color.bg.backdrop` (`#181A1C`) con la opacidad que fije A2 (de la escala `opacity` del DS). Lo pinta `BottomPanel` solo cuando muestra el formulario (propuesta del planner; design.md no dice quién lo pinta): con `ConfirmedPlot` y sin hábito devuelve un `SizedBox.expand` con un `Stack` de dos capas, `Positioned.fill(IgnorePointer(child: ColoredBox(...)))` debajo y el formulario abajo (`Align(alignment: Alignment.bottomCenter)`) encima. `SizedBox.expand` funciona dentro del `Align` de `CityApp` porque `Align` da restricciones flojas hasta el tamaño del `Stack`. Con `NoPlot`, `ChoosingPlot` o con hábito, `BottomPanel` devuelve lo mismo que antes (sin velo).
+design.md, Pantallas, elemento 1 (velo oscuro sobre el mapa). Color: `color.bg.backdrop` = `Color(0x80181A1C)` (A2: el alfa del 50 % ya va en el color). Lo pinta `BottomPanel` solo cuando muestra el formulario (propuesta del planner; design.md no dice quién lo pinta): con `ConfirmedPlot` y sin hábito devuelve un `SizedBox.expand` con un `Stack` de dos capas, `Positioned.fill(IgnorePointer(child: ColoredBox(...)))` debajo y el formulario abajo (`Align(alignment: Alignment.bottomCenter)`) encima. `SizedBox.expand` funciona dentro del `Align` de `CityApp` porque `Align` da restricciones flojas hasta el tamaño del `Stack`. Con `NoPlot`, `ChoosingPlot` o con hábito, `BottomPanel` devuelve lo mismo que antes (sin velo).
 
 **Comportamiento de toque:** ni requirements.md ni design.md piden que el velo bloquee el mapa o cierre el formulario, y T19 fija que con el formulario abierto arrastrar fuera de él mueve la cámara. Por eso el velo solo pinta y no absorbe toques. Si el DS o el usuario deciden otra cosa, es un cambio de spec (requirements.md, design.md y la guarda de T19), no de esta tarea.
 
-Tokens que agrega (A0: sin renombrar ni borrar los existentes): `AppColors.bgBackdrop` (`0xFF181A1C`) y la constante de opacidad que fije A2 (nombre del DS, por ejemplo `opacity40`), con su test de valor en `app_theme_test.dart` (mismo patrón que los colores existentes).
+Token que agrega (A0: sin renombrar ni borrar los existentes): `AppColors.bgBackdrop` (`0x80181A1C`), con su test de valor en `app_theme_test.dart` (mismo patrón que los colores existentes).
 
-Ciclo TDD, un paso: rojo, con el formulario visible no hay ningún `ColoredBox` con el color del velo (y `bgBackdrop` no existe: no compila). Verde: los tokens y las dos capas.
+Ciclo TDD, un paso: rojo, con el formulario visible no hay ningún `ColoredBox` con el color del velo (y `bgBackdrop` no existe: no compila). Verde: el token y las dos capas.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 1.1 (velo) — en `test/ui/bottom_panel_test.dart`, grupo `style`, con `pumpPanel` (T18), sin hábito y después de `confirm()` + `pump`: hay un `ColoredBox` con color `Color(0xFF181A1C).withValues(alpha: <opacidad de A2>)`, su `tester.getRect` ocupa toda la pantalla de prueba (`Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio`), es descendiente de un `IgnorePointer` con `ignoring: true`, y el `HabitFormSheet` está por encima en el árbol de pintado (después en el `Stack`) con su borde inferior en el borde inferior de la pantalla. Con `NoPlot`, con `ChoosingPlot` y con hábito inicial no hay `ColoredBox` con ese color. Falla con el `BottomPanel` de T18.
+- 1.1 (velo) — en `test/ui/bottom_panel_test.dart`, grupo `style`, con `pumpPanel` (T18), sin hábito y después de `confirm()` + `pump`: hay un `ColoredBox` con color `AppColors.bgBackdrop`, su `tester.getRect` ocupa toda la pantalla de prueba (`Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio`), es descendiente de un `IgnorePointer` con `ignoring: true`, y el `HabitFormSheet` está por encima en el árbol de pintado (después en el `Stack`) con su borde inferior en el borde inferior de la pantalla. Con `NoPlot`, con `ChoosingPlot` y con hábito inicial no hay `ColoredBox` con ese color. Falla con el `BottomPanel` de T18.
 - 1.1 (toques) — la guarda de T19 (`tester.dragFrom(const Offset(200, 250), ...)` con el formulario abierto mueve la cámara y la selección sigue `ConfirmedPlot`) pasa sin cambios. Falla si el velo absorbe gestos.
-- Tokens — `app_theme_test.dart` fija `AppColors.bgBackdrop == Color(0xFF181A1C)` y el valor de la opacidad. Los tokens existentes y sus tests no cambian.
+- Tokens — `app_theme_test.dart` fija `AppColors.bgBackdrop == Color(0x80181A1C)`. Los tokens existentes y sus tests no cambian.
 - Diseño (sin regresiones) — `bottom_panel.dart` no tiene colores ni opacidades literales; los tests de T18 y T19 pasan sin cambios; `flutter analyze` sin issues y `flutter test` pasa completo.
 
 **Decision log:**
@@ -881,24 +881,24 @@ Ciclo TDD, un paso: rojo, con el formulario visible no hay ningún `ColoredBox` 
 ## T24 — Estilo: `Drawer` del formulario y título
 
 **Requisitos:** 1.1 (estilo)
-**Depende de:** T12 (`HabitFormSheet`), T18 (`Material` transparente en `BottomPanel`), T19 (posición del formulario en la guarda de 5.3). **Bloqueada por:** A0, A1 y A6.
+**Depende de:** T12 (`HabitFormSheet`), T18 (`Material` transparente en `BottomPanel`), T19 (posición del formulario en la guarda de 5.3). A0, A1, A6 y A7 resueltos.
 
 **Descripción:**
 
-design.md, Pantallas, elementos 2–4, con el `Drawer` del DS (`context/design-system.md`, Formulario de hábito): fondo `color.surface.overlay` (`#FFF8EE`), borde `border-width.1` en `color.border.subtle` (`#FFF1DD`), `radius.24` en las esquinas superiores, `shadow.xl` (`0 20px 24px -4px rgba(24,26,28,0.12)`, `0 8px 8px -4px rgba(24,26,28,0.04)`: dos `BoxShadow`), grab handle de 44×5 (color y radio según A6) centrado arriba, y el título "Nuevo hábito" con el rol que A1 asigne a `Drawer.Title` (20/28/700) en `color.text.default` (`#1A1511`). El padding del `Drawer` y la separación entre bloques salen de la escala `spacing` según A7.
+design.md, Pantallas, elementos 2–4, con el `Drawer` del DS (`context/design-system.md`, Formulario de hábito): fondo `color.surface.overlay` (`#FFF8EE`), borde `border-width.1` en `color.border.subtle` (`#FFF1DD`), `radius.24` en las esquinas superiores, `shadow.xl` (`0 20px 24px -4px rgba(24,26,28,0.12)`, `0 8px 8px -4px rgba(24,26,28,0.04)`: dos `BoxShadow`), padding `spacing.12` arriba y `spacing.24` a los lados y abajo (el de abajo se suma al alto del teclado de T15), separación `spacing.16` entre los bloques del `Drawer`, grab handle de 40×4 en `color.border.strong` (`#B5AA9C`), totalmente redondeado, centrado arriba (A6), y el título "Nuevo hábito" con `AppTextStyles.drawerTitle` (20/28/700, A1) en `color.text.default` (`#1A1511`).
 
 La sombra de dos capas no se puede expresar con la elevación de `Material`, así que la decoración es un `DecoratedBox` (`BoxDecoration` con color, borde, radio y `boxShadow`). El `Material(type: MaterialType.transparency)` de `BottomPanel` (T18) se queda donde está; si el ejecutor lo mueve adentro del sheet, lo anota en el Decision log y los tests de T18 siguen pasando.
 
-Tokens que agrega (A0): `AppColors.surfaceOverlay` (`0xFFFFF8EE`), `AppColors.borderSubtle` (`0xFFFFF1DD`), `AppColors.textDefault` (`0xFF1A1511`), `AppShapes.radius24` (24), `AppShapes.borderWidth1` (1), `AppShapes.shadowXl` (lista de las dos `BoxShadow`: `Color(0x1F181A1C)`, offset (0, 20), blur 24, spread −4; `Color(0x0A181A1C)`, offset (0, 8), blur 8, spread −4), los tokens del grab handle (A6) y el rol de título en `buildAppTheme` y en `testTextTheme` (A1). Cada uno con su test de valor en `app_theme_test.dart`.
+Tokens que agrega (A0): `AppColors.surfaceOverlay` (`0xFFFFF8EE`), `AppColors.borderSubtle` (`0xFFFFF1DD`), `AppColors.borderStrong` (`0xFFB5AA9C`), `AppColors.textDefault` (`0xFF1A1511`), `AppShapes.radius24` (24), `AppShapes.radiusFull` (9999), `AppShapes.borderWidth1` (1), `AppShapes.spacing12`, `spacing16`, `spacing24`, `AppShapes.size4` y `size40` (handle), `AppShapes.shadowXl` (lista de las dos `BoxShadow`: `Color(0x1F181A1C)`, offset (0, 20), blur 24, spread −4; `Color(0x0A181A1C)`, offset (0, 8), blur 8, spread −4) y `AppTextStyles` (A1) en `buildAppTheme`, con los seis estilos de A1. Cada uno con su test de valor en `app_theme_test.dart`.
 
-Ciclo TDD, un paso: rojo, el formulario de T12 no tiene decoración, ni handle, y el título no tiene el rol ni el color del DS. Verde: la decoración, el handle y el estilo del título.
+Ciclo TDD, un paso: rojo, el formulario de T12 no tiene decoración, ni handle, y el título no tiene el estilo ni el color del DS. Verde: la decoración, el handle, el padding y el estilo del título.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
 - 1.1 (sheet) — en `test/ui/habit_form_sheet_test.dart`, grupo `style` (con `pumpForm`): el `DecoratedBox` más externo de `HabitFormSheet` tiene `BoxDecoration` con `color == AppColors.surfaceOverlay`, `borderRadius == BorderRadius.vertical(top: Radius.circular(24))`, borde de 1 en `AppColors.borderSubtle` y `boxShadow` igual a `AppShapes.shadowXl`. Falla con el formulario de T12.
-- 1.1 (handle) — hay un handle de `Size(44, 5)` (`tester.getSize`) centrado en x respecto del sheet y por encima del título, con el color de A6.
-- 1.1 (título) — el `TextStyle` efectivo de "Nuevo hábito" tiene el tamaño, alto de línea y peso del rol de A1 (20/28/700) y color `AppColors.textDefault`; el tamaño y el peso salen del tema, no de `copyWith` (decisión del 2026-12-08).
-- Tokens — `app_theme_test.dart` fija cada valor nuevo contra el literal del DS de arriba. Los tokens existentes, `PlotCard` y sus tests no cambian.
+- 1.1 (handle) — hay un handle de `Size(40, 4)` (`tester.getSize`) con color `AppColors.borderStrong` y radio `radiusFull`, centrado en x respecto del sheet, a 12 del borde superior del sheet y 16 por encima del título.
+- 1.1 (título) — el `TextStyle` efectivo de "Nuevo hábito" tiene el tamaño, alto de línea y peso de `drawerTitle` (20, 28/20, 700) y color `AppColors.textDefault`; el tamaño y el peso salen de `AppTextStyles`, no de `copyWith` (decisión del 2026-12-08). Su borde izquierdo está a 24 del borde izquierdo del sheet.
+- Tokens — `app_theme_test.dart` fija cada valor nuevo contra el literal del DS de arriba; con `buildAppTheme()` (Nunito) cada estilo de `AppTextStyles` sale del archivo de su peso (`Nunito_700`, `Nunito_regular`); con un `textTheme` dado, usa su familia. Los tokens existentes, `PlotCard` y sus tests no cambian.
 - Diseño (sin regresiones) — sin colores, radios ni sombras literales en `habit_form_sheet.dart`; los tests de T12–T19 y T23 pasan sin cambios (incluida la precondición de T19 `getRect(HabitFormSheet).top > 250`; si el sheet más alto la rompe, se elige otro punto del mapa como dice T19 y se anota); `flutter analyze` sin issues y `flutter test` pasa completo.
 
 **Decision log:**
@@ -908,27 +908,29 @@ Ciclo TDD, un paso: rojo, el formulario de T12 no tiene decoración, ni handle, 
 ## T25 — Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS)
 
 **Requisitos:** 2.1, 3.1, 4.1 (estilo)
-**Depende de:** T13 (`maxLength` y contador oculto), T14 (campo de hora con selector), T24 (`textDefault` y `borderWidth1`). **Bloqueada por:** A0, A1, A3, A4 y A7.
+**Depende de:** T13 (`maxLength` y contador oculto), T14 (campo de hora con selector), T24 (`textDefault`, `borderWidth1`, `AppTextStyles`). A0, A1, A3, A4 y A7 resueltos.
 
 **Descripción:**
 
-design.md, Pantallas, elementos 5–10, con `Field` e `Input` del DS (`context/design-system.md`, Formulario de hábito y Tipografía):
+design.md, Pantallas, elementos 5–10, con `Field` e `Input` del DS (`context/design-system.md`, Formulario de hábito):
 
-- Etiquetas "¿Qué hábito querés construir?", "¿Para qué?" y "Recordatorio": rol que A1 asigne a `Field.Label` (14/20/700), color `color.text.default`. "¿Para qué?" sin "(opcional)" (ya lo deja así T12).
-- Los dos `TextField`: `InputDecoration` con `filled: true`, `fillColor` `color.bg.default` (`#FFFFFF`), `OutlineInputBorder` de `radius.12` con borde `border-width.1` en `color.border.default` (`#EADFCB`) en `enabledBorder`, y `color.border.focus` (`#D67016`) en `focusedBorder` con el grosor de A4; ejemplo (`hintStyle`) en `color.text.subtle` (`#7A6F63`); texto escrito con el rol de cuerpo de A1 (14/20/400) en `color.text.default`; padding según A3. El de una línea mide `size.36`. El de varias líneas sigue con `minLines: 3` y el mismo borde.
-- Campo de hora: mismo marco que el `Input` (fondo, borde y radio; `size.36` de alto), ícono de campana antes de la hora y de reloj después (íconos y tamaño según A7). Sigue sin ser `TextField`; tocarlo sigue abriendo el selector (T14).
+- Etiquetas "¿Qué hábito querés construir?", "¿Para qué?" y "Recordatorio": `AppTextStyles.fieldLabel` (14/20/700), color `color.text.default`, a `spacing.6` de su campo; `spacing.16` entre un campo y la etiqueta siguiente. "¿Para qué?" sin "(opcional)" (ya lo deja así T12).
+- Los dos `TextField`: `InputDecoration` con `filled: true`, `fillColor` `color.bg.default` (`#FFFFFF`), `OutlineInputBorder` de `radius.12` con borde `border-width.1` en `color.border.default` (`#EADFCB`) en `enabledBorder`, y `border-width.2` en `color.border.focus` (`#D67016`) en `focusedBorder`, sin mover el contenido; ejemplo (`hintStyle`) con el estilo de cuerpo en `color.text.subtle` (`#7A6F63`); texto escrito con `AppTextStyles.body` (14/20/400) en `color.text.default`. El de una línea mide 44 de alto (A3), con padding horizontal `spacing.12`. El de varias líneas sigue con `minLines: 3`, padding `spacing.8` vertical y `spacing.12` horizontal, y alto mínimo `size.80`.
+- Campo de hora: mismo marco que el `Input` (fondo, borde y radio; 44 de alto, padding horizontal `spacing.12`), con campana (`LucideIcons.bell`) antes de la hora y reloj (`LucideIcons.clock`) al final, los dos de `size.16` en `color.text.subtle`, a `spacing.8` del texto. La hora con el estilo de cuerpo en `text.default`. Sigue sin ser `TextField`; tocarlo sigue abriendo el selector (T14) y toda el área de 44 responde al toque.
 
-Tokens que agrega (A0): `AppColors.bgDefault` (`0xFFFFFFFF`), `AppColors.borderDefault` (`0xFFEADFCB`), `AppColors.borderFocus` (`0xFFD67016`), `AppColors.textSubtle` (`0xFF7A6F63`), `AppShapes.radius12` (12), `AppShapes.size36` (36), los de padding (`spacing12` y los que fije A3) y los roles de etiqueta y cuerpo de A1 en `buildAppTheme` y `testTextTheme`. Cada uno con su test de valor.
+Dependencia nueva: `lucide_icons_flutter` (`flutter pub add lucide_icons_flutter`; decisión del 2026-12-09).
 
-Ciclo TDD, un paso: rojo, el `TextField` por defecto no mide 36, no tiene relleno ni los bordes del DS, las etiquetas no tienen el rol de `Field.Label` y el campo de hora no tiene marco ni íconos. Verde: decoración compartida (un único `InputDecoration` base y un marco del mismo token para el campo de hora).
+Tokens que agrega (A0): `AppColors.bgDefault` (`0xFFFFFFFF`), `AppColors.borderDefault` (`0xFFEADFCB`), `AppColors.borderFocus` (`0xFFD67016`), `AppColors.textSubtle` (`0xFF7A6F63`), `AppShapes.radius12` (12), `AppShapes.borderWidth2` (2), `AppShapes.spacing6` y `spacing8`, `AppShapes.size16`, `size44` y `size80`. Cada uno con su test de valor.
+
+Ciclo TDD, un paso: rojo, el `TextField` por defecto no mide 44, no tiene relleno ni los bordes del DS, las etiquetas no tienen el estilo de `Field.Label` y el campo de hora no tiene marco ni íconos. Verde: decoración compartida (un único `InputDecoration` base y un marco del mismo token para el campo de hora).
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 2.1 / 3.1 / 4.1 (etiquetas) — las tres etiquetas tienen el mismo `TextStyle` efectivo: tamaño 14, alto de línea 20/14, peso 700 (del rol de A1, sin `copyWith` de peso o tamaño) y color `AppColors.textDefault`; ningún texto contiene "opcional". Falla con el formulario de T12.
-- 2.1 (campo de una línea) — el primer `TextField` mide 36 de alto (`tester.getSize`); su `InputDecoration` resuelta tiene `filled`, `fillColor == AppColors.bgDefault`, `enabledBorder` `OutlineInputBorder` con radio 12, grosor 1 y color `AppColors.borderDefault`, `focusedBorder` con color `AppColors.borderFocus` y el grosor de A4, y `hintStyle` en `AppColors.textSubtle`. Falla con el `TextField` por defecto.
-- 3.1 (campo de varias líneas) — el segundo `TextField` sigue con `minLines == 3` y tiene los mismos `fillColor`, `enabledBorder` y `focusedBorder` que el primero.
-- 4.1 (campo de hora) — el marco del campo de hora tiene el mismo fondo, borde y radio que los `TextField` y mide 36 de alto; el ícono de campana está a la izquierda de "21:00" y el de reloj a la derecha (`find.byIcon` y comparación de `getCenter().dx`); sigue habiendo exactamente dos `TextField` y los tests de T14 pasan sin cambios.
-- Zona táctil (A3) — lo que decida A3 sobre `size.36` frente a la zona táctil mínima `size.44` se prueba acá (por ejemplo, el área que responde al toque del campo de hora mide al menos 44 de alto) o se anota como excepción del DS.
+- 2.1 / 3.1 / 4.1 (etiquetas) — las tres etiquetas tienen el mismo `TextStyle` efectivo: tamaño 14, alto de línea 20/14, peso 700 (de `fieldLabel`, sin `copyWith` de peso o tamaño) y color `AppColors.textDefault`; cada una está a 6 por encima de su campo; ningún texto contiene "opcional". Falla con el formulario de T12.
+- 2.1 (campo de una línea) — el primer `TextField` mide 44 de alto (`tester.getSize`); su `InputDecoration` tiene `filled`, `fillColor == AppColors.bgDefault`, `enabledBorder` `OutlineInputBorder` con radio 12, grosor 1 y color `AppColors.borderDefault`, `focusedBorder` con radio 12, grosor 2 y color `AppColors.borderFocus`, y `hintStyle` en `AppColors.textSubtle`; el texto escrito tiene el estilo de cuerpo en `AppColors.textDefault`. Con foco, el campo sigue midiendo 44 y el `EditableText` no se mueve. Falla con el `TextField` por defecto.
+- 3.1 (campo de varias líneas) — el segundo `TextField` sigue con `minLines == 3`, tiene los mismos `fillColor`, `enabledBorder` y `focusedBorder` que el primero, padding de 8 vertical y 12 horizontal, y mide al menos 80 de alto.
+- 4.1 (campo de hora) — el `Material` que pinta el marco del campo de hora tiene color `AppColors.bgDefault` y forma `RoundedRectangleBorder` de radio 12 con borde de 1 en `AppColors.borderDefault`, y mide 44 de alto; la campana está a la izquierda de "21:00" y el reloj a la derecha (comparación de `getCenter().dx`), los dos de tamaño 16 y color `AppColors.textSubtle`; sigue habiendo exactamente dos `TextField` y los tests de T14 pasan sin cambios.
+- Zona táctil (A3) — el área que responde al toque del campo de hora (`InkWell`) mide 44 de alto.
 - Tokens y diseño — `app_theme_test.dart` fija cada valor nuevo contra su literal; sin colores, radios ni medidas literales en `habit_form_sheet.dart`; los tests de T12–T19 y T23 pasan sin cambios; `flutter analyze` sin issues y `flutter test` pasa completo.
 
 **Decision log:**
@@ -938,21 +940,21 @@ Ciclo TDD, un paso: rojo, el `TextField` por defecto no mide 36, no tiene rellen
 ## T26 — Estilo: franja de duración
 
 **Requisitos:** 5.1 (estilo)
-**Depende de:** T12 (franja sin interacción), T24 (`textDefault`). **Bloqueada por:** A0, A1 y A7.
+**Depende de:** T12 (franja sin interacción), T24 (`textDefault`, `AppTextStyles`). A0, A1 y A7 resueltos.
 
 **Descripción:**
 
-design.md, Pantallas, elemento 11: fondo `color.brand.subtle` (`#FFE8DA`), ícono de calendario en `color.brand.default` (`#FF8A2B`) a la izquierda y "Duración: **7 días**" en `color.text.default`, "Duración:" con el rol de cuerpo y "7 días" con un rol de peso 700 (A1: la negrita no puede salir de `copyWith`, decisión del 2026-12-08). Radio, padding, separación ícono–texto, glifo y tamaño del ícono según A7. Sigue sin elementos que respondan a toques (criterio de T12).
+design.md, Pantallas, elemento 11, con las métricas del `Toast` del DS (A7, "Fuera del DS"): fondo `color.brand.subtle` (`#FFE8DA`), sin borde ni sombra, `radius.8`, padding `spacing.16`; ícono de calendario (`LucideIcons.calendar`) de `size.20` en `color.brand.default` (`#FF8A2B`) a la izquierda, a `spacing.12` del texto; "Duración: **7 días**" en `color.text.default`, "Duración: " con `AppTextStyles.body` y "7 días" con `AppTextStyles.bodyStrong` (14/20/700, A1: la negrita no sale de `copyWith`, decisión del 2026-12-08). Sigue sin elementos que respondan a toques (criterio de T12).
 
 Nota de contraste: `brand.default` sobre `brand.subtle` da cerca de 2:1; vale para un ícono decorativo junto a texto que dice lo mismo, no para información que dependa solo del ícono.
 
-Tokens que agrega (A0): `AppColors.brandSubtle` (`0xFFFFE8DA`), `AppColors.brandDefault` (`0xFFFF8A2B`) y los de A7 que use. Cada uno con su test de valor.
+Tokens que agrega (A0): `AppColors.brandSubtle` (`0xFFFFE8DA`), `AppColors.brandDefault` (`0xFFFF8A2B`), `AppShapes.radius8` (8) y `AppShapes.size20` (20). Cada uno con su test de valor.
 
 Ciclo TDD, un paso: rojo, la franja de T12 no tiene fondo ni ícono. Verde: la franja.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 5.1 (franja) — el contenedor de la franja tiene `BoxDecoration` con `color == AppColors.brandSubtle` y el radio de A7; hay un ícono de calendario (glifo de A7) con `color == AppColors.brandDefault` a la izquierda del texto; "Duración:" y "7 días" están en `AppColors.textDefault`, "7 días" con peso 700 tomado de un rol del tema. Sigue sin `InkWell`, `GestureDetector` ni botones dentro de la franja. Falla con la franja de T12.
+- 5.1 (franja) — el contenedor de la franja tiene `BoxDecoration` con `color == AppColors.brandSubtle`, radio 8, sin borde ni `boxShadow`, y padding 16 (el ícono está a 16 del borde izquierdo y superior de la franja); hay un ícono `LucideIcons.calendar` de tamaño 20 con `color == AppColors.brandDefault` a la izquierda del texto, a 12; "Duración: " y "7 días" están en `AppColors.textDefault`, "7 días" con peso 700 de `bodyStrong` y "Duración: " con peso 400 de `body`. Sigue sin `InkWell`, `GestureDetector` ni botones dentro de la franja. Falla con la franja de T12.
 - Tokens y diseño — `app_theme_test.dart` fija los valores nuevos; sin literales en `habit_form_sheet.dart`; los tests de T12–T19 y T23 pasan sin cambios; `flutter analyze` sin issues y `flutter test` pasa completo.
 
 **Decision log:**
@@ -962,19 +964,19 @@ Ciclo TDD, un paso: rojo, la franja de T12 no tiene fondo ni ícono. Verde: la f
 ## T27 — Estilo: mensaje de error al guardar
 
 **Requisitos:** 7.1 (estilo)
-**Depende de:** T17 (mensaje y `fake.failNext`), T24 (`textDefault`). **Bloqueada por:** A0, A1 y A7.
+**Depende de:** T17 (mensaje y `fake.failNext`), T24 (`AppTextStyles`), T25 (`size16`, `spacing6`). A0, A1 y A7 resueltos.
 
 **Descripción:**
 
-design.md, Interfaz, estado Error (decisión del 2026-12-09): el texto "No se pudo guardar. Probá de nuevo." en `color.text.default` con el rol de cuerpo de A1 (14/20/400) y, a su izquierda en la misma fila, un ícono de alerta en `color.danger.default` (`#D6452F`; como texto no alcanza el contraste, por eso el texto va en `text.default`). Glifo y tamaño del ícono según A7. El mensaje sigue arriba de los botones (T17).
+Estilo `Field.Error` del DS (decisión del usuario, 2026-12-09; reemplaza el `text.default` + ícono `danger.default` que decía design.md, Interfaz, estado Error, ya actualizado): fila con separación `spacing.6`, ícono `LucideIcons.circleX` de `size.16` y el texto "No se pudo guardar. Probá de nuevo." con `AppTextStyles.error` (12/16/400), los dos en `color.danger.text` (`#A42E1C`, 6,67:1 sobre `surface.overlay`). El mensaje sigue arriba de los botones (T17).
 
-Tokens que agrega (A0): `AppColors.dangerDefault` (`0xFFD6452F`) y los de A7 que use. Cada uno con su test de valor.
+Tokens que agrega (A0): `AppColors.dangerText` (`0xFFA42E1C`), con su test de valor.
 
-Ciclo TDD, un paso: rojo, el mensaje de T17 no tiene ícono. Verde: `Row` con ícono y texto.
+Ciclo TDD, un paso: rojo, el mensaje de T17 no tiene ícono ni el estilo de error. Verde: `Row` con ícono y texto.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 7.1 (estilo del mensaje) — con `fake.failNext = true` y "Empezar obra" tocado (como en T17): el texto tiene color `AppColors.textDefault` (no `dangerDefault`) y el `TextStyle` del rol de cuerpo; en la misma `Row`, a su izquierda, hay un ícono de alerta (glifo de A7) con `color == AppColors.dangerDefault`. Falla con el mensaje de T17 (sin ícono) o si el texto queda en el color de peligro.
+- 7.1 (estilo del mensaje) — con `fake.failNext = true` y "Empezar obra" tocado (como en T17): el texto tiene color `AppColors.dangerText` y el tamaño, alto de línea y peso de `AppTextStyles.error` (12, 16/12, 400); en la misma `Row`, a su izquierda y a 6, hay un ícono `LucideIcons.circleX` de tamaño 16 con `color == AppColors.dangerText`. Falla con el mensaje de T17 (sin ícono, con el estilo de cuerpo del tema).
 - Tokens y diseño — `app_theme_test.dart` fija el valor nuevo; los tests de T17 pasan sin cambios (el texto sigue siendo el mismo y sigue arriba de los botones); `flutter analyze` sin issues y `flutter test` pasa completo.
 
 **Decision log:**
@@ -984,26 +986,26 @@ Ciclo TDD, un paso: rojo, el mensaje de T17 no tiene ícono. Verde: `Row` con í
 ## T28 — Estilo: botones "Volver" y "Empezar obra" (`Button` `lg` del DS)
 
 **Requisitos:** 1.1 (estilo)
-**Depende de:** T16 (acciones de los botones), T17 (rehabilitado tras error), T24 (`textDefault`), T25 (`bgDefault`, `borderDefault`). **Bloqueada por:** A0, A1, A4 y A5.
+**Depende de:** T16 (acciones de los botones), T17 (rehabilitado tras error), T24 (`textDefault`, `spacing12`), T25 (`bgDefault`, `borderDefault`, `size44`). A0, A1, A4 y A5 resueltos.
 
 **Descripción:**
 
-design.md, Pantallas, elementos 12–13, y "Botones de parcela" de `context/design-system.md` (patrón de dos botones del mismo ancho separados `spacing.12`). Los dos son `Button` `lg` del DS: alto `size.44`, padding horizontal `spacing.20`, píldora (`radius.full`, `StadiumBorder`), sin sombra (elevación 0 y sin `BoxShadow`), texto con el rol que A1 asigne al botón (16/24/700).
+design.md, Pantallas, elementos 12–13, y "Botones de parcela" de `context/design-system.md` (patrón de dos botones del mismo ancho separados `spacing.12`). Los dos son `Button` `lg` del DS: alto `size.44`, padding horizontal `spacing.20`, píldora (`radius.full`, `StadiumBorder`), sin sombra (elevación 0 y sin `BoxShadow`), texto con `AppTextStyles.button` (16/24/700). La zona táctil es el propio botón de 44 (`MaterialTapTargetSize.shrinkWrap`, sin el relleno a 48 de Material).
 
-- "Volver" (izquierda), variante Outline: fondo `color.bg.default`, borde `color.border.default` con el grosor de A4, texto `color.text.default`.
-- "Empezar obra" (derecha), variante Primary: fondo `color.brand.default`, texto `color.brand.on` (`#2B2520`; nunca blanco). Deshabilitado (nombre vacío o guardando): tokens de A5.
+- "Volver" (izquierda), variante Outline: fondo `color.bg.default`, borde `border-width.1` en `color.border.default`, texto `color.text.default`.
+- "Empezar obra" (derecha), variante Primary: fondo `color.brand.default`, texto `color.brand.on` (`#2B2520`; nunca blanco). Deshabilitado (nombre vacío o guardando): todo el botón con `opacity.40` y los mismos colores (A5).
 
 No se copia el estilo de "Construir acá" de `plot_card.dart` (radio 14, alto 48 y sombra cálida): es del estilo anterior y su migración es aparte (A0).
 
-Tokens que agrega (A0): `AppColors.brandOn` (`0xFF2B2520`), `AppShapes.size44` (44), `AppShapes.spacing12` (si T25 no lo agregó), `AppShapes.spacing20` (20), los de A5 y el rol de botón de A1 en `buildAppTheme` y `testTextTheme`. Cada uno con su test de valor.
+Tokens que agrega (A0): `AppColors.brandOn` (`0xFF2B2520`), `AppShapes.spacing20` (20) y `AppShapes.opacity40` (0,4). Cada uno con su test de valor.
 
-Ciclo TDD, un paso: rojo, los botones de T12 tienen la altura por defecto de Material 3 (40) y "Volver" no tiene el fondo ni el borde del DS. Verde: `ButtonStyle` de los dos. Si algún caso ya pasa con el código previo (por ejemplo, la forma por defecto de Material 3 ya es píldora), es guarda y se anota en el Decision log.
+Ciclo TDD, un paso: rojo, los botones de T12 tienen la altura por defecto de Material 3 (40) y "Volver" no tiene el fondo ni el borde del DS. Verde: `ButtonStyle` de los dos y la opacidad del deshabilitado. Si algún caso ya pasa con el código previo (por ejemplo, la forma por defecto de Material 3 ya es píldora), es guarda y se anota en el Decision log.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 1.1 ("Volver") — el `Material` que pinta su `ButtonStyleButton` (técnica de `plot_card_test.dart`) tiene `color == AppColors.bgDefault`, forma `StadiumBorder` con lado `AppColors.borderDefault` del grosor de A4, elevación 0, y `textStyle` con color `AppColors.textDefault` y el tamaño y peso del rol de A1; `tester.getSize` da alto 44. Falla con el botón de T12.
-- 1.1 ("Empezar obra", habilitado con nombre `'Leer'`) — `color == AppColors.brandDefault`, `textStyle.color == AppColors.brandOn`, `StadiumBorder`, elevación 0, alto 44, y ningún `DecoratedBox` ancestro del botón dentro del formulario tiene `boxShadow`. Deshabilitado (nombre vacío): fondo y texto de A5. Falla con el botón de T12 o si se copia la sombra de "Construir acá".
-- 1.1 (disposición) — los dos botones miden lo mismo de ancho y el espacio entre ellos es 12 (`getRect`).
+- 1.1 ("Volver") — el `Material` que pinta su `ButtonStyleButton` (técnica de `plot_card_test.dart`) tiene `color == AppColors.bgDefault`, forma `StadiumBorder` con lado `AppColors.borderDefault` de grosor 1, elevación 0, y `textStyle` con color `AppColors.textDefault` y el tamaño, alto de línea y peso de `AppTextStyles.button`; `tester.getSize` del botón da alto 44. Falla con el botón de T12.
+- 1.1 ("Empezar obra", habilitado con nombre `'Leer'`) — `color == AppColors.brandDefault`, `textStyle.color == AppColors.brandOn`, `StadiumBorder`, elevación 0, alto 44, sin `Opacity` menor que 1 encima, y ningún `DecoratedBox` ancestro del botón dentro del formulario tiene `boxShadow` salvo el del propio `Drawer`. Deshabilitado (nombre vacío): el mismo `color` y `textStyle.color`, y un `Opacity` ancestro con `opacity == AppShapes.opacity40`. Falla con el botón de T12 o si se copia la sombra de "Construir acá".
+- 1.1 (disposición) — los dos botones miden lo mismo de ancho, el espacio entre ellos es 12 (`getRect`) y el texto de cada uno tiene 20 de padding horizontal mínimo (`ButtonStyle.padding`).
 - Tokens y diseño — `app_theme_test.dart` fija los valores nuevos; sin colores, radios ni medidas literales en `habit_form_sheet.dart`; los tests de T12–T19 y T23 (incluidos habilitado/deshabilitado de T13, T16 y T17) pasan sin cambios; `flutter analyze` sin issues y `flutter test` pasa completo.
 
 **Decision log:**

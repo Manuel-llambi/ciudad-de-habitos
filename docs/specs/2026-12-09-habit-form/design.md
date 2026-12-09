@@ -208,9 +208,9 @@ Future<void> main() async {
 - **Estados:**
   - Vacío: nombre vacío, "Empezar obra" deshabilitado, hora 21:00.
   - Carga: guardando, "Empezar obra" deshabilitado.
-  - Error: texto "No se pudo guardar. Probá de nuevo." en `text.default` con un ícono de alerta en `danger.default` (antes `ink` y `coral`; `danger.default` sobre `surface.overlay` no alcanza para texto normal; decisión del 2026-12-09), arriba de los botones, con los datos intactos.
+  - Error: texto "No se pudo guardar. Probá de nuevo." con el estilo `Field.Error` del DS: fila con ícono `circle-x` de 16 y texto 12/16/400, los dos en `danger.text` (6,67:1 sobre `surface.overlay`), separados 6, arriba de los botones, con los datos intactos (decisión del usuario, 2026-12-09; reemplaza `text.default` con ícono `danger.default`).
   - Éxito: el formulario desaparece.
-- **Componentes usados:** Formulario de hábito (`Drawer` del DS: `surface.overlay`, `radius.24` arriba, `shadow.xl`, grab handle 44×5; `Field` e `Input` de `radius.12` con borde `border.default`) y el patrón de botones de Botones de parcela, de `context/design-system.md`. Roles tipográficos del tema (`titleMedium`, `bodyMedium`, `labelLarge`), solo cambiando el color.
+- **Componentes usados:** Formulario de hábito (`Drawer` del DS: `surface.overlay`, `radius.24` arriba, `shadow.xl`, grab handle 40×4 en `border.strong`; `Field` e `Input` de `radius.12` con borde `border.default`) y el patrón de botones de Botones de parcela, de `context/design-system.md`. Estilos de texto del formulario (`AppTextStyles`: título del `Drawer`, etiqueta, cuerpo, botón y error, con los valores de Tipografía de `context/design-system.md`), solo cambiando el color; los roles del `TextTheme` (`titleMedium`, `bodyMedium`, `labelLarge`) quedan para la tarjeta de parcela (decisión del 2026-12-09).
 - **Componentes o tokens nuevos propuestos:** los elementos marcados "nuevo para la app" en [Pantallas](#pantallas). Antes de `tasks.md` se agregan a `context/design-system.md` y se anotan en `context/decisions.md`, con aprobación.
 - **Links de diseño:** ver [Pantallas](#pantallas).
 
@@ -224,10 +224,10 @@ Future<void> main() async {
 - **Elementos:**
   1. Mapa atenuado detrás del sheet (velo oscuro) — nuevo para la app
   2. Sheet `surface.overlay` con esquinas superiores redondeadas
-  3. Grab handle (solo la barrita)
+  3. Grab handle (solo la barrita), 40×4 en `border.strong`, totalmente redondeado (decisión del 2026-12-09)
   4. Título "Nuevo hábito"
   5. Etiqueta "¿Qué hábito querés construir?"
-  6. Campo de texto de una línea, ejemplo "Leer 20 minutos", borde naranja con foco — borde de foco nuevo para la app. Alto: el del `Input` del DS (36 px); la imagen lo dibuja de 52 px y se adapta al DS (decisión del 2026-12-09)
+  6. Campo de texto de una línea, ejemplo "Leer 20 minutos", borde naranja con foco — borde de foco nuevo para la app. Alto: 44 px (zona táctil mínima, regla DR5 del DS, que gana sobre los 36 px del `Input`); la imagen lo dibuja de 52 px y se adapta (decisión del 2026-12-09)
   7. Etiqueta "¿Para qué?". La marca "(opcional)" que dibuja la imagen se quitó (decisión del 2026-12-09); la etiqueta sigue el `Field.Label` del DS, como las demás. El campo sigue siendo opcional (3.4)
   8. Campo de texto de varias líneas (unas 3), ejemplo "Para dormir mejor" — nuevo para la app
   9. Etiqueta "Recordatorio"
