@@ -9,11 +9,13 @@ import 'test_text_theme.dart';
 
 /// Mounts [HabitFormSheet] alone, under a [Material] and without a
 /// Scaffold. [use24h] goes through the app builder so it also reaches the
-/// dialogs the form opens.
+/// dialogs the form opens. [atBottom] aligns the form at the bottom, the way
+/// `BottomPanel` places it in `CityApp`.
 Future<void> pumpForm(
   WidgetTester tester, {
   List<Override> overrides = const [],
   bool use24h = true,
+  bool atBottom = false,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -24,7 +26,14 @@ Future<void> pumpForm(
           data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: use24h),
           child: child!,
         ),
-        home: const Material(child: HabitFormSheet()),
+        home: atBottom
+            ? const Material(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: HabitFormSheet(),
+                ),
+              )
+            : const Material(child: HabitFormSheet()),
       ),
     ),
   );
@@ -84,6 +93,16 @@ Future<void> confirmPicker(WidgetTester tester) async {
 Future<void> cancelPicker(WidgetTester tester) async {
   await tester.tap(find.text(_dialogLabels(tester).cancelButtonLabel));
   await tester.pumpAndSettle();
+}
+
+/// Sets a 400 x [height] logical screen with a keyboard (bottom view inset)
+/// of [keyboard] logical pixels.
+void setScreen(WidgetTester tester, double height, {double keyboard = 0}) {
+  tester.view
+    ..physicalSize = Size(400, height)
+    ..devicePixelRatio = 1
+    ..viewInsets = FakeViewPadding(bottom: keyboard);
+  addTearDown(tester.view.reset);
 }
 
 void main() {
@@ -327,5 +346,48 @@ void main() {
         const TimeOfDay(hour: 21, minute: 0),
       );
     });
+  });
+
+  group('keyboard', () {
+    testWidgets('1.5: a form taller than the screen scrolls', (tester) async {
+      setScreen(tester, 200);
+      await pumpForm(tester, atBottom: true);
+      expect(tester.takeException(), isNull);
+
+      final before = tester.getTopLeft(find.text('Nuevo hábito')).dy;
+      await tester.drag(find.text('Nuevo hábito'), const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Nuevo hábito')).dy, lessThan(before));
+    });
+
+    testWidgets('1.5: the form rises above the keyboard', (tester) async {
+      setScreen(tester, 800, keyboard: 300);
+      await pumpForm(tester, atBottom: true);
+
+      await tester.ensureVisible(buttonOf('Empezar obra'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(buttonOf('Empezar obra')).bottom,
+        lessThanOrEqualTo(500),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      '1.5: with the keyboard, the form still scrolls to the button',
+      (tester) async {
+        setScreen(tester, 500, keyboard: 300);
+        await pumpForm(tester, atBottom: true);
+        expect(tester.takeException(), isNull);
+
+        await tester.ensureVisible(buttonOf('Empezar obra'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(buttonOf('Empezar obra')).bottom,
+          lessThanOrEqualTo(200),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

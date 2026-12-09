@@ -38,7 +38,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T12 | `HabitFormSheet`: contenido inicial | 1.1, 2.1, 3.1, 4.1, 5.1, 6.1 | [x] Hecha |
 | T13 | `HabitFormSheet`: límites sin contador y "Empezar obra" habilitado | 2.3, 3.3, 6.1, 6.2 | [x] Hecha |
 | T14 | `HabitFormSheet`: selector de hora | 4.2, 4.3 | [x] Hecha |
-| T15 | `HabitFormSheet`: desplazamiento sobre el teclado | 1.5 | [ ] Pendiente |
+| T15 | `HabitFormSheet`: desplazamiento sobre el teclado | 1.5 | [x] Hecha |
 | T16 | `HabitFormSheet`: "Empezar obra" crea el hábito y "Volver" regresa | 1.3, 3.4, 6.3, 6.7 | [ ] Pendiente |
 | T17 | `HabitFormSheet`: error al guardar y reintento | 7.1, 7.3 | [ ] Pendiente |
 | T18 | `BottomPanel`: tarjeta, formulario o nada | 1.1, 1.2, 6.5, 6.8, 8.2, 8.3 | [ ] Pendiente |
@@ -593,7 +593,14 @@ Ciclo TDD, en este orden (cada paso tiene su rojo real sobre el código del paso
 
 **Decision log:**
 
+- 2026-12-09 — Rojos reales: paso 1, overflow de 130 px en 400 × 200; paso 2, el botón quedaba con borde inferior en 800 (detrás del teclado). El caso de 400 × 500 con teclado se escribió junto al paso 2 y también estaba rojo con el `SingleChildScrollView` sin `padding` (borde en 500); pasó con el `padding`, como guarda.
+- 2026-12-09 — Helper `setScreen(tester, alto, keyboard: …)` en el test, que fija 400 × alto, `devicePixelRatio = 1` y `viewInsets` con `addTearDown(tester.view.reset)` — **Justificación:** los tres tests del grupo repiten esa preparación.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/habit_form_sheet_test.dart`, grupo `keyboard` (3 tests: se desplaza si no entra, sube sobre el teclado, con teclado sigue desplazable hasta el botón). Suite: 294 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T16 — `HabitFormSheet`: "Empezar obra" crea el hábito y "Volver" regresa
 

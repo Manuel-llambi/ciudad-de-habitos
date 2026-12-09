@@ -51,50 +51,55 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     final title = textTheme.titleMedium?.copyWith(color: AppColors.ink);
     final label = textTheme.bodyMedium?.copyWith(color: AppColors.ink);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Nuevo hábito', style: title),
-        Text('¿Qué hábito querés construir?', style: label),
-        TextField(
-          controller: _name,
-          maxLength: Habit.maxNameLength,
-          buildCounter: _noCounter,
-          decoration: const InputDecoration(hintText: 'Leer 20 minutos'),
-        ),
-        Text('¿Para qué?', style: label),
-        const TextField(
-          minLines: 3,
-          maxLines: null,
-          maxLength: Habit.maxPurposeLength,
-          buildCounter: _noCounter,
-          decoration: InputDecoration(hintText: 'Para dormir mejor'),
-        ),
-        Text('Recordatorio', style: label),
-        InkWell(
-          onTap: _pickTime,
-          child: Text(_reminder.format(context), style: label),
-        ),
-        Text('Duración: 7 días', style: label),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                // Goes back to choosing the plot: wired in T16.
-                onPressed: () {},
-                child: const Text('Volver'),
+    // CityApp has no Scaffold, so this padding is what lifts the form
+    // above the keyboard.
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Nuevo hábito', style: title),
+          Text('¿Qué hábito querés construir?', style: label),
+          TextField(
+            controller: _name,
+            maxLength: Habit.maxNameLength,
+            buildCounter: _noCounter,
+            decoration: const InputDecoration(hintText: 'Leer 20 minutos'),
+          ),
+          Text('¿Para qué?', style: label),
+          const TextField(
+            minLines: 3,
+            maxLines: null,
+            maxLength: Habit.maxPurposeLength,
+            buildCounter: _noCounter,
+            decoration: InputDecoration(hintText: 'Para dormir mejor'),
+          ),
+          Text('Recordatorio', style: label),
+          InkWell(
+            onTap: _pickTime,
+            child: Text(_reminder.format(context), style: label),
+          ),
+          Text('Duración: 7 días', style: label),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  // Goes back to choosing the plot: wired in T16.
+                  onPressed: () {},
+                  child: const Text('Volver'),
+                ),
               ),
-            ),
-            Expanded(
-              child: FilledButton(
-                onPressed: _canStart ? _start : null,
-                child: const Text('Empezar obra'),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _canStart ? _start : null,
+                  child: const Text('Empezar obra'),
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
