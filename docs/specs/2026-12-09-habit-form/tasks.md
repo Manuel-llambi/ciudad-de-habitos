@@ -45,7 +45,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T19 | `CityApp` con `BottomPanel`: flujo completo | 1.1, 1.3, 6.5, 6.6, 6.8, 7.2, 8.1, 8.2, 8.3 | [x] Hecha |
 | T20 | `main`: cargar el hábito antes de `runApp` | 6.4 (soporte), 8.1, 8.2, 8.3 (cableado) | [x] Hecha |
 | T23 | `CityApp`: idioma español para Material (selector y hora en 24 h) | 4.4, 4.5 | [x] Hecha |
-| T21 | Estilo: velo detrás del formulario | 1.1 (estilo) | [ ] Pendiente |
+| T21 | Estilo: velo detrás del formulario | 1.1 (estilo) | [x] Hecha |
 | T24 | Estilo: `Drawer` del formulario y título | 1.1 (estilo) | [ ] Pendiente |
 | T25 | Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS) | 2.1, 3.1, 4.1 (estilo) | [ ] Pendiente |
 | T26 | Estilo: franja de duración | 5.1 (estilo) | [ ] Pendiente |
@@ -876,7 +876,16 @@ Ciclo TDD, un paso: rojo, con el formulario visible no hay ningún `ColoredBox` 
 
 **Decision log:**
 
+- 2026-12-09 — Rojo real: con el `BottomPanel` de T18 no había ningún `ColoredBox` con `AppColors.bgBackdrop` (el token se agregó antes para que el rojo fuera de comportamiento y no de compilación). Los casos sin formulario y con hábito pasaron desde el principio, como guardas.
+- 2026-12-09 — El `Material` transparente se queda alrededor del `HabitFormSheet`, dentro del `Align` de la capa superior — **Justificación:** sigue pintando nada y sin absorber toques; los tests de T18 pasan sin cambios.
+- 2026-12-09 — Sin constante de opacidad: el alfa del 50 % va en `bgBackdrop` (A2) — **Justificación:** decisión del usuario.
+- 2026-12-09 — El orden de pintado se prueba con el índice de la capa del `Stack` que contiene cada widget — **Justificación:** en un `Stack`, el hijo posterior se pinta encima.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/bottom_panel_test.dart`, grupo `style` (3 tests: velo en toda la pantalla, dentro de `IgnorePointer` y debajo del formulario pegado abajo; sin velo sin formulario; sin velo con hábito) y `app_theme_test.dart` (`bgBackdrop`). La guarda de arrastre de T19 pasa sin cambios. Suite: 323 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T24 — Estilo: `Drawer` del formulario y título
 

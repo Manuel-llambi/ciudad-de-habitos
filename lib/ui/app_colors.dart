@@ -12,6 +12,13 @@ abstract final class AppColors {
   static const Color coral = Color(0xFFD6452F);
   static const Color checkboxBorder = Color(0xFF9C8A72);
   static const Color progressTrack = Color(0xFFF5E6D2);
+
+  // Design system semantic roles (DS names in camelCase), added as the
+  // habit form uses them. The tokens above stay for PlotCard until the
+  // tokens feature migrates it.
+
+  /// `color.bg.backdrop` at 50 %: the veil behind the habit form.
+  static const Color bgBackdrop = Color(0x80181A1C);
 }
 
 /// Shape tokens used by this feature: corner radii and the minimum touch

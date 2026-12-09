@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game/habit/habit_providers.dart';
 import '../game/plot/plot_selection.dart';
+import 'app_colors.dart';
 import 'habit_form_sheet.dart';
 import 'plot_card.dart';
 
@@ -16,11 +17,27 @@ class BottomPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(habitStoreProvider) != null) return const SizedBox.shrink();
     if (ref.watch(plotSelectionProvider) is ConfirmedPlot) {
-      // The text fields need a Material ancestor; a transparent one paints
-      // nothing and absorbs no taps around the form.
-      return const Material(
-        type: MaterialType.transparency,
-        child: HabitFormSheet(),
+      // The veil dims the whole map behind the form. It only paints: map
+      // drags and taps outside the form still reach the scene.
+      return const SizedBox.expand(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(color: AppColors.bgBackdrop),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              // The text fields need a Material ancestor; a transparent one
+              // paints nothing and absorbs no taps around the form.
+              child: Material(
+                type: MaterialType.transparency,
+                child: HabitFormSheet(),
+              ),
+            ),
+          ],
+        ),
       );
     }
     return const PlotCard();

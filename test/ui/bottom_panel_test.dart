@@ -3,6 +3,7 @@ import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
+import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/bottom_panel.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
@@ -121,5 +122,72 @@ void main() {
     expect(find.byType(HabitFormSheet), findsNothing);
     expect(find.byType(PlotCard), findsNothing);
     expect(find.text(_welcome), findsNothing);
+  });
+
+  group('style', () {
+    Finder veil() => find.byWidgetPredicate(
+      (w) => w is ColoredBox && w.color == AppColors.bgBackdrop,
+    );
+
+    testWidgets('1.1: a veil covers the map behind the form', (tester) async {
+      final container = ProviderContainer.test();
+      container.read(plotSelectionProvider.notifier).select(const Plot(4, 7));
+      await pumpPanel(tester, container);
+
+      container.read(plotSelectionProvider.notifier).confirm();
+      await tester.pump();
+
+      expect(veil(), findsOneWidget);
+      final screen =
+          Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+      expect(tester.getRect(veil()), screen);
+      final ignore = find.ancestor(
+        of: veil(),
+        matching: find.byWidgetPredicate(
+          (w) => w is IgnorePointer && w.ignoring,
+        ),
+      );
+      expect(ignore, findsWidgets);
+
+      // The form paints above the veil: later in the same Stack.
+      final stack = tester.widget<Stack>(
+        find.ancestor(of: veil(), matching: find.byType(Stack)).first,
+      );
+      final layers = stack.children;
+      int layerOf(Finder finder) => layers.indexWhere(
+        (layer) =>
+            find
+                .descendant(of: find.byWidget(layer), matching: finder)
+                .evaluate()
+                .isNotEmpty,
+      );
+      expect(layerOf(veil()), lessThan(layerOf(find.byType(HabitFormSheet))));
+      expect(tester.getRect(find.byType(HabitFormSheet)).bottom, screen.bottom);
+    });
+
+    testWidgets('1.1: no veil without the form', (tester) async {
+      final container = ProviderContainer.test();
+      await pumpPanel(tester, container);
+      expect(veil(), findsNothing);
+
+      container.read(plotSelectionProvider.notifier).select(const Plot(4, 7));
+      await tester.pump();
+      expect(veil(), findsNothing);
+    });
+
+    testWidgets('1.1: no veil with a saved habit', (tester) async {
+      final habit = Habit.create(
+        name: 'Leer',
+        reminder: ReminderTime(21, 0),
+        plot: const Plot(12, 3),
+        seed: 1,
+      );
+      final container = ProviderContainer.test(
+        overrides: [initialHabitProvider.overrideWithValue(habit)],
+      );
+      await pumpPanel(tester, container);
+
+      expect(veil(), findsNothing);
+    });
   });
 }

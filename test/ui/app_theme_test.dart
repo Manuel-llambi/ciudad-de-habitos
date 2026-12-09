@@ -27,6 +27,10 @@ void main() {
       'progressTrack',
       () => expect(AppColors.progressTrack, const Color(0xFFF5E6D2)),
     );
+    test(
+      'bgBackdrop',
+      () => expect(AppColors.bgBackdrop, const Color(0x80181A1C)),
+    );
   });
 
   test('AppShapes has the button and card radii and the touch target', () {
