@@ -36,7 +36,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T10 | `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada | 8.1, 8.2 | [x] Hecha |
 | T11 | `CityGame.centerOnPlot` y `HabitSiteComponent`: limpiar y centrar al crear | 6.5, 6.6, 7.2 | [x] Hecha |
 | T12 | `HabitFormSheet`: contenido inicial | 1.1, 2.1, 3.1, 4.1, 5.1, 6.1 | [x] Hecha |
-| T13 | `HabitFormSheet`: límites sin contador y "Empezar obra" habilitado | 2.3, 3.3, 6.1, 6.2 | [ ] Pendiente |
+| T13 | `HabitFormSheet`: límites sin contador y "Empezar obra" habilitado | 2.3, 3.3, 6.1, 6.2 | [x] Hecha |
 | T14 | `HabitFormSheet`: selector de hora | 4.2, 4.3 | [ ] Pendiente |
 | T15 | `HabitFormSheet`: desplazamiento sobre el teclado | 1.5 | [ ] Pendiente |
 | T16 | `HabitFormSheet`: "Empezar obra" crea el hábito y "Volver" regresa | 1.3, 3.4, 6.3, 6.7 | [ ] Pendiente |
@@ -519,7 +519,16 @@ Tests en `test/ui/habit_form_sheet_test.dart`, grupo `typing`, con `pumpForm` de
 
 **Decision log:**
 
+- 2026-12-09 — Rojos reales en el orden pedido: 2.3 (quedaban las 25 letras), 3.3 (quedaban las 91), sin contador (Flutter mostraba "0/24" y "0/90" después de agregar `maxLength`) y 6.2 (botón siempre deshabilitado). Los casos de emojis y de solo espacios pasaron en su paso, como guardas.
+- 2026-12-09 — `buildCounter` es una función de nivel superior `_noCounter` que devuelve `null` — **Justificación:** se puede pasar a un `TextField` `const` (el del para qué) y la comparten los dos campos.
+- 2026-12-09 — El botón se reconstruye con un listener del controlador del nombre que llama a `setState` — **Justificación:** cubre cualquier cambio del texto (incluido `enterText`) sin depender de `onChanged`.
+- 2026-12-09 — Helper `fieldText(tester, index)` en el test, que lee `controller.text` del `EditableText` del campo — **Justificación:** lo reutilizan T16 y T17.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/habit_form_sheet_test.dart`, grupo `typing` (6 tests: nombre cortado en 24, emojis cuentan como un carácter, para qué cortado en 90, sin contador vacío ni en el límite, nombre en blanco deshabilita, nombre con texto habilita en los dos sentidos y acepta 24 con espacios alrededor). Suite: 288 tests; `flutter analyze` sin issues.
+- **Notas:** revisión al cerrar: los límites usan `Habit.maxNameLength` y `Habit.maxPurposeLength`; `_start` está vacío hasta T16.
 
 ## T14 — `HabitFormSheet`: selector de hora
 

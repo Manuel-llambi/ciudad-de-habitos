@@ -42,6 +42,17 @@ ButtonStyleButton buttonWidget(WidgetTester tester, String label) =>
 TextField textFieldAt(WidgetTester tester, int index) =>
     tester.widget<TextField>(find.byType(TextField).at(index));
 
+/// Text currently held by the form text field at [index] (0 name, 1 purpose).
+String fieldText(WidgetTester tester, int index) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: find.byType(TextField).at(index),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .controller
+    .text;
+
 void main() {
   group('initial content', () {
     testWidgets('1.1: shows the title and both buttons', (tester) async {
@@ -136,6 +147,96 @@ void main() {
 
       expect(buttonWidget(tester, 'Empezar obra').onPressed, isNull);
       expect(buttonWidget(tester, 'Volver').onPressed, isNotNull);
+    });
+  });
+
+  group('typing', () {
+    testWidgets('2.3: the name stops at 24 characters', (tester) async {
+      await pumpForm(tester);
+
+      await tester.enterText(find.byType(TextField).at(0), 'a' * 24);
+      await tester.enterText(find.byType(TextField).at(0), '${'a' * 24}b');
+      await tester.pump();
+      expect(fieldText(tester, 0), 'a' * 24);
+
+      await tester.enterText(find.byType(TextField).at(0), '');
+      await tester.enterText(find.byType(TextField).at(0), 'b' * 25);
+      await tester.pump();
+      expect(fieldText(tester, 0), 'b' * 24);
+    });
+
+    testWidgets('2.3: the name limit counts visible characters', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      await tester.enterText(find.byType(TextField).at(0), '${'a' * 23}📚');
+      await tester.pump();
+      expect(fieldText(tester, 0), '${'a' * 23}📚');
+
+      await tester.enterText(
+        find.byType(TextField).at(0),
+        '${'a' * 23}👨‍👩‍👧',
+      );
+      await tester.pump();
+      expect(fieldText(tester, 0), '${'a' * 23}👨‍👩‍👧');
+    });
+
+    testWidgets('3.3: the purpose stops at 90 characters', (tester) async {
+      await pumpForm(tester);
+
+      await tester.enterText(find.byType(TextField).at(1), 'a' * 90);
+      await tester.enterText(find.byType(TextField).at(1), '${'a' * 90}b');
+      await tester.pump();
+      expect(fieldText(tester, 1), 'a' * 90);
+    });
+
+    testWidgets('shows no character counter, empty or at the limit', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+      final counter = find.textContaining(RegExp(r'\d+/\d+'));
+      expect(counter, findsNothing);
+
+      await tester.enterText(find.byType(TextField).at(0), 'a' * 24);
+      await tester.enterText(find.byType(TextField).at(1), 'a' * 90);
+      await tester.pump();
+      expect(counter, findsNothing);
+    });
+
+    testWidgets('6.1: blank name keeps "Empezar obra" disabled', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      await tester.enterText(find.byType(TextField).at(0), '   ');
+      await tester.pump();
+      expect(buttonWidget(tester, 'Empezar obra').onPressed, isNull);
+
+      await tester.enterText(find.byType(TextField).at(0), '');
+      await tester.enterText(find.byType(TextField).at(1), 'Para dormir');
+      await tester.pump();
+      expect(buttonWidget(tester, 'Empezar obra').onPressed, isNull);
+    });
+
+    testWidgets('6.2: a non blank name enables "Empezar obra" and back', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      await tester.enterText(find.byType(TextField).at(0), ' a ');
+      await tester.pump();
+      expect(buttonWidget(tester, 'Empezar obra').onPressed, isNotNull);
+
+      await tester.enterText(find.byType(TextField).at(0), '');
+      await tester.pump();
+      expect(buttonWidget(tester, 'Empezar obra').onPressed, isNull);
+
+      final padded = ' ${'a' * 22} ';
+      await tester.enterText(find.byType(TextField).at(0), padded);
+      await tester.pump();
+      expect(fieldText(tester, 0), padded);
+      expect(buttonWidget(tester, 'Empezar obra').onPressed, isNotNull);
     });
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/habit.dart';
 import 'app_colors.dart';
 
 /// Bottom form that creates the habit on the confirmed plot: name,
@@ -13,6 +14,26 @@ class HabitFormSheet extends ConsumerStatefulWidget {
 }
 
 class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
+  late final TextEditingController _name;
+
+  @override
+  void initState() {
+    super.initState();
+    // Rebuilds on every change so the button follows the name.
+    _name = TextEditingController()..addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  bool get _canStart => _name.text.trim().isNotEmpty;
+
+  /// Creates the habit: wired in T16.
+  void _start() {}
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -25,13 +46,18 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
       children: [
         Text('Nuevo hábito', style: title),
         Text('¿Qué hábito querés construir?', style: label),
-        const TextField(
-          decoration: InputDecoration(hintText: 'Leer 20 minutos'),
+        TextField(
+          controller: _name,
+          maxLength: Habit.maxNameLength,
+          buildCounter: _noCounter,
+          decoration: const InputDecoration(hintText: 'Leer 20 minutos'),
         ),
         Text('¿Para qué?', style: label),
         const TextField(
           minLines: 3,
           maxLines: null,
+          maxLength: Habit.maxPurposeLength,
+          buildCounter: _noCounter,
           decoration: InputDecoration(hintText: 'Para dormir mejor'),
         ),
         Text('Recordatorio', style: label),
@@ -46,8 +72,11 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 child: const Text('Volver'),
               ),
             ),
-            const Expanded(
-              child: FilledButton(onPressed: null, child: Text('Empezar obra')),
+            Expanded(
+              child: FilledButton(
+                onPressed: _canStart ? _start : null,
+                child: const Text('Empezar obra'),
+              ),
             ),
           ],
         ),
@@ -55,3 +84,11 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     );
   }
 }
+
+/// Hides the counter Flutter adds with `maxLength`: the form shows none.
+Widget? _noCounter(
+  BuildContext context, {
+  required int currentLength,
+  required bool isFocused,
+  required int? maxLength,
+}) => null;
