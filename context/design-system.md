@@ -50,7 +50,7 @@ Más `color.white` (`#FFFFFF`) y `color.black` (`#000000`).
 | `color.bg.subtle` | `neutral.50` | `#FFF8EE` | Fondos suaves |
 | `color.bg.muted` | `neutral.100` | `#FFF1DD` | Fondo del mapa (lo que queda fuera del terreno), inputs deshabilitados |
 | `color.bg.inverse` | `neutral.1000` | `#2B2520` | |
-| `color.bg.backdrop` | (crudo) | `#181A1C` | Velo detrás de un modal, con opacidad |
+| `color.bg.backdrop` | (crudo) | `#181A1C` al 50 % (`#80181A1C`) | Velo detrás de un modal o de la ventana inferior; el alfa ya va en el color |
 | `color.surface.default` | `white` | `#FFFFFF` | |
 | `color.surface.raised` | `white` | `#FFFFFF` | |
 | `color.surface.overlay` | `neutral.50` | `#FFF8EE` | Tarjetas y ventanas inferiores que flotan sobre el mapa |
@@ -264,7 +264,9 @@ Valores que la app necesita y el DS no cubre con un rol. Se usan así hasta que 
 | Riel de la barra de progreso | `color.neutral.200` (`#EADFCB`) | `bg.muted` (el riel del `Meter` del DS) casi no se distingue sobre `surface.overlay` |
 | Casilla de cumplido de 32 px | `size.32` | El `Checkbox` del DS mide 16, demasiado chico para tocar sobre el mapa |
 | Casilla tildada en verde | `success.default` + `success.on` | El `Checkbox` del DS usa `brand.default`; en la app "cumplido" es éxito |
-| Grab handle de la ventana inferior | 44×5 | El DS no tiene grab handle |
+| Grab handle de la ventana inferior | 40×4 (`size.40` × `size.4`), `border.strong`, `radius.full` | El DS no tiene grab handle (decisión del usuario, 2026-12-09; reemplaza el 44×5 anterior). Es decorativo: el 2,17:1 de `border.strong` no aplica |
+| Alto del `Input` en el formulario | `size.44` (el `Input` del DS mide `size.36`) | Regla DR5 del DS: zona táctil mínima `size.44` en el teléfono (decisión del usuario, 2026-12-09) |
+| Franja de duración del formulario | Métricas del `Toast` del DS: fondo `brand.subtle`, sin borde ni sombra, `radius.8`, padding `spacing.16`, separación ícono–texto `spacing.12` | El DS no tiene un componente de aviso fijo en línea (decisión del usuario, 2026-12-09) |
 | Pared del edificio | `#FFE3C7` | Material de la escena; no tiene primitivo |
 
 ## Escena isométrica
@@ -316,6 +318,11 @@ Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del 
 - Estanque, caminos y calles quedan definidos en el lienzo pero fuera del MVP.
 - Proporciones: copa redonda de unos 36 px de diámetro al tile de 112×56 (≈ 21 px en el juego); el pino es más alto y angosto; el árbol grande mide algo más de 1,4 veces el redondo.
 
+## Íconos
+
+- Set: **Lucide**, el del DS, en Flutter con el paquete `lucide_icons_flutter` (decisión del usuario, 2026-12-09; ver `decisions.md`).
+- Tamaños de la escala `size` (16 y 20 en el formulario). Color según el rol del contexto (`text.subtle` para íconos de apoyo).
+
 ## Tokens en Flutter
 
 - Fuente de verdad: `Prueba-DS-AI/packages/tokens/tokens/*.tokens.json`. Se transcriben a Dart; si el DS cambia, se actualiza primero este archivo y después el código.
@@ -323,6 +330,7 @@ Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del 
 - `ThemeData` / `ColorScheme` (**propuesta**): `primary` = `brand.default`, `onPrimary` = `brand.on`, `primaryContainer` = `brand.subtle`, `onPrimaryContainer` = `text.default`, `secondary` = `brand-secondary.default`, `onSecondary` = `brand-secondary.on`, `surface` = `surface.overlay`, `onSurface` = `text.default`, `onSurfaceVariant` = `text.muted`, `outline` = `border.default`, `outlineVariant` = `border.subtle`, `error` = `danger.default`, `onError` = `danger.on`. `success` y `warning` van como tokens propios, fuera del `ColorScheme`.
 - `TextTheme`: Nunito con los roles de la tabla de Tipografía (un `GoogleFonts.nunito(fontWeight: …)` por peso, ver `decisions.md`).
 - Constantes de `spacing`, `size`, `radius`, `border-width`, `opacity`, `duration` y `shadow` con los mismos nombres del DS (por ejemplo `radius12`, `spacing16`, `shadowLg`).
+- Mientras no exista el paquete de tokens en Dart, `lib/ui/` transcribe a mano solo los tokens que usa cada pantalla (decisión del usuario, 2026-12-09): colores en `AppColors` y medidas (`radius`, `border-width`, `spacing`, `size`, `opacity`, `shadow`) en `AppShapes`, con los nombres del DS en camelCase (`surfaceOverlay`, `radius12`, `spacing16`, `shadowXl`), sin renombrar ni borrar los tokens anteriores. Los estilos de texto del formulario van en `AppTextStyles` (extensión del tema), sin tocar los roles del `TextTheme` que usa la tarjeta de parcela.
 - TODO: nombres definitivos de los archivos y de las clases al implementar la feature de tokens.
 
 ## Inventario de componentes
@@ -332,7 +340,7 @@ Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del 
 | Tarjeta de parcela | Tarjeta inferior que guía la elección de parcela; cambia de contenido según el estado (bienvenida, parcela lista, parcela inválida) y desaparece al confirmar. Reemplaza al cartel de bienvenida y a los botones sueltos | `surface.overlay`, `radius.24`, `shadow.lg`, padding `spacing.20`, abajo con margen `spacing.16`. Fila: círculo de `size.48` con ícono de `size.24` + título 18/700 `text.default` y texto 14/400 `text.muted`. Bienvenida: círculo `brand.subtle` con ícono de ubicación `text.default`, "Elegí una parcela para construir tu hábito". Válida: círculo `success.default` con check `success.on`, "Parcela lista" / "Tocá otro lugar si querés moverla.". Inválida: círculo `danger.default` con "!" `danger.on`, "Esa parcela se sale del terreno" / "Tocá un lugar más adentro para construir tu hábito.". Ver `sources/screenshots/Primera vista del terreno@2x.png`, `Parcela válida@2x.png` y `Parcela inválida@2x.png` |
 | Parcela fantasma | 2×2 tiles, verde o roja según validez | Relleno `success.default` o `danger.default` con `opacity.40`, borde `border-width.2` del mismo color y, en el centro, círculo de `size.24` del mismo color con check o cruz `success.on` / `danger.on` (trazo 3 px, puntas redondeadas): no depende solo del color. En la escena se usan los tokens `plotValid` y `plotInvalid` (copias de `green.700` y `red.700`). No usar el borde punteado naranja: ese es el marcador de parcela libre (**propuesta**) |
 | Botones de parcela | "Cancelar" y "Construir acá", dentro de la tarjeta de parcela | `Button` del DS, tamaño `lg`: pill (`radius.full`), alto `size.44`, padding horizontal `spacing.20`, texto 16/700, sin sombra. Dos del mismo ancho, separados `spacing.12`. "Cancelar" (izquierda): variante secundaria, `brand.subtle` con texto `text.default`. "Construir acá" (derecha): variante principal, `brand.default` con texto `brand.on`. Deshabilitado: estado deshabilitado del `Button` del DS |
-| Formulario de hábito | Ventana inferior: nombre (24), para qué (90), hora de recordatorio, duración fija de 7 días | `Drawer` del DS desde abajo: `surface.overlay`, borde `border-width.1` `border.subtle`, `radius.24` arriba, `shadow.xl`, grab handle de 44×5; título 20/700. Campos con `Field` (etiqueta 14/700, descripción 12/400 `text.muted`) e `Input` (alto `size.36`, padding `spacing.12`, `radius.12`, borde `border-width.1` `border.default`, fondo `bg.default`, foco `border.focus`, error `danger.default`) |
+| Formulario de hábito | Ventana inferior: nombre (24), para qué (90), hora de recordatorio, duración fija de 7 días | Velo `bg.backdrop` sobre el mapa (solo pinta, no bloquea toques). `Drawer` del DS desde abajo: `surface.overlay`, borde `border-width.1` `border.subtle`, `radius.24` arriba, `shadow.xl`, padding `spacing.12` arriba y `spacing.24` a los lados y abajo, separación `spacing.16` entre bloques; grab handle de 40×4 (ver "Fuera del DS"); título 20/28/700 `text.default`. Campos con `Field`: etiqueta 14/20/700 `text.default`, `spacing.6` entre etiqueta e `Input`, `spacing.16` entre campos. `Input`: alto `size.44` (ver "Fuera del DS"), padding horizontal `spacing.12`, `radius.12`, fondo `bg.default`, borde `border-width.1` `border.default`, foco `border-width.2` `border.focus` sin mover el contenido, texto 14/20/400 `text.default`, ejemplo en `text.subtle`. Para qué: padding `spacing.8` vertical y `spacing.12` horizontal, alto mínimo `size.80`. Campo de hora: marco del `Input`, campana y reloj de `size.16` en `text.subtle`, `spacing.8` entre ícono y texto. Franja de duración: ver "Fuera del DS", calendario de `size.20` en `brand.default`, "Duración: **7 días**" 14/20 con "7 días" en 700. Error al guardar: estilo `Field.Error` del DS, fila con `spacing.6`, ícono `circle-x` de `size.16` y texto 12/16/400, los dos en `danger.text`, arriba de los botones. Botones: `Button` `lg` (alto `size.44`, padding horizontal `spacing.20`, pill, sin sombra, texto 16/24/700), dos del mismo ancho separados `spacing.12`; "Volver" Outline (`bg.default`, borde `border-width.1` `border.default`, texto `text.default`) y "Empezar obra" Primary (`brand.default`, texto `brand.on`). Deshabilitado: todo el botón con `opacity.40`, sin colores propios |
 | Badge del edificio | Casilla de cumplido + nombre, flota sobre la parcela | Pill `surface.overlay` con `shadow.md`; casilla de `size.32` (`radius.8`) a la izquierda; nombre 14/700; badge de etapa `brand.subtle` debajo; zona táctil de la casilla `size.44` |
 | Casilla de cumplido | Marca el día | Vacía: borde `border-width.2` `neutral.600` sobre `bg.default`; tildada: fondo `success.default` con check `success.on` y animación breve ("pop", `duration.200`) |
 | Badge de etapa | Nombre del estado del edificio | Pill `brand.subtle`, ícono de `size.16` en trazo `text.default`, texto 12/700 |
