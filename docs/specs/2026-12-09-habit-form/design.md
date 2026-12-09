@@ -229,7 +229,7 @@ Future<void> main() async {
   11. Franja de duración: fondo `peach`, ícono de calendario naranja, "Duración: **7 días**" — nuevo para la app
   12. Botón secundario "Volver" (contorno, fondo `cream`)
   13. Botón principal "Empezar obra" (naranja con sombra inferior)
-- **Reporte del DS:** pendiente: el reporte está corriendo; se completa al terminar.
+- **Reporte del DS:** [habit-form / Nuevo hábito](https://www.figma.com/design/XsHRYuRuzQOj7FaXZ8KbIc/?node-id=57-2351). Al 2026-12-09: 13 elementos · 2 🟢 · 8 🟠 · 3 🔴.
 
 ### Nuevo hábito – duración (futuro)
 
