@@ -19,4 +19,16 @@ class ReminderTime {
 
   final int hour;
   final int minute;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReminderTime && other.hour == hour && other.minute == minute;
+
+  @override
+  int get hashCode => Object.hash(hour, minute);
+
+  /// Debug format "HH:mm"; the UI formats the time on its own.
+  @override
+  String toString() =>
+      '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 }

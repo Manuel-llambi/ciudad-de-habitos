@@ -24,7 +24,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `ReminderTime`: `==`, `hashCode` y `toString` | 9.1 (soporte) | [ ] Pendiente |
+| T1 | `ReminderTime`: `==`, `hashCode` y `toString` | 9.1 (soporte) | [x] Hecha |
 | T2 | `Habit.restore` y `HabitField.completedDates` | 8.4, 9.1, 9.4 | [ ] Pendiente |
 | T3 | `HabitJsonCodec`: `encode` y `decode` de ida y vuelta | 9.1, 9.2, 9.3 | [ ] Pendiente |
 | T4 | `HabitJsonCodec.decode`: datos dañados dan `null` | 8.4, 9.4 | [ ] Pendiente |
@@ -108,7 +108,14 @@ En `lib/domain/reminder_time.dart`, agregar `operator ==` (`other is ReminderTim
 
 **Decision log:**
 
+- 2026-12-09 — El grupo nuevo arma las horas en tiempo de ejecución con un helper `t(hour, minute)` en vez de `const` — **Justificación:** `ReminderTime` no tiene constructor `const`, pero así queda explícito que se comparan dos objetos distintos y el test no pasa por identidad.
+- 2026-12-09 — Se verificó con una mutación (`==` que compara solo `hour`): falla "a different hour or minute is not equal"; se restauró — **Justificación:** confirmar que la igualdad mira los dos campos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/domain/reminder_time_test.dart`, grupo `equality and toString` (3 tests: iguales con el mismo `hashCode` y un `Set` de un elemento, distintos por hora o por minuto, `toString` con dos dígitos). Los 3 tests previos pasan sin cambios. Suite: 226 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T2 — `Habit.restore` y `HabitField.completedDates`
 
