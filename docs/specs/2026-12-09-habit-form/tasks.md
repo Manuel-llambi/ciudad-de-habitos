@@ -41,7 +41,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T15 | `HabitFormSheet`: desplazamiento sobre el teclado | 1.5 | [x] Hecha |
 | T16 | `HabitFormSheet`: "Empezar obra" crea el hábito y "Volver" regresa | 1.3, 3.4, 6.3, 6.7 | [x] Hecha |
 | T17 | `HabitFormSheet`: error al guardar y reintento | 7.1, 7.3 | [x] Hecha |
-| T18 | `BottomPanel`: tarjeta, formulario o nada | 1.1, 1.2, 6.5, 6.8, 8.2, 8.3 | [ ] Pendiente |
+| T18 | `BottomPanel`: tarjeta, formulario o nada | 1.1, 1.2, 6.5, 6.8, 8.2, 8.3 | [x] Hecha |
 | T19 | `CityApp` con `BottomPanel`: flujo completo | 1.1, 1.3, 6.5, 6.6, 6.8, 7.2, 8.1, 8.2, 8.3 | [ ] Pendiente |
 | T20 | `main`: cargar el hábito antes de `runApp` | 6.4 (soporte), 8.1, 8.2, 8.3 (cableado) | [ ] Pendiente |
 | T23 | `CityApp`: idioma español para Material (selector y hora en 24 h) | 4.4, 4.5 | [ ] Pendiente |
@@ -715,7 +715,14 @@ Ciclo TDD, en este orden (cada paso tiene su rojo real sobre el código del paso
 
 **Decision log:**
 
+- 2026-12-09 — Rojos reales en el orden pedido: paso 1, el archivo no existía (no compilaba); paso 2, no aparecía el formulario al confirmar. Se comprobó además que con el `HabitFormSheet` sin el `Material` transparente el mismo test falla con "No Material widget found". Paso 3, con hábito inicial se veía el `PlotCard`.
+- 2026-12-09 — El caso 6.5 / 6.8 también estaba rojo antes del paso 3 (con T8 la selección vuelve a `NoPlot` y se veía la bienvenida) y pasó con el mismo verde, como guarda.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/bottom_panel_test.dart` (5 tests: bienvenida sin hábito ni parcela, "Parcela lista" sin formulario mientras se elige, el formulario reemplaza a la tarjeta al confirmar, con hábito no se ve nada, al crear el hábito desaparece el formulario). Suite: 309 tests; `flutter analyze` sin issues.
+- **Notas:** `plot_card.dart` no cambió; `CityApp` todavía monta `PlotCard` (T19).
 
 ## T19 — `CityApp` con `BottomPanel`: flujo completo
 
