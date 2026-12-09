@@ -15,7 +15,7 @@ main()  ──await──▶ SharedPrefsHabitRepository.load() ──▶ Habit?
   │
   └─ ProviderScope(overrides: [habitRepositoryProvider, initialHabitProvider])
         │
-        ├─ habitStoreProvider : Notifier<Habit?>      (lib/ui/state/)
+        ├─ habitStoreProvider : Notifier<Habit?>      (lib/game/habit/)
         │     create(...) ─▶ Habit.create ─▶ repo.save ─▶ state = habit
         │
         ├─ plotSelectionProvider (watch habitStore)   (lib/game/plot/)
@@ -31,8 +31,8 @@ Capas (convención del proyecto):
 
 - `lib/domain/`: `ReminderTime` (igualdad), `Habit.restore`, `HabitRepository` (interfaz) y `HabitStorageException`. Dart puro.
 - `lib/data/`: `HabitJsonCodec` y `SharedPrefsHabitRepository`. Única capa que importa `shared_preferences`.
-- `lib/game/`: `centeredOnPlot` (matemática pura de cámara), `CityGame.centerOnPlot`, `HabitSiteComponent` y los cambios en `PlotSelection`.
-- `lib/ui/`: providers de hábito, `HabitFormSheet`, `BottomPanel` y los cambios en `CityApp`.
+- `lib/game/`: providers de hábito (`habit/`, mismo patrón que `plotSelectionProvider`: la escena es dueña del estado y la interfaz lo lee), `centeredOnPlot` (matemática pura de cámara), `CityGame.centerOnPlot`, `HabitSiteComponent` y los cambios en `PlotSelection`.
+- `lib/ui/`: `HabitFormSheet`, `BottomPanel` y los cambios en `CityApp`.
 
 ## Componentes e interfaces
 
@@ -106,7 +106,7 @@ class SharedPrefsHabitRepository implements HabitRepository {
 - Usa la API `SharedPreferences` (la que tiene `getInstance`), porque es la que permite leer de forma síncrona en `main`.
 - **Requisitos:** 6.4, 7.1, 8.3, 8.4.
 
-### Providers de hábito (nuevo, `lib/ui/state/habit_providers.dart`)
+### Providers de hábito (nuevo, `lib/game/habit/habit_providers.dart`)
 
 ```dart
 final habitRepositoryProvider = Provider<HabitRepository>(
@@ -308,3 +308,4 @@ JSON guardado en `shared_preferences` bajo la clave `habit`:
 - **Decisión:** `HabitSiteComponent` aparte en vez de lógica en `CityGame`. — **Justificación:** unidad chica y testeable; es el lugar natural del edificio en la feature siguiente. — **Alternativa considerada:** escuchar desde `CityGame`; lo agranda y mezcla gestos con reacciones de estado.
 - **Decisión:** guardar antes de publicar el estado. — **Justificación:** lo que se ve siempre es lo que sobrevive a un reinicio (6.4, 7.2). — **Alternativa considerada:** publicar y guardar en segundo plano; un fallo dejaría un hábito que desaparece al reabrir.
 - **Decisión:** dato dañado = sin hábito, sin borrar. — **Justificación:** el MVP no tiene pantalla de recuperación y no se pierde nada hasta crear otro. — **Alternativa considerada:** borrar al detectar daño; pierde datos que podrían inspeccionarse.
+- **Decisión:** providers de hábito en `lib/game/habit/`. — **Justificación:** `PlotSelection`, `CityGame` y `HabitSiteComponent` los leen; con el mismo patrón que `plotSelectionProvider`, la escena no depende de la interfaz. Corregido el 2026-12-09 a partir de un hallazgo del planner. — **Alternativa considerada:** `lib/ui/state/` (la escena dependería de la interfaz) o una capa `lib/state/` (no está en la convención del proyecto).
