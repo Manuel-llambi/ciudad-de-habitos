@@ -28,7 +28,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T2 | `Habit.restore` y `HabitField.completedDates` | 8.4, 9.1, 9.4 | [x] Hecha |
 | T3 | `HabitJsonCodec`: `encode` y `decode` de ida y vuelta | 9.1, 9.2, 9.3 | [x] Hecha |
 | T4 | `HabitJsonCodec.decode`: datos dañados dan `null` | 8.4, 9.4 | [x] Hecha |
-| T5 | `HabitRepository`, `HabitStorageException` y `SharedPrefsHabitRepository` | 6.4, 7.1, 8.3, 8.4 | [ ] Pendiente |
+| T5 | `HabitRepository`, `HabitStorageException` y `SharedPrefsHabitRepository` | 6.4, 7.1, 8.3, 8.4 | [x] Hecha |
 | T6 | Providers de hábito y `HabitStore.create`: guardar antes de publicar | 6.3, 6.4, 7.1, 7.2, 7.3, 8.1 | [ ] Pendiente |
 | T7 | `PlotSelection.back()` | 1.3, 1.4 | [ ] Pendiente |
 | T8 | `PlotSelection` se apaga con hábito creado | 6.5, 6.8, 8.2 | [ ] Pendiente |
@@ -240,7 +240,16 @@ Tests en `test/data/shared_prefs_habit_repository_test.dart` (la carpeta la crea
 
 **Decision log:**
 
+- 2026-12-09 — `HabitStorageException` lleva un `reason` (como `InvalidHabitException`) y `toString` `'HabitStorageException: <reason>'`; cuando `setString` lanza, el `reason` incluye el error original, pero la excepción que sale es siempre la propia — **Justificación:** `toString` legible para depurar sin filtrar el tipo de la excepción de la plataforma.
+- 2026-12-09 — `load` lee con `_prefs.get(key)` y solo decodifica si el valor es `String` — **Justificación:** `getString` hace `as String?` y lanzaría `TypeError` con otro tipo guardado.
+- 2026-12-09 — Se verificó con dos mutaciones (`getString` en `load`; ignorar el `false` de `setString`): la primera hace fallar "a value of another type loads null without throwing", la segunda "throws HabitStorageException when setString returns false"; se restauró — **Justificación:** confirmar que las dos guardas están fijadas.
+- 2026-12-09 — Capas: `rg shared_preferences lib` solo encuentra `lib/data/shared_prefs_habit_repository.dart`; `habit_repository.dart` importa solo `habit.dart` — **Justificación:** criterio de capas, revisado sin test.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/data/shared_prefs_habit_repository_test.dart` (8 tests: `load` sin nada, lectura de la clave `'habit'`, dato dañado que se conserva, valor de otro tipo; `save` que escribe y se vuelve a leer, reemplazo, `false` y excepción de `setString` como `HabitStorageException`). Suite: 252 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T6 — Providers de hábito y `HabitStore.create`: guardar antes de publicar
 

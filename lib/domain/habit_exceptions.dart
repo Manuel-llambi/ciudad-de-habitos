@@ -22,3 +22,15 @@ class HabitAlreadyCompletedException implements Exception {
   String toString() =>
       'HabitAlreadyCompletedException: the habit already reached its goal';
 }
+
+/// Thrown when the habit could not be saved on the device. Unlike the other
+/// habit exceptions, it is expected: the UI shows an error and lets the
+/// user retry.
+class HabitStorageException implements Exception {
+  const HabitStorageException(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'HabitStorageException: $reason';
+}
