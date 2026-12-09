@@ -14,6 +14,7 @@ import 'iso/camera_math.dart';
 import 'iso/iso_projection.dart';
 import 'map_config.dart';
 import 'plot/ghost_plot_component.dart';
+import 'plot/habit_site_component.dart';
 import 'plot/plot_placement.dart';
 import 'plot/plot_selection.dart';
 import 'scatter/plot_clearing.dart';
@@ -55,6 +56,7 @@ class CityGame extends FlameGame
       world.add(DecorComponent(element, _decorPictures));
     }
     world.add(GhostPlotComponent());
+    world.add(HabitSiteComponent());
 
     if (habit == null) {
       final center = tileToWorld(
@@ -76,6 +78,11 @@ class CityGame extends FlameGame
     for (final component in touching) {
       component.removeFromParent();
     }
+  }
+
+  /// Centers the camera on [plot], keeping the current zoom.
+  void centerOnPlot(Plot plot) {
+    _apply(centeredOnPlot(plot, camera.viewfinder.zoom));
   }
 
   @override

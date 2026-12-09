@@ -34,7 +34,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T8 | `PlotSelection` se apaga con hábito creado | 6.5, 6.8, 8.2 | [x] Hecha |
 | T9 | `centeredOnPlot`: cámara centrada en la parcela | 6.6, 8.1 | [x] Hecha |
 | T10 | `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada | 8.1, 8.2 | [x] Hecha |
-| T11 | `CityGame.centerOnPlot` y `HabitSiteComponent`: limpiar y centrar al crear | 6.5, 6.6, 7.2 | [ ] Pendiente |
+| T11 | `CityGame.centerOnPlot` y `HabitSiteComponent`: limpiar y centrar al crear | 6.5, 6.6, 7.2 | [x] Hecha |
 | T12 | `HabitFormSheet`: contenido inicial | 1.1, 2.1, 3.1, 4.1, 5.1, 6.1 | [ ] Pendiente |
 | T13 | `HabitFormSheet`: límites sin contador y "Empezar obra" habilitado | 2.3, 3.3, 6.1, 6.2 | [ ] Pendiente |
 | T14 | `HabitFormSheet`: selector de hora | 4.2, 4.3 | [ ] Pendiente |
@@ -434,7 +434,17 @@ Tests en `test/game/plot/habit_site_component_test.dart`, con `pumpCityGame(over
 
 **Decision log:**
 
+- 2026-12-09 — `HabitSiteComponent` usa `HasGameReference<CityGame>` junto a `RiverpodComponentMixin` para llamar a `game.clearPlot` y `game.centerOnPlot` — **Justificación:** acceso tipado al juego sin pasarlo por constructor.
+- 2026-12-09 — El test de 6.6 compara el zoom con `closeTo(1.7, 1e-6)` en vez de igualdad exacta — **Justificación:** el `viewfinder` de Flame guarda el zoom como `float` de 32 bits (`1.7000000476837158`); el criterio (zoom 1,7 intacto, no `MapConfig.initialZoom`) se mantiene.
+- 2026-12-09 — `isVectorCloseTo` se copió en `habit_site_component_test.dart` — **Justificación:** está definido dentro de `city_game_test.dart` y no en un archivo compartido; no se movió para no tocar ese archivo en esta tarea.
+- 2026-12-09 — Mutación esperada: registrar el listener después de `super.onMount()` hace fallar 6.5 y 6.6 (el listener nunca se copia al juego). Otra mutación, `centerOnPlot` con `MapConfig.initialZoom`, hace fallar 6.6. Se restauró — **Justificación:** confirmar el orden de registro y el zoom actual.
+- 2026-12-09 — Ningún test previo cuenta los hijos del `world`; no hubo que ajustar nada — **Justificación:** criterio "sin regresiones".
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/plot/habit_site_component_test.dart` (4 tests: un solo `HabitSiteComponent` en el `world`, crear el hábito retira los elementos de la parcela y oculta el fantasma, centra la cámara con el zoom intacto, un guardado fallido deja los 45 elementos y la cámara en `(0, 256)`). Suite: 276 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T12 — `HabitFormSheet`: contenido inicial
 
