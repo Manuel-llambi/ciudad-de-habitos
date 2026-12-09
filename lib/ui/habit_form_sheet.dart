@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/habit.dart';
+import '../domain/habit_exceptions.dart';
 import '../domain/reminder_time.dart';
 import '../game/habit/habit_providers.dart';
 import '../game/plot/plot_selection.dart';
@@ -24,6 +25,9 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   /// True while the habit is being saved, so a second tap cannot create
   /// another one.
   bool _saving = false;
+
+  /// True after a failed save, until the form goes away.
+  bool _error = false;
 
   @override
   void initState() {
@@ -57,14 +61,24 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     // BottomPanel only shows the form with a confirmed plot.
     final plot = (ref.read(plotSelectionProvider) as ConfirmedPlot).plot;
     setState(() => _saving = true);
-    await ref
-        .read(habitStoreProvider.notifier)
-        .create(
-          name: _name.text,
-          purpose: _purpose.text,
-          reminder: ReminderTime(_reminder.hour, _reminder.minute),
-          plot: plot,
-        );
+    try {
+      await ref
+          .read(habitStoreProvider.notifier)
+          .create(
+            name: _name.text,
+            purpose: _purpose.text,
+            reminder: ReminderTime(_reminder.hour, _reminder.minute),
+            plot: plot,
+          );
+    } on HabitStorageException {
+      // The form may be gone (for example after "Volver" while saving).
+      if (!mounted) return;
+      // Keeps what was typed so the user can retry.
+      setState(() {
+        _saving = false;
+        _error = true;
+      });
+    }
   }
 
   @override
@@ -104,6 +118,12 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
             child: Text(_reminder.format(context), style: label),
           ),
           Text('Duración: 7 días', style: label),
+          // The message color is style work (T27); here it takes the role.
+          if (_error)
+            Text(
+              'No se pudo guardar. Probá de nuevo.',
+              style: textTheme.bodyMedium,
+            ),
           Row(
             children: [
               Expanded(

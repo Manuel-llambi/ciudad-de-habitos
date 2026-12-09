@@ -40,7 +40,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T14 | `HabitFormSheet`: selector de hora | 4.2, 4.3 | [x] Hecha |
 | T15 | `HabitFormSheet`: desplazamiento sobre el teclado | 1.5 | [x] Hecha |
 | T16 | `HabitFormSheet`: "Empezar obra" crea el hábito y "Volver" regresa | 1.3, 3.4, 6.3, 6.7 | [x] Hecha |
-| T17 | `HabitFormSheet`: error al guardar y reintento | 7.1, 7.3 | [ ] Pendiente |
+| T17 | `HabitFormSheet`: error al guardar y reintento | 7.1, 7.3 | [x] Hecha |
 | T18 | `BottomPanel`: tarjeta, formulario o nada | 1.1, 1.2, 6.5, 6.8, 8.2, 8.3 | [ ] Pendiente |
 | T19 | `CityApp` con `BottomPanel`: flujo completo | 1.1, 1.3, 6.5, 6.6, 6.8, 7.2, 8.1, 8.2, 8.3 | [ ] Pendiente |
 | T20 | `main`: cargar el hábito antes de `runApp` | 6.4 (soporte), 8.1, 8.2, 8.3 (cableado) | [ ] Pendiente |
@@ -675,7 +675,15 @@ Ciclo TDD, en este orden (cada paso tiene su rojo real sobre el código del paso
 
 **Decision log:**
 
+- 2026-12-09 — Rojos reales en el orden pedido: paso 1, la `HabitStorageException` se escapaba del `onPressed` (los tres tests del paso fallaron por eso; datos intactos y reintento pasaron con el mismo verde, como guardas); paso 2, no había mensaje; paso 3, `setState() called after dispose()` al fallar el guardado con el formulario desmontado.
+- 2026-12-09 — El mensaje usa `textTheme.bodyMedium` sin `copyWith` de color — **Justificación:** sin color propio; el color del mensaje (y el ícono de alerta) es estilo. El criterio de diseño de esta tarea nombra T21, pero en la tabla de tareas el mensaje de error es T27; el comentario del código apunta a T27.
+- 2026-12-09 — Helper `failOnce` dentro del grupo `save error`: escribe 'Leer', 'Para dormir', elige 7:30, pone `failNext` y toca "Empezar obra" — **Justificación:** el recorrido se repite en cuatro tests.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/habit_form_sheet_test.dart`, grupo `save error` (6 tests: el botón se rehabilita sin excepción ni hábito, los datos quedan intactos, el reintento crea el hábito, el mensaje aparece arriba de los botones, sin mensaje antes del fallo, un fallo con el formulario desmontado no lanza). Suite: 304 tests; `flutter analyze` sin issues.
+- **Notas:** revisión al cerrar: el `catch` es `on HabitStorageException`; el camino feliz sigue sin `setState` después del `await`.
 
 ## T18 — `BottomPanel`: tarjeta, formulario o nada
 

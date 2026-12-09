@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ciudad_de_habitos/domain/habit_exceptions.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
@@ -506,6 +507,110 @@ void main() {
       await tester.pump();
       expect(fake.saveCount, 1);
       expect(container.read(habitStoreProvider), isNotNull);
+    });
+  });
+
+  group('save error', () {
+    /// Fills the form with 'Leer', 'Para dormir' and 7:30, then taps
+    /// "Empezar obra" with the next save failing.
+    Future<void> failOnce(WidgetTester tester, FakeHabitRepository fake) async {
+      await tester.enterText(find.byType(TextField).at(0), 'Leer');
+      await tester.enterText(find.byType(TextField).at(1), 'Para dormir');
+      await openPicker(tester, '21:00');
+      await typeTime(tester, '7', '30');
+      await confirmPicker(tester);
+      fake.failNext = true;
+      await tester.tap(buttonOf('Empezar obra'));
+      await tester.pump();
+    }
+
+    testWidgets('7.1: a failed save re-enables "Empezar obra"', (tester) async {
+      final fake = FakeHabitRepository();
+      final container = await pumpFormOnPlot(tester, fake);
+
+      await failOnce(tester, fake);
+
+      expect(tester.takeException(), isNull);
+      expect(buttonWidget(tester, 'Empezar obra').onPressed, isNotNull);
+      expect(container.read(habitStoreProvider), isNull);
+      expect(fake.saved, isNull);
+      expect(fake.saveCount, 1);
+    });
+
+    testWidgets('7.1: a failed save keeps what was typed', (tester) async {
+      final fake = FakeHabitRepository();
+      await pumpFormOnPlot(tester, fake);
+
+      await failOnce(tester, fake);
+
+      expect(fieldText(tester, 0), 'Leer');
+      expect(fieldText(tester, 1), 'Para dormir');
+      expect(find.text('07:30'), findsOneWidget);
+    });
+
+    testWidgets('7.3: retrying after a failure creates the habit', (
+      tester,
+    ) async {
+      final fake = FakeHabitRepository();
+      final container = await pumpFormOnPlot(tester, fake);
+
+      await failOnce(tester, fake);
+      await tester.tap(buttonOf('Empezar obra'));
+      await tester.pump();
+
+      expect(fake.saveCount, 2);
+      final habit = fake.saved!;
+      expect(habit.name, 'Leer');
+      expect(habit.purpose, 'Para dormir');
+      expect(habit.reminder, ReminderTime(7, 30));
+      expect(habit.plot, const Plot(4, 7));
+      expect(habit.seed, 42);
+      expect(container.read(habitStoreProvider), same(habit));
+    });
+
+    testWidgets('7.1: a failed save shows the error above the buttons', (
+      tester,
+    ) async {
+      final fake = FakeHabitRepository();
+      await pumpFormOnPlot(tester, fake);
+
+      await failOnce(tester, fake);
+
+      final message = find.text('No se pudo guardar. Probá de nuevo.');
+      expect(message, findsOneWidget);
+      expect(
+        tester.getRect(message).bottom,
+        lessThanOrEqualTo(tester.getRect(buttonOf('Volver')).top),
+      );
+    });
+
+    testWidgets('7.1: no error before a failed save', (tester) async {
+      final fake = FakeHabitRepository();
+      await pumpFormOnPlot(tester, fake);
+      final message = find.text('No se pudo guardar. Probá de nuevo.');
+      expect(message, findsNothing);
+
+      await tester.enterText(find.byType(TextField).at(0), 'Leer');
+      await tester.pump();
+      expect(message, findsNothing);
+    });
+
+    testWidgets('a save failing after the form is gone throws nothing', (
+      tester,
+    ) async {
+      final fake = FakeHabitRepository();
+      await pumpFormOnPlot(tester, fake);
+      final pending = fake.pending = Completer<void>();
+
+      await tester.enterText(find.byType(TextField).at(0), 'Leer');
+      await tester.pump();
+      await tester.tap(buttonOf('Empezar obra'));
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+
+      pending.completeError(const HabitStorageException('gone'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     });
   });
 }
