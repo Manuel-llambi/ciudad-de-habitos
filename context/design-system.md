@@ -268,3 +268,4 @@ Definido en el Design System del proyecto, no entra en el MVP 1:
 - Lienzo de diseño con las tres propuestas (edificio inaugurado, etapas de obra y elementos del terreno): https://claude.ai/artifact/Sx1W7xk4oQYZ4WWBekkcG4
 - Design System del proyecto en Claude (proyecto "App de habitos"): `Design System - Ciudad de Habitos.md`.
 - TODO: link a Figma, si existe.
+- **Fuente del DS:** repositorio `C:/Users/manue/Desktop/Prueba-DS-AI` (design system en construcción). Archivo de Figma `XsHRYuRuzQOj7FaXZ8KbIc`; los reportes de pantalla del skill `screen-design` viven en la página "Reportes de pantallas". El DS todavía no se consume desde la app.
