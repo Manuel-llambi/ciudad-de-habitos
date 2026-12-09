@@ -83,6 +83,13 @@ class PlotSelection extends Notifier<PlotSelectionState> {
       state = ConfirmedPlot(current.plot);
     }
   }
+
+  /// Goes back from a confirmed plot to choosing that same plot, so the
+  /// form can be left without losing it. Ignored otherwise.
+  void back() {
+    final current = state;
+    if (current is ConfirmedPlot) state = ChoosingPlot(current.plot);
+  }
 }
 
 final plotSelectionProvider =

@@ -30,7 +30,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T4 | `HabitJsonCodec.decode`: datos dañados dan `null` | 8.4, 9.4 | [x] Hecha |
 | T5 | `HabitRepository`, `HabitStorageException` y `SharedPrefsHabitRepository` | 6.4, 7.1, 8.3, 8.4 | [x] Hecha |
 | T6 | Providers de hábito y `HabitStore.create`: guardar antes de publicar | 6.3, 6.4, 7.1, 7.2, 7.3, 8.1 | [x] Hecha |
-| T7 | `PlotSelection.back()` | 1.3, 1.4 | [ ] Pendiente |
+| T7 | `PlotSelection.back()` | 1.3, 1.4 | [x] Hecha |
 | T8 | `PlotSelection` se apaga con hábito creado | 6.5, 6.8, 8.2 | [ ] Pendiente |
 | T9 | `centeredOnPlot`: cámara centrada en la parcela | 6.6, 8.1 | [ ] Pendiente |
 | T10 | `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada | 8.1, 8.2 | [ ] Pendiente |
@@ -309,7 +309,14 @@ En `lib/game/plot/plot_selection.dart`, agregar `void back()`: de `ConfirmedPlot
 
 **Decision log:**
 
+- 2026-12-09 — Los casos de 1.3 / 1.4 se separaron en dos tests ("reopens the choice with the same plot" y "after going back, another plot can be chosen") — **Justificación:** cada uno parte de un contenedor limpio del `setUp`.
+- 2026-12-09 — Se verificó con dos mutaciones (`back` que pasa a `NoPlot` desde `ConfirmedPlot`; `back` que actúa como `cancel` en cualquier otro estado): la primera hace fallar "reopens the choice with the same plot", la segunda "does nothing while choosing, valid or not"; se restauró — **Justificación:** confirmar que la parcela se conserva y que `back` mira el estado.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/plot/plot_selection_test.dart`, grupo `back` (4 tests: vuelve a elegir la misma parcela y se puede reconfirmar, se puede elegir otra, sin parcela no cambia, eligiendo válida o inválida no cambia). Los 11 tests previos pasan sin cambios. Suite: 263 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T8 — `PlotSelection` se apaga con hábito creado
 

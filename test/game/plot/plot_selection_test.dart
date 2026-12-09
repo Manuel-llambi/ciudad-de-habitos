@@ -90,6 +90,45 @@ void main() {
     expect(state(), const ConfirmedPlot(valid));
   });
 
+  group('back', () {
+    test('reopens the choice with the same plot', () {
+      notifier()
+        ..select(valid)
+        ..confirm()
+        ..back();
+      expect(state(), const ChoosingPlot(valid));
+
+      notifier().confirm();
+      expect(state(), const ConfirmedPlot(valid));
+    });
+
+    test('after going back, another plot can be chosen', () {
+      notifier()
+        ..select(valid)
+        ..confirm()
+        ..back()
+        ..select(const Plot(10, 2));
+      expect(state(), const ChoosingPlot(Plot(10, 2)));
+    });
+
+    test('does nothing without a plot', () {
+      notifier().back();
+      expect(state(), const NoPlot());
+    });
+
+    test('does nothing while choosing, valid or not', () {
+      notifier()
+        ..select(valid)
+        ..back();
+      expect(state(), const ChoosingPlot(valid));
+
+      notifier()
+        ..select(invalid)
+        ..back();
+      expect(state(), const ChoosingPlot(invalid));
+    });
+  });
+
   group('states', () {
     test('compare by value', () {
       // Built at runtime: const instances would be identical and prove nothing.
