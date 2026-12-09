@@ -25,7 +25,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `ReminderTime`: `==`, `hashCode` y `toString` | 9.1 (soporte) | [x] Hecha |
-| T2 | `Habit.restore` y `HabitField.completedDates` | 8.4, 9.1, 9.4 | [ ] Pendiente |
+| T2 | `Habit.restore` y `HabitField.completedDates` | 8.4, 9.1, 9.4 | [x] Hecha |
 | T3 | `HabitJsonCodec`: `encode` y `decode` de ida y vuelta | 9.1, 9.2, 9.3 | [ ] Pendiente |
 | T4 | `HabitJsonCodec.decode`: datos dañados dan `null` | 8.4, 9.4 | [ ] Pendiente |
 | T5 | `HabitRepository`, `HabitStorageException` y `SharedPrefsHabitRepository` | 6.4, 7.1, 8.3, 8.4 | [ ] Pendiente |
@@ -139,7 +139,15 @@ Tests en `test/domain/habit_test.dart`, grupo nuevo `Habit.restore`, reusando `t
 
 **Decision log:**
 
+- 2026-12-09 — `create` pasó a delegar en `restore` con `completedDates: const {}`; los chequeos de largo de nombre y para qué quedan una sola vez en `habit.dart`, dentro de `restore` (revisado al cerrar la tarea) — **Justificación:** criterio "sin duplicar" del diseño.
+- 2026-12-09 — Se verificó con una mutación (`>=` en vez de `>` en el chequeo de `goalDays`): falla "accepts exactly the goal of seven days"; se restauró — **Justificación:** confirmar que el borde de 7 días está fijado.
+- 2026-12-09 — `dart format` reacomodó un `expect` previo de `habit_test.dart`; se devolvió a su forma original — **Justificación:** los tests previos quedan sin cambios.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/domain/habit_test.dart`, grupo `Habit.restore` (5 tests: datos y estado con 3 días, borde de 7 días, 8 días rechazados con `HabitField.completedDates`, validaciones de nombre y para qué, recorte de espacios). Suite: 231 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T3 — `HabitJsonCodec`: `encode` y `decode` de ida y vuelta
 

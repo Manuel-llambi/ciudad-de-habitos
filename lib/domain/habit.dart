@@ -34,6 +34,25 @@ class Habit {
     required ReminderTime reminder,
     required Plot plot,
     required int seed,
+  }) => Habit.restore(
+    name: name,
+    purpose: purpose,
+    reminder: reminder,
+    plot: plot,
+    seed: seed,
+    completedDates: const {},
+  );
+
+  /// Rebuilds a saved habit with its completed days. Applies the same
+  /// validation as [Habit.create] and also throws [InvalidHabitException]
+  /// if there are more than [goalDays] completed days.
+  factory Habit.restore({
+    required String name,
+    required String purpose,
+    required ReminderTime reminder,
+    required Plot plot,
+    required int seed,
+    required Set<CalendarDate> completedDates,
   }) {
     final trimmedName = name.trim();
     final nameLength = trimmedName.characters.length;
@@ -54,13 +73,20 @@ class Habit {
       );
     }
 
+    if (completedDates.length > goalDays) {
+      throw InvalidHabitException(
+        HabitField.completedDates,
+        'at most $goalDays completed days, got ${completedDates.length}',
+      );
+    }
+
     return Habit._(
       name: trimmedName,
       purpose: trimmedPurpose,
       reminder: reminder,
       plot: plot,
       seed: seed,
-      completedDates: const {},
+      completedDates: completedDates,
     );
   }
 

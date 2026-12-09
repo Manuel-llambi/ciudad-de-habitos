@@ -272,4 +272,69 @@ void main() {
       );
     });
   });
+
+  group('Habit.restore', () {
+    final start = CalendarDate(2026, 12, 9);
+    Set<CalendarDate> days(int n) => {
+      for (var i = 0; i < n; i++) start.addDays(i),
+    };
+
+    Habit restoreWith({
+      String name = 'Leer 20 minutos',
+      String purpose = 'Para dormir mejor',
+      Set<CalendarDate>? dates,
+    }) => Habit.restore(
+      name: name,
+      purpose: purpose,
+      reminder: ReminderTime(21, 0),
+      plot: const Plot(6, 7),
+      seed: 1234567,
+      completedDates: dates ?? days(3),
+    );
+
+    test('9.1 rebuilds the habit with its completed days', () {
+      final dates = days(3);
+      final habit = restoreWith(dates: dates);
+
+      expect(habit.name, 'Leer 20 minutos');
+      expect(habit.purpose, 'Para dormir mejor');
+      expect(habit.reminder, ReminderTime(21, 0));
+      expect(habit.plot, const Plot(6, 7));
+      expect(habit.seed, 1234567);
+      expect(habit.completedDates, dates);
+      expect(habit.completedCount, 3);
+      expect(habit.stage, stageFor(3));
+    });
+
+    test('9.1 accepts exactly the goal of seven days', () {
+      final habit = restoreWith(dates: days(7));
+
+      expect(habit.completedCount, 7);
+      expect(habit.isCompleted, isTrue);
+    });
+
+    test('9.4 rejects more completed days than the goal', () {
+      expect(
+        () => restoreWith(dates: days(8)),
+        throwsInvalid(HabitField.completedDates),
+      );
+    });
+
+    test('8.4 applies the same name and purpose validation as create', () {
+      expect(() => restoreWith(name: ''), throwsInvalid(HabitField.name));
+      expect(() => restoreWith(name: '   '), throwsInvalid(HabitField.name));
+      expect(() => restoreWith(name: 'a' * 25), throwsInvalid(HabitField.name));
+      expect(
+        () => restoreWith(purpose: 'a' * 91),
+        throwsInvalid(HabitField.purpose),
+      );
+    });
+
+    test('8.4 trims name and purpose like create', () {
+      final habit = restoreWith(name: '  Leer  ', purpose: '  Para dormir  ');
+
+      expect(habit.name, 'Leer');
+      expect(habit.purpose, 'Para dormir');
+    });
+  });
 }

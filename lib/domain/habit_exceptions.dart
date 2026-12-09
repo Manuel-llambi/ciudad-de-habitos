@@ -1,5 +1,5 @@
 /// Habit fields that can fail validation.
-enum HabitField { name, purpose, reminder }
+enum HabitField { name, purpose, reminder, completedDates }
 
 /// Thrown when a habit is built with invalid data. Only a bug can cause it:
 /// the UI is expected to block invalid input before reaching the domain.
