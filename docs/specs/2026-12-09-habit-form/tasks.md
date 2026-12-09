@@ -33,7 +33,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T7 | `PlotSelection.back()` | 1.3, 1.4 | [x] Hecha |
 | T8 | `PlotSelection` se apaga con hábito creado | 6.5, 6.8, 8.2 | [x] Hecha |
 | T9 | `centeredOnPlot`: cámara centrada en la parcela | 6.6, 8.1 | [x] Hecha |
-| T10 | `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada | 8.1, 8.2 | [ ] Pendiente |
+| T10 | `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada | 8.1, 8.2 | [x] Hecha |
 | T11 | `CityGame.centerOnPlot` y `HabitSiteComponent`: limpiar y centrar al crear | 6.5, 6.6, 7.2 | [ ] Pendiente |
 | T12 | `HabitFormSheet`: contenido inicial | 1.1, 2.1, 3.1, 4.1, 5.1, 6.1 | [ ] Pendiente |
 | T13 | `HabitFormSheet`: límites sin contador y "Empezar obra" habilitado | 2.3, 3.3, 6.1, 6.2 | [ ] Pendiente |
@@ -402,7 +402,16 @@ Harness: `pumpCityGame` (`test/game/city_game_harness.dart`) suma un parámetro 
 
 **Decision log:**
 
+- 2026-12-09 — `pumpCityGame` suma `{List<Override> overrides = const []}` y lo pasa al `ProviderScope`; `Override` se importa con `package:flutter_riverpod/misc.dart` `show Override` — **Justificación:** lo pide la tarea; las llamadas existentes sin argumentos no cambian.
+- 2026-12-09 — `decorIn` subió del grupo `clearPlot` al nivel superior del archivo (fuera de `main`) — **Justificación:** reutilizarlo en el grupo nuevo; el cuerpo de los tests de `clearPlot` no cambia.
+- 2026-12-09 — La cámara inicial se aplica con `_apply` en los dos casos (sin hábito, `CameraView` con el centro del mapa; con hábito, `centeredOnPlot`) — **Justificación:** un solo camino para fijar la cámara; sin hábito el resultado es el mismo de antes (`(0, 256)`, zoom 1).
+- 2026-12-09 — El test de 8.2 (toque sin parcela) ya pasaba antes de cambiar `onLoad` — **Justificación:** la regla vive en `PlotSelection` (T8); el test queda como guarda de que el override llega a la escena. Los dos tests de 8.1 fallaron primero (45 elementos y cámara en `(0, 256)`).
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/city_game_test.dart`, grupo `with a saved habit` (3 tests: elementos sin los de la parcela en el mismo orden, cámara en `(288, 272)` con zoom inicial, toque que no muestra parcela y fantasma oculto). Los tests previos de `city_game_test.dart`, `ghost_plot_component_test.dart` y `city_app_test.dart` pasan sin cambios. Suite: 272 tests; `flutter analyze` sin issues.
+- **Notas:** `city_game.dart` no importa nada de `lib/ui/`.
 
 ## T11 — `CityGame.centerOnPlot` y `HabitSiteComponent`: limpiar y centrar al crear
 

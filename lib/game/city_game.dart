@@ -9,6 +9,7 @@ import 'package:flame/input.dart' show TapDetector;
 import 'package:flame_riverpod/flame_riverpod.dart';
 
 import '../domain/plot.dart';
+import 'habit/habit_providers.dart';
 import 'iso/camera_math.dart';
 import 'iso/iso_projection.dart';
 import 'map_config.dart';
@@ -43,18 +44,26 @@ class CityGame extends FlameGame
   Future<void> onLoad() async {
     // RiverpodGameMixin.onLoad binds `ref` to this game.
     await super.onLoad();
+    // With a saved habit, its plot starts clear and centered, so no trees
+    // are seen before being removed.
+    final habit = ref.read(habitStoreProvider);
+    final decor = scatterDecor(MapConfig.terrainSeed);
+
     world.add(GroundLayer());
-    for (final decor in scatterDecor(MapConfig.terrainSeed)) {
-      world.add(DecorComponent(decor, _decorPictures));
+    for (final element
+        in habit == null ? decor : decorOutsidePlot(decor, habit.plot)) {
+      world.add(DecorComponent(element, _decorPictures));
     }
     world.add(GhostPlotComponent());
 
-    final center = tileToWorld(
-      const Point(MapConfig.size / 2, MapConfig.size / 2),
-    );
-    camera.viewfinder
-      ..position = Vector2(center.x, center.y)
-      ..zoom = MapConfig.initialZoom;
+    if (habit == null) {
+      final center = tileToWorld(
+        const Point(MapConfig.size / 2, MapConfig.size / 2),
+      );
+      _apply(CameraView(center: center, zoom: MapConfig.initialZoom));
+    } else {
+      _apply(centeredOnPlot(habit.plot, MapConfig.initialZoom));
+    }
   }
 
   /// Removes the decor whose crown overlaps [plot], so the building site

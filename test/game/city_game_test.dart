@@ -1,6 +1,10 @@
+import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
+import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
+import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/map_config.dart';
+import 'package:ciudad_de_habitos/game/plot/ghost_plot_component.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/game/scatter/decor.dart';
 import 'package:ciudad_de_habitos/game/scatter/plot_clearing.dart';
@@ -51,6 +55,11 @@ void scroll(CityGame game, {required Offset at, required double dy}) {
     ),
   );
 }
+
+List<Decor> decorIn(CityGame game) => game.world.children
+    .whereType<DecorComponent>()
+    .map((c) => c.decor)
+    .toList();
 
 void main() {
   testWidgets('shares the provider container with the widget tree', (
@@ -106,11 +115,6 @@ void main() {
   });
 
   group('clearPlot', () {
-    List<Decor> decorIn(CityGame game) => game.world.children
-        .whereType<DecorComponent>()
-        .map((c) => c.decor)
-        .toList();
-
     testWidgets('removes only the elements that touch the plot', (
       tester,
     ) async {
@@ -394,6 +398,55 @@ void main() {
 
       expect(game.camera.viewfinder.zoom, isNot(1));
       expect(selectionOf(tester), expected);
+    });
+  });
+
+  group('with a saved habit', () {
+    const plot = Plot(12, 3);
+    final habit = Habit.create(
+      name: 'Leer',
+      reminder: ReminderTime(21, 0),
+      plot: plot,
+      seed: 1,
+    );
+
+    Future<CityGame> pumpWithHabit(WidgetTester tester) => pumpCityGame(
+      tester,
+      overrides: [initialHabitProvider.overrideWithValue(habit)],
+    );
+
+    testWidgets('8.1 starts without the elements on the plot', (tester) async {
+      final game = await pumpWithHabit(tester);
+
+      final expected = decorOutsidePlot(
+        scatterDecor(MapConfig.terrainSeed),
+        plot,
+      );
+      expect(decorIn(game), expected);
+      expect(expected.length, lessThan(45));
+    });
+
+    testWidgets('8.1 starts with the camera centered on the plot', (
+      tester,
+    ) async {
+      final game = await pumpWithHabit(tester);
+
+      // tileToWorld(13, 4), the middle of the plot.
+      expect(game.camera.viewfinder.position, isVectorCloseTo(288, 272));
+      expect(game.camera.viewfinder.zoom, MapConfig.initialZoom);
+    });
+
+    testWidgets('8.2 a tap shows no plot', (tester) async {
+      final game = await pumpWithHabit(tester);
+
+      await tester.tapAt(const Offset(200, 400));
+      await tester.pump();
+
+      expect(containerOf(tester).read(plotSelectionProvider), const NoPlot());
+      expect(
+        game.world.children.whereType<GhostPlotComponent>().single.isVisible,
+        isFalse,
+      );
     });
   });
 }
