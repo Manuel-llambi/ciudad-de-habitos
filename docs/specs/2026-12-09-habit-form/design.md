@@ -170,13 +170,19 @@ CameraView centeredOnPlot(Plot plot, double zoom);
 - "Empezar obra": habilitado si `name.trim()` no está vacío y no está guardando. Al tocarlo: guardando = true; `await habitStore.create(...)`; si lanza `HabitStorageException`, guardando = false y error = true.
 - "Volver": `plotSelection.back()`.
 - Envuelto en `SingleChildScrollView` con `padding` inferior `MediaQuery.viewInsetsOf(context).bottom`.
-- **Requisitos:** 1.1, 1.3, 1.5, 2.1–2.3, 3.1–3.4, 4.1–4.4, 5.1, 6.1–6.3, 6.7, 7.1, 7.3.
+- **Requisitos:** 1.1, 1.3, 1.5, 2.1–2.3, 3.1–3.4, 4.1–4.5, 5.1, 6.1–6.3, 6.7, 7.1, 7.3.
 
 ### BottomPanel (nuevo, `lib/ui/`)
 
 - **Responsabilidad:** decidir qué se ve abajo. Con hábito: nada. Sin hábito y con `ConfirmedPlot`: `HabitFormSheet`. Si no: `PlotCard`.
 - `PlotCard` no cambia; `CityApp` muestra `BottomPanel` en su lugar.
 - **Requisitos:** 1.1, 1.2, 6.5, 6.8, 8.2, 8.3.
+
+### CityApp: idioma (modificado)
+
+- `MaterialApp` con `locale: Locale('es')`, `supportedLocales: [Locale('es')]` y `localizationsDelegates: GlobalMaterialLocalizations.delegates` (paquete `flutter_localizations` del SDK, dependencia nueva en `pubspec.yaml`).
+- Así el selector de hora y los demás textos de Material salen en español. El formato 12/24 h sigue saliendo de `MediaQuery.alwaysUse24HourFormat`.
+- **Requisitos:** 4.5.
 
 ### main (modificado)
 
