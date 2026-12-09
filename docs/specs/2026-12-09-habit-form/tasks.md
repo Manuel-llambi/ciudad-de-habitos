@@ -29,7 +29,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T3 | `HabitJsonCodec`: `encode` y `decode` de ida y vuelta | 9.1, 9.2, 9.3 | [x] Hecha |
 | T4 | `HabitJsonCodec.decode`: datos dañados dan `null` | 8.4, 9.4 | [x] Hecha |
 | T5 | `HabitRepository`, `HabitStorageException` y `SharedPrefsHabitRepository` | 6.4, 7.1, 8.3, 8.4 | [x] Hecha |
-| T6 | Providers de hábito y `HabitStore.create`: guardar antes de publicar | 6.3, 6.4, 7.1, 7.2, 7.3, 8.1 | [ ] Pendiente |
+| T6 | Providers de hábito y `HabitStore.create`: guardar antes de publicar | 6.3, 6.4, 7.1, 7.2, 7.3, 8.1 | [x] Hecha |
 | T7 | `PlotSelection.back()` | 1.3, 1.4 | [ ] Pendiente |
 | T8 | `PlotSelection` se apaga con hábito creado | 6.5, 6.8, 8.2 | [ ] Pendiente |
 | T9 | `centeredOnPlot`: cámara centrada en la parcela | 6.6, 8.1 | [ ] Pendiente |
@@ -282,7 +282,15 @@ Lo reutilizan T8, T10, T11 y T16–T19. Tests en `test/game/habit/habit_provider
 
 **Decision log:**
 
+- 2026-12-09 — El `setUp` arma un contenedor con el falso y la semilla fija 42; el test de estado inicial con hábito y el de la semilla por defecto arman su propio `ProviderContainer.test` — **Justificación:** cada caso solo sobreescribe lo que necesita.
+- 2026-12-09 — Se verificó con una mutación (publicar el estado antes de `save`): fallan "publishes only after the save finishes" y "a failed save rethrows and keeps the state"; se restauró — **Justificación:** confirmar que el orden guardar → publicar está fijado.
+- 2026-12-09 — Capas: `habit_providers.dart` importa solo `dart:math`, `flutter_riverpod` y `lib/domain/` (revisado con `rg`) — **Justificación:** criterio de capas, sin test.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/habit/habit_providers_test.dart` (7 tests: estado inicial nulo, estado inicial con hábito sin guardar, `create` con datos recortados y semilla, orden guardar → publicar con `pending`, fallo que no publica, reintento, semilla por defecto en `[0, 2^31)`). Nuevo falso reutilizable en `test/game/habit/fake_habit_repository.dart`. Suite: 259 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T7 — `PlotSelection.back()`
 
