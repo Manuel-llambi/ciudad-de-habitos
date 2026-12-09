@@ -208,9 +208,9 @@ Future<void> main() async {
 - **Estados:**
   - Vacío: nombre vacío, "Empezar obra" deshabilitado, hora 21:00.
   - Carga: guardando, "Empezar obra" deshabilitado.
-  - Error: texto "No se pudo guardar. Probá de nuevo." en `coral`, arriba de los botones, con los datos intactos.
+  - Error: texto "No se pudo guardar. Probá de nuevo." en `text.default` con un ícono de alerta en `danger.default` (antes `ink` y `coral`; `danger.default` sobre `surface.overlay` no alcanza para texto normal; decisión del 2026-12-09), arriba de los botones, con los datos intactos.
   - Éxito: el formulario desaparece.
-- **Componentes usados:** Formulario de hábito (sheet `cream`, esquinas de 24, grab handle 44×5, inputs de radio 14 con borde `checkboxBorder`) y el patrón de botones de Botones de parcela, de `context/design-system.md`. Roles tipográficos del tema (`titleMedium`, `bodyMedium`, `labelLarge`), solo cambiando el color.
+- **Componentes usados:** Formulario de hábito (`Drawer` del DS: `surface.overlay`, `radius.24` arriba, `shadow.xl`, grab handle 44×5; `Field` e `Input` de `radius.12` con borde `border.default`) y el patrón de botones de Botones de parcela, de `context/design-system.md`. Roles tipográficos del tema (`titleMedium`, `bodyMedium`, `labelLarge`), solo cambiando el color.
 - **Componentes o tokens nuevos propuestos:** los elementos marcados "nuevo para la app" en [Pantallas](#pantallas). Antes de `tasks.md` se agregan a `context/design-system.md` y se anotan en `context/decisions.md`, con aprobación.
 - **Links de diseño:** ver [Pantallas](#pantallas).
 
@@ -223,7 +223,7 @@ Future<void> main() async {
 - **Imagen aprobada:** 2026-12-09. Es el diseño de referencia para implementar.
 - **Elementos:**
   1. Mapa atenuado detrás del sheet (velo oscuro) — nuevo para la app
-  2. Sheet `cream` con esquinas superiores redondeadas
+  2. Sheet `surface.overlay` con esquinas superiores redondeadas
   3. Grab handle (solo la barrita)
   4. Título "Nuevo hábito"
   5. Etiqueta "¿Qué hábito querés construir?"
@@ -231,8 +231,8 @@ Future<void> main() async {
   7. Etiqueta "¿Para qué?". La marca "(opcional)" que dibuja la imagen se quitó (decisión del 2026-12-09); la etiqueta sigue el `Field.Label` del DS, como las demás. El campo sigue siendo opcional (3.4)
   8. Campo de texto de varias líneas (unas 3), ejemplo "Para dormir mejor" — nuevo para la app
   9. Etiqueta "Recordatorio"
-  10. Campo de hora: campana, hora en el formato del dispositivo, reloj; abre el selector nativo — nuevo para la app
-  11. Franja de duración: fondo `peach`, ícono de calendario naranja, "Duración: **7 días**" — nuevo para la app
+  10. Campo de hora: campana, hora en 24 h (`H:mm`, criterio 4.4), reloj; abre el selector nativo — nuevo para la app
+  11. Franja de duración: fondo `brand.subtle`, ícono de calendario `brand.default`, "Duración: **7 días**" — nuevo para la app
   12. Botón secundario "Volver" (contorno, píldora). Sigue al `Button` Outline `lg` del DS: alto 44 px, relleno blanco (`bg.default`) y borde `border.default`; la imagen lo dibuja de 52 px, crema y con borde más oscuro, y se adapta al DS (decisión del 2026-12-09)
   13. Botón principal "Empezar obra" (naranja, píldora). Sigue al `Button` Primary `lg` del DS: alto 44 px y sin sombra; la imagen lo dibuja de 52 px con una sombra inferior sólida de 4 px y se adapta al DS (decisión del 2026-12-09)
 - **Reporte del DS:** [habit-form / Nuevo hábito](https://www.figma.com/design/XsHRYuRuzQOj7FaXZ8KbIc/?node-id=57-2351). Al 2026-12-09: 13 elementos · 2 🟢 · 8 🟠 · 3 🔴.

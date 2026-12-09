@@ -9,7 +9,18 @@
 
 Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa). Verificación de cada tarea: `flutter analyze && flutter test`. Los tests viven en `test/`, espejando `lib/` (`test/domain/`, `test/data/`, `test/game/`, `test/ui/`). `lib/domain/` es Dart puro; `lib/data/` es la única capa que importa `shared_preferences`; los providers de hábito viven en `lib/game/habit/` (la escena es dueña del estado y la interfaz lo lee, como `plotSelectionProvider`). `shared_preferences` (`^2.5.6`), `flutter_riverpod`, `flame_riverpod` y `characters` ya están en `pubspec.yaml`; la única dependencia nueva es `flutter_localizations` del SDK, para el selector de hora en español (criterio 4.5, design.md, CityApp: idioma). Los widgets importan `package:material_ui/material_ui.dart` (convención de `lib/ui/`). Los tests de widgets usan `testTextTheme` (`test/ui/test_text_theme.dart`) y no montan `Scaffold`. Los tests de escena usan `pumpCityGame` y `containerOf` de `test/game/city_game_harness.dart`; los de la app, `pumpCityApp` de `test/ui/city_app_test.dart`. El repositorio falso en memoria que crea T6 (`test/game/habit/fake_habit_repository.dart`) lo reutilizan T8, T10, T11, T16–T19.
 
-`context/design-system.md` todavía no tiene los elementos marcados "nuevo para la app" en design.md (Pantallas): velo sobre el mapa, campo de varias líneas, campo de hora, franja de duración, botón secundario de contorno, borde de foco y mensaje de error. Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existentes (`AppColors`, `AppShapes`, roles del tema) y no fijan estilos nuevos; todo el estilo de la pantalla aprobada (`screens/habit-form.png`) se concentra en T21, que **no se ejecuta hasta que esos elementos estén en `context/design-system.md` y anotados en `context/decisions.md`**. La pantalla de duración futura (`screens/habit-form-duration-future.png`) queda fuera de alcance.
+Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existentes (`AppColors`, `AppShapes`, roles del tema) y no fijan estilos nuevos. El estilo de la pantalla aprobada (`screens/habit-form.png`, adaptada al DS adoptado el 2026-12-09) se reparte en T21 (velo), T24 (`Drawer` y título), T25 (etiquetas y campos), T26 (franja de duración), T27 (mensaje de error) y T28 (botones), con los tokens semánticos de `context/design-system.md`. La pantalla de duración futura (`screens/habit-form-duration-future.png`) queda fuera de alcance.
+
+**Pendientes para el estilo del formulario** (bloquean T21 y T24–T28; cada tarea dice cuáles le aplican; se resuelven en `context/design-system.md` / `context/decisions.md` o por decisión del usuario antes de ejecutarlas):
+
+- **A0 — Alcance de tokens (decisión del usuario).** `lib/ui/` usa los tokens anteriores (`AppColors.orange`/`ink`/`cream`/…, `AppShapes.radiusButton` 14 y `radiusCard` 22, `ColorScheme` y `testTextTheme` con 17/800, 14/600 y 15/800) y `PlotCard` los usa todos. Migrar la app al DS no está en requirements.md ni en design.md de esta feature (design-system.md lo deja para "la feature de tokens"). Propuesta del planner: las tareas de estilo **agregan** solo los tokens del DS que usan (nombres del DS en camelCase, por ejemplo `AppColors.surfaceOverlay`, `AppShapes.radius12`), sin renombrar ni borrar los anteriores y sin tocar `PlotCard`; la migración completa va en una feature aparte.
+- **A1 — Roles tipográficos.** El DS pide `Drawer.Title` 20/28/700, `Field.Label` 14/20/700, cuerpo 14/20/400 y `Button` `lg` 16/24/700; el tema tiene `titleMedium` 17/800, `bodyMedium` 14/600 y `labelLarge` 15/800 (pesos que el DS no tiene), compartidos con `PlotCard`, y design.md (Interfaz) nombra `titleMedium`/`bodyMedium`/`labelLarge`. Falta definir qué rol del `TextTheme` lleva cada estilo del DS: cambiar los roles existentes toca `PlotCard` (migración, A0); roles nuevos contradicen lo que nombra design.md.
+- **A2 — Velo:** opacidad de `color.bg.backdrop` (el DS dice "con opacidad" sin valor).
+- **A3 — `Input`:** alto `size.36` frente a la zona táctil mínima `size.44`; y padding `spacing.12` (con texto 14/20, 12 arriba y abajo da 44, no 36: ¿es solo horizontal?).
+- **A4 — Grosores:** del borde de foco (`border.focus`) y del borde del botón de contorno ("Volver").
+- **A5 — `Button` deshabilitado:** tokens de fondo y texto (design-system.md dice "estado deshabilitado del `Button` del DS" sin valores).
+- **A6 — Grab handle:** color y radio (el DS solo fija 44×5).
+- **A7 — Íconos y medidas de los elementos nuevos:** set de íconos (campana, reloj, calendario, alerta) y tamaño; radio, padding y separaciones de la franja de duración y del campo de hora; padding del `Drawer` y separación entre campos.
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
@@ -25,44 +36,51 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T10 | `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada | 8.1, 8.2 | [ ] Pendiente |
 | T11 | `CityGame.centerOnPlot` y `HabitSiteComponent`: limpiar y centrar al crear | 6.5, 6.6, 7.2 | [ ] Pendiente |
 | T12 | `HabitFormSheet`: contenido inicial | 1.1, 2.1, 3.1, 4.1, 5.1, 6.1 | [ ] Pendiente |
-| T13 | `HabitFormSheet`: límites y "Empezar obra" habilitado | 2.3, 3.3, 6.1, 6.2 | [ ] Pendiente |
-| T14 | `HabitFormSheet`: selector de hora y formato 12/24 h | 4.2, 4.3, 4.4 | [ ] Pendiente |
+| T13 | `HabitFormSheet`: límites sin contador y "Empezar obra" habilitado | 2.3, 3.3, 6.1, 6.2 | [ ] Pendiente |
+| T14 | `HabitFormSheet`: selector de hora | 4.2, 4.3 | [ ] Pendiente |
 | T15 | `HabitFormSheet`: desplazamiento sobre el teclado | 1.5 | [ ] Pendiente |
 | T16 | `HabitFormSheet`: "Empezar obra" crea el hábito y "Volver" regresa | 1.3, 3.4, 6.3, 6.7 | [ ] Pendiente |
 | T17 | `HabitFormSheet`: error al guardar y reintento | 7.1, 7.3 | [ ] Pendiente |
 | T18 | `BottomPanel`: tarjeta, formulario o nada | 1.1, 1.2, 6.5, 6.8, 8.2, 8.3 | [ ] Pendiente |
 | T19 | `CityApp` con `BottomPanel`: flujo completo | 1.1, 1.3, 6.5, 6.6, 6.8, 7.2, 8.1, 8.2, 8.3 | [ ] Pendiente |
-| T20 | `main`: cargar el hábito antes de `runApp` | 8.1, 8.2, 8.3 (cableado) | [ ] Pendiente |
-| T21 | Estilo del formulario según la pantalla aprobada (bloqueada hasta actualizar `design-system.md`) | 1.1, 2.1, 3.1, 4.1, 5.1, 7.1 (estilo) | [ ] Pendiente |
-| T22 | Verificación manual en el A55 | 1.5, 4.2, 4.4, 6.6, 8.1 | [ ] Pendiente |
+| T20 | `main`: cargar el hábito antes de `runApp` | 6.4 (soporte), 8.1, 8.2, 8.3 (cableado) | [ ] Pendiente |
+| T23 | `CityApp`: idioma español para Material (selector y hora en 24 h) | 4.4, 4.5 | [ ] Pendiente |
+| T21 | Estilo: velo detrás del formulario | 1.1 (estilo) | [ ] Pendiente |
+| T24 | Estilo: `Drawer` del formulario y título | 1.1 (estilo) | [ ] Pendiente |
+| T25 | Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS) | 2.1, 3.1, 4.1 (estilo) | [ ] Pendiente |
+| T26 | Estilo: franja de duración | 5.1 (estilo) | [ ] Pendiente |
+| T27 | Estilo: mensaje de error al guardar | 7.1 (estilo) | [ ] Pendiente |
+| T28 | Estilo: botones "Volver" y "Empezar obra" (`Button` `lg` del DS) | 1.1 (estilo) | [ ] Pendiente |
+| T22 | Verificación manual en el A55 | 1.5, 4.2, 4.3, 4.4, 4.5, 6.6, 8.1 | [ ] Pendiente |
 
 ### Cobertura de requisitos
 
 | Criterio | Tarea |
 |----------|-------|
-| 1.1 | T12 (título y botones), T18 (formulario con `ConfirmedPlot`), T19 (al tocar "Construir acá"), T21 (estilo) |
+| 1.1 | T12 (título y botones), T18 (formulario con `ConfirmedPlot`), T19 (al tocar "Construir acá"), T21 (velo), T24 (`Drawer` y título), T28 (botones) |
 | 1.2 | T18 |
 | 1.3 | T7 (regla), T16 (botón "Volver"), T19 (vuelve "Parcela lista" con sus botones) |
 | 1.4 | T7 |
 | 1.5 | T15, T22 (teclado real) |
-| 2.1 | T12, T21 (estilo) |
+| 2.1 | T12, T25 (estilo) |
 | 2.3 | T13 |
-| 3.1 | T12, T21 (estilo) |
+| 3.1 | T12, T25 (estilo) |
 | 3.3 | T13 |
 | 3.4 | T16 |
-| 4.1 | T12, T21 (estilo) |
+| 4.1 | T12, T25 (estilo) |
 | 4.2, 4.3 | T14, T22 (selector real) |
-| 4.4 | T14, T22 (ajuste del dispositivo) |
-| 5.1 | T12, T21 (estilo) |
+| 4.4 | T23, T22 |
+| 4.5 | T23, T22 (selector real en español) |
+| 5.1 | T12, T26 (estilo) |
 | 6.1 | T12 (inicial), T13 (solo espacios) |
 | 6.2 | T13 |
 | 6.3 | T6 (estado), T16 (desde el formulario) |
-| 6.4 | T5 (escritura), T6 (orden guardar → publicar) |
+| 6.4 | T5 (escritura), T6 (orden guardar → publicar), T20 (repositorio real cableado en `main`) |
 | 6.5 | T8 (fantasma oculto vía `NoPlot`), T11 (árboles retirados), T18 (formulario oculto), T19 (flujo completo) |
 | 6.6 | T9 (matemática), T11 (al crear), T19 (flujo), T22 (en el dispositivo) |
 | 6.7 | T16 |
 | 6.8 | T8 (regla), T18 (sin bienvenida), T19 (flujo) |
-| 7.1 | T5 (excepción), T6 (estado intacto), T17 (mensaje y botón), T21 (estilo del mensaje) |
+| 7.1 | T5 (excepción), T6 (estado intacto), T17 (mensaje y botón), T27 (estilo del mensaje) |
 | 7.2 | T6 (estado intacto), T11 (escena intacta), T19 (flujo) |
 | 7.3 | T6, T17 |
 | 8.1 | T6 (estado inicial), T9, T10, T19, T20 (cableado), T22 (sin parpadeo) |
@@ -344,58 +362,90 @@ Tests en `test/game/plot/habit_site_component_test.dart`, con `pumpCityGame(over
 
 **Descripción:**
 
-Crear `lib/ui/habit_form_sheet.dart` con `HabitFormSheet extends ConsumerStatefulWidget` (design.md, HabitFormSheet) que muestra, en orden y con los roles del tema (`titleMedium`, `bodyMedium`, `labelLarge`) y tokens existentes: título "Nuevo hábito"; etiqueta "¿Qué hábito querés construir?"; `TextField` de una línea con ejemplo "Leer 20 minutos" y `maxLength: Habit.maxNameLength`; etiqueta "¿Para qué?" + "(opcional)"; `TextField` de varias líneas (`minLines: 3`) con ejemplo "Para dormir mejor" y `maxLength: Habit.maxPurposeLength`; ninguno de los dos campos muestra contador (se oculta el que Flutter agrega por defecto con `maxLength`, por ejemplo con `buildCounter` que devuelve `null`); etiqueta "Recordatorio" y el campo de hora (no editable como texto) con 21:00 mostrado con `TimeOfDay.format(context)`; franja "Duración: **7 días**" sin interacción; botones "Volver" y "Empezar obra", este último deshabilitado. Las acciones y el comportamiento son T13–T17; el estilo nuevo (velo, borde de foco, relleno, botón de contorno, sombra, franja) es T21: acá no se fijan colores ni medidas que `context/design-system.md` todavía no define.
+Crear `lib/ui/habit_form_sheet.dart` con `HabitFormSheet extends ConsumerStatefulWidget` (design.md, HabitFormSheet) que muestra, en orden y con los roles del tema (`titleMedium`, `bodyMedium`, `labelLarge`) y tokens existentes: título "Nuevo hábito"; etiqueta "¿Qué hábito querés construir?"; `TextField` de una línea con ejemplo "Leer 20 minutos"; etiqueta "¿Para qué?", con el mismo estilo que las demás (design.md, Pantallas 7; decisión del 2026-12-09); `TextField` de varias líneas (`minLines: 3`) con ejemplo "Para dormir mejor"; etiqueta "Recordatorio" y el campo de hora (no editable como texto) que muestra el texto fijo `Text('21:00')`, sin `TimeOfDay` ni `TimeOfDay.format(context)` (el selector llega en T14 paso 1 y la hora guardada en estado, con su formato vía `TimeOfDay.format(context)`, en T14 paso 2, cada uno con su rojo real; el formato de 24 h en español de 4.4 lo prueba T23 dentro de `CityApp`); franja "Duración: **7 días**" sin interacción; botones "Volver" y "Empezar obra", este último deshabilitado. Los campos se crean **sin `maxLength`**: los límites (24 y 90) y el ocultamiento del contador que Flutter agrega con `maxLength` (`buildCounter` que devuelve `null`) los suma T13, para que sus tests de 2.3 y 3.3 fallen primero (decisión del usuario, 2026-12-09). Sin `maxLength`, Flutter no muestra contador, así que T12 no prueba su ausencia. Las acciones y el comportamiento son T13–T17; el estilo nuevo (velo, borde de foco, relleno, botón de contorno, franja) y las medidas del DS (`Input` de 36 px, `Button` Outline/Primary `lg` de 44 px, sin sombra; design.md, Pantallas) son T21: acá no se fijan colores ni medidas.
 
-Tests en `test/ui/habit_form_sheet_test.dart`, con un helper `pumpForm(tester, {overrides, use24h = true})` que monta `ProviderScope` → `MaterialApp(theme: buildAppTheme(textTheme: testTextTheme))` → `MediaQuery(alwaysUse24HourFormat: use24h)` → `Material` → `HabitFormSheet`, sin `Scaffold`.
+Tests en `test/ui/habit_form_sheet_test.dart`, con un helper `pumpForm(tester, {List<Override> overrides = const [], bool use24h = true})` (`Override` de `package:flutter_riverpod/misc.dart`; T12 no usa overrides, los suman T16–T17) que monta `ProviderScope(overrides: overrides)` → `MaterialApp(theme: buildAppTheme(textTheme: testTextTheme), builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: use24h), child: child!), home: Material(child: HabitFormSheet()))`, sin `Scaffold`. El `MediaQuery` va en `builder` (y no envolviendo `home`) para que también alcance a los diálogos que abre T14 con `showTimePicker`; `MediaQuery` no tiene un parámetro `alwaysUse24HourFormat` propio, se pasa por `MediaQueryData`. `use24h` queda con `true` por defecto y ningún test lo pasa en `false`: sin `localizationsDelegates`, `pumpForm` usa el inglés de EE. UU., donde 24 h hace que `TimeOfDay.format` dé "21:00"/"07:30" como espera T14; el caso del dispositivo en 12 h (4.4: igual se ve en 24 h) solo tiene un rojo real con el español de `CityApp` y lo prueba T23. T12 no depende del parámetro (muestra el texto fijo).
+
+Ciclo TDD: el test rojo es cualquiera de los de abajo (el archivo `lib/ui/habit_form_sheet.dart` no existe todavía); la implementación mínima es el árbol de widgets estático, sin controladores ni estado más allá de lo que exige `ConsumerStatefulWidget`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
 - 1.1 — se ven "Nuevo hábito", un botón "Volver" y un botón "Empezar obra" (`ButtonStyleButton` ancestros de cada texto).
-- 2.1 — se ven "¿Qué hábito querés construir?", el ejemplo "Leer 20 minutos" (como `hintText` del primer `TextField`, con el campo vacío); no aparece ningún texto con forma de contador (`find.textContaining(RegExp(r'^\d+/\d+$'))` no encuentra nada), es decir, el contador por defecto de Flutter no se muestra.
-- 3.1 — se ven "¿Para qué?" y "(opcional)", el ejemplo "Para dormir mejor" en un `TextField` con `minLines >= 3` o `maxLines > 1`, y tampoco se muestra su contador por defecto.
+- 2.1 — se ven "¿Qué hábito querés construir?" y el ejemplo "Leer 20 minutos" como `hintText` del primer `TextField` (`find.byType(TextField).at(0)`), cuyo texto está vacío; ese campo es de una línea (`maxLines == 1`).
+- 3.1 — se ve la etiqueta "¿Para qué?" (`find.text('¿Para qué?')`, coincidencia exacta, `findsOneWidget`), y el segundo `TextField` (`.at(1)`) tiene `hintText` "Para dormir mejor", texto vacío y `minLines == 3` (varias líneas). Falla si los ejemplos están en los campos cambiados o si el para qué es de una línea.
 - 4.1 — se ven "Recordatorio" y "21:00"; hay exactamente dos `TextField` en el formulario (el de hora no es un campo de texto).
 - 5.1 — se ve "Duración: 7 días" (`find.text(..., findRichText: true)` si el número va en negrita con un `TextSpan`) y la franja no contiene `EditableText` ni widgets que respondan a toques (`InkWell`, `GestureDetector`, `ButtonStyleButton`).
-- 6.1 (inicial) — "Empezar obra" está deshabilitado (`onPressed == null`) con el nombre vacío.
+- 6.1 (inicial) — "Empezar obra" está deshabilitado (`onPressed == null` en su `ButtonStyleButton` ancestro) con el nombre vacío; "Volver" está habilitado (`onPressed != null`, aunque su acción la complete T16).
+- Diseño (sin límites todavía) — ningún `TextField` del formulario tiene `maxLength` ni `buildCounter` (revisión al cerrar la tarea, sin test: un test de ausencia lo tendría que borrar T13).
+- Diseño (hora fija) — el campo de hora es un `Text('21:00')` literal: `habit_form_sheet.dart` no usa `TimeOfDay`, `TimeOfDay.format` ni `showTimePicker` (revisión al cerrar la tarea, sin test: los suma T14 y sus pasos 1 y 2 deben fallar primero sobre este código).
+- Diseño (sin estilo nuevo, capas) — `habit_form_sheet.dart` importa `package:material_ui/material_ui.dart`, `flutter_riverpod` y nada de `lib/data/`; no define colores ni medidas fuera de `AppColors`, `AppShapes` y los roles del tema (revisión, sin test). Los tests previos de `test/ui/` pasan; `flutter analyze` sin issues.
 
 **Decision log:**
 
 **Outcome:**
 
-## T13 — `HabitFormSheet`: límites y "Empezar obra" habilitado
+## T13 — `HabitFormSheet`: límites sin contador y "Empezar obra" habilitado
 
 **Requisitos:** 2.3, 3.3, 6.1, 6.2
 **Depende de:** T12
 
 **Descripción:**
 
-Los campos cortan en su límite de caracteres visibles (`maxLength` en Flutter cuenta `text.characters.length`, igual que el dominio), sin contador visible, y "Empezar obra" se habilita cuando `name.trim()` no está vacío (design.md, HabitFormSheet). Tests en `test/ui/habit_form_sheet_test.dart`, grupo `typing`, con `tester.enterText` (pasa por los `inputFormatters`, incluido el de `maxLength`).
+Límites (design.md, HabitFormSheet): el `TextField` del nombre suma `maxLength: Habit.maxNameLength` (24) y el del para qué `maxLength: Habit.maxPurposeLength` (90), importando las constantes de `lib/domain/habit.dart` en vez de repetir los números. En Flutter, `maxLength` agrega un `LengthLimitingTextInputFormatter` que cuenta caracteres visibles (`characters.length`), igual que el dominio. Como `maxLength` también hace que Flutter muestre un contador ("0/24", "0/90"), los dos campos suman `buildCounter` que devuelve `null` (sin contador visible, design.md). T12 dejó los campos sin `maxLength` ni `buildCounter` (decisión del usuario, 2026-12-09): todo eso es código nuevo de esta tarea.
+
+Habilitado: "Empezar obra" se habilita cuando `name.trim()` no está vacío (design.md, HabitFormSheet; el `&& !saving` lo suma T16). `HabitFormSheet` pasa a tener un `TextEditingController` para el nombre (creado en `initState`, liberado en `dispose`) y reconstruye al cambiar el texto (`onChanged` o listener del controlador con `setState`). El `onPressed` habilitado apunta a un método `_start` vacío que completa T16 (crear el hábito); en esta tarea no hace nada.
+
+Ciclo TDD, en este orden (cada paso tiene su rojo real sobre el código que dejó T12):
+
+1. Rojo 2.3: con T12 el nombre acepta 25 letras. Verde: `maxLength: Habit.maxNameLength`.
+2. Rojo 3.3: con T12 el para qué acepta 91. Verde: `maxLength: Habit.maxPurposeLength`.
+3. Rojo "sin contador": después de los pasos 1 y 2, Flutter muestra "0/24" y "0/90". Verde: `buildCounter` que devuelve `null` en los dos campos. Este test se escribe **después** de agregar `maxLength`; antes pasaría sin probar nada.
+4. Rojo 6.2: con T12 el botón está siempre deshabilitado. Verde: controlador del nombre + regla `name.trim().isNotEmpty`.
+
+Los casos de emojis de 2.3 y el de solo espacios de 6.1 se escriben junto a los pasos 1 y 4 y pasan ahí mismo: no son rojos propios, sino guardas (fallan si el límite cuenta `text.length` o si la regla usa `isNotEmpty` sin `trim()`).
+
+Tests en `test/ui/habit_form_sheet_test.dart`, grupo `typing`, con `pumpForm` de T12 y `tester.enterText` (pasa por los `inputFormatters`, incluido el de `maxLength`; la plataforma de test por defecto es Android, donde `maxLengthEnforcement` es `enforced`). El texto del campo se lee de `tester.widget<EditableText>(...).controller.text` sobre el `EditableText` descendiente de cada `TextField` (`find.byType(TextField).at(0)` para el nombre, `.at(1)` para el para qué). El estado del botón se lee del `ButtonStyleButton` ancestro de "Empezar obra" (`onPressed == null` es deshabilitado), como en T12.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 2.3 — escribir 25 caracteres deja en el campo los primeros 24; con 23 letras más `'📚'` el campo acepta el emoji (24 visibles); con 23 letras más `'👨‍👩‍👧'` (un emoji compuesto) también lo acepta. Falla si el límite usa `text.length` (cortaría antes). En ningún caso aparece un contador.
-- 3.3 — escribir 91 caracteres deja 90.
-- 6.1 — con el nombre `'   '`, "Empezar obra" sigue deshabilitado.
-- 6.2 — con `' a '`, se habilita; al borrar el nombre vuelve a deshabilitarse.
+- 2.3 — con el nombre en `'a' * 24`, `enterText` de `'a' * 24 + 'b'` deja el campo en `'a' * 24`; `enterText` de 25 letras desde vacío deja las primeras 24. Falla sin `maxLength` en el nombre (con el código de T12 quedan las 25).
+- 2.3 (visibles) — 23 letras + `'📚'` quedan enteras (24 visibles, 25 unidades UTF-16); 23 letras + `'👨‍👩‍👧'` (emoji compuesto, 8 unidades UTF-16) también. Guarda: falla si el límite cuenta `text.length` (cortaría el emoji).
+- 3.3 — con el para qué en `'a' * 90`, `enterText` de `'a' * 90 + 'b'` deja `'a' * 90`. Falla sin `maxLength` en el para qué (con el código de T12 quedan las 91).
+- Diseño (límites del dominio) — los `maxLength` usan `Habit.maxNameLength` y `Habit.maxPurposeLength`, no literales `24`/`90` (revisión al cerrar la tarea, sin test).
+- Diseño (sin contador) — con los dos campos vacíos y otra vez con los dos en su límite (24 y 90), `find.textContaining(RegExp(r'\d+/\d+'))` no encuentra nada. Falla con `maxLength` sin `buildCounter` (Flutter muestra "0/24" y "0/90", y "24/24" y "90/90" en el límite).
+- 6.1 — con el nombre `'   '`, "Empezar obra" sigue deshabilitado; con el nombre vacío y el para qué `'Para dormir'`, también (la regla mira solo el nombre). Guarda: falla si se usa `name.isNotEmpty` sin `trim()` o si mira cualquier campo.
+- 6.2 — con `' a '`, se habilita; al volver a `''`, se deshabilita (el botón sigue al texto en los dos sentidos). Con `' ' + 'a' * 22 + ' '` (24 visibles con espacios alrededor, caso borde de design.md) el campo lo acepta entero y el botón se habilita. Falla con el código de T12 (botón siempre deshabilitado) o si el botón no se reconstruye al escribir.
+- Diseño (sin regresiones, capas) — los tests de T12 pasan sin cambios (siguen viendo dos `TextField`, los ejemplos y el botón deshabilitado con el nombre vacío); `habit_form_sheet.dart` sigue sin importar nada de `lib/data/`; `flutter analyze` sin issues.
 
 **Decision log:**
 
 **Outcome:**
 
-## T14 — `HabitFormSheet`: selector de hora y formato 12/24 h
+## T14 — `HabitFormSheet`: selector de hora
 
-**Requisitos:** 4.2, 4.3, 4.4
+**Requisitos:** 4.2, 4.3
 **Depende de:** T12
 
 **Descripción:**
 
-Tocar el campo de hora llama a `showTimePicker` con la hora elegida como `initialTime`; si devuelve una hora, el campo la muestra; si devuelve `null` (cancelar), no cambia. La hora se muestra con `TimeOfDay.format(context)` (design.md, HabitFormSheet). Tests en `test/ui/habit_form_sheet_test.dart`, grupo `reminder`. Para elegir una hora en el diálogo, pasar a modo de entrada con el ícono de teclado, escribir hora y minuto con `enterText` y confirmar con el botón de aceptar del diálogo. La app no configura `localizationsDelegates`, así que los textos del diálogo salen de `DefaultMaterialLocalizations` ("OK", "Cancel"): los tests los buscan por esos textos o por `MaterialLocalizations.of(context)` y lo anotan (ver HALLAZGOS del planner sobre el idioma del selector).
+`HabitFormSheet` guarda la hora elegida en un campo del `State` (`TimeOfDay`, inicial `TimeOfDay(hour: 21, minute: 0)`). El campo de hora de T12 (texto fijo "21:00") se vuelve tocable (`InkWell` o `GestureDetector` alrededor del campo, sin volverlo `TextField`): al tocarlo, `await showTimePicker(context: context, initialTime: <hora elegida>)` con el modo por defecto (el reloj nativo de Material, 4.2); si devuelve una hora y el widget sigue montado, `setState` con la nueva; si devuelve `null` (cancelar), no cambia. La hora se muestra con `TimeOfDay.format(context)` (design.md, HabitFormSheet). T16 lee esta hora para armar `ReminderTime(hour, minute)`.
+
+Fuera de esta tarea: el formato de 24 h aunque el dispositivo esté en 12 h (4.4) y el idioma del selector (4.5). Los dos salen del español de Material que configura `CityApp` (design.md, CityApp: idioma: `material_es.arb` usa `H:mm` y `alwaysUse24HourFormat` solo puede forzar 24 h), así que solo se pueden probar con un rojo real dentro de `CityApp`: los prueba T23. `pumpForm` monta `MaterialApp` sin `localizationsDelegates` (inglés de EE. UU., `DefaultMaterialLocalizations`), donde un test de 12 h esperaría "9:00 PM", lo contrario de lo que pide 4.4; por eso T14 no prueba nada con `use24h: false`.
+
+Ciclo TDD, en este orden (cada paso tiene su rojo real sobre el código del paso anterior; sin pruebas de mutación, decisión del usuario, 2026-12-09). Supone que T12 dejó la hora como texto fijo `'21:00'`:
+
+1. Rojo 4.2: con T12, tocar el campo no abre nada. Verde: `InkWell` + `showTimePicker` con `initialTime: const TimeOfDay(hour: 21, minute: 0)`, ignorando el resultado.
+2. Rojo 4.3 (confirmar): después de elegir 7:30 y confirmar, el campo sigue en "21:00" y el diálogo reabre con 21:00. Verde: campo `TimeOfDay` en el `State`, `initialTime` desde ese campo, `setState` solo si el resultado no es `null` y el widget sigue montado, y el texto del campo con `TimeOfDay.format(context)` (la forma que fija design.md; con `pumpForm` en 24 h da "21:00" y "07:30"). El caso de cancelar se escribe junto a este paso y pasa ahí mismo: no es rojo propio, sino guarda (falla si el campo toma la hora escrita aunque se cancele o si un `null` lo rompe).
+
+Tests en `test/ui/habit_form_sheet_test.dart`, grupo `reminder`, con `pumpForm` de T12 (con su `use24h: true` por defecto). El campo se toca con `tester.tap(find.text('21:00'))` (o la hora visible) + `pumpAndSettle`. El diálogo se encuentra con `find.byType(TimePickerDialog)` y su hora inicial se lee de `tester.widget<TimePickerDialog>(...).initialTime`. Para elegir una hora: tocar `find.byIcon(Icons.keyboard_outlined)` (botón del diálogo que pasa a modo de entrada en Material 3), escribir hora y minuto con `enterText` sobre los `TextField` descendientes de `TimePickerDialog` (`find.descendant(of: find.byType(TimePickerDialog), matching: find.byType(TextField))`, `.at(0)` hora y `.at(1)` minuto; no confundir con los dos `TextField` del formulario) y confirmar o cancelar tocando el texto de `MaterialLocalizations.of(tester.element(find.byType(TimePickerDialog))).okButtonLabel` o `.cancelButtonLabel`. Se buscan por `MaterialLocalizations` y no por "OK"/"Cancel" literales para que los tests no dependan del idioma. Con `DefaultMaterialLocalizations` y 24 h, los textos esperados son "21:00" y "07:30" (dos dígitos en la hora); el "7:30" de 4.4 es el formato español y lo prueba T23.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 4.2 — tocar el campo abre un `TimePickerDialog` con `initialTime == TimeOfDay(hour: 21, minute: 0)`.
-- 4.3 (confirmar) — elegir 7:30 y confirmar muestra "07:30" en el campo (con 24 h); al volver a tocar, el diálogo abre con `initialTime` 7:30.
-- 4.3 (cancelar) — elegir 7:30 y cancelar deja "21:00".
-- 4.4 — con `alwaysUse24HourFormat: false`, el campo muestra "9:00 PM"; con `true`, "21:00". Falla si el campo arma el texto a mano.
+- 4.2 — con `pumpForm`, tocar el campo de hora abre exactamente un `TimePickerDialog` con `initialTime == const TimeOfDay(hour: 21, minute: 0)` y en modo reloj (no aparecen los `TextField` de hora y minuto hasta tocar el ícono de teclado). Falla si el campo no responde al toque o abre con otra hora.
+- 4.3 (confirmar) — elegir 7:30 en modo de entrada y confirmar cierra el diálogo y el campo muestra "07:30" (y ya no "21:00"); al volver a tocar el campo, el diálogo abre con `initialTime == const TimeOfDay(hour: 7, minute: 30)`. Falla si el campo no guarda la hora o si `initialTime` queda fijo en 21:00.
+- 4.3 (cancelar) — abrir el selector, escribir 7:30 en modo de entrada y cancelar cierra el diálogo y el campo sigue mostrando "21:00"; al volver a tocar, abre con `initialTime` 21:00. Falla si el campo toma la hora escrita aunque se cancele, o si un `null` lo rompe.
+- Diseño (formato) — el texto del campo sale de `TimeOfDay.format(context)` y no de un formateo propio (revisión al cerrar la tarea, sin test: el rojo que lo distingue es el de 4.4 en T23, con el español).
+- Diseño (campo de hora) — sigue habiendo exactamente dos `TextField` en el formulario fuera del diálogo (el campo de hora no se volvió de texto); los tests de T12 y T13 pasan sin cambios; `flutter analyze` sin issues.
 
 **Decision log:**
 
@@ -408,13 +458,21 @@ Tocar el campo de hora llama a `showTimePicker` con la hora elegida como `initia
 
 **Descripción:**
 
-El contenido va dentro de un `SingleChildScrollView` con `padding` inferior `MediaQuery.viewInsetsOf(context).bottom` (design.md, HabitFormSheet). Tests en `test/ui/habit_form_sheet_test.dart`, grupo `keyboard`, simulando el teclado con `tester.view.viewInsets = const FakeViewPadding(bottom: 300)` (y `addTearDown(tester.view.reset)`) en una pantalla de 400 × 800.
+El contenido de `HabitFormSheet` va dentro de un `SingleChildScrollView` con `padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom)` (design.md, HabitFormSheet). `CityApp` no tiene `Scaffold` (el panel de abajo es un `Align(alignment: Alignment.bottomCenter)` dentro de un `Stack`), así que nada más reacciona al teclado: ese `padding` es lo único que sube el formulario.
+
+Tests en `test/ui/habit_form_sheet_test.dart`, grupo `keyboard`. `pumpForm` (T12) suma un parámetro con nombre `bool atBottom = false` que, si es verdadero, monta `Material(child: Align(alignment: Alignment.bottomCenter, child: HabitFormSheet()))`, igual que lo pondrá `BottomPanel` en `CityApp`; con el valor por defecto el montaje de T12 no cambia. La pantalla se fija como en `city_game_harness.dart`: `tester.view.physicalSize = Size(400, alto)` y `tester.view.devicePixelRatio = 1` (con el `devicePixelRatio` de 3 por defecto, un `viewInsets` de 300 físicos serían 100 lógicos), con `addTearDown(tester.view.reset)` (también restablece `viewInsets`). El teclado se simula con `tester.view.viewInsets = const FakeViewPadding(bottom: 300)` antes de `pumpForm`. El botón se mide con `tester.getRect` sobre el `ButtonStyleButton` ancestro de "Empezar obra", como en T12.
+
+Ciclo TDD, en este orden (cada paso tiene su rojo real sobre el código del paso anterior; sin pruebas de mutación, decisión del usuario, 2026-12-09):
+
+1. Rojo 1.5 (desplaza): en una pantalla de 400 × 200, sin teclado, el formulario no entra; con T12 (sin nada desplazable) hay overflow y arrastrar no mueve nada. Verde: envolver el contenido en `SingleChildScrollView`, todavía sin `padding`. La pantalla es tan baja para que el rojo no dependa del alto exacto del formulario.
+2. Rojo 1.5 (sube): en 400 × 800 con el teclado de 300, el formulario (ya desplazable, pero sin `padding`) entra en la pantalla y queda pegado abajo, con "Empezar obra" detrás del teclado. Verde: el `padding` inferior con `MediaQuery.viewInsetsOf(context).bottom`. El caso de 400 × 500 con el teclado (formulario más alto que lo visible) se escribe junto a este paso y pasa ahí mismo: es guarda, no rojo propio.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 1.5 (sube) — con el teclado de 300, después de `tester.ensureVisible(find.text('Empezar obra'))` el borde inferior del botón queda en `y <= 500` (arriba del teclado). Falla sin el `padding` de `viewInsets`.
-- 1.5 (desplaza) — con la pantalla en 400 × 500 y el teclado de 300, el formulario es desplazable: un `drag` hacia arriba cambia la posición de "Nuevo hábito" y no hay errores de overflow (`tester.takeException()` es `null`).
-- Diseño (sin teclado) — con `viewInsets` en cero, los tests de T12 pasan sin cambios.
+- 1.5 (desplaza) — con `pumpForm(tester, atBottom: true)` en 400 × 200 sin teclado, `tester.takeException()` es `null` después de montar (sin overflow) y un `tester.drag(find.text('Nuevo hábito'), const Offset(0, -100))` + `pumpAndSettle` deja "Nuevo hábito" más arriba que antes (`getTopLeft(...).dy` menor). Falla con el código de T12 (overflow y el título no se mueve).
+- 1.5 (sube) — con `atBottom: true` en 400 × 800 y el teclado de 300, después de `tester.ensureVisible(<botón "Empezar obra">)` + `pumpAndSettle`, el borde inferior del botón es `<= 500` (arriba del teclado) y `takeException()` es `null`. Falla con el `SingleChildScrollView` sin `padding` del paso 1 (el botón queda cerca de `y = 800`).
+- 1.5 (sube y desplaza) — con `atBottom: true` en 400 × 500 y el teclado de 300 (solo 200 visibles), sin overflow, y después de `ensureVisible` del botón su borde inferior es `<= 200`. Guarda: fija que con el teclado el formulario sigue siendo desplazable hasta el botón (falla, por ejemplo, si se usa `MediaQuery.paddingOf` en vez de `viewInsetsOf`, o si el `padding` desactiva el desplazamiento).
+- Diseño (sin teclado) — `pumpForm` sin `atBottom` monta igual que en T12; los tests de T12, T13 y T14 pasan sin cambios; `habit_form_sheet.dart` sigue sin importar nada de `lib/data/`; `flutter analyze` sin issues.
 
 **Decision log:**
 
@@ -427,15 +485,28 @@ El contenido va dentro de un `SingleChildScrollView` con `padding` inferior `Med
 
 **Descripción:**
 
-"Empezar obra": la parcela sale de `ref.read(plotSelectionProvider)` (`ConfirmedPlot(plot)`); pone `saving = true` (botón deshabilitado), espera `ref.read(habitStoreProvider.notifier).create(name, purpose, reminder: ReminderTime(hora, minuto), plot)` y, si sigue montado, `saving = false`. "Volver": `ref.read(plotSelectionProvider.notifier).back()` (design.md, HabitFormSheet). El error es T17. Tests en `test/ui/habit_form_sheet_test.dart`, grupo `actions`, con `FakeHabitRepository` y semilla fija por overrides, y la selección llevada a `ConfirmedPlot(Plot(4, 7))` con `select` + `confirm` sobre el contenedor antes de interactuar.
+Parte del código que dejan T12–T14: "Volver" con un `onPressed` vacío (T12), el controlador del nombre y el método `_start` vacío al que apunta "Empezar obra" cuando el nombre no está vacío (T13), y la hora elegida como `TimeOfDay` en el `State` (T14).
+
+"Empezar obra" (`_start`): suma un `TextEditingController` para el para qué (creado en `initState`, liberado en `dispose`; hasta ahora solo el nombre tenía controlador). La parcela sale de `ref.read(plotSelectionProvider)`, que con el formulario visible es siempre `ConfirmedPlot` (lo garantiza `BottomPanel`, T18): se toma con `as ConfirmedPlot`, sin rama defensiva (no tendría rojo). Llama a `ref.read(habitStoreProvider.notifier).create(name: <texto del nombre>, purpose: <texto del para qué>, reminder: ReminderTime(hora.hour, hora.minute), plot: plot)` con los textos tal cual: el recorte de espacios ya lo hace `Habit.create` (T2/T6), el formulario no lo repite. Guardando (6.7): un `bool saving` en el `State`; `_start` hace `setState(() => saving = true)` antes de llamar a `create`, y la regla del botón pasa a `name.trim().isNotEmpty && !saving` (design.md, HabitFormSheet). "Volver": `ref.read(plotSelectionProvider.notifier).back()` (T7).
+
+Fuera de esta tarea: volver a `saving = false` y el mensaje de error cuando `create` lanza `HabitStorageException` son T17 (su rojo es que el botón no se rehabilita). En el camino feliz `_start` no hace `setState` después del `await`: al publicarse el hábito, `BottomPanel` desmonta el formulario (T18/T19), y un `saving = false` ahí no tendría rojo. Por eso tampoco hace falta chequear `mounted` en esta tarea.
+
+Ciclo TDD, en este orden (cada paso tiene su rojo real sobre el código del paso anterior; sin pruebas de mutación, decisión del usuario, 2026-12-09):
+
+1. Rojo 1.3: con T12, tocar "Volver" no cambia la selección (sigue `ConfirmedPlot(Plot(4, 7))`). Verde: `onPressed` de "Volver" llama a `back()`.
+2. Rojo 6.3: con T13, `_start` está vacío y tocar "Empezar obra" no guarda nada (`fake.saved == null`). Verde: controlador del para qué y `_start` que llama a `create` con la parcela confirmada y la hora elegida. El caso de 3.4 se escribe junto a este paso y pasa ahí mismo: es guarda, no rojo propio (falla si el formulario fija el para qué, la parcela o la hora en vez de leerlos).
+3. Rojo 6.7: con el paso 2, mientras el `save` del falso está pendiente el botón sigue habilitado y un segundo toque llama otra vez a `save` (`saveCount == 2`). Verde: `saving` y la regla `&& !saving`.
+
+Tests en `test/ui/habit_form_sheet_test.dart`, grupo `actions`, con `pumpForm(tester, overrides: [habitRepositoryProvider.overrideWithValue(fake), habitSeedProvider.overrideWithValue(() => 42)])` (parámetro de T12) y `FakeHabitRepository` (T6), uno nuevo por test. El contenedor se obtiene con `ProviderScope.containerOf(tester.element(find.byType(HabitFormSheet)))` y, antes de interactuar, la selección se lleva a `ConfirmedPlot` con `select` + `confirm` sobre él. Los textos se escriben con `tester.enterText` sobre `find.byType(TextField).at(0)` (nombre) y `.at(1)` (para qué), y la hora se elige con la técnica de T14 (modo de entrada, "07:30" con `pumpForm` en 24 h). El estado del botón se lee del `ButtonStyleButton` ancestro de "Empezar obra", como en T12–T13. Como `Habit` no tiene `==`, el hábito se compara campo por campo.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 6.3 — con nombre `'  Leer  '`, para qué `'  Para dormir  '` y hora 7:30 elegida (técnica de T14), tocar "Empezar obra" deja en `fake.saved` y en `habitStoreProvider` un hábito con `'Leer'`, `'Para dormir'`, `ReminderTime(7, 30)`, `Plot(4, 7)`, semilla 42 y sin días.
-- 3.4 — con nombre `'Leer'` y para qué vacío, el hábito se crea con para qué `''`.
-- 6.7 — con el `save` del falso pendiente, después de tocar "Empezar obra" el botón está deshabilitado y un segundo toque no llama a `save` (`saveCount == 1`); al completar el guardado, `saveCount` sigue en 1.
-- 1.3 — tocar "Volver" deja la selección en `ChoosingPlot(Plot(4, 7))` y no guarda nada (`saveCount == 0`).
-- Diseño (montaje) — si el widget se desmonta antes de que termine `create` (lo hace `BottomPanel` al crearse el hábito), no hay `setState` después de `dispose` (sin excepciones en el test de T19).
+- 1.3 — con la selección en `ConfirmedPlot(Plot(4, 7))`, tocar "Volver" + `pump` deja `plotSelectionProvider` en `ChoosingPlot(Plot(4, 7))`, `fake.saveCount == 0` y `habitStoreProvider` en `null`. Falla con el `onPressed` vacío de T12 (sigue `ConfirmedPlot`).
+- 6.3 — con la selección en `ConfirmedPlot(Plot(4, 7))`, nombre `'  Leer  '`, para qué `'  Para dormir  '` y 7:30 elegida, tocar "Empezar obra" + `pump` deja `fake.saveCount == 1` y en `fake.saved` un hábito con nombre `'Leer'`, para qué `'Para dormir'`, `reminder == ReminderTime(7, 30)`, `plot == Plot(4, 7)`, `seed == 42` y `completedDates` vacío; `habitStoreProvider` es ese mismo hábito (`same(fake.saved)`). Falla con el `_start` vacío de T13 (`fake.saved == null`).
+- 3.4 — con la selección en `ConfirmedPlot(Plot(10, 2))`, nombre `'Leer'`, para qué sin tocar y la hora sin cambiar, tocar "Empezar obra" + `pump` crea un hábito con para qué `''`, `plot == Plot(10, 2)` y `reminder == ReminderTime(21, 0)`. Guarda: falla si el formulario fija el para qué, la parcela o la hora del caso 6.3 en vez de leerlos.
+- 6.7 — con la selección confirmada, nombre `'Leer'` y `fake.pending = Completer()`, tocar "Empezar obra" + `pump` deja el botón deshabilitado (`onPressed == null`) y `saveCount == 1`; un segundo toque + `pump` deja `saveCount == 1`; al completar `pending` + `pump`, `saveCount` sigue en 1 y `habitStoreProvider` no es `null`. Falla con el código del paso 2 (botón habilitado y `saveCount == 2`).
+- Diseño (sin `setState` tras el éxito) — `_start` no llama a `setState` después del `await` de `create` (revisión al cerrar la tarea, sin test; el camino de error lo suma T17).
+- Diseño (sin regresiones, capas) — los tests de T12–T15 pasan sin cambios (con el nombre vacío "Empezar obra" sigue deshabilitado; sin overrides, `pumpForm` no lee `habitRepositoryProvider` hasta tocar "Empezar obra"); `habit_form_sheet.dart` importa `lib/game/` (providers de hábito y de selección) y `lib/domain/`, nada de `lib/data/`; `flutter analyze` sin issues.
 
 **Decision log:**
 
@@ -444,17 +515,30 @@ El contenido va dentro de un `SingleChildScrollView` con `padding` inferior `Med
 ## T17 — `HabitFormSheet`: error al guardar y reintento
 
 **Requisitos:** 7.1, 7.3
-**Depende de:** T16
+**Depende de:** T16 (`_start`, `saving` y la regla `&& !saving`; la hora elegida es de T14)
 
 **Descripción:**
 
-Si `create` lanza `HabitStorageException`: `saving = false` y `error = true`; el formulario muestra "No se pudo guardar. Probá de nuevo." en `AppColors.coral`, arriba de los botones, con los datos intactos (design.md, Interfaz, Estados). Tests en `test/ui/habit_form_sheet_test.dart`, grupo `save error`, con el falso en modo fallo.
+Parte del `_start` de T16: `setState(() => saving = true)` y `await create(...)` sin `try`, así que hoy un `HabitStorageException` se escapa del `onPressed` y `saving` queda en `true` para siempre (botón deshabilitado). Esta tarea envuelve el `await` en `try { … } on HabitStorageException { … }` (solo esa excepción, design.md, HabitFormSheet): en el `catch`, `if (!mounted) return;` y después `setState(() { saving = false; error = true; })`. Con `error == true`, el formulario muestra el texto "No se pudo guardar. Probá de nuevo." arriba de los botones (design.md, Interfaz, Estados), con un rol del tema y sin color propio: el color del mensaje es estilo nuevo y lo fija T21 (7.1 estilo). Los datos no se tocan: los controladores y la hora no se limpian. El camino feliz no cambia (sigue sin `setState` después del `await`, T16).
+
+Tests en `test/ui/habit_form_sheet_test.dart`, grupo `save error`, con el mismo montaje del grupo `actions` de T16 (`pumpForm` con el falso y la semilla 42, selección llevada a `ConfirmedPlot(Plot(4, 7))`, textos con `enterText`, hora con la técnica de T14, botón leído del `ButtonStyleButton` ancestro). El fallo se provoca con `fake.failNext = true`; para el paso 3, con `fake.pending = Completer()` completado después con `pending.completeError(<una HabitStorageException>)` (el falso de T6 espera `pending.future` dentro de `save`, así que ese error sale de `save` sin que `saved` cambie).
+
+Ciclo TDD, en este orden (cada paso tiene su rojo real sobre el código del paso anterior; sin pruebas de mutación, decisión del usuario, 2026-12-09):
+
+1. Rojo 7.1 (botón): con T16, después del guardado fallido el test falla por la `HabitStorageException` que se escapa del `onPressed` y, sin ella, "Empezar obra" seguiría deshabilitado (`saving` en `true`). Verde: `try`/`on HabitStorageException` con `setState(() => saving = false)`. El caso de 7.3 (reintento) y el de datos intactos se escriben junto a este paso y pasan ahí mismo: son guardas, no rojos propios.
+2. Rojo 7.1 (mensaje): con el paso 1, el botón se rehabilita pero no hay mensaje. Verde: campo `error`, `error = true` en el `catch` y el `Text` arriba de los botones cuando `error`. El caso "sin error antes de tocar" se escribe junto a este paso y pasa ahí mismo: es guarda (falla si el mensaje se muestra siempre).
+3. Rojo (desmontado): con el paso 2, si el formulario se desmonta mientras el guardado está pendiente y después falla, el `setState` del `catch` corre sobre un `State` ya liberado y Flutter lanza `setState() called after dispose()`. Verde: `if (!mounted) return;` antes del `setState`. En la app pasa si se toca "Volver" durante el guardado (`BottomPanel`, T18, desmonta el formulario); acá se desmonta con `tester.pumpWidget(const SizedBox())`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 7.1 — tras un guardado fallido, se ve "No se pudo guardar. Probá de nuevo." con color `AppColors.coral`, su borde inferior está por encima del borde superior de "Volver", los dos campos conservan lo escrito, la hora sigue la elegida, "Empezar obra" está habilitado y `habitStoreProvider` es `null`.
-- 7.1 (sin error) — antes de tocar "Empezar obra" el mensaje no está.
-- 7.3 — con el falso funcionando de nuevo, tocar "Empezar obra" crea el hábito como en T16 (`habitStoreProvider` no nulo, `saveCount == 2`).
+- 7.1 (botón y estado) — con nombre `'Leer'`, `fake.failNext = true`, tocar "Empezar obra" + `pump`: `tester.takeException()` es `null`, "Empezar obra" está habilitado (`onPressed != null`), `habitStoreProvider` es `null`, `fake.saved` es `null` y `fake.saveCount == 1`. Falla con el código de T16 (la excepción se escapa y el botón queda deshabilitado).
+- 7.1 (datos intactos) — en el mismo recorrido, con nombre `'Leer'`, para qué `'Para dormir'` y 7:30 elegida antes de tocar, después del fallo los campos siguen en `'Leer'` y `'Para dormir'` (`controller.text` del `EditableText` de cada `TextField`) y el campo de hora sigue mostrando "07:30". Guarda: falla si el `catch` limpia los controladores o vuelve la hora a 21:00.
+- 7.1 (mensaje) — después del fallo se ve exactamente un "No se pudo guardar. Probá de nuevo." y su borde inferior (`tester.getRect(...).bottom`) es `<=` al borde superior del `ButtonStyleButton` de "Volver" (arriba de los botones). Falla con el código del paso 1 (sin mensaje) o si el texto se pone debajo de los botones.
+- 7.1 (sin error) — recién montado, y con el nombre escrito antes de tocar "Empezar obra", el mensaje no está. Guarda: falla si el mensaje no depende de `error`.
+- 7.3 — después del fallo (`failNext` ya volvió a `false`), tocar otra vez "Empezar obra" + `pump` deja `fake.saveCount == 2`, en `fake.saved` un hábito con nombre `'Leer'`, para qué `'Para dormir'`, `reminder == ReminderTime(7, 30)`, `plot == Plot(4, 7)` y `seed == 42`, y `habitStoreProvider` es ese mismo hábito (`same(fake.saved)`). Guarda: falla si el reintento pierde algún dato o si el botón no se rehabilitó.
+- Diseño (desmontado) — con nombre `'Leer'` y `fake.pending = Completer()`, tocar "Empezar obra" + `pump`, desmontar con `tester.pumpWidget(const SizedBox())`, completar `pending` con una `HabitStorageException` y `pump`: `tester.takeException()` es `null` y el test no termina con un error asíncrono. Falla con el código del paso 2 (`setState() called after dispose()`).
+- Diseño (solo `HabitStorageException`) — el `catch` es `on HabitStorageException`, no un `catch` general (revisión al cerrar la tarea, sin test: otro error es un defecto y debe verse).
+- Diseño (sin estilo nuevo, sin regresiones, capas) — el mensaje no fija color ni medidas propias (lo hace T21); los tests de T12–T16 pasan sin cambios (el grupo `actions` de T16 no ve el mensaje porque el falso no falla); `habit_form_sheet.dart` sigue sin importar nada de `lib/data/` (importa `HabitStorageException` de `lib/domain/`); `flutter analyze` sin issues.
 
 **Decision log:**
 
@@ -463,18 +547,30 @@ Si `create` lanza `HabitStorageException`: `saving = false` y `error = true`; el
 ## T18 — `BottomPanel`: tarjeta, formulario o nada
 
 **Requisitos:** 1.1, 1.2, 6.5, 6.8, 8.2, 8.3
-**Depende de:** T8, T12
+**Depende de:** T6 (`habitStoreProvider`, `initialHabitProvider` y `FakeHabitRepository`), T12 (`HabitFormSheet`)
 
 **Descripción:**
 
-Crear `lib/ui/bottom_panel.dart` con `BottomPanel extends ConsumerWidget` (design.md, BottomPanel): con hábito (`habitStoreProvider` no nulo), nada; sin hábito y con `ConfirmedPlot`, `HabitFormSheet`; si no, `PlotCard`. `PlotCard` no cambia. Tests en `test/ui/bottom_panel_test.dart`, montado como `HabitFormSheet` en T12.
+Crear `lib/ui/bottom_panel.dart` con `BottomPanel extends ConsumerWidget` (design.md, BottomPanel), que decide con `ref.watch` (no `ref.read`) sobre `habitStoreProvider` y `plotSelectionProvider`: con hábito, `const SizedBox.shrink()`; sin hábito y con `ConfirmedPlot`, el `HabitFormSheet`; si no, `const PlotCard()`. `PlotCard` no cambia (con `ConfirmedPlot` ya devuelve `SizedBox.shrink`, pero `BottomPanel` no lo monta en ese caso). Importa `lib/game/` (providers de hábito y de selección), `plot_card.dart`, `habit_form_sheet.dart` y `package:material_ui/material_ui.dart`; nada de `lib/data/`.
+
+Material: `CityApp` no tiene `Scaffold` ni `Material` sobre el panel (`Align(alignment: Alignment.bottomCenter)` dentro de un `Stack`), y los `TextField` de `HabitFormSheet` necesitan un `Material` ancestro (en T12–T17 lo pone `pumpForm`). `BottomPanel` envuelve el formulario en `Material(type: MaterialType.transparency, child: HabitFormSheet())`, igual que `PlotCard` envuelve su tarjeta: no pinta nada ni absorbe toques fuera del formulario. Si T21 mueve ese `Material` adentro del sheet, lo anota y estos tests siguen pasando.
+
+Tests en `test/ui/bottom_panel_test.dart`, con un helper `pumpPanel(tester, container)` que monta, igual que `pumpPlotCard` de `plot_card_test.dart`, `UncontrolledProviderScope(container: container, child: MaterialApp(theme: buildAppTheme(textTheme: testTextTheme), home: const Align(alignment: Alignment.bottomCenter, child: BottomPanel())))` + `pump`: el mismo lugar que le da `CityApp`, **sin** `Material` ni `Scaffold` arriba (es lo que obliga al `Material` del formulario). El contenedor es `ProviderContainer.test(overrides: [...])` por test: sin overrides para los casos sin hábito; `initialHabitProvider.overrideWithValue(habit)` con `habit = Habit.create(name: 'Leer', reminder: ReminderTime(21, 0), plot: const Plot(12, 3), seed: 1)` (como en T10); `habitRepositoryProvider.overrideWithValue(fake)` y `habitSeedProvider.overrideWithValue(() => 42)` con `FakeHabitRepository` (T6) para el caso de `create`. La bienvenida y "Parcela lista" se buscan por texto (`'Elegí una parcela para construir tu hábito'`, `'Parcela lista'`); el formulario, con `find.byType(HabitFormSheet)` y "Nuevo hábito".
+
+Ciclo TDD, en este orden (cada paso tiene su rojo real sobre el código del paso anterior; sin pruebas de mutación, decisión del usuario, 2026-12-09):
+
+1. Rojo 8.3: `lib/ui/bottom_panel.dart` no existe (el test no compila). Verde: `BottomPanel` que devuelve siempre `const PlotCard()`. El caso de `ChoosingPlot` (1.2) se escribe junto a este paso y pasa ahí mismo: es guarda.
+2. Rojo 1.1: con el paso 1, al confirmar la parcela no aparece nada (`PlotCard` se oculta con `ConfirmedPlot`). Verde: `ref.watch(plotSelectionProvider)` y, con `ConfirmedPlot`, el `HabitFormSheet` dentro del `Material` transparente (sin él, el mismo test falla con "No Material widget found" de `TextField`).
+3. Rojo 8.2: con el paso 2, un hábito inicial con la selección en `NoPlot` muestra la bienvenida. Verde: `ref.watch(habitStoreProvider)` primero y, si no es `null`, `SizedBox.shrink()`. El caso 6.5 (crear con el formulario visible) se escribe junto a este paso y pasa ahí mismo: es guarda.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 8.3 / 1.2 — sin hábito y con `NoPlot`, se ve la bienvenida de `PlotCard` y no hay `HabitFormSheet`; con `ChoosingPlot(Plot(4, 7))`, se ve "Parcela lista" y no hay `HabitFormSheet`.
-- 1.1 — con `ConfirmedPlot(Plot(4, 7))` y sin hábito, hay un `HabitFormSheet` ("Nuevo hábito") y ningún texto de `PlotCard`.
-- 8.2 / 6.8 — con `initialHabitProvider` sobreescrito, no hay `PlotCard` ni `HabitFormSheet` (aunque la selección sea `NoPlot`). Falla si `BottomPanel` mira la selección antes que el hábito (mostraría la bienvenida).
-- 6.5 — con `ConfirmedPlot(Plot(4, 7))`, después de `create` con el falso y un `pump`, el `HabitFormSheet` ya no está.
+- 8.3 — sin hábito y con `NoPlot`, se ve un `PlotCard` con la bienvenida y no hay `HabitFormSheet`. Falla con el archivo inexistente (paso 1).
+- 1.2 — sin hábito y con `ChoosingPlot(Plot(4, 7))` (seleccionada antes de montar), se ve "Parcela lista" con "Construir acá" y no hay `HabitFormSheet`. Guarda del paso 1: falla si el formulario aparece antes de confirmar.
+- 1.1 — sin hábito, montado con `ChoosingPlot(Plot(4, 7))`, `confirm()` sobre el contenedor + `pump` deja exactamente un `HabitFormSheet` con "Nuevo hábito", "Volver" y "Empezar obra", ningún texto de `PlotCard` (ni bienvenida ni "Parcela lista") y `tester.takeException()` en `null`. Falla con el código del paso 1 (no aparece nada), si `BottomPanel` lee la selección con `ref.read` (no se reconstruye al confirmar) o si falta el `Material` (excepción de `TextField`).
+- 8.2 / 6.8 — con `initialHabitProvider` sobreescrito y la selección en `NoPlot`, no hay `PlotCard` (`find.byType(PlotCard)`) ni `HabitFormSheet`, ni la bienvenida. Falla con el código del paso 2 (muestra la bienvenida porque mira solo la selección).
+- 6.5 / 6.8 — con el falso, `select(Plot(4, 7))` + `confirm()` y el formulario visible, `await container.read(habitStoreProvider.notifier).create(name: 'Leer', purpose: '', reminder: ReminderTime(21, 0), plot: Plot(4, 7))` + `pump` deja sin `HabitFormSheet`, sin `PlotCard` y sin la bienvenida. Guarda del paso 3: falla si `BottomPanel` no mira el hábito (con T8 la selección pasa a `NoPlot` y se vería la bienvenida).
+- Diseño (sin regresiones, capas) — `plot_card.dart` no cambia y los tests de `plot_card_test.dart` y de `habit_form_sheet_test.dart` pasan sin cambios; `bottom_panel.dart` no importa nada de `lib/data/`; `CityApp` todavía no usa `BottomPanel` (es T19); `flutter analyze` sin issues.
 
 **Decision log:**
 
@@ -483,21 +579,36 @@ Crear `lib/ui/bottom_panel.dart` con `BottomPanel extends ConsumerWidget` (desig
 ## T19 — `CityApp` con `BottomPanel`: flujo completo
 
 **Requisitos:** 1.1, 1.3, 6.5, 6.6, 6.8, 7.2, 8.1, 8.2, 8.3
-**Depende de:** T11, T16, T17, T18
+**Depende de:** T11 (`HabitSiteComponent` en la escena; trae T8–T10), T16, T17, T18
 
 **Descripción:**
 
-En `lib/ui/city_app.dart`, el `Align` de abajo muestra `BottomPanel` en vez de `PlotCard` (design.md, BottomPanel). `pumpCityApp` (`test/ui/city_app_test.dart`) suma un parámetro opcional `overrides`. El test existente `tap, confirm, then further taps change nothing` hoy espera que tras "Construir acá" no haya tarjeta: ahora aparece el formulario, que puede tapar `Offset(200, 400)`; se actualiza para esperar el formulario y para tocar la escena en un punto fuera del formulario, y se anota en el Decision log. Tests en `test/ui/city_app_test.dart`, grupo `habit form`.
+En `lib/ui/city_app.dart`, el `Align(alignment: Alignment.bottomCenter)` del `Stack` muestra `const BottomPanel()` en vez de `const PlotCard()` (design.md, BottomPanel); el import de `plot_card.dart` pasa a `bottom_panel.dart` y se actualiza el comentario de la clase. Es el único cambio de `lib/`: la escena (T10–T11), el panel (T18) y el formulario (T12–T17) ya están probados por separado; esta tarea prueba que el cableado los junta en la app real.
+
+Harness: `pumpCityApp` (`test/ui/city_app_test.dart`) suma un parámetro con nombre opcional `List<Override> overrides = const []` (`Override` de `package:flutter_riverpod/misc.dart`, como en T10) que pasa a `ProviderScope(overrides: overrides, child: const CityApp(textTheme: testTextTheme))`. Las llamadas sin argumentos siguen igual. T23 lo reutiliza.
+
+Tests en `test/ui/city_app_test.dart`, grupo nuevo `habit form`, con `FakeHabitRepository` (T6, `../game/habit/fake_habit_repository.dart`), uno nuevo por test, por `overrides: [habitRepositoryProvider.overrideWithValue(fake)]`. Técnicas:
+
+- Solo `pump()`, nunca `pumpAndSettle`: el bucle de Flame programa un frame tras otro y `pumpAndSettle` no termina (los tests de escena existentes usan solo `pump`).
+- Crear el hábito: `tester.enterText(find.byType(TextField).at(0), 'Leer')` + `pump`, `tester.ensureVisible` del `ButtonStyleButton` ancestro de "Empezar obra" + `pump`, `tap` + dos `pump()` (el primero publica el hábito y reconstruye; el segundo deja que el bucle de Flame procese el `removeFromParent` de `clearPlot`). Si hace falta otro `pump`, se anota en el Decision log.
+- Elementos de la parcela: `game.world.children.whereType<DecorComponent>()` y `touchesPlot(c.decor, plot)` de `lib/game/scatter/plot_clearing.dart`. Cámara: `game.camera.viewfinder.position` con `isVectorCloseTo` (como en `city_game_test.dart`) y `zoom`.
+- La parcela `Plot(12, 3)` se selecciona con `containerOf(tester).read(plotSelectionProvider.notifier).select(const Plot(12, 3))` + `pump`: con la cámara inicial su centro (`(288, 272)`) queda fuera de la pantalla de 400 de ancho, así que no se puede tocar y el movimiento de cámara se nota. Tiene elementos encima (lo fija el test de `clearPlot` existente).
+
+Test existente `tap, confirm, then further taps change nothing`: después de "Construir acá" sigue sin contenido de `PlotCard` (`_cardContent()` no encuentra nada) y ahora además debe verse el formulario ("Nuevo hábito"). El toque de 5.3 en `Offset(200, 400)` puede caer sobre el formulario y pasar sin probar nada; se mueve a `Offset(200, 250)`, que con la cámara inicial cae dentro del mapa, con una precondición `tester.getRect(find.byType(HabitFormSheet)).top > 250` (si el formulario de prueba resulta más alto, se elige un punto más arriba dentro del mapa y se anota). El cambio se anota en el Decision log.
+
+Ciclo TDD, un solo paso (sin pruebas de mutación, decisión del usuario, 2026-12-09): el rojo son los tests de 1.1 y de 8.1 / 8.2, escritos juntos contra el `CityApp` actual, que fallan por la misma causa (`CityApp` monta `PlotCard`): el de 1.1 porque al confirmar `PlotCard` se oculta y no aparece "Nuevo hábito"; el de 8.2 porque con hábito inicial la selección es `NoPlot` (T8) y `PlotCard` muestra la bienvenida. El cambio al test existente también falla ahí (espera el formulario). Verde: `BottomPanel` en el `Align`. Los demás criterios son guardas de integración que pasan con ese mismo cambio (sus piezas ya tienen rojo propio en T7, T10, T11, T16–T18): fallan si el cableado no junta la escena, el panel y el formulario sobre el mismo `ProviderScope`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 1.1 — `tapAt(Offset(129.6, 352))`, tocar "Construir acá" y `pump`: se ve "Nuevo hábito" con "Volver" y "Empezar obra".
-- 1.3 — desde ahí, tocar "Volver": no está el formulario, se ven "Parcela lista", "Construir acá" y "Cancelar", la selección es `ChoosingPlot(Plot(4, 7))` y el fantasma sigue en `Plot(4, 7)`.
-- 6.5 / 6.6 — con el falso, seleccionar `Plot(12, 3)` vía `containerOf(tester)` (queda fuera de la pantalla con la cámara inicial), tocar "Construir acá", escribir `'Leer'` y tocar "Empezar obra" (`pump` hasta que termine): no hay formulario ni bienvenida, ningún `DecorComponent` toca `Plot(12, 3)`, el fantasma está oculto y la cámara está en `(288, 272)` con zoom 1.
-- 6.8 — después, un toque en la escena no muestra ninguna parcela ni tarjeta.
-- 7.2 — con el falso en modo fallo, el mismo recorrido deja el formulario con el error, los 45 `DecorComponent` y la cámara en `(0, 256)`.
-- 8.1 / 8.2 — con `initialHabitProvider` sobreescrito con un hábito en `Plot(12, 3)`: no hay bienvenida ni formulario, ningún elemento toca la parcela, la cámara arranca en `(288, 272)` y un toque en la escena no muestra nada.
-- 8.3 — sin overrides, el test existente de la bienvenida pasa sin cambios.
+- 1.1 — sin overrides, `tapAt(Offset(129.6, 352))` + `pump`, tocar "Construir acá" + `pump`: hay exactamente un `HabitFormSheet` con "Nuevo hábito", "Volver" y "Empezar obra", no está "Parcela lista" ni la bienvenida y `tester.takeException()` es `null`. Falla con el `CityApp` actual (no aparece nada al confirmar).
+- 1.1 (toques fuera del formulario) — en el mismo recorrido, con el formulario abierto, `tester.dragFrom(const Offset(200, 250), const Offset(-100, 0))` + `pump` mueve la cámara (`position` es `isNot(isVectorCloseTo(0, 256))`, como en `a drag moves the camera and selects nothing` de `city_game_test.dart`) y la selección sigue `ConfirmedPlot(Plot(4, 7))`. Guarda: falla si el `Material` del formulario (T18) u otro widget del panel absorbe los gestos fuera del formulario.
+- 1.3 — desde el formulario abierto, tocar "Volver" + `pump`: no hay `HabitFormSheet`, se ven "Parcela lista", "Construir acá" y "Cancelar", la selección es `ChoosingPlot(Plot(4, 7))` y el `GhostPlotComponent` está visible en `Plot(4, 7)`. Guarda.
+- 6.5 / 6.6 — con el falso, `Plot(12, 3)` seleccionada por el contenedor, tocar "Construir acá" + `pump` y crear el hábito con `'Leer'`: `fake.saved` no es `null`, no hay `HabitFormSheet`, `PlotCard` (contenido) ni bienvenida, ningún `DecorComponent` toca `Plot(12, 3)`, el fantasma tiene `isVisible == false` y la cámara está en `isVectorCloseTo(288, 272)` con `zoom == MapConfig.initialZoom`. Guarda.
+- 6.8 — en el mismo test, después, `tapAt(Offset(200, 400))` + `pump`: la selección sigue `NoPlot`, el fantasma oculto y no hay bienvenida, "Parcela lista" ni formulario. Guarda.
+- 7.2 — con el falso y `fake.failNext = true`, el mismo recorrido hasta tocar "Empezar obra" (dos `pump`): sigue el `HabitFormSheet` con "No se pudo guardar. Probá de nuevo.", `habitStoreProvider` es `null`, la selección sigue `ConfirmedPlot(Plot(12, 3))`, hay 45 `DecorComponent` y la cámara sigue en `isVectorCloseTo(0, 256)`. Guarda.
+- 8.1 / 8.2 — con `overrides: [initialHabitProvider.overrideWithValue(habit)]` y `habit = Habit.create(name: 'Leer', reminder: ReminderTime(21, 0), plot: const Plot(12, 3), seed: 1)` (como en T10 y T18): justo después de `pumpCityApp` no hay bienvenida, `PlotCard` (contenido) ni formulario, ningún `DecorComponent` toca `Plot(12, 3)` y la cámara está en `isVectorCloseTo(288, 272)`; después de `tapAt(Offset(200, 400))` + `pump`, la selección sigue `NoPlot` y no aparece "Parcela lista". Falla con el `CityApp` actual (se ve la bienvenida).
+- 8.3 — sin overrides, `opens with the welcome card and no plot` y los demás tests previos de `city_app_test.dart` (salvo el ajuste descrito del de 5.3) pasan sin cambios.
+- Diseño (sin regresiones, capas) — `city_app.dart` ya no importa `plot_card.dart` y no importa nada de `lib/data/`; los tests de `bottom_panel_test.dart`, `habit_form_sheet_test.dart`, `plot_card_test.dart` y de `test/game/` pasan sin cambios; `flutter analyze` sin issues.
 
 **Decision log:**
 
@@ -505,37 +616,221 @@ En `lib/ui/city_app.dart`, el `Align` de abajo muestra `BottomPanel` en vez de `
 
 ## T20 — `main`: cargar el hábito antes de `runApp`
 
-**Requisitos:** 8.1, 8.2, 8.3 (cableado)
-**Depende de:** T5, T6, T19
+**Requisitos:** 8.1, 8.2, 8.3 (cableado; 6.4 como soporte: lo creado se guarda en el almacenamiento real)
+**Depende de:** T5 (`SharedPrefsHabitRepository`; trae T3 para `HabitJsonCodec`), T6 (providers), T19 (sin `BottomPanel` en `CityApp`, la bienvenida se ve aunque haya hábito y el test de 8.2 no puede pasar)
 
 **Descripción:**
 
-`lib/main.dart` pasa a `Future<void> main() async` según design.md (main): `WidgetsFlutterBinding.ensureInitialized()`, `SharedPrefsHabitRepository(await SharedPreferences.getInstance())` y `ProviderScope(overrides: [habitRepositoryProvider.overrideWithValue(repo), initialHabitProvider.overrideWithValue(repo.load())], child: const CityApp())`.
+`lib/main.dart` pasa a `Future<void> main() async` según design.md (main): `WidgetsFlutterBinding.ensureInitialized()`, `SharedPrefsHabitRepository(await SharedPreferences.getInstance())` y `ProviderScope(overrides: [habitRepositoryProvider.overrideWithValue(repo), initialHabitProvider.overrideWithValue(repo.load())], child: const CityApp())`. `CityApp` sigue sin `textTheme` (Nunito en producción).
 
-Sin test automático propio: `main` monta `CityApp` sin `textTheme`, así que en `flutter test` dispara la descarga de Nunito de `google_fonts`; la lectura (T5) y el arranque con hábito (T19) ya están probados por separado. Se verifica con `flutter analyze`, con `flutter test` sin regresiones y en el A55 (T22). Si quien ejecuta encuentra una forma barata de probar `main` sin red, la agrega y la anota.
+Tests en `test/main_test.dart` (espeja `lib/main.dart`), que llaman al `main` real (`import 'package:ciudad_de_habitos/main.dart' as app;`) sin red: `setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false)`, como el grupo `default text theme` de `app_theme_test.dart`. Así `google_fonts` no descarga nada: el intento de carga de Nunito falla por dentro (solo un `debugPrint`) y el texto se dibuja con la fuente de reserva. Verificado por el planner el 2026-12-09 con una prueba descartable: llamar al `main` actual dentro de `testWidgets` con eso y `SharedPreferences.setMockInitialValues({})` monta la app, carga el juego y muestra la bienvenida sin excepciones ni red.
+
+Helper local `pumpMain(tester, Map<String, Object> saved)`: `SharedPreferences.setMockInitialValues(saved)` (reinicia también la instancia que guarda `getInstance`), pantalla de 400 × 800 con `devicePixelRatio = 1` y `addTearDown(tester.view.reset)` (como `pumpCityApp`), `await app.main()`, `pump()`, y después lo mismo que `pumpCityApp`: tomar el `CityGame` del `RiverpodAwareGameWidget`, `await tester.runAsync(() => game.loaded)` y dos `pump()`. Devuelve el juego. El contenedor se lee con `containerOf` de `test/game/city_game_harness.dart`. Solo `pump()`, nunca `pumpAndSettle` (bucle de Flame). El hábito guardado se arma con `HabitJsonCodec.encode(Habit.create(name: 'Leer', reminder: ReminderTime(21, 0), plot: const Plot(12, 3), seed: 1))` bajo la clave `SharedPrefsHabitRepository.key` (`Plot(12, 3)` tiene elementos encima, como en T10 y T19).
+
+Ciclo TDD, un solo paso (sin pruebas de mutación, decisión del usuario, 2026-12-09): el rojo son los tests de 8.1 / 8.2 y de 6.4 (soporte), escritos juntos contra el `main` actual (síncrono, `ProviderScope` sin overrides), que fallan por la misma causa: el de 8.1 / 8.2 porque `initialHabitProvider` queda en `null` y se ve la bienvenida con los 45 elementos; el de 6.4 porque `create` lee `habitRepositoryProvider` sin sobreescribir y lanza `UnimplementedError`. Verde: el `main` de design.md. El de 8.3 es una guarda que ya pasa con el `main` actual (sin hábito guardado, el arranque es el de siempre).
+
+Lo único que no se puede probar en `flutter test` es `WidgetsFlutterBinding.ensureInitialized()`: en los tests el binding ya existe, así que quitarlo no hace fallar nada. Sin él, en el dispositivo `SharedPreferences.getInstance()` antes de `runApp` falla al usar el canal de plataforma; se verifica en T22 (pasos 1 y 6: la app arranca en el A55 sin y con hábito guardado).
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 8.1–8.3 (cableado) — `main.dart` sobreescribe `habitRepositoryProvider` y `initialHabitProvider` con el repositorio y su `load()`, antes de `runApp`; `flutter run` en el A55 arranca sin errores con y sin hábito guardado (se comprueba en T22).
-- Diseño (capas) — `main.dart` es el único archivo fuera de `lib/data/` que importa `shared_preferences` (búsqueda en `lib/`); `flutter analyze` sin issues y `flutter test` pasa completo.
+- 8.1 / 8.2 — con el hábito guardado en `Plot(12, 3)`, justo después de `pumpMain`: no está la bienvenida ("Elegí una parcela para construir tu hábito"), ni "Parcela lista", ni `HabitFormSheet`; `containerOf(tester).read(habitStoreProvider)` no es `null`, con nombre `'Leer'` y `plot == Plot(12, 3)`; ningún `DecorComponent` toca `Plot(12, 3)` (`touchesPlot`) y la cámara está en `isVectorCloseTo(288, 272)`; `tester.takeException()` es `null`. Falla con el `main` actual (bienvenida visible, 45 elementos, cámara en `(0, 256)`).
+- 6.4 (soporte, repositorio cableado) — sin hábito guardado, `await containerOf(tester).read(habitStoreProvider.notifier).create(name: 'Leer', purpose: '', reminder: ReminderTime(21, 0), plot: const Plot(12, 3))` + `pump()` termina sin lanzar y `HabitJsonCodec.decode((await SharedPreferences.getInstance()).getString('habit')!)` es un hábito con nombre `'Leer'` y `plot == Plot(12, 3)`. Falla con el `main` actual (`UnimplementedError`) y si `main` sobreescribe el repositorio con otro que no sea el de `SharedPreferences`.
+- 8.3 — con `pumpMain(tester, {})`: se ve la bienvenida, hay 45 `DecorComponent`, la cámara está en `isVectorCloseTo(0, 256)`, `habitStoreProvider` es `null` y `tester.takeException()` es `null`. Guarda: falla si `main` inventa un hábito o rompe el arranque sin datos.
+- Dispositivo — `ensureInitialized` y el arranque real con y sin hábito guardado se comprueban en T22 (pasos 1 y 6).
+- Diseño (capas) — `main.dart` es el único archivo fuera de `lib/data/` que importa `shared_preferences` (búsqueda en `lib/`, sin test); `flutter analyze` sin issues y `flutter test` pasa completo, sin pedidos de red.
 
 **Decision log:**
 
 **Outcome:**
 
-## T21 — Estilo del formulario según la pantalla aprobada
+## T23 — `CityApp`: idioma español para Material (selector y hora en 24 h)
 
-**Requisitos:** 1.1, 2.1, 3.1, 4.1, 5.1, 7.1 (estilo)
-**Depende de:** T12–T19. **Precondición:** los elementos "nuevo para la app" de design.md (Pantallas) están en `context/design-system.md` y anotados en `context/decisions.md`, con aprobación del usuario. Hasta entonces esta tarea no se ejecuta y sus criterios no están cerrados: el planner los completa con los valores del design system en la iteración de T21.
+**Requisitos:** 4.4, 4.5
+**Depende de:** T19 (el formulario, con su campo de hora de T14, aparece dentro de `CityApp` recién con `BottomPanel`)
 
 **Descripción:**
 
-Aplicar el estilo de `screens/habit-form.png` (design.md, Pantallas, elementos 1–13) con los tokens del design system, sin inventar valores: velo oscuro sobre el mapa detrás del sheet (elemento 1; definir en el DS qué widget lo pinta, probablemente `BottomPanel` cuando muestra el formulario, y si absorbe los toques); sheet `cream` con esquinas superiores de 24 y grab handle de 44×5 (ya en el DS); título del sheet más grande que `titleMedium` (según el rol que defina el DS); inputs de radio 14 con borde `checkboxBorder`, relleno blanco y borde de foco naranja oscuro; campo de hora con campana y reloj; franja de duración `peach` con ícono de calendario naranja; botón secundario de contorno con fondo `cream`; botón principal naranja con sombra inferior sólida; botones en forma de píldora; mensaje de error `coral`. Los tokens nuevos se agregan a `AppColors`/`AppShapes` en esta tarea. Tests de estilo en `test/ui/habit_form_sheet_test.dart` (y `bottom_panel_test.dart` para el velo), con la técnica de `plot_card_test.dart` (decoraciones, `TextStyle` y `ButtonStyle` resueltos).
+En `pubspec.yaml`, sumar `flutter_localizations: {sdk: flutter}` en `dependencies` (y `flutter pub get`). Es compatible con lo que ya hay: el `flutter_localizations` de Flutter 3.50.2 pide `intl: ^0.20.3`, igual que el `pubspec.yaml`. En `lib/ui/city_app.dart`, el `MaterialApp` suma `locale: const Locale('es')`, `supportedLocales: const [Locale('es')]` y `localizationsDelegates: GlobalMaterialLocalizations.delegates` (import de `package:flutter_localizations/flutter_localizations.dart`), según design.md (CityApp: idioma). Con eso salen en español los textos del selector (4.5) y la hora del campo en 24 h `H:mm` aunque el dispositivo esté en 12 h (4.4): `material_es.arb` define `timeOfDayFormat: "H:mm"` y `alwaysUse24HourFormat` solo puede forzar 24 h. `HabitFormSheet` no cambia: ya formatea con `TimeOfDay.format(context)` (T14). El idioma se configura **solo en `CityApp`**: `pumpForm` (T12) no cambia, así los textos esperados de T14 ("21:00", "07:30", formato de `DefaultMaterialLocalizations` en 24 h) siguen valiendo y sus tests no se tocan.
+
+Tests en `test/ui/city_app_test.dart`, grupo nuevo `language`, recorriendo el formulario real: `pumpCityApp()` sin overrides (estos tests no guardan nada; el test de 1.1 de T19 recorre lo mismo sin overrides), `tapAt(Offset(129.6, 352))` + `pump`, tocar "Construir acá" + `pump`.
+
+Solo `pump()` y `pump(Duration)`, nunca `pumpAndSettle` (igual que T19): el bucle de Flame programa un frame tras otro y `pumpAndSettle` no termina. Cada apertura o cierre del diálogo (tocar el campo de hora, "ACEPTAR" o "Cancelar") va seguido de `pump()` + `pump(const Duration(milliseconds: 500))`, que alcanza de sobra para la transición del diálogo; cambiar al modo de entrada (`Icons.keyboard_outlined`) y cada `enterText` van seguidos de `pump()`. Si hace falta más tiempo u otro `pump`, se anota en el Decision log.
+
+Para abrir el selector, el campo de hora se busca con el texto que da `const TimeOfDay(hour: 21, minute: 0).format(tester.element(find.byType(HabitFormSheet)))`, no con un literal, se lleva a la vista con `tester.ensureVisible` + `pump` (como "Empezar obra" en T19) y se toca: antes de esta tarea (inglés y 12 h en el test) el campo muestra "9:00 PM" y después (español) "21:00", y el test de 4.5 tiene que llegar al selector en los dos casos para que su rojo sea el idioma y no un `Finder` vacío. Las expectativas de 4.4 sobre lo que muestra el campo sí son literales ("21:00", "7:30"): son justamente lo que se prueba.
+
+En el test de 4.4, el dispositivo se pone en 12 h con `tester.platformDispatcher.alwaysUse24HourFormatTestValue = false` y `addTearDown(tester.platformDispatcher.clearAlwaysUse24HourFormatTestValue)`, antes de `pumpCityApp`. Para elegir 7:30 se usa la técnica de T14: tocar `find.byIcon(Icons.keyboard_outlined)`, `enterText` de `'7'` y `'30'` en los `TextField` descendientes de `TimePickerDialog` (`.at(0)` hora, `.at(1)` minuto) y confirmar tocando "ACEPTAR" (con los `pump` de arriba). En español el modo de entrada es de 24 h y no tiene selector AM/PM, así que `'7'` es 7:00 de la mañana.
+
+Ciclo TDD, un solo paso: rojo real con el `CityApp` que deja T19 (sin `localizationsDelegates`, Material usa `DefaultMaterialLocalizations` en inglés de EE. UU.). Los dos tests de abajo se escriben juntos y fallan por la misma causa: el de 4.5 porque el selector muestra "Cancel", "OK" y "Select time"; el de 4.4 porque el campo muestra "9:00 PM" en vez de "21:00" (falla en la primera expectativa). Verde: la dependencia y las tres propiedades de `MaterialApp`. Sin pruebas de mutación (decisión del usuario, 2026-12-09).
+
+Nota del planner (textos reales, verificados en `flutter_localizations/lib/src/l10n/material_es.arb` y `material/time_picker.dart` del SDK): `cancelButtonLabel` es "Cancelar", `okButtonLabel` es "ACEPTAR" (en mayúsculas en el propio `.arb`, y `TimePickerDialog` lo muestra tal cual) y `timePickerDialHelpText` es "Seleccionar hora" (en Material 3 se muestra tal cual). Son los mismos que nombra 4.5 como ejemplo.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- Pendientes de los valores de `context/design-system.md`. Mínimo esperado: un criterio por elemento 1–13 de design.md (Pantallas) con su token, más los roles tipográficos del tema cambiando solo el color.
-- Diseño (sin regresiones) — los tests de comportamiento de T12–T19 pasan sin cambios.
+- 4.4 (al entrar) — con `alwaysUse24HourFormatTestValue = false`, al aparecer el formulario dentro de `CityApp` el campo de hora muestra exactamente "21:00" (`find.text('21:00')` encuentra uno) y no hay ningún texto con "PM" ni "AM" (`find.textContaining('PM')` y `find.textContaining('AM')` no encuentran nada). Falla con el `CityApp` de T19 (muestra "9:00 PM").
+- 4.4 (hora elegida) — en el mismo test, elegir 7:30 en modo de entrada y confirmar con "ACEPTAR" cierra el diálogo y el campo muestra exactamente "7:30"; no hay "07:30", ni "21:00", ni textos con "AM" o "PM". Fija el formato español `H:mm` (sin cero adelante) contra el `HH:mm` de `DefaultMaterialLocalizations` y contra el formato de 12 h del dispositivo.
+- 4.5 — con el `TimePickerDialog` abierto desde el campo de hora del formulario dentro de `CityApp`, hay exactamente un "Cancelar", un "ACEPTAR" y un "Seleccionar hora" descendientes de `TimePickerDialog`, y ningún "Cancel", "OK" ni "Select time". Falla con el `CityApp` de T19 (inglés por defecto).
+- 4.5 (cerrar) — tocar "Cancelar" cierra el diálogo (`find.byType(TimePickerDialog)` no encuentra nada) y el formulario sigue visible ("Nuevo hábito"). Fija que el botón en español es el botón real del selector y no un texto suelto.
+- Diseño (configuración) — `Localizations.localeOf(tester.element(find.byType(HabitFormSheet)))` es `const Locale('es')`. Falla si se agregan los delegados sin fijar `locale` y el dispositivo de test (inglés) gana.
+- Diseño (solo en `CityApp`) — `pumpForm` de `test/ui/habit_form_sheet_test.dart` no cambia y los tests de T14 pasan sin tocarlos; `flutter_localizations` se importa solo en `lib/ui/city_app.dart` (búsqueda en `lib/`, sin test); `habit_form_sheet.dart` no cambia en esta tarea.
+- Diseño (sin regresiones) — los tests previos de `city_app_test.dart` (incluidos los de T19) pasan sin cambios: ninguno espera textos de Material en inglés. `flutter analyze` sin issues y `flutter test` pasa completo.
+
+**Decision log:**
+
+**Outcome:**
+
+## T21 — Estilo: velo detrás del formulario
+
+**Requisitos:** 1.1 (estilo)
+**Depende de:** T18 (`BottomPanel`), T19 (guarda de 1.1 "toques fuera del formulario", que esta tarea no puede romper). **Bloqueada por:** A0 y A2 (ver "Pendientes para el estilo del formulario" en el Resumen).
+
+**Descripción:**
+
+design.md, Pantallas, elemento 1 (velo oscuro sobre el mapa). Color: `color.bg.backdrop` (`#181A1C`) con la opacidad que fije A2 (de la escala `opacity` del DS). Lo pinta `BottomPanel` solo cuando muestra el formulario (propuesta del planner; design.md no dice quién lo pinta): con `ConfirmedPlot` y sin hábito devuelve un `SizedBox.expand` con un `Stack` de dos capas, `Positioned.fill(IgnorePointer(child: ColoredBox(...)))` debajo y el formulario abajo (`Align(alignment: Alignment.bottomCenter)`) encima. `SizedBox.expand` funciona dentro del `Align` de `CityApp` porque `Align` da restricciones flojas hasta el tamaño del `Stack`. Con `NoPlot`, `ChoosingPlot` o con hábito, `BottomPanel` devuelve lo mismo que antes (sin velo).
+
+**Comportamiento de toque:** ni requirements.md ni design.md piden que el velo bloquee el mapa o cierre el formulario, y T19 fija que con el formulario abierto arrastrar fuera de él mueve la cámara. Por eso el velo solo pinta y no absorbe toques. Si el DS o el usuario deciden otra cosa, es un cambio de spec (requirements.md, design.md y la guarda de T19), no de esta tarea.
+
+Tokens que agrega (A0: sin renombrar ni borrar los existentes): `AppColors.bgBackdrop` (`0xFF181A1C`) y la constante de opacidad que fije A2 (nombre del DS, por ejemplo `opacity40`), con su test de valor en `app_theme_test.dart` (mismo patrón que los colores existentes).
+
+Ciclo TDD, un paso: rojo, con el formulario visible no hay ningún `ColoredBox` con el color del velo (y `bgBackdrop` no existe: no compila). Verde: los tokens y las dos capas.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.1 (velo) — en `test/ui/bottom_panel_test.dart`, grupo `style`, con `pumpPanel` (T18), sin hábito y después de `confirm()` + `pump`: hay un `ColoredBox` con color `Color(0xFF181A1C).withValues(alpha: <opacidad de A2>)`, su `tester.getRect` ocupa toda la pantalla de prueba (`Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio`), es descendiente de un `IgnorePointer` con `ignoring: true`, y el `HabitFormSheet` está por encima en el árbol de pintado (después en el `Stack`) con su borde inferior en el borde inferior de la pantalla. Con `NoPlot`, con `ChoosingPlot` y con hábito inicial no hay `ColoredBox` con ese color. Falla con el `BottomPanel` de T18.
+- 1.1 (toques) — la guarda de T19 (`tester.dragFrom(const Offset(200, 250), ...)` con el formulario abierto mueve la cámara y la selección sigue `ConfirmedPlot`) pasa sin cambios. Falla si el velo absorbe gestos.
+- Tokens — `app_theme_test.dart` fija `AppColors.bgBackdrop == Color(0xFF181A1C)` y el valor de la opacidad. Los tokens existentes y sus tests no cambian.
+- Diseño (sin regresiones) — `bottom_panel.dart` no tiene colores ni opacidades literales; los tests de T18 y T19 pasan sin cambios; `flutter analyze` sin issues y `flutter test` pasa completo.
+
+**Decision log:**
+
+**Outcome:**
+
+## T24 — Estilo: `Drawer` del formulario y título
+
+**Requisitos:** 1.1 (estilo)
+**Depende de:** T12 (`HabitFormSheet`), T18 (`Material` transparente en `BottomPanel`), T19 (posición del formulario en la guarda de 5.3). **Bloqueada por:** A0, A1 y A6.
+
+**Descripción:**
+
+design.md, Pantallas, elementos 2–4, con el `Drawer` del DS (`context/design-system.md`, Formulario de hábito): fondo `color.surface.overlay` (`#FFF8EE`), borde `border-width.1` en `color.border.subtle` (`#FFF1DD`), `radius.24` en las esquinas superiores, `shadow.xl` (`0 20px 24px -4px rgba(24,26,28,0.12)`, `0 8px 8px -4px rgba(24,26,28,0.04)`: dos `BoxShadow`), grab handle de 44×5 (color y radio según A6) centrado arriba, y el título "Nuevo hábito" con el rol que A1 asigne a `Drawer.Title` (20/28/700) en `color.text.default` (`#1A1511`). El padding del `Drawer` y la separación entre bloques salen de la escala `spacing` según A7.
+
+La sombra de dos capas no se puede expresar con la elevación de `Material`, así que la decoración es un `DecoratedBox` (`BoxDecoration` con color, borde, radio y `boxShadow`). El `Material(type: MaterialType.transparency)` de `BottomPanel` (T18) se queda donde está; si el ejecutor lo mueve adentro del sheet, lo anota en el Decision log y los tests de T18 siguen pasando.
+
+Tokens que agrega (A0): `AppColors.surfaceOverlay` (`0xFFFFF8EE`), `AppColors.borderSubtle` (`0xFFFFF1DD`), `AppColors.textDefault` (`0xFF1A1511`), `AppShapes.radius24` (24), `AppShapes.borderWidth1` (1), `AppShapes.shadowXl` (lista de las dos `BoxShadow`: `Color(0x1F181A1C)`, offset (0, 20), blur 24, spread −4; `Color(0x0A181A1C)`, offset (0, 8), blur 8, spread −4), los tokens del grab handle (A6) y el rol de título en `buildAppTheme` y en `testTextTheme` (A1). Cada uno con su test de valor en `app_theme_test.dart`.
+
+Ciclo TDD, un paso: rojo, el formulario de T12 no tiene decoración, ni handle, y el título no tiene el rol ni el color del DS. Verde: la decoración, el handle y el estilo del título.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.1 (sheet) — en `test/ui/habit_form_sheet_test.dart`, grupo `style` (con `pumpForm`): el `DecoratedBox` más externo de `HabitFormSheet` tiene `BoxDecoration` con `color == AppColors.surfaceOverlay`, `borderRadius == BorderRadius.vertical(top: Radius.circular(24))`, borde de 1 en `AppColors.borderSubtle` y `boxShadow` igual a `AppShapes.shadowXl`. Falla con el formulario de T12.
+- 1.1 (handle) — hay un handle de `Size(44, 5)` (`tester.getSize`) centrado en x respecto del sheet y por encima del título, con el color de A6.
+- 1.1 (título) — el `TextStyle` efectivo de "Nuevo hábito" tiene el tamaño, alto de línea y peso del rol de A1 (20/28/700) y color `AppColors.textDefault`; el tamaño y el peso salen del tema, no de `copyWith` (decisión del 2026-12-08).
+- Tokens — `app_theme_test.dart` fija cada valor nuevo contra el literal del DS de arriba. Los tokens existentes, `PlotCard` y sus tests no cambian.
+- Diseño (sin regresiones) — sin colores, radios ni sombras literales en `habit_form_sheet.dart`; los tests de T12–T19 y T23 pasan sin cambios (incluida la precondición de T19 `getRect(HabitFormSheet).top > 250`; si el sheet más alto la rompe, se elige otro punto del mapa como dice T19 y se anota); `flutter analyze` sin issues y `flutter test` pasa completo.
+
+**Decision log:**
+
+**Outcome:**
+
+## T25 — Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS)
+
+**Requisitos:** 2.1, 3.1, 4.1 (estilo)
+**Depende de:** T13 (`maxLength` y contador oculto), T14 (campo de hora con selector), T24 (`textDefault` y `borderWidth1`). **Bloqueada por:** A0, A1, A3, A4 y A7.
+
+**Descripción:**
+
+design.md, Pantallas, elementos 5–10, con `Field` e `Input` del DS (`context/design-system.md`, Formulario de hábito y Tipografía):
+
+- Etiquetas "¿Qué hábito querés construir?", "¿Para qué?" y "Recordatorio": rol que A1 asigne a `Field.Label` (14/20/700), color `color.text.default`. "¿Para qué?" sin "(opcional)" (ya lo deja así T12).
+- Los dos `TextField`: `InputDecoration` con `filled: true`, `fillColor` `color.bg.default` (`#FFFFFF`), `OutlineInputBorder` de `radius.12` con borde `border-width.1` en `color.border.default` (`#EADFCB`) en `enabledBorder`, y `color.border.focus` (`#D67016`) en `focusedBorder` con el grosor de A4; ejemplo (`hintStyle`) en `color.text.subtle` (`#7A6F63`); texto escrito con el rol de cuerpo de A1 (14/20/400) en `color.text.default`; padding según A3. El de una línea mide `size.36`. El de varias líneas sigue con `minLines: 3` y el mismo borde.
+- Campo de hora: mismo marco que el `Input` (fondo, borde y radio; `size.36` de alto), ícono de campana antes de la hora y de reloj después (íconos y tamaño según A7). Sigue sin ser `TextField`; tocarlo sigue abriendo el selector (T14).
+
+Tokens que agrega (A0): `AppColors.bgDefault` (`0xFFFFFFFF`), `AppColors.borderDefault` (`0xFFEADFCB`), `AppColors.borderFocus` (`0xFFD67016`), `AppColors.textSubtle` (`0xFF7A6F63`), `AppShapes.radius12` (12), `AppShapes.size36` (36), los de padding (`spacing12` y los que fije A3) y los roles de etiqueta y cuerpo de A1 en `buildAppTheme` y `testTextTheme`. Cada uno con su test de valor.
+
+Ciclo TDD, un paso: rojo, el `TextField` por defecto no mide 36, no tiene relleno ni los bordes del DS, las etiquetas no tienen el rol de `Field.Label` y el campo de hora no tiene marco ni íconos. Verde: decoración compartida (un único `InputDecoration` base y un marco del mismo token para el campo de hora).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.1 / 3.1 / 4.1 (etiquetas) — las tres etiquetas tienen el mismo `TextStyle` efectivo: tamaño 14, alto de línea 20/14, peso 700 (del rol de A1, sin `copyWith` de peso o tamaño) y color `AppColors.textDefault`; ningún texto contiene "opcional". Falla con el formulario de T12.
+- 2.1 (campo de una línea) — el primer `TextField` mide 36 de alto (`tester.getSize`); su `InputDecoration` resuelta tiene `filled`, `fillColor == AppColors.bgDefault`, `enabledBorder` `OutlineInputBorder` con radio 12, grosor 1 y color `AppColors.borderDefault`, `focusedBorder` con color `AppColors.borderFocus` y el grosor de A4, y `hintStyle` en `AppColors.textSubtle`. Falla con el `TextField` por defecto.
+- 3.1 (campo de varias líneas) — el segundo `TextField` sigue con `minLines == 3` y tiene los mismos `fillColor`, `enabledBorder` y `focusedBorder` que el primero.
+- 4.1 (campo de hora) — el marco del campo de hora tiene el mismo fondo, borde y radio que los `TextField` y mide 36 de alto; el ícono de campana está a la izquierda de "21:00" y el de reloj a la derecha (`find.byIcon` y comparación de `getCenter().dx`); sigue habiendo exactamente dos `TextField` y los tests de T14 pasan sin cambios.
+- Zona táctil (A3) — lo que decida A3 sobre `size.36` frente a la zona táctil mínima `size.44` se prueba acá (por ejemplo, el área que responde al toque del campo de hora mide al menos 44 de alto) o se anota como excepción del DS.
+- Tokens y diseño — `app_theme_test.dart` fija cada valor nuevo contra su literal; sin colores, radios ni medidas literales en `habit_form_sheet.dart`; los tests de T12–T19 y T23 pasan sin cambios; `flutter analyze` sin issues y `flutter test` pasa completo.
+
+**Decision log:**
+
+**Outcome:**
+
+## T26 — Estilo: franja de duración
+
+**Requisitos:** 5.1 (estilo)
+**Depende de:** T12 (franja sin interacción), T24 (`textDefault`). **Bloqueada por:** A0, A1 y A7.
+
+**Descripción:**
+
+design.md, Pantallas, elemento 11: fondo `color.brand.subtle` (`#FFE8DA`), ícono de calendario en `color.brand.default` (`#FF8A2B`) a la izquierda y "Duración: **7 días**" en `color.text.default`, "Duración:" con el rol de cuerpo y "7 días" con un rol de peso 700 (A1: la negrita no puede salir de `copyWith`, decisión del 2026-12-08). Radio, padding, separación ícono–texto, glifo y tamaño del ícono según A7. Sigue sin elementos que respondan a toques (criterio de T12).
+
+Nota de contraste: `brand.default` sobre `brand.subtle` da cerca de 2:1; vale para un ícono decorativo junto a texto que dice lo mismo, no para información que dependa solo del ícono.
+
+Tokens que agrega (A0): `AppColors.brandSubtle` (`0xFFFFE8DA`), `AppColors.brandDefault` (`0xFFFF8A2B`) y los de A7 que use. Cada uno con su test de valor.
+
+Ciclo TDD, un paso: rojo, la franja de T12 no tiene fondo ni ícono. Verde: la franja.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 5.1 (franja) — el contenedor de la franja tiene `BoxDecoration` con `color == AppColors.brandSubtle` y el radio de A7; hay un ícono de calendario (glifo de A7) con `color == AppColors.brandDefault` a la izquierda del texto; "Duración:" y "7 días" están en `AppColors.textDefault`, "7 días" con peso 700 tomado de un rol del tema. Sigue sin `InkWell`, `GestureDetector` ni botones dentro de la franja. Falla con la franja de T12.
+- Tokens y diseño — `app_theme_test.dart` fija los valores nuevos; sin literales en `habit_form_sheet.dart`; los tests de T12–T19 y T23 pasan sin cambios; `flutter analyze` sin issues y `flutter test` pasa completo.
+
+**Decision log:**
+
+**Outcome:**
+
+## T27 — Estilo: mensaje de error al guardar
+
+**Requisitos:** 7.1 (estilo)
+**Depende de:** T17 (mensaje y `fake.failNext`), T24 (`textDefault`). **Bloqueada por:** A0, A1 y A7.
+
+**Descripción:**
+
+design.md, Interfaz, estado Error (decisión del 2026-12-09): el texto "No se pudo guardar. Probá de nuevo." en `color.text.default` con el rol de cuerpo de A1 (14/20/400) y, a su izquierda en la misma fila, un ícono de alerta en `color.danger.default` (`#D6452F`; como texto no alcanza el contraste, por eso el texto va en `text.default`). Glifo y tamaño del ícono según A7. El mensaje sigue arriba de los botones (T17).
+
+Tokens que agrega (A0): `AppColors.dangerDefault` (`0xFFD6452F`) y los de A7 que use. Cada uno con su test de valor.
+
+Ciclo TDD, un paso: rojo, el mensaje de T17 no tiene ícono. Verde: `Row` con ícono y texto.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 7.1 (estilo del mensaje) — con `fake.failNext = true` y "Empezar obra" tocado (como en T17): el texto tiene color `AppColors.textDefault` (no `dangerDefault`) y el `TextStyle` del rol de cuerpo; en la misma `Row`, a su izquierda, hay un ícono de alerta (glifo de A7) con `color == AppColors.dangerDefault`. Falla con el mensaje de T17 (sin ícono) o si el texto queda en el color de peligro.
+- Tokens y diseño — `app_theme_test.dart` fija el valor nuevo; los tests de T17 pasan sin cambios (el texto sigue siendo el mismo y sigue arriba de los botones); `flutter analyze` sin issues y `flutter test` pasa completo.
+
+**Decision log:**
+
+**Outcome:**
+
+## T28 — Estilo: botones "Volver" y "Empezar obra" (`Button` `lg` del DS)
+
+**Requisitos:** 1.1 (estilo)
+**Depende de:** T16 (acciones de los botones), T17 (rehabilitado tras error), T24 (`textDefault`), T25 (`bgDefault`, `borderDefault`). **Bloqueada por:** A0, A1, A4 y A5.
+
+**Descripción:**
+
+design.md, Pantallas, elementos 12–13, y "Botones de parcela" de `context/design-system.md` (patrón de dos botones del mismo ancho separados `spacing.12`). Los dos son `Button` `lg` del DS: alto `size.44`, padding horizontal `spacing.20`, píldora (`radius.full`, `StadiumBorder`), sin sombra (elevación 0 y sin `BoxShadow`), texto con el rol que A1 asigne al botón (16/24/700).
+
+- "Volver" (izquierda), variante Outline: fondo `color.bg.default`, borde `color.border.default` con el grosor de A4, texto `color.text.default`.
+- "Empezar obra" (derecha), variante Primary: fondo `color.brand.default`, texto `color.brand.on` (`#2B2520`; nunca blanco). Deshabilitado (nombre vacío o guardando): tokens de A5.
+
+No se copia el estilo de "Construir acá" de `plot_card.dart` (radio 14, alto 48 y sombra cálida): es del estilo anterior y su migración es aparte (A0).
+
+Tokens que agrega (A0): `AppColors.brandOn` (`0xFF2B2520`), `AppShapes.size44` (44), `AppShapes.spacing12` (si T25 no lo agregó), `AppShapes.spacing20` (20), los de A5 y el rol de botón de A1 en `buildAppTheme` y `testTextTheme`. Cada uno con su test de valor.
+
+Ciclo TDD, un paso: rojo, los botones de T12 tienen la altura por defecto de Material 3 (40) y "Volver" no tiene el fondo ni el borde del DS. Verde: `ButtonStyle` de los dos. Si algún caso ya pasa con el código previo (por ejemplo, la forma por defecto de Material 3 ya es píldora), es guarda y se anota en el Decision log.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.1 ("Volver") — el `Material` que pinta su `ButtonStyleButton` (técnica de `plot_card_test.dart`) tiene `color == AppColors.bgDefault`, forma `StadiumBorder` con lado `AppColors.borderDefault` del grosor de A4, elevación 0, y `textStyle` con color `AppColors.textDefault` y el tamaño y peso del rol de A1; `tester.getSize` da alto 44. Falla con el botón de T12.
+- 1.1 ("Empezar obra", habilitado con nombre `'Leer'`) — `color == AppColors.brandDefault`, `textStyle.color == AppColors.brandOn`, `StadiumBorder`, elevación 0, alto 44, y ningún `DecoratedBox` ancestro del botón dentro del formulario tiene `boxShadow`. Deshabilitado (nombre vacío): fondo y texto de A5. Falla con el botón de T12 o si se copia la sombra de "Construir acá".
+- 1.1 (disposición) — los dos botones miden lo mismo de ancho y el espacio entre ellos es 12 (`getRect`).
+- Tokens y diseño — `app_theme_test.dart` fija los valores nuevos; sin colores, radios ni medidas literales en `habit_form_sheet.dart`; los tests de T12–T19 y T23 (incluidos habilitado/deshabilitado de T13, T16 y T17) pasan sin cambios; `flutter analyze` sin issues y `flutter test` pasa completo.
 
 **Decision log:**
 
@@ -543,8 +838,8 @@ Aplicar el estilo de `screens/habit-form.png` (design.md, Pantallas, elementos 1
 
 ## T22 — Verificación manual en el A55
 
-**Requisitos:** 1.5, 4.2, 4.4, 6.6, 8.1
-**Depende de:** T1–T21
+**Requisitos:** 1.5, 4.2, 4.3, 4.4, 4.5, 6.6, 8.1
+**Depende de:** T1–T21, T23–T28
 
 **Descripción:**
 
@@ -553,7 +848,7 @@ Tarea sin test automático (design.md, Estrategia de testing, Manual en el A55).
 1. **Arranque limpio (`flutter run` en el Samsung A55).** Si ya hay un hábito guardado de pruebas anteriores, borrar los datos de la app (Ajustes → Aplicaciones → Ciudad de Hábitos → Almacenamiento → Borrar datos). Ver la bienvenida y los árboles completos.
 2. **Formulario.** Tocar una parcela válida → "Construir acá" → ver el formulario y compararlo con `screens/habit-form.png`. Tocar "Volver" y comprobar que vuelve "Parcela lista" con la misma parcela; volver a "Construir acá".
 3. **Teclado.** Tocar el nombre y después el para qué: con el teclado abierto, los campos y "Empezar obra" se pueden alcanzar desplazando, nada queda tapado sin remedio.
-4. **Hora.** Tocar el campo de hora: se abre el selector nativo en 21:00. Cancelar (queda 21:00); volver a abrir, elegir otra hora y aceptar (se ve la nueva). Comprobar que el formato coincide con el ajuste de 12/24 h del teléfono; si es posible, cambiar el ajuste y volver a mirar.
+4. **Hora (con el A55 en 12 h).** Antes de este paso, poner el teléfono en formato de 12 horas (Ajustes → Administración general → Fecha y hora → desactivar "Usar formato de 24 horas") y anotar cómo estaba para dejarlo igual al final. Con el formulario abierto, el campo de hora muestra "21:00", no "9:00 PM". Tocar el campo: se abre el selector nativo en 21:00, con sus textos en español ("Seleccionar hora", "Cancelar", "ACEPTAR"), aunque el teléfono esté en otro idioma. Tocar "Cancelar": el campo sigue en "21:00". Volver a abrir, elegir 7:30 y tocar "ACEPTAR": el campo muestra "7:30" (no "07:30", ni "AM"/"PM"). Al terminar, devolver el ajuste de 12/24 h a como estaba.
 5. **Crear.** Escribir un nombre con un emoji, tocar "Empezar obra": el formulario desaparece, los árboles de la parcela ya no están, la cámara queda centrada en la parcela con el mismo zoom y tocar el terreno no hace nada.
 6. **Reabrir.** Cerrar la app del todo (quitarla de recientes) y abrirla desde el ícono: la escena arranca sin árboles en la parcela y centrada en ella, sin que se vean árboles que después desaparecen ni un salto de cámara; sin bienvenida ni formulario.
 7. **Cierre.** `flutter analyze && flutter test`.
@@ -561,10 +856,14 @@ Tarea sin test automático (design.md, Estrategia de testing, Manual en el A55).
 **Criterios de aceptación (trazados desde requirements.md):**
 
 - 1.5 — en el paso 3, el usuario confirma que el formulario sube sobre el teclado y que todo se puede alcanzar desplazando.
-- 4.2 / 4.4 — en el paso 4, el selector nativo abre con la hora elegida y el campo respeta el formato 12/24 h del dispositivo.
+- 4.2 — en el paso 4, tocar el campo abre el selector nativo con la hora elegida (21:00).
+- 4.3 — en el paso 4, "Cancelar" deja "21:00" y elegir 7:30 con "ACEPTAR" deja "7:30" en el campo.
+- 4.4 — en el paso 4, con el A55 en 12 h, el campo muestra "21:00" y después "7:30" (24 h `H:mm`, sin cero adelante ni "AM"/"PM").
+- 4.5 — en el paso 4, el usuario confirma que el selector muestra "Seleccionar hora", "Cancelar" y "ACEPTAR", y ningún texto en inglés ("Cancel", "OK", "Select time").
+- Arranque (de T20) — los pasos 1 y 6 cubren `WidgetsFlutterBinding.ensureInitialized()`: la app arranca en el A55 sin hábito guardado y con hábito guardado, sin errores de `SharedPreferences` antes de `runApp`.
 - 6.6 — en el paso 5, la parcela queda en el centro de la pantalla y el zoom no cambia.
 - 8.1 — en el paso 6, la parcela arranca limpia y centrada, sin parpadeo de árboles ni salto de cámara al abrir, y sin bienvenida ni formulario (el hábito sobrevivió al cierre real).
-- Fidelidad — el usuario confirma que el formulario se corresponde con `screens/habit-form.png` (después de T21).
+- Fidelidad — el usuario confirma que el formulario se corresponde con `screens/habit-form.png` (después de T21 y T24–T28).
 - Cierre — `flutter analyze && flutter test` pasa, y T22 no deja cambios en `lib/`, `test/` ni `android/`.
 
 **Decision log:**
