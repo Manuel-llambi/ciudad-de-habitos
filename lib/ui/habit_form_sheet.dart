@@ -15,6 +15,7 @@ class HabitFormSheet extends ConsumerStatefulWidget {
 
 class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   late final TextEditingController _name;
+  TimeOfDay _reminder = const TimeOfDay(hour: 21, minute: 0);
 
   @override
   void initState() {
@@ -30,6 +31,16 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   }
 
   bool get _canStart => _name.text.trim().isNotEmpty;
+
+  /// Opens the native Material time picker at the chosen time and keeps
+  /// the new one only if the user confirms.
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _reminder,
+    );
+    if (picked != null && mounted) setState(() => _reminder = picked);
+  }
 
   /// Creates the habit: wired in T16.
   void _start() {}
@@ -61,7 +72,10 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
           decoration: InputDecoration(hintText: 'Para dormir mejor'),
         ),
         Text('Recordatorio', style: label),
-        Text('21:00', style: label),
+        InkWell(
+          onTap: _pickTime,
+          child: Text(_reminder.format(context), style: label),
+        ),
         Text('Duración: 7 días', style: label),
         Row(
           children: [

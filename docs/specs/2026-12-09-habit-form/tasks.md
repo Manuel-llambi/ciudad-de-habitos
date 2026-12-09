@@ -37,7 +37,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T11 | `CityGame.centerOnPlot` y `HabitSiteComponent`: limpiar y centrar al crear | 6.5, 6.6, 7.2 | [x] Hecha |
 | T12 | `HabitFormSheet`: contenido inicial | 1.1, 2.1, 3.1, 4.1, 5.1, 6.1 | [x] Hecha |
 | T13 | `HabitFormSheet`: límites sin contador y "Empezar obra" habilitado | 2.3, 3.3, 6.1, 6.2 | [x] Hecha |
-| T14 | `HabitFormSheet`: selector de hora | 4.2, 4.3 | [ ] Pendiente |
+| T14 | `HabitFormSheet`: selector de hora | 4.2, 4.3 | [x] Hecha |
 | T15 | `HabitFormSheet`: desplazamiento sobre el teclado | 1.5 | [ ] Pendiente |
 | T16 | `HabitFormSheet`: "Empezar obra" crea el hábito y "Volver" regresa | 1.3, 3.4, 6.3, 6.7 | [ ] Pendiente |
 | T17 | `HabitFormSheet`: error al guardar y reintento | 7.1, 7.3 | [ ] Pendiente |
@@ -558,7 +558,15 @@ Tests en `test/ui/habit_form_sheet_test.dart`, grupo `reminder`, con `pumpForm` 
 
 **Decision log:**
 
+- 2026-12-09 — Rojos reales en el orden pedido: 4.2 (tocar "21:00" no abría ningún `TimePickerDialog`) y 4.3 confirmar (el campo seguía en "21:00" en vez de "07:30"). El caso de cancelar pasó en el paso 2, como guarda.
+- 2026-12-09 — El campo de hora es un `InkWell` alrededor del `Text` con `_reminder.format(context)`, sin borde ni íconos — **Justificación:** el aspecto del campo (campana, reloj, borde del `Input`) es T25.
+- 2026-12-09 — Helpers `openPicker`, `typeTime`, `confirmPicker` y `cancelPicker` en el test; los botones del diálogo se buscan con `MaterialLocalizations` — **Justificación:** los reutilizan T16 y T17, y no dependen del idioma.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/habit_form_sheet_test.dart`, grupo `reminder` (3 tests: abre el reloj en 21:00, confirmar 7:30 muestra "07:30" y reabre en 7:30, cancelar deja "21:00"). Suite: 291 tests; `flutter analyze` sin issues.
+- **Notas:** revisión al cerrar: el texto sale de `TimeOfDay.format(context)`, sin formateo propio; siguen dos `TextField` en el formulario.
 
 ## T15 — `HabitFormSheet`: desplazamiento sobre el teclado
 

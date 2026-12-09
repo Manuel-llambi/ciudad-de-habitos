@@ -53,6 +53,39 @@ String fieldText(WidgetTester tester, int index) => tester
     .controller
     .text;
 
+Finder get _dialog => find.byType(TimePickerDialog);
+
+Finder get _dialogFields =>
+    find.descendant(of: _dialog, matching: find.byType(TextField));
+
+/// Opens the time picker from the field showing [shown].
+Future<void> openPicker(WidgetTester tester, String shown) async {
+  await tester.tap(find.text(shown));
+  await tester.pumpAndSettle();
+}
+
+/// In the open picker, switches to input mode and types [hour]:[minute].
+Future<void> typeTime(WidgetTester tester, String hour, String minute) async {
+  await tester.tap(find.byIcon(Icons.keyboard_outlined));
+  await tester.pumpAndSettle();
+  await tester.enterText(_dialogFields.at(0), hour);
+  await tester.enterText(_dialogFields.at(1), minute);
+  await tester.pump();
+}
+
+MaterialLocalizations _dialogLabels(WidgetTester tester) =>
+    MaterialLocalizations.of(tester.element(_dialog));
+
+Future<void> confirmPicker(WidgetTester tester) async {
+  await tester.tap(find.text(_dialogLabels(tester).okButtonLabel));
+  await tester.pumpAndSettle();
+}
+
+Future<void> cancelPicker(WidgetTester tester) async {
+  await tester.tap(find.text(_dialogLabels(tester).cancelButtonLabel));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('initial content', () {
     testWidgets('1.1: shows the title and both buttons', (tester) async {
@@ -237,6 +270,62 @@ void main() {
       await tester.pump();
       expect(fieldText(tester, 0), padded);
       expect(buttonWidget(tester, 'Empezar obra').onPressed, isNotNull);
+    });
+  });
+
+  group('reminder', () {
+    testWidgets('4.2: tapping the time opens the clock picker at 21:00', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      await openPicker(tester, '21:00');
+
+      expect(_dialog, findsOneWidget);
+      expect(
+        tester.widget<TimePickerDialog>(_dialog).initialTime,
+        const TimeOfDay(hour: 21, minute: 0),
+      );
+      expect(_dialogFields, findsNothing);
+    });
+
+    testWidgets('4.3: a confirmed time shows in the field and reopens', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      await openPicker(tester, '21:00');
+      await typeTime(tester, '7', '30');
+      await confirmPicker(tester);
+
+      expect(_dialog, findsNothing);
+      expect(find.text('07:30'), findsOneWidget);
+      expect(find.text('21:00'), findsNothing);
+
+      await openPicker(tester, '07:30');
+      expect(
+        tester.widget<TimePickerDialog>(_dialog).initialTime,
+        const TimeOfDay(hour: 7, minute: 30),
+      );
+    });
+
+    testWidgets('4.3: a cancelled pick keeps the previous time', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      await openPicker(tester, '21:00');
+      await typeTime(tester, '7', '30');
+      await cancelPicker(tester);
+
+      expect(_dialog, findsNothing);
+      expect(find.text('21:00'), findsOneWidget);
+
+      await openPicker(tester, '21:00');
+      expect(
+        tester.widget<TimePickerDialog>(_dialog).initialTime,
+        const TimeOfDay(hour: 21, minute: 0),
+      );
     });
   });
 }
