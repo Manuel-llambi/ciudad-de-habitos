@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../domain/plot.dart';
 import '../map_config.dart';
 import 'iso_projection.dart';
 
@@ -50,4 +51,14 @@ Point<double> clampToMap(Point<double> worldCenter) {
   final tile = worldToTile(worldCenter);
   const max = MapConfig.size * 1.0;
   return tileToWorld(Point(tile.x.clamp(0, max), tile.y.clamp(0, max)));
+}
+
+/// Camera centered on the middle of [plot], kept inside the map by
+/// [clampToMap], with [zoom] unchanged.
+CameraView centeredOnPlot(Plot plot, double zoom) {
+  const half = MapConfig.plotSize / 2;
+  return CameraView(
+    center: clampToMap(tileToWorld(Point(plot.x + half, plot.y + half))),
+    zoom: zoom,
+  );
 }

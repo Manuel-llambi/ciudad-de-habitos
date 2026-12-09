@@ -1,7 +1,9 @@
 import 'dart:math';
 
+import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/game/iso/camera_math.dart';
 import 'package:ciudad_de_habitos/game/iso/iso_projection.dart';
+import 'package:ciudad_de_habitos/game/map_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'point_matchers.dart';
@@ -188,6 +190,32 @@ void main() {
     test('turns zero or negative zoom into the minimum', () {
       expect(clampZoom(0), 0.5);
       expect(clampZoom(-1), 0.5);
+    });
+  });
+
+  group('centeredOnPlot', () {
+    test('6.6 centers on the middle of the 2x2 plot, zoom unchanged', () {
+      final view = centeredOnPlot(const Plot(4, 7), 1.7);
+
+      expect(view.center, isPointCloseTo(-96, 208));
+      expect(view.zoom, equals(1.7));
+    });
+
+    test('6.6 plots in the valid corners', () {
+      final first = centeredOnPlot(const Plot(0, 0), 0.5);
+      final last = centeredOnPlot(const Plot(14, 14), 2.5);
+
+      expect(first.center, isPointCloseTo(0, 32));
+      expect(first.zoom, equals(0.5));
+      expect(last.center, isPointCloseTo(0, 480));
+      expect(last.zoom, equals(2.5));
+    });
+
+    test('6.6 keeps the center inside the map', () {
+      final view = centeredOnPlot(const Plot(-4, 19), MapConfig.initialZoom);
+
+      expect(view.center, isPointCloseTo(-512, 256));
+      expect(view.zoom, equals(MapConfig.initialZoom));
     });
   });
 }

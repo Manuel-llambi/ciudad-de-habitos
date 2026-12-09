@@ -32,7 +32,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T6 | Providers de hábito y `HabitStore.create`: guardar antes de publicar | 6.3, 6.4, 7.1, 7.2, 7.3, 8.1 | [x] Hecha |
 | T7 | `PlotSelection.back()` | 1.3, 1.4 | [x] Hecha |
 | T8 | `PlotSelection` se apaga con hábito creado | 6.5, 6.8, 8.2 | [x] Hecha |
-| T9 | `centeredOnPlot`: cámara centrada en la parcela | 6.6, 8.1 | [ ] Pendiente |
+| T9 | `centeredOnPlot`: cámara centrada en la parcela | 6.6, 8.1 | [x] Hecha |
 | T10 | `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada | 8.1, 8.2 | [ ] Pendiente |
 | T11 | `CityGame.centerOnPlot` y `HabitSiteComponent`: limpiar y centrar al crear | 6.5, 6.6, 7.2 | [ ] Pendiente |
 | T12 | `HabitFormSheet`: contenido inicial | 1.1, 2.1, 3.1, 4.1, 5.1, 6.1 | [ ] Pendiente |
@@ -370,7 +370,14 @@ Nota del planner: para toda parcela válida (origen 0..14) el centro cae en tile
 
 **Decision log:**
 
+- 2026-12-09 — El zoom se compara con `equals` y cada caso usa un zoom distinto (1,7; 0,5; 2,5; `MapConfig.initialZoom` = 1) — **Justificación:** criterio "zoom intacto"; los cuatro casos quedan en tres tests (las dos esquinas válidas juntas).
+- 2026-12-09 — Se verificó con dos mutaciones (sin `clampToMap`; zoom fijo en `MapConfig.initialZoom`): la primera hace fallar "keeps the center inside the map", la segunda los otros dos tests (el de límite usa justo `initialZoom` y pasa, como era de esperar); se restauró — **Justificación:** confirmar que el recorte y el zoom recibido están fijados.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/iso/camera_math_test.dart`, grupo `centeredOnPlot` (3 tests: parcela central con zoom 1,7, esquinas válidas con 0,5 y 2,5, parcela fuera del mapa recortada al límite). Los tests previos pasan sin cambios. Suite: 269 tests; `flutter analyze` sin issues.
+- **Notas:** `camera_math.dart` sigue sin imports de Flutter ni Flame (suma `../../domain/plot.dart`).
 
 ## T10 — `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada
 
