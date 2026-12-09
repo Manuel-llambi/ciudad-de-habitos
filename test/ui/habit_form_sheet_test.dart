@@ -1,0 +1,141 @@
+import 'package:ciudad_de_habitos/ui/app_theme.dart';
+import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'test_text_theme.dart';
+
+/// Mounts [HabitFormSheet] alone, under a [Material] and without a
+/// Scaffold. [use24h] goes through the app builder so it also reaches the
+/// dialogs the form opens.
+Future<void> pumpForm(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+  bool use24h = true,
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: overrides,
+      child: MaterialApp(
+        theme: buildAppTheme(textTheme: testTextTheme),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: use24h),
+          child: child!,
+        ),
+        home: const Material(child: HabitFormSheet()),
+      ),
+    ),
+  );
+}
+
+/// The button ([ButtonStyleButton]) that shows [label].
+Finder buttonOf(String label) => find.ancestor(
+  of: find.text(label),
+  matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+);
+
+ButtonStyleButton buttonWidget(WidgetTester tester, String label) =>
+    tester.widget<ButtonStyleButton>(buttonOf(label));
+
+TextField textFieldAt(WidgetTester tester, int index) =>
+    tester.widget<TextField>(find.byType(TextField).at(index));
+
+void main() {
+  group('initial content', () {
+    testWidgets('1.1: shows the title and both buttons', (tester) async {
+      await pumpForm(tester);
+
+      expect(find.text('Nuevo hábito'), findsOneWidget);
+      expect(buttonOf('Volver'), findsOneWidget);
+      expect(buttonOf('Empezar obra'), findsOneWidget);
+    });
+
+    testWidgets('2.1: the name field is empty, single line, with its hint', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      expect(find.text('¿Qué hábito querés construir?'), findsOneWidget);
+      final name = textFieldAt(tester, 0);
+      expect(name.decoration?.hintText, 'Leer 20 minutos');
+      expect(name.maxLines, 1);
+      final editable = tester.widget<EditableText>(
+        find.descendant(
+          of: find.byType(TextField).at(0),
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(editable.controller.text, isEmpty);
+    });
+
+    testWidgets('3.1: the purpose field is empty, multiline, with its hint', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      expect(find.text('¿Para qué?'), findsOneWidget);
+      final purpose = textFieldAt(tester, 1);
+      expect(purpose.decoration?.hintText, 'Para dormir mejor');
+      expect(purpose.minLines, 3);
+      final editable = tester.widget<EditableText>(
+        find.descendant(
+          of: find.byType(TextField).at(1),
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(editable.controller.text, isEmpty);
+    });
+
+    testWidgets('4.1: shows the reminder at 21:00, not as a text field', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      expect(find.text('Recordatorio'), findsOneWidget);
+      expect(find.text('21:00'), findsOneWidget);
+      expect(find.byType(TextField), findsNWidgets(2));
+    });
+
+    testWidgets('5.1: shows a fixed 7 day duration that takes no input', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      final duration = find.text('Duración: 7 días', findRichText: true);
+      expect(duration, findsOneWidget);
+      for (final type in [
+        EditableText,
+        InkWell,
+        GestureDetector,
+        ButtonStyleButton,
+      ]) {
+        expect(
+          find.ancestor(
+            of: duration,
+            matching: find.descendant(
+              of: find.byType(HabitFormSheet),
+              matching: find.byType(type),
+            ),
+          ),
+          findsNothing,
+          reason: 'the duration strip must not sit inside a $type',
+        );
+        expect(
+          find.descendant(of: duration, matching: find.byType(type)),
+          findsNothing,
+        );
+      }
+    });
+
+    testWidgets('6.1: "Empezar obra" starts disabled, "Volver" enabled', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      expect(buttonWidget(tester, 'Empezar obra').onPressed, isNull);
+      expect(buttonWidget(tester, 'Volver').onPressed, isNotNull);
+    });
+  });
+}

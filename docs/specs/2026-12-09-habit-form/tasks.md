@@ -35,7 +35,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T9 | `centeredOnPlot`: cámara centrada en la parcela | 6.6, 8.1 | [x] Hecha |
 | T10 | `CityGame.onLoad` con hábito inicial: sin elementos en la parcela y cámara centrada | 8.1, 8.2 | [x] Hecha |
 | T11 | `CityGame.centerOnPlot` y `HabitSiteComponent`: limpiar y centrar al crear | 6.5, 6.6, 7.2 | [x] Hecha |
-| T12 | `HabitFormSheet`: contenido inicial | 1.1, 2.1, 3.1, 4.1, 5.1, 6.1 | [ ] Pendiente |
+| T12 | `HabitFormSheet`: contenido inicial | 1.1, 2.1, 3.1, 4.1, 5.1, 6.1 | [x] Hecha |
 | T13 | `HabitFormSheet`: límites sin contador y "Empezar obra" habilitado | 2.3, 3.3, 6.1, 6.2 | [ ] Pendiente |
 | T14 | `HabitFormSheet`: selector de hora | 4.2, 4.3 | [ ] Pendiente |
 | T15 | `HabitFormSheet`: desplazamiento sobre el teclado | 1.5 | [ ] Pendiente |
@@ -473,7 +473,16 @@ Ciclo TDD: el test rojo es cualquiera de los de abajo (el archivo `lib/ui/habit_
 
 **Decision log:**
 
+- 2026-12-09 — La franja de duración es un `Text('Duración: 7 días')` simple, sin `TextSpan` en negrita — **Justificación:** la negrita de "7 días" es un estilo nuevo y le corresponde a T26; el test usa `findRichText: true` igual, así que sigue valiendo cuando T26 agregue el `TextSpan`.
+- 2026-12-09 — El test de 5.1 busca `EditableText`, `InkWell`, `GestureDetector` y `ButtonStyleButton` como ancestros de la franja **dentro de** `HabitFormSheet` (y como descendientes) — **Justificación:** `MaterialApp` pone sus propios detectores por encima del formulario; lo que importa es que la franja no esté envuelta en nada tocable del formulario.
+- 2026-12-09 — Botones con `OutlinedButton` ("Volver", `onPressed` vacío hasta T16) y `FilledButton` ("Empezar obra", `onPressed: null`), sin estilo propio; textos con `titleMedium` y `bodyMedium` en `AppColors.ink` — **Justificación:** tareas de comportamiento sin estilo nuevo; el aspecto del DS llega en T24–T28.
+- 2026-12-09 — `pumpForm` y los helpers `buttonOf`, `buttonWidget` y `textFieldAt` quedan en `habit_form_sheet_test.dart` — **Justificación:** los reutilizan T13–T17.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/habit_form_sheet_test.dart`, grupo `initial content` (6 tests: título y botones, campo de nombre, campo de para qué, hora 21:00 sin campo de texto, duración sin interacción, "Empezar obra" deshabilitado y "Volver" habilitado). Suite: 282 tests; `flutter analyze` sin issues.
+- **Notas:** revisión al cerrar: sin `maxLength` ni `buildCounter`, la hora es el literal `'21:00'` (sin `TimeOfDay` ni `showTimePicker`) y el archivo no importa nada de `lib/data/`.
 
 ## T13 — `HabitFormSheet`: límites sin contador y "Empezar obra" habilitado
 
