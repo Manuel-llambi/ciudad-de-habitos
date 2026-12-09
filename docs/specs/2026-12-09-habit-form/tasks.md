@@ -42,7 +42,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T16 | `HabitFormSheet`: "Empezar obra" crea el hábito y "Volver" regresa | 1.3, 3.4, 6.3, 6.7 | [x] Hecha |
 | T17 | `HabitFormSheet`: error al guardar y reintento | 7.1, 7.3 | [x] Hecha |
 | T18 | `BottomPanel`: tarjeta, formulario o nada | 1.1, 1.2, 6.5, 6.8, 8.2, 8.3 | [x] Hecha |
-| T19 | `CityApp` con `BottomPanel`: flujo completo | 1.1, 1.3, 6.5, 6.6, 6.8, 7.2, 8.1, 8.2, 8.3 | [ ] Pendiente |
+| T19 | `CityApp` con `BottomPanel`: flujo completo | 1.1, 1.3, 6.5, 6.6, 6.8, 7.2, 8.1, 8.2, 8.3 | [x] Hecha |
 | T20 | `main`: cargar el hábito antes de `runApp` | 6.4 (soporte), 8.1, 8.2, 8.3 (cableado) | [ ] Pendiente |
 | T23 | `CityApp`: idioma español para Material (selector y hora en 24 h) | 4.4, 4.5 | [ ] Pendiente |
 | T21 | Estilo: velo detrás del formulario | 1.1 (estilo) | [ ] Pendiente |
@@ -760,7 +760,17 @@ Ciclo TDD, un solo paso (sin pruebas de mutación, decisión del usuario, 2026-1
 
 **Decision log:**
 
+- 2026-12-09 — Rojo real con el `CityApp` anterior: fallaron los cinco tests nuevos (sin formulario al confirmar, o la bienvenida visible con hábito inicial) y el test existente ajustado (no se veía "Nuevo hábito"). Verde: `BottomPanel` en el `Align`; único cambio en `lib/`.
+- 2026-12-09 — Test existente `tap, confirm, then further taps change nothing`: suma `find.text('Nuevo hábito')` después de confirmar, y el toque de 5.3 pasa de `Offset(200, 400)` a `Offset(200, 250)` con la precondición `getRect(HabitFormSheet).top > 250` — **Justificación:** el formulario ocupa la parte de abajo y el toque en `y = 400` podía caer sobre él; la precondición se cumple con el formulario sin estilo actual.
+- 2026-12-09 — Dos `pump()` después de tocar "Empezar obra" alcanzaron (no hizo falta un tercero).
+- 2026-12-09 — `isVectorCloseTo` se copió otra vez en `city_app_test.dart`, junto a los helpers `_buttonOf`, `_decorOf` y `_gameOf` — **Justificación:** sigue sin haber un archivo compartido de matchers de `Vector2`; no se tocaron los archivos de `test/game/`.
+- 2026-12-09 — El 7.2 pone `failNext = true` antes de montar en vez de justo antes de tocar — **Justificación:** el falso solo se usa al tocar "Empezar obra", así que es equivalente y simplifica el helper `createOnPlot` compartido con 6.5.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/city_app_test.dart`, grupo `habit form` (5 tests: confirmar abre el formulario y los arrastres por encima mueven la cámara, "Volver" trae la tarjeta y el fantasma, crear limpia y centra y después los toques no eligen nada, un guardado fallido deja el formulario y la escena, un hábito guardado arranca limpio y centrado sin tarjeta), más el ajuste del test de 5.3. Suite: 314 tests; `flutter analyze` sin issues.
+- **Notas:** `city_app.dart` ya no importa `plot_card.dart`.
 
 ## T20 — `main`: cargar el hábito antes de `runApp`
 

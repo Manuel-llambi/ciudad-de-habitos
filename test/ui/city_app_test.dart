@@ -1,30 +1,47 @@
+import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
+import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
+import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
+import 'package:ciudad_de_habitos/game/map_config.dart';
 import 'package:ciudad_de_habitos/game/plot/ghost_plot_component.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
+import 'package:ciudad_de_habitos/game/scatter/plot_clearing.dart';
+import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
 import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/city_app.dart';
+import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:ciudad_de_habitos/ui/plot_card.dart';
+import 'package:flame/game.dart';
 import 'package:flame_riverpod/flame_riverpod.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game/city_game_harness.dart';
+import '../game/habit/fake_habit_repository.dart';
 import 'test_text_theme.dart';
 
 const _welcome = 'Elegí una parcela para construir tu hábito';
 
 /// Mounts [CityApp] on a 400 x 800 logical screen with a local test font
-/// (no network) and waits for the game to load.
-Future<CityGame> pumpCityApp(WidgetTester tester) async {
+/// (no network), with optional provider [overrides], and waits for the game
+/// to load.
+Future<CityGame> pumpCityApp(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+}) async {
   tester.view
     ..physicalSize = const Size(400, 800)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
-    const ProviderScope(child: CityApp(textTheme: testTextTheme)),
+    ProviderScope(
+      overrides: overrides,
+      child: const CityApp(textTheme: testTextTheme),
+    ),
   );
   final game = tester
       .widget<RiverpodAwareGameWidget<CityGame>>(
@@ -37,8 +54,28 @@ Future<CityGame> pumpCityApp(WidgetTester tester) async {
   return game;
 }
 
+CityGame _gameOf(WidgetTester tester) => tester
+    .widget<RiverpodAwareGameWidget<CityGame>>(
+      find.byType(RiverpodAwareGameWidget<CityGame>),
+    )
+    .game!;
+
 GhostPlotComponent _ghostOf(CityGame game) =>
     game.world.children.whereType<GhostPlotComponent>().single;
+
+/// Matches a [Vector2] within a small tolerance on each axis.
+Matcher isVectorCloseTo(double x, double y) => isA<Vector2>()
+    .having((v) => v.x, 'x', closeTo(x, 1e-6))
+    .having((v) => v.y, 'y', closeTo(y, 1e-6));
+
+/// The button ([ButtonStyleButton]) that shows [label].
+Finder _buttonOf(String label) => find.ancestor(
+  of: find.text(label),
+  matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+);
+
+Iterable<DecorComponent> _decorOf(CityGame game) =>
+    game.world.children.whereType<DecorComponent>();
 
 Finder _cardContent() => find.descendant(
   of: find.byType(PlotCard),
@@ -120,13 +157,16 @@ void main() {
       const ConfirmedPlot(Plot(4, 7)),
     );
     expect(_cardContent(), findsNothing);
+    expect(find.text('Nuevo hábito'), findsOneWidget);
     final ghost = _ghostOf(game);
     expect(ghost.isVisible, isTrue);
     expect(ghost.isValid, isTrue);
     expect(ghost.plot, const Plot(4, 7));
 
-    // 5.3: later taps on the scene change nothing.
-    await tester.tapAt(const Offset(200, 400));
+    // 5.3: later taps on the scene change nothing. The tap goes above the
+    // form so it reaches the scene.
+    expect(tester.getRect(find.byType(HabitFormSheet)).top, greaterThan(250));
+    await tester.tapAt(const Offset(200, 250));
     await tester.pump();
     expect(
       containerOf(tester).read(plotSelectionProvider),
@@ -157,5 +197,155 @@ void main() {
       containerOf(tester).read(plotSelectionProvider),
       const ChoosingPlot(Plot(7, 7)),
     );
+  });
+
+  group('habit form', () {
+    const plot = Plot(12, 3);
+    final savedHabit = Habit.create(
+      name: 'Leer',
+      reminder: ReminderTime(21, 0),
+      plot: plot,
+      seed: 1,
+    );
+
+    /// Taps the plot at (4, 7) and confirms it, which opens the form.
+    Future<void> openForm(WidgetTester tester) async {
+      await tester.tapAt(const Offset(129.6, 352));
+      await tester.pump();
+      await tester.tap(_buttonOf('Construir acá'));
+      await tester.pump();
+    }
+
+    /// Selects [plot] through the container (its center is off screen),
+    /// confirms it and taps "Empezar obra" with the name 'Leer'.
+    Future<void> createOnPlot(WidgetTester tester) async {
+      containerOf(tester).read(plotSelectionProvider.notifier).select(plot);
+      await tester.pump();
+      await tester.tap(_buttonOf('Construir acá'));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).at(0), 'Leer');
+      await tester.pump();
+      await tester.ensureVisible(_buttonOf('Empezar obra'));
+      await tester.pump();
+      await tester.tap(_buttonOf('Empezar obra'));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('1.1: confirming the plot opens the form', (tester) async {
+      await pumpCityApp(tester);
+
+      await openForm(tester);
+
+      expect(find.byType(HabitFormSheet), findsOneWidget);
+      expect(find.text('Nuevo hábito'), findsOneWidget);
+      expect(_buttonOf('Volver'), findsOneWidget);
+      expect(_buttonOf('Empezar obra'), findsOneWidget);
+      expect(find.text('Parcela lista'), findsNothing);
+      expect(find.text(_welcome), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // Drags above the form still move the camera and select nothing.
+      final game = _gameOf(tester);
+      await tester.dragFrom(const Offset(200, 250), const Offset(-100, 0));
+      await tester.pump();
+      expect(game.camera.viewfinder.position, isNot(isVectorCloseTo(0, 256)));
+      expect(
+        containerOf(tester).read(plotSelectionProvider),
+        const ConfirmedPlot(Plot(4, 7)),
+      );
+    });
+
+    testWidgets('1.3: "Volver" brings back the plot card', (tester) async {
+      final game = await pumpCityApp(tester);
+      await openForm(tester);
+
+      await tester.tap(_buttonOf('Volver'));
+      await tester.pump();
+
+      expect(find.byType(HabitFormSheet), findsNothing);
+      expect(find.text('Parcela lista'), findsOneWidget);
+      expect(find.text('Construir acá'), findsOneWidget);
+      expect(find.text('Cancelar'), findsOneWidget);
+      expect(
+        containerOf(tester).read(plotSelectionProvider),
+        const ChoosingPlot(Plot(4, 7)),
+      );
+      final ghost = _ghostOf(game);
+      expect(ghost.isVisible, isTrue);
+      expect(ghost.plot, const Plot(4, 7));
+    });
+
+    testWidgets('6.5 / 6.6 / 6.8: creating the habit clears and centers', (
+      tester,
+    ) async {
+      final fake = FakeHabitRepository();
+      final game = await pumpCityApp(
+        tester,
+        overrides: [habitRepositoryProvider.overrideWithValue(fake)],
+      );
+
+      await createOnPlot(tester);
+
+      expect(fake.saved, isNotNull);
+      expect(find.byType(HabitFormSheet), findsNothing);
+      expect(find.byType(PlotCard), findsNothing);
+      expect(find.text(_welcome), findsNothing);
+      expect(_decorOf(game).where((c) => touchesPlot(c.decor, plot)), isEmpty);
+      expect(_ghostOf(game).isVisible, isFalse);
+      expect(game.camera.viewfinder.position, isVectorCloseTo(288, 272));
+      expect(game.camera.viewfinder.zoom, MapConfig.initialZoom);
+
+      // 6.8: taps on the scene choose nothing any more.
+      await tester.tapAt(const Offset(200, 400));
+      await tester.pump();
+      expect(containerOf(tester).read(plotSelectionProvider), const NoPlot());
+      expect(_ghostOf(game).isVisible, isFalse);
+      expect(find.text(_welcome), findsNothing);
+      expect(find.text('Parcela lista'), findsNothing);
+      expect(find.byType(HabitFormSheet), findsNothing);
+    });
+
+    testWidgets('7.2: a failed save keeps the form and the scene', (
+      tester,
+    ) async {
+      final fake = FakeHabitRepository()..failNext = true;
+      final game = await pumpCityApp(
+        tester,
+        overrides: [habitRepositoryProvider.overrideWithValue(fake)],
+      );
+
+      await createOnPlot(tester);
+
+      expect(find.byType(HabitFormSheet), findsOneWidget);
+      expect(find.text('No se pudo guardar. Probá de nuevo.'), findsOneWidget);
+      expect(containerOf(tester).read(habitStoreProvider), isNull);
+      expect(
+        containerOf(tester).read(plotSelectionProvider),
+        const ConfirmedPlot(plot),
+      );
+      expect(_decorOf(game), hasLength(45));
+      expect(game.camera.viewfinder.position, isVectorCloseTo(0, 256));
+    });
+
+    testWidgets('8.1 / 8.2: a saved habit opens clear, centered, no card', (
+      tester,
+    ) async {
+      final game = await pumpCityApp(
+        tester,
+        overrides: [initialHabitProvider.overrideWithValue(savedHabit)],
+      );
+
+      expect(find.text(_welcome), findsNothing);
+      expect(_cardContent(), findsNothing);
+      expect(find.byType(HabitFormSheet), findsNothing);
+      expect(_decorOf(game).where((c) => touchesPlot(c.decor, plot)), isEmpty);
+      expect(game.camera.viewfinder.position, isVectorCloseTo(288, 272));
+
+      await tester.tapAt(const Offset(200, 400));
+      await tester.pump();
+      expect(containerOf(tester).read(plotSelectionProvider), const NoPlot());
+      expect(find.text('Parcela lista'), findsNothing);
+    });
   });
 }

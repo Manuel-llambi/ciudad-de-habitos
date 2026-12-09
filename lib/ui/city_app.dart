@@ -3,13 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game/city_game.dart';
 import 'app_theme.dart';
-import 'plot_card.dart';
+import 'bottom_panel.dart';
 
 /// Set to true only while measuring fps on a device (criterion 6.1).
 const bool showPerfOverlay = false;
 
-/// Root widget: the city scene fills the whole screen and the plot card
-/// sits on top of it, at the bottom.
+/// Root widget: the city scene fills the whole screen and the bottom panel
+/// (plot card or habit form) sits on top of it, at the bottom.
 ///
 /// Must sit below a [ProviderScope].
 class CityApp extends StatefulWidget {
@@ -38,7 +38,7 @@ class _CityAppState extends State<CityApp> {
     home: Stack(
       children: [
         RiverpodAwareGameWidget(key: _gameKey, game: _game),
-        const Align(alignment: Alignment.bottomCenter, child: PlotCard()),
+        const Align(alignment: Alignment.bottomCenter, child: BottomPanel()),
       ],
     ),
   );
