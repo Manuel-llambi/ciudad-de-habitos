@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../domain/calendar_date.dart';
 import '../domain/habit.dart';
+import '../domain/habit_exceptions.dart';
 import '../domain/plot.dart';
 import '../domain/reminder_time.dart';
 
@@ -23,29 +24,63 @@ abstract final class HabitJsonCodec {
   });
 
   /// Null for invalid JSON, an unknown version, missing or mistyped
-  /// fields, or data the domain rejects.
+  /// fields, or data the domain rejects. Never throws.
   static Habit? decode(String source) {
-    final map = jsonDecode(source) as Map<String, dynamic>;
-    final reminder = map['reminder'] as Map<String, dynamic>;
-    final plot = map['plot'] as Map<String, dynamic>;
-    return Habit.restore(
-      name: map['name'] as String,
-      purpose: map['purpose'] as String,
-      reminder: ReminderTime(
-        reminder['hour'] as int,
-        reminder['minute'] as int,
-      ),
-      plot: Plot(plot['x'] as int, plot['y'] as int),
-      seed: map['seed'] as int,
-      completedDates: {
-        for (final text in map['completedDates'] as List)
-          _parseDate(text as String),
-      },
-    );
+    final Object? json;
+    try {
+      json = jsonDecode(source);
+    } on FormatException {
+      return null;
+    }
+    if (json case {
+      'v': version,
+      'name': String name,
+      'purpose': String purpose,
+      'reminder': {'hour': int hour, 'minute': int minute},
+      'plot': {'x': int x, 'y': int y},
+      'seed': int seed,
+      'completedDates': List<Object?> dateTexts,
+    }) {
+      final dates = <CalendarDate>{};
+      for (final text in dateTexts) {
+        final date = text is String ? _parseDate(text) : null;
+        if (date == null) return null;
+        dates.add(date);
+      }
+      // A repeated date is damaged data, even though the set collapses it.
+      if (dates.length != dateTexts.length) return null;
+      try {
+        return Habit.restore(
+          name: name,
+          purpose: purpose,
+          reminder: ReminderTime(hour, minute),
+          plot: Plot(x, y),
+          seed: seed,
+          completedDates: dates,
+        );
+      } on InvalidHabitException {
+        return null;
+      }
+    }
+    return null;
   }
 
-  static CalendarDate _parseDate(String text) {
-    final parts = text.split('-').map(int.parse).toList();
-    return CalendarDate(parts[0], parts[1], parts[2]);
+  static final _datePattern = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+
+  /// Parses "YYYY-MM-DD", or null if the text is not a real date
+  /// (DateTime would silently turn 2026-02-30 into 2026-03-02).
+  static CalendarDate? _parseDate(String text) {
+    final match = _datePattern.firstMatch(text);
+    if (match == null) return null;
+    final year = int.parse(match[1]!);
+    final month = int.parse(match[2]!);
+    final day = int.parse(match[3]!);
+    final normalized = DateTime(year, month, day);
+    if (normalized.year != year ||
+        normalized.month != month ||
+        normalized.day != day) {
+      return null;
+    }
+    return CalendarDate(year, month, day);
   }
 }

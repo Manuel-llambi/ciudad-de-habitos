@@ -27,7 +27,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T1 | `ReminderTime`: `==`, `hashCode` y `toString` | 9.1 (soporte) | [x] Hecha |
 | T2 | `Habit.restore` y `HabitField.completedDates` | 8.4, 9.1, 9.4 | [x] Hecha |
 | T3 | `HabitJsonCodec`: `encode` y `decode` de ida y vuelta | 9.1, 9.2, 9.3 | [x] Hecha |
-| T4 | `HabitJsonCodec.decode`: datos dañados dan `null` | 8.4, 9.4 | [ ] Pendiente |
+| T4 | `HabitJsonCodec.decode`: datos dañados dan `null` | 8.4, 9.4 | [x] Hecha |
 | T5 | `HabitRepository`, `HabitStorageException` y `SharedPrefsHabitRepository` | 6.4, 7.1, 8.3, 8.4 | [ ] Pendiente |
 | T6 | Providers de hábito y `HabitStore.create`: guardar antes de publicar | 6.3, 6.4, 7.1, 7.2, 7.3, 8.1 | [ ] Pendiente |
 | T7 | `PlotSelection.back()` | 1.3, 1.4 | [ ] Pendiente |
@@ -203,7 +203,16 @@ Crear `lib/data/habit_json_codec.dart` con `abstract final class HabitJsonCodec`
 
 **Decision log:**
 
+- 2026-12-09 — `decode` valida la forma con un patrón de mapa de Dart 3 (`if (json case {'v': version, 'name': String name, …})`) y solo atrapa `FormatException` (de `jsonDecode`) e `InvalidHabitException` (de `ReminderTime` o `Habit.restore`); no hay `as` que pueda lanzar `TypeError` — **Justificación:** sugerencia de la tarea; cualquier forma inesperada cae en `return null` sin excepciones.
+- 2026-12-09 — El parser de fechas exige `^\d{4}-\d{2}-\d{2}$` y compara el `DateTime` armado con los números leídos — **Justificación:** `DateTime(2026, 2, 30)` se normaliza a `2026-03-02`; así una fecha inexistente es dato dañado.
+- 2026-12-09 — Los casos de campos y de dominio se escriben como tablas (`Map` de nombre → edición) recorridas en un solo test, con `reason:` por caso — **Justificación:** un caso por fila sin repetir el armado; el `reason` dice cuál falló.
+- 2026-12-09 — Se verificó con dos mutaciones (sin comparar el largo de la lista con el del `Set`; sin el chequeo de normalización de la fecha): la primera hace fallar "more than seven dates or repeated dates", la segunda "invalid dates"; se restauró — **Justificación:** confirmar que los repetidos y las fechas normalizadas están fijados.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/data/habit_json_codec_test.dart`, grupo `damaged data` (7 tests: control sin cambios, JSON inválido, versión, 8 campos faltantes o de tipo incorrecto, 4 rechazos del dominio, 3 fechas inválidas, 8 fechas y repetidas). Los tests de T3 pasan sin cambios. Suite: 244 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T5 — `HabitRepository`, `HabitStorageException` y `SharedPrefsHabitRepository`
 

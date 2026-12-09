@@ -115,4 +115,89 @@ void main() {
       expect(map['completedDates'], ['2026-12-09', '2026-12-10', '2026-12-11']);
     });
   });
+
+  group('damaged data', () {
+    /// The design.md example with one change: [edit] mutates a fresh copy
+    /// of its map, so the only defect is the one under test.
+    String damaged(void Function(Map<String, dynamic> map) edit) {
+      final map = jsonDecode(exampleJson) as Map<String, dynamic>;
+      edit(map);
+      return jsonEncode(map);
+    }
+
+    List<String> eightDates() => [
+      for (var i = 0; i < 8; i++) d9.addDays(i).toString(),
+    ];
+
+    test('control: the unchanged example decodes', () {
+      expect(HabitJsonCodec.decode(damaged((_) {})), isNotNull);
+    });
+
+    test('8.4 invalid JSON or not an object', () {
+      expect(HabitJsonCodec.decode('no es json'), isNull);
+      expect(HabitJsonCodec.decode(''), isNull);
+      expect(HabitJsonCodec.decode('[]'), isNull);
+      expect(HabitJsonCodec.decode('null'), isNull);
+    });
+
+    test('8.4 unknown or missing version', () {
+      expect(HabitJsonCodec.decode(damaged((m) => m['v'] = 2)), isNull);
+      expect(HabitJsonCodec.decode(damaged((m) => m.remove('v'))), isNull);
+    });
+
+    test('8.4 missing or mistyped fields', () {
+      final cases = <String, void Function(Map<String, dynamic>)>{
+        'no name': (m) => m.remove('name'),
+        'numeric name': (m) => m['name'] = 42,
+        'no purpose': (m) => m.remove('purpose'),
+        'no plot': (m) => m.remove('plot'),
+        'seed as text': (m) => m['seed'] = '1234567',
+        'reminder without minute': (m) =>
+            (m['reminder'] as Map).remove('minute'),
+        'completedDates as text': (m) => m['completedDates'] = '2026-12-09',
+        'a number in completedDates': (m) =>
+            m['completedDates'] = ['2026-12-09', 20261210],
+      };
+      for (final MapEntry(key: name, value: edit) in cases.entries) {
+        expect(HabitJsonCodec.decode(damaged(edit)), isNull, reason: name);
+      }
+    });
+
+    test('8.4 data the domain rejects', () {
+      final cases = <String, void Function(Map<String, dynamic>)>{
+        'hour 25': (m) => (m['reminder'] as Map)['hour'] = 25,
+        'name of 25': (m) => m['name'] = 'a' * 25,
+        'blank name': (m) => m['name'] = '   ',
+        'purpose of 91': (m) => m['purpose'] = 'a' * 91,
+      };
+      for (final MapEntry(key: name, value: edit) in cases.entries) {
+        expect(HabitJsonCodec.decode(damaged(edit)), isNull, reason: name);
+      }
+    });
+
+    test('8.4 invalid dates', () {
+      for (final date in ['2026-02-30', '2026-12-9', 'ayer']) {
+        expect(
+          HabitJsonCodec.decode(damaged((m) => m['completedDates'] = [date])),
+          isNull,
+          reason: date,
+        );
+      }
+    });
+
+    test('9.4 more than seven dates or repeated dates', () {
+      expect(
+        HabitJsonCodec.decode(
+          damaged((m) => m['completedDates'] = eightDates()),
+        ),
+        isNull,
+      );
+      expect(
+        HabitJsonCodec.decode(
+          damaged((m) => m['completedDates'] = ['2026-12-09', '2026-12-09']),
+        ),
+        isNull,
+      );
+    });
+  });
 }
