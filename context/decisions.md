@@ -1,6 +1,6 @@
 # Decisiones permanentes
 
-**Última actualización:** 2026-12-09
+**Última actualización:** 2026-12-10
 
 | Fecha | Decisión | Motivo | Estado |
 |---|---|---|---|
@@ -18,7 +18,7 @@
 | 2026-12-07 | Estilo visual: un solo color característico (naranja `#FF8A2B`), texto sobre naranja en tinta `#2B2520` (nunca blanco), tipografía Nunito, radios 9/14/22/pill, sombras cálidas sin bordes duros. Tokens en `context/design-system.md` | Semántica suave, amigable y minimalista; el blanco sobre naranja no pasa contraste AA | Reemplazada por la adopción del DS (ver 2026-12-09); siguen vigentes el naranja, Nunito y nada de blanco sobre naranja |
 | 2026-12-07 | Tokens de la escena (suelo, vegetación, agua y piedra, fondo del mapa) y materiales del edificio definidos en `context/design-system.md`; reemplazan los verdes placeholder de `TerrainPlaceholder` | Cierra el paso previo a la feature "Terreno y árboles con semilla fija" | Vigente |
 | 2026-12-07 | Edificio del MVP: un solo tipo, residencial de 5 pisos, pared durazno y techo naranja a dos aguas | Cumple "un solo tipo de edificio"; el techo naranja refuerza el color característico | Vigente |
-| 2026-12-07 | Estados del edificio 0 a 7 mapeados a las etapas del lienzo (0 parcela marcada, 1 excavación, 2 cimientos, 3 estructura, 4 tercer piso, 5 quinto piso, 6 techo y vidrios, 7 inaugurado); base de parcela 128×64 px y altura máxima de encuadre de 128 px al tile de 64×32 | Define encuadre y base comunes para que las transiciones no salten | **Propuesta, pendiente de confirmar** |
+| 2026-12-07 | Estados del edificio 0 a 7 mapeados a las etapas del lienzo (0 parcela marcada, 1 excavación, 2 cimientos, 3 estructura, 4 tercer piso, 5 quinto piso, 6 techo y vidrios, 7 inaugurado); base de parcela 128×64 px y altura máxima de encuadre de 128 px al tile de 64×32 | Define encuadre y base comunes para que las transiciones no salten | Vigente (confirmada por el usuario el 2026-12-10) |
 | 2026-12-07 | Barra de progreso continua (no por pasos), rellena en múltiplos de 1/7, con porcentaje | El Design System la define continua; el spec habla de "barra de 7 días" | **Pendiente de confirmar** |
 | 2026-12-07 | Amarillo `#FFC83D` y gris `#CFC5B8` propuestos para los badges de estado (post-MVP) | Faltaban los tonos exactos en el Design System | **Propuesta, pendiente de confirmar** |
 | 2026-12-07 | Semilla del terreno fija en el código (`MapConfig.terrainSeed`) y generador de números propio (no `dart:math` `Random`) | Los árboles existen antes de crear el hábito; la secuencia de `Random` puede cambiar entre versiones del SDK | Vigente |

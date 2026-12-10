@@ -293,7 +293,7 @@ Las propuestas del lienzo están dibujadas con tile de 112×56 px. Para el juego
 | Altura máxima del encuadre | 128 px sobre la base de la parcela (incluye bandera y grúa) |
 | Anclaje del sprite | Centro del rombo de la parcela |
 
-### Estados del edificio (MVP 1, propuesta)
+### Estados del edificio (MVP 1)
 
 Un solo tipo de edificio: **edificio residencial de 5 pisos**, pared durazno, techo naranja a dos aguas. Cada estado corresponde a una etapa del artboard "Etapas de obra" del lienzo.
 

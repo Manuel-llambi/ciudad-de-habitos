@@ -43,7 +43,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-Fase 3 terminada. Antes de la Fase 4 (edificio, casilla, animación y cambio de día), confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
+Fase 3 terminada. Antes de la Fase 4 (edificio, casilla, animación y cambio de día), confirmar las decisiones pendientes en `decisions.md` que dependen del DS de `Prueba-DS-AI` (barra de progreso, colores de los badges de estado). Los estados del edificio 0–7 quedaron confirmados el 2026-12-10. Seguir explicando cada test en lenguaje simple durante el TDD.
 
 ## Bloqueos
 
