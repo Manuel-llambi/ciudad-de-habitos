@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/habit.dart';
@@ -87,7 +88,10 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     final textTheme = Theme.of(context).textTheme;
     final styles = AppTextStyles.of(context);
     final title = styles.drawerTitle.copyWith(color: AppColors.textDefault);
-    final label = textTheme.bodyMedium?.copyWith(color: AppColors.ink);
+    final label = styles.fieldLabel.copyWith(color: AppColors.textDefault);
+    final body = styles.body.copyWith(color: AppColors.textDefault);
+    // The duration strip keeps the theme role until T26 styles it.
+    final strip = textTheme.bodyMedium?.copyWith(color: AppColors.ink);
 
     // The DS drawer: its two layer shadow does not fit Material elevation.
     return DecoratedBox(
@@ -118,28 +122,56 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
           children: [
             const Center(child: _GrabHandle()),
             Text('Nuevo hábito', style: title),
-            Text('¿Qué hábito querés construir?', style: label),
-            TextField(
-              controller: _name,
-              maxLength: Habit.maxNameLength,
-              buildCounter: _noCounter,
-              decoration: const InputDecoration(hintText: 'Leer 20 minutos'),
+            _Field(
+              label: Text('¿Qué hábito querés construir?', style: label),
+              child: TextField(
+                controller: _name,
+                maxLength: Habit.maxNameLength,
+                buildCounter: _noCounter,
+                style: body,
+                decoration: _inputDecoration(
+                  styles,
+                  hint: 'Leer 20 minutos',
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppShapes.spacing12,
+                    vertical: AppShapes.spacing12,
+                  ),
+                ),
+              ),
             ),
-            Text('¿Para qué?', style: label),
-            TextField(
-              controller: _purpose,
-              minLines: 3,
-              maxLines: null,
-              maxLength: Habit.maxPurposeLength,
-              buildCounter: _noCounter,
-              decoration: const InputDecoration(hintText: 'Para dormir mejor'),
+            _Field(
+              label: Text('¿Para qué?', style: label),
+              child: TextField(
+                controller: _purpose,
+                minLines: 3,
+                maxLines: null,
+                maxLength: Habit.maxPurposeLength,
+                buildCounter: _noCounter,
+                style: body,
+                decoration:
+                    _inputDecoration(
+                      styles,
+                      hint: 'Para dormir mejor',
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppShapes.spacing12,
+                        vertical: AppShapes.spacing8,
+                      ),
+                    ).copyWith(
+                      constraints: const BoxConstraints(
+                        minHeight: AppShapes.size80,
+                      ),
+                    ),
+              ),
             ),
-            Text('Recordatorio', style: label),
-            InkWell(
-              onTap: _pickTime,
-              child: Text(_reminder.format(context), style: label),
+            _Field(
+              label: Text('Recordatorio', style: label),
+              child: _TimeField(
+                time: _reminder.format(context),
+                style: body,
+                onTap: _pickTime,
+              ),
             ),
-            Text('Duración: 7 días', style: label),
+            Text('Duración: 7 días', style: strip),
             // The message color is style work (T27); here it takes the role.
             if (_error)
               Text(
@@ -168,6 +200,103 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
       ),
     );
   }
+}
+
+/// The DS `Input` decoration shared by the two text fields: white fill,
+/// 1 px border that turns into a 2 px focus border without moving the
+/// content, and the hint in the subtle text color.
+InputDecoration _inputDecoration(
+  AppTextStyles styles, {
+  required String hint,
+  required EdgeInsets padding,
+}) => InputDecoration(
+  hintText: hint,
+  hintStyle: styles.body.copyWith(color: AppColors.textSubtle),
+  filled: true,
+  fillColor: AppColors.bgDefault,
+  isDense: true,
+  contentPadding: padding,
+  enabledBorder: const OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(AppShapes.radius12)),
+    borderSide: BorderSide(
+      color: AppColors.borderDefault,
+      width: AppShapes.borderWidth1,
+    ),
+  ),
+  focusedBorder: const OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(AppShapes.radius12)),
+    borderSide: BorderSide(
+      color: AppColors.borderFocus,
+      width: AppShapes.borderWidth2,
+    ),
+  ),
+);
+
+/// A DS `Field`: the label 6 above its input.
+class _Field extends StatelessWidget {
+  const _Field({required this.label, required this.child});
+
+  final Widget label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: AppShapes.spacing6,
+    children: [label, child],
+  );
+}
+
+/// The reminder time inside the `Input` frame, between a bell and a clock.
+/// It is not a text field: the whole 44 high frame opens the time picker.
+class _TimeField extends StatelessWidget {
+  const _TimeField({
+    required this.time,
+    required this.style,
+    required this.onTap,
+  });
+
+  final String time;
+  final TextStyle style;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.bgDefault,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(AppShapes.radius12)),
+      side: BorderSide(
+        color: AppColors.borderDefault,
+        width: AppShapes.borderWidth1,
+      ),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: AppShapes.size44,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppShapes.spacing12),
+          child: Row(
+            spacing: AppShapes.spacing8,
+            children: [
+              const Icon(
+                LucideIcons.bell,
+                size: AppShapes.size16,
+                color: AppColors.textSubtle,
+              ),
+              Expanded(child: Text(time, style: style)),
+              const Icon(
+                LucideIcons.clock,
+                size: AppShapes.size16,
+                color: AppColors.textSubtle,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The drawer grab handle: a fully rounded 40 x 4 bar.

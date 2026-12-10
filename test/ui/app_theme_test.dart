@@ -48,12 +48,38 @@ void main() {
       'textDefault',
       () => expect(AppColors.textDefault, const Color(0xFF1A1511)),
     );
+    test(
+      'bgDefault',
+      () => expect(AppColors.bgDefault, const Color(0xFFFFFFFF)),
+    );
+    test(
+      'borderDefault',
+      () => expect(AppColors.borderDefault, const Color(0xFFEADFCB)),
+    );
+    test(
+      'borderFocus',
+      () => expect(AppColors.borderFocus, const Color(0xFFD67016)),
+    );
+    test(
+      'textSubtle',
+      () => expect(AppColors.textSubtle, const Color(0xFF7A6F63)),
+    );
   });
 
   test('AppShapes has the button and card radii and the touch target', () {
     expect(AppShapes.radiusButton, 14);
     expect(AppShapes.radiusCard, 22);
     expect(AppShapes.touchTarget, 44);
+  });
+
+  test('AppShapes has the DS tokens of the form fields', () {
+    expect(AppShapes.radius12, 12);
+    expect(AppShapes.borderWidth2, 2);
+    expect(AppShapes.spacing6, 6);
+    expect(AppShapes.spacing8, 8);
+    expect(AppShapes.size16, 16);
+    expect(AppShapes.size44, 44);
+    expect(AppShapes.size80, 80);
   });
 
   test('AppShapes has the DS tokens of the form drawer', () {

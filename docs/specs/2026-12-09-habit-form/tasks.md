@@ -47,7 +47,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T23 | `CityApp`: idioma español para Material (selector y hora en 24 h) | 4.4, 4.5 | [x] Hecha |
 | T21 | Estilo: velo detrás del formulario | 1.1 (estilo) | [x] Hecha |
 | T24 | Estilo: `Drawer` del formulario y título | 1.1 (estilo) | [x] Hecha |
-| T25 | Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS) | 2.1, 3.1, 4.1 (estilo) | [ ] Pendiente |
+| T25 | Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS) | 2.1, 3.1, 4.1 (estilo) | [x] Hecha |
 | T26 | Estilo: franja de duración | 5.1 (estilo) | [ ] Pendiente |
 | T27 | Estilo: mensaje de error al guardar | 7.1 (estilo) | [ ] Pendiente |
 | T28 | Estilo: botones "Volver" y "Empezar obra" (`Button` `lg` del DS) | 1.1 (estilo) | [ ] Pendiente |
@@ -954,7 +954,18 @@ Ciclo TDD, un paso: rojo, el `TextField` por defecto no mide 44, no tiene rellen
 
 **Decision log:**
 
+- 2026-12-10 — Rojo real después de agregar los tokens (sus tests fallaban por compilación): las etiquetas tenían el `bodyMedium` del tema (alto de línea 1,43 en vez de 20/14), el nombre medía 48 en vez de 44, el para qué no tenía padding propio y el campo de hora no tenía marco ni íconos.
+- 2026-12-10 — Dependencia `lucide_icons_flutter: ^4.0.5` agregada con `flutter pub add`; se importa `package:lucide_icons_flutter/lucide_icons.dart` (`LucideIcons.bell`, `LucideIcons.clock`).
+- 2026-12-10 — Una función `_inputDecoration` compartida (`isDense` con padding 12/12 da 44 exactos en el nombre; el para qué usa 8/12 y `constraints` con `minHeight` 80) y dos widgets privados: `_Field` (etiqueta a 6 del campo) y `_TimeField` (`Material` con la forma del `Input` y un `InkWell` de 44 adentro, así el efecto del toque se ve sobre el fondo blanco) — **Justificación:** un solo lugar para el aspecto del `Input`, como pide la tarea.
+- 2026-12-10 — El borde de foco de 2 no mueve el contenido: el test compara el rectángulo del `EditableText` antes y después del foco y pasó con la primera implementación.
+- 2026-12-10 — La franja de duración sigue con el `bodyMedium` del tema hasta T26.
+- 2026-12-10 — La primera corrida de la suite completa se cortó con "Connection closed before test suite loaded" en `plot_placement_test.dart` y quedó colgada; se repitió y pasó completa. Es un fallo del ejecutor de tests en Windows, no del código.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/habit_form_sheet_test.dart`, grupo `style` → `fields` (4 tests: estilo y separaciones de las etiquetas, nombre de 44 con bordes, relleno, ejemplo y foco sin mover el contenido, para qué con la misma decoración y al menos 80, campo de hora con marco, íconos y área táctil de 44); `app_theme_test.dart` (4 colores y 7 medidas nuevas). Suite: 342 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T26 — Estilo: franja de duración
 

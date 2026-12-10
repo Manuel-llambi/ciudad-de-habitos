@@ -11,6 +11,7 @@ import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game/habit/fake_habit_repository.dart';
@@ -686,6 +687,161 @@ void main() {
             tester.getRect(_sheet).left,
         24,
       );
+    });
+
+    group('fields', () {
+      const labels = [
+        '¿Qué hábito querés construir?',
+        '¿Para qué?',
+        'Recordatorio',
+      ];
+
+      /// The [Material] that paints the time field frame.
+      Finder timeFrame() => find
+          .ancestor(
+            of: find.text('21:00'),
+            matching: find.descendant(
+              of: _sheet,
+              matching: find.byType(Material),
+            ),
+          )
+          .first;
+
+      testWidgets('2.1 / 3.1 / 4.1: labels have the DS field label style', (
+        tester,
+      ) async {
+        await pumpForm(tester);
+
+        for (final label in labels) {
+          final style = styleOf(tester, label);
+          expect(style.fontSize, 14, reason: label);
+          expect(style.height, 20 / 14, reason: label);
+          expect(style.fontWeight, FontWeight.w700, reason: label);
+          expect(style.fontFamily, 'TestFont', reason: label);
+          expect(style.color, AppColors.textDefault, reason: label);
+        }
+        expect(find.textContaining('opcional'), findsNothing);
+
+        // Each label sits 6 above its field, 16 below the previous one.
+        double gap(Finder above, Finder below) =>
+            tester.getRect(below).top - tester.getRect(above).bottom;
+        final name = find.byType(TextField).at(0);
+        final purpose = find.byType(TextField).at(1);
+        expect(gap(find.text(labels[0]), name), 6);
+        expect(gap(name, find.text(labels[1])), 16);
+        expect(gap(find.text(labels[1]), purpose), 6);
+        expect(gap(purpose, find.text(labels[2])), 16);
+        expect(gap(find.text(labels[2]), timeFrame()), 6);
+      });
+
+      testWidgets('2.1: the name field is a DS input 44 high', (tester) async {
+        await pumpForm(tester);
+
+        final field = find.byType(TextField).at(0);
+        expect(tester.getSize(field).height, 44);
+        final decoration = textFieldAt(tester, 0).decoration!;
+        expect(decoration.filled, isTrue);
+        expect(decoration.fillColor, AppColors.bgDefault);
+        expect(
+          decoration.enabledBorder,
+          const OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(color: AppColors.borderDefault, width: 1),
+          ),
+        );
+        expect(
+          decoration.focusedBorder,
+          const OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(color: AppColors.borderFocus, width: 2),
+          ),
+        );
+        expect(decoration.hintStyle?.color, AppColors.textSubtle);
+        expect(decoration.hintStyle?.fontSize, 14);
+        expect(decoration.hintStyle?.fontWeight, FontWeight.w400);
+        final text = textFieldAt(tester, 0).style!;
+        expect(text.fontSize, 14);
+        expect(text.height, 20 / 14);
+        expect(text.fontWeight, FontWeight.w400);
+        expect(text.color, AppColors.textDefault);
+
+        // Focus thickens the border without moving the content.
+        final editable = find.descendant(
+          of: field,
+          matching: find.byType(EditableText),
+        );
+        final before = tester.getRect(editable);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        expect(tester.getSize(field).height, 44);
+        expect(tester.getRect(editable), before);
+      });
+
+      testWidgets('3.1: the purpose field is the same input, 80 high min', (
+        tester,
+      ) async {
+        await pumpForm(tester);
+
+        final name = textFieldAt(tester, 0).decoration!;
+        final purpose = textFieldAt(tester, 1);
+        final decoration = purpose.decoration!;
+        expect(purpose.minLines, 3);
+        expect(decoration.fillColor, name.fillColor);
+        expect(decoration.enabledBorder, name.enabledBorder);
+        expect(decoration.focusedBorder, name.focusedBorder);
+        expect(
+          decoration.contentPadding,
+          const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        );
+        expect(
+          tester.getSize(find.byType(TextField).at(1)).height,
+          greaterThanOrEqualTo(80),
+        );
+      });
+
+      testWidgets('4.1: the time field has the input frame and icons', (
+        tester,
+      ) async {
+        await pumpForm(tester);
+
+        final frame = tester.widget<Material>(timeFrame());
+        expect(frame.color, AppColors.bgDefault);
+        expect(
+          frame.shape,
+          const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            side: BorderSide(color: AppColors.borderDefault, width: 1),
+          ),
+        );
+        expect(tester.getSize(timeFrame()).height, 44);
+
+        final time = tester.getCenter(find.text('21:00')).dx;
+        for (final icon in [LucideIcons.bell, LucideIcons.clock]) {
+          final widget = tester.widget<Icon>(find.byIcon(icon));
+          expect(widget.size, 16);
+          expect(widget.color, AppColors.textSubtle);
+        }
+        expect(
+          tester.getCenter(find.byIcon(LucideIcons.bell)).dx,
+          lessThan(time),
+        );
+        expect(
+          tester.getCenter(find.byIcon(LucideIcons.clock)).dx,
+          greaterThan(time),
+        );
+        final timeStyle = styleOf(tester, '21:00');
+        expect(timeStyle.fontSize, 14);
+        expect(timeStyle.fontWeight, FontWeight.w400);
+        expect(timeStyle.color, AppColors.textDefault);
+        expect(find.byType(TextField), findsNWidgets(2));
+
+        // The whole 44 high frame answers the tap.
+        final inkWell = find.ancestor(
+          of: find.text('21:00'),
+          matching: find.byType(InkWell),
+        );
+        expect(tester.getSize(inkWell.first).height, 44);
+      });
     });
   });
 }

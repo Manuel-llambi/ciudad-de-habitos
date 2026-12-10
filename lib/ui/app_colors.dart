@@ -31,6 +31,18 @@ abstract final class AppColors {
 
   /// `color.text.default`.
   static const Color textDefault = Color(0xFF1A1511);
+
+  /// `color.text.subtle`: placeholders and supporting icons.
+  static const Color textSubtle = Color(0xFF7A6F63);
+
+  /// `color.bg.default`: input and outline button fill.
+  static const Color bgDefault = Color(0xFFFFFFFF);
+
+  /// `color.border.default`: input and outline button border.
+  static const Color borderDefault = Color(0xFFEADFCB);
+
+  /// `color.border.focus`: focused input border.
+  static const Color borderFocus = Color(0xFFD67016);
 }
 
 /// Shape and layout tokens, in logical pixels: corner radii, the minimum
@@ -41,17 +53,24 @@ abstract final class AppShapes {
   static const double radiusCard = 22;
   static const double touchTarget = 44;
 
+  static const double radius12 = 12;
   static const double radius24 = 24;
   static const double radiusFull = 9999;
 
   static const double borderWidth1 = 1;
+  static const double borderWidth2 = 2;
 
+  static const double spacing6 = 6;
+  static const double spacing8 = 8;
   static const double spacing12 = 12;
   static const double spacing16 = 16;
   static const double spacing24 = 24;
 
   static const double size4 = 4;
+  static const double size16 = 16;
   static const double size40 = 40;
+  static const double size44 = 44;
+  static const double size80 = 80;
 
   /// `shadow.xl`: bottom drawers and dialogs.
   static const List<BoxShadow> shadowXl = [
