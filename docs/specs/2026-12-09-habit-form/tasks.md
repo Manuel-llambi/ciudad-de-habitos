@@ -51,7 +51,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T26 | Estilo: franja de duración | 5.1 (estilo) | [x] Hecha |
 | T27 | Estilo: mensaje de error al guardar | 7.1 (estilo) | [x] Hecha |
 | T28 | Estilo: botones "Volver" y "Empezar obra" (`Button` `lg` del DS) | 1.1 (estilo) | [x] Hecha |
-| T22 | Verificación manual en el A55 | 1.5, 4.2, 4.3, 4.4, 4.5, 6.6, 8.1 | [ ] Pendiente |
+| T22 | Verificación manual en el A55 | 1.5, 4.2, 4.3, 4.4, 4.5, 6.6, 8.1 | [x] Hecha |
 
 ### Cobertura de requisitos
 
@@ -1099,4 +1099,16 @@ Tarea sin test automático (design.md, Estrategia de testing, Manual en el A55).
 
 **Decision log:**
 
+- 2026-12-10: app data was cleared with `adb shell pm clear` instead of the Settings path in step 1; same effect.
+- 2026-12-10: tapping the terrain after reopening does not show a plot. This is expected (6.8, 8.2), not a failure.
+
 **Outcome:**
+
+- 2026-12-10: the user ran all steps on the Samsung A55 (debug) and every one passed.
+  - Step 1: clean start with full trees and the welcome card, and no `SharedPreferences` errors.
+  - Step 2: the form matches `screens/habit-form.png`, and "Volver" keeps the plot.
+  - Step 3 (1.5): with the keyboard open, both fields and "Empezar obra" can be reached by scrolling.
+  - Step 4 (4.2–4.5): with the phone in 12 h, the field shows "21:00", the native picker is in Spanish, "Cancelar" keeps "21:00", and 7:30 + "ACEPTAR" shows "7:30".
+  - Step 5 (6.5, 6.6, 6.8): trees removed, camera centered with the same zoom, and the terrain ignores taps.
+  - Step 6 (8.1, 8.2): reopening from the icon starts clean and centered, with no tree flicker or camera jump, and no welcome card or form.
+- Step 7: `flutter analyze` reports no issues and all 354 tests pass. No changes in `lib/`, `test/` or `android/`.
