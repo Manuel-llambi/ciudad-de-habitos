@@ -6,7 +6,7 @@
 
 ## Resumen
 
-El edificio se dibuja en la escena Flame como un componente del mundo (`BuildingComponent`) con su orden de dibujo por profundidad, igual que los árboles. El badge es un widget de Flutter que se superpone al juego y se ubica en pantalla a partir de la vista de cámara, que `CityGame` publica en un provider de Riverpod. Así el badge reusa el tema, Nunito, los íconos Lucide y la zona táctil de 44 px, y mantiene su tamaño con cualquier zoom. La etapa no se guarda: sale de `Habit.stage`. Todo el estilo viene de `context/design-system.md`; esta feature no agrega tokens.
+El edificio se dibuja en la escena Flame como un componente del mundo (`BuildingComponent`) con su orden de dibujo por profundidad, igual que los árboles. El badge es un widget de Flutter que se superpone al juego y se ubica en pantalla a partir de la vista de cámara, que `CityGame` publica en un provider de Riverpod. Así el badge reusa el tema, Nunito, los íconos Lucide y la zona táctil de 44 px, y mantiene su tamaño con cualquier zoom. La etapa no se guarda: sale de `Habit.stage`. Todo el estilo viene de `context/design-system.md`; esta feature no agrega tokens al DS. En código solo transcribe los que el DS ya tiene y todavía faltan en Dart: los de escena en `SceneColors` y los de interfaz (`size.32`, `shadow.md`) en `AppShapes` (`lib/ui/app_colors.dart`).
 
 ## Arquitectura
 
