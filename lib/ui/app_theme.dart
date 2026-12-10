@@ -1,3 +1,4 @@
+import 'package:ds_tokens/ds_tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,9 @@ import 'app_text_styles.dart';
 /// [_nunitoTextTheme]. A given [textTheme] is used as is and never goes
 /// through GoogleFonts, so tests can build the theme without a network request;
 /// the form text styles ([AppTextStyles]) then take its `bodyMedium` family.
+///
+/// The design system colour roles are registered as [DsColors.light] and read
+/// through `context.ds` (`ds_theme.dart`).
 ThemeData buildAppTheme({TextTheme? textTheme}) => ThemeData(
   colorScheme: const ColorScheme.light(
     primary: AppColors.orange,
@@ -26,6 +30,7 @@ ThemeData buildAppTheme({TextTheme? textTheme}) => ThemeData(
     textTheme == null
         ? AppTextStyles.nunito()
         : AppTextStyles.local(textTheme.bodyMedium?.fontFamily),
+    DsColors.light,
   ],
 );
 

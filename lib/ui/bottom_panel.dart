@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game/habit/habit_providers.dart';
 import '../game/plot/plot_selection.dart';
-import 'app_colors.dart';
+import 'ds_theme.dart';
 import 'habit_form_sheet.dart';
 import 'plot_card.dart';
 
@@ -19,15 +19,15 @@ class BottomPanel extends ConsumerWidget {
     if (ref.watch(plotSelectionProvider) is ConfirmedPlot) {
       // The veil dims the whole map behind the form. It only paints: map
       // drags and taps outside the form still reach the scene.
-      return const SizedBox.expand(
+      return SizedBox.expand(
         child: Stack(
           children: [
             Positioned.fill(
               child: IgnorePointer(
-                child: ColoredBox(color: AppColors.bgBackdrop),
+                child: ColoredBox(color: context.ds.bgBackdrop),
               ),
             ),
-            Align(
+            const Align(
               alignment: Alignment.bottomCenter,
               // The text fields need a Material ancestor; a transparent one
               // paints nothing and absorbs no taps around the form.
