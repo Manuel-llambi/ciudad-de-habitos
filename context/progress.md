@@ -1,10 +1,10 @@
 # Progreso
 
-**Última actualización:** 2026-12-09
+**Última actualización:** 2026-12-10
 
 ## Estado actual
 
-Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Dominio puro en `lib/domain/`. Escena en `lib/game/`: matemática de cámara (`iso/`), terreno (`scatter/`, `terrain/`), y selección de parcela en `plot/` (`plotAt`, `isPlotValid`, `PlotSelection` de Riverpod con `NoPlot`/`ChoosingPlot`/`ConfirmedPlot`, `GhostPlotComponent`). `CityGame` usa `flame_riverpod` (`RiverpodGameMixin`) y `TapDetector` (deprecado, con `ignore`) junto a `ScaleDetector`. Interfaz en `lib/ui/`: `AppColors`, `AppShapes`, `buildAppTheme` (Nunito vía `google_fonts`, un estilo por peso en `titleMedium`/`bodyMedium`/`labelLarge`), `PlotCard` y `CityApp`. 223 tests, `flutter analyze` sin problemas. Verificado a mano en el A55 (debug y release). Feature "Formulario y guardado local del hábito" (`docs/specs/2026-12-09-habit-form/`): T1–T20 y T23 hechas (codec JSON y `SharedPrefsHabitRepository` en `lib/data/`, providers y `HabitStore` en `lib/game/habit/`, `HabitSiteComponent`, `HabitFormSheet` y `BottomPanel` en `lib/ui/`, `main` carga el hábito antes de `runApp`). 319 tests, `flutter analyze` sin problemas. Falta T22 (verificación en el A55) y el estilo (T21, T24–T28).
+Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Dominio puro en `lib/domain/`. Escena en `lib/game/`: matemática de cámara (`iso/`), terreno (`scatter/`, `terrain/`), y selección de parcela en `plot/` (`plotAt`, `isPlotValid`, `PlotSelection` de Riverpod con `NoPlot`/`ChoosingPlot`/`ConfirmedPlot`, `GhostPlotComponent`). `CityGame` usa `flame_riverpod` (`RiverpodGameMixin`) y `TapDetector` (deprecado, con `ignore`) junto a `ScaleDetector`. Interfaz en `lib/ui/`: `AppColors`, `AppShapes`, `buildAppTheme` (Nunito vía `google_fonts`, un estilo por peso en `titleMedium`/`bodyMedium`/`labelLarge`), `PlotCard` y `CityApp`. 223 tests, `flutter analyze` sin problemas. Verificado a mano en el A55 (debug y release). Feature "Formulario y guardado local del hábito" (`docs/specs/2026-12-09-habit-form/`): T1–T20 y T23 hechas (codec JSON y `SharedPrefsHabitRepository` en `lib/data/`, providers y `HabitStore` en `lib/game/habit/`, `HabitSiteComponent`, `HabitFormSheet` y `BottomPanel` en `lib/ui/`, `main` carga el hábito antes de `runApp`). Estilo del formulario (T21, T24–T28) hecho con los valores del DS escritos a mano en `lib/ui/` (A0–A7). 354 tests, `flutter analyze` sin problemas. Falta T22 (verificación en el A55).
 
 ## Hecho recientemente
 
@@ -18,6 +18,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-08: spec de "Selección de parcela y validez" aprobado (requirements, design y tasks T1–T12, `docs/specs/2026-12-08-plot-selection/`). Cartel y botones unificados en una tarjeta inferior según las pantallas de `sources/screenshots/`; Nunito vía `google_fonts`.
 - 2026-12-08: feature "Selección de parcela y validez" completa (T1–T14, `docs/specs/2026-12-08-plot-selection/`). La primera pasada manual en el A55 abrió T13 y T14 (subrayado de respaldo, tipografía y negrita sintética).
 - 2026-12-09: DS de `Prueba-DS-AI` adoptado en `context/` (tokens semánticos). habit-form: tasks aprobado y T1–T20 y T23 implementadas.
+- 2026-12-10: habit-form: estilo T21, T24–T28 hecho; T27 y T28 entraron a `main` por el PR #1.
 
 ## Decisiones tácticas
 
@@ -28,20 +29,20 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-08: desde T4 la implementación de cada tarea se delega a un agente (TDD + mutaciones + Decision log) y se verifica con `flutter analyze && flutter test` antes de commitear.
 - 2026-12-08: el usuario confirmó el guardado local con `shared_preferences` + JSON detrás de `HabitRepository`.
 - 2026-12-08: los widgets toman los roles tipográficos del tema y solo cambian el color (ver `decisions.md`); los tests de UI montan sin `Scaffold` y con `testTextTheme`.
-- 2026-12-09: el estilo del formulario (T21, T24–T28, pendientes A0–A7 de `tasks.md`) queda en espera hasta que el usuario arme un paquete de tokens del DS legible desde Dart.
+- 2026-12-09: los pendientes A0–A7 se resolvieron con valores del DS escritos a mano en `lib/ui/`; un paquete de tokens en Dart los reemplaza más adelante.
 - 2026-12-09: el español de Material usa los delegados de `material_ui` y no `flutter_localizations` del SDK (choque de nombres de `GlobalMaterialLocalizations`; ver Decision log de T23).
 
 ## Pendientes
 
 - Resolver la pregunta abierta de `context/spec.md` (nombre de la ciudad editable).
 - Completar los `TODO:` de `context/`.
-- Paquete de tokens del DS para Dart (lo arma el usuario); después, resolver A0–A7 y hacer T21, T24–T28.
+- Paquete de tokens del DS para Dart (lo arma el usuario), que reemplace los valores escritos a mano en `lib/ui/`.
 - `tasks.md` de habit-form: corregir la mención a `flutter_localizations` (T23) y el número T21→T27 del color del mensaje de error (T17).
 - Cambio de horario a medianoche: no verificado en un dispositivo (ver Outcome de T1).
 
 ## Próximo paso al retomar
 
-T22 de habit-form: verificación manual en el A55 con los pasos de `tasks.md`. Lo que falle se registra como tarea nueva. Después, cuando exista el paquete de tokens, las tareas de estilo. Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
+T22 de habit-form: verificación manual en el A55 con los pasos de `tasks.md`. Lo que falle se registra como tarea nueva. Al cerrar, agregar el feature a la tabla de `context/spec.md`. Antes de la Fase 4, confirmar las decisiones pendientes en `decisions.md` (estados del edificio, barra de progreso). Seguir explicando cada test en lenguaje simple durante el TDD.
 
 ## Bloqueos
 
