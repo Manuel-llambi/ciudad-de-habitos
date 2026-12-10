@@ -31,6 +31,7 @@
 | 2026-12-10 | El obrero del estado 0 queda fuera de la feature "Edificio en estado 0 y badge"; el estado 0 se dibuja con estacas, banderines, cinta y cartel de obra | No tiene arte definido en `context/design-system.md`; entra como agregado chico cuando se defina | **Pendiente de definir** |
 | 2026-12-10 | Ícono del badge de etapa del estado 0 ("Parcela marcada"): `flag` de Lucide | El DS define un ícono de `size.16` sin nombrarlo; los banderines de las estacas son lo distintivo del estado 0 | Vigente (fuera del badge del mapa; queda para donde se use el badge de etapa) |
 | 2026-12-10 | El badge del edificio sobre el mapa muestra solo la casilla y el nombre, sin badge de etapa | Decisión del usuario al planificar "Edificio en estado 0 y badge" | Vigente |
+| 2026-12-10 | Medidas del badge del edificio: alto 44 (zona táctil de la casilla), casilla 32 con 6 de aire, 8 entre casilla y nombre, 16 a la derecha, nombre 14/20/700 (`bodyStrong`), ancho según el nombre con máximo 240 | El DS no definía padding, separaciones, alto de línea ni ancho máximo del badge | Vigente |
 
 ## No se delega a la IA
 
