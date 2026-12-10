@@ -85,7 +85,6 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final styles = AppTextStyles.of(context);
     final title = styles.drawerTitle.copyWith(color: AppColors.textDefault);
     final label = styles.fieldLabel.copyWith(color: AppColors.textDefault);
@@ -173,25 +172,60 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
               label: body,
               days: styles.bodyStrong.copyWith(color: AppColors.textDefault),
             ),
-            // The message color is style work (T27); here it takes the role.
+            // The DS `Field.Error`: icon and text in the danger text color.
             if (_error)
-              Text(
-                'No se pudo guardar. Probá de nuevo.',
-                style: textTheme.bodyMedium,
+              Row(
+                spacing: AppShapes.spacing6,
+                children: [
+                  const Icon(
+                    LucideIcons.circleX,
+                    size: AppShapes.size16,
+                    color: AppColors.dangerText,
+                  ),
+                  Expanded(
+                    child: Text(
+                      'No se pudo guardar. Probá de nuevo.',
+                      style: styles.error.copyWith(
+                        color: AppColors.dangerText,
+                      ),
+                    ),
+                  ),
+                ],
               ),
+            // The DS "plot buttons" pattern: two equal `lg` buttons.
             Row(
+              spacing: AppShapes.spacing12,
               children: [
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () =>
                         ref.read(plotSelectionProvider.notifier).back(),
+                    style: _buttonStyle(
+                      styles,
+                      background: AppColors.bgDefault,
+                      foreground: AppColors.textDefault,
+                      side: const BorderSide(
+                        color: AppColors.borderDefault,
+                        width: AppShapes.borderWidth1,
+                      ),
+                    ),
                     child: const Text('Volver'),
                   ),
                 ),
                 Expanded(
-                  child: FilledButton(
-                    onPressed: _canStart ? _start : null,
-                    child: const Text('Empezar obra'),
+                  // A disabled DS button keeps its colors at 40 % (A5). The
+                  // Opacity stays in the tree so the button keeps its state.
+                  child: Opacity(
+                    opacity: _canStart ? 1 : AppShapes.opacity40,
+                    child: FilledButton(
+                      onPressed: _canStart ? _start : null,
+                      style: _buttonStyle(
+                        styles,
+                        background: AppColors.brandDefault,
+                        foreground: AppColors.brandOn,
+                      ),
+                      child: const Text('Empezar obra'),
+                    ),
                   ),
                 ),
               ],
@@ -231,6 +265,28 @@ InputDecoration _inputDecoration(
       width: AppShapes.borderWidth2,
     ),
   ),
+);
+
+/// The DS `Button` `lg`: a 44 high pill without shadow, 20 side padding
+/// and the button text style in [foreground]. The colors hold in every
+/// state, so a disabled button is not greyed out (the caller dims it).
+ButtonStyle _buttonStyle(
+  AppTextStyles styles, {
+  required Color background,
+  required Color foreground,
+  BorderSide? side,
+}) => ButtonStyle(
+  backgroundColor: WidgetStatePropertyAll(background),
+  foregroundColor: WidgetStatePropertyAll(foreground),
+  textStyle: WidgetStatePropertyAll(styles.button.copyWith(color: foreground)),
+  elevation: const WidgetStatePropertyAll(0),
+  side: side == null ? null : WidgetStatePropertyAll(side),
+  shape: const WidgetStatePropertyAll(StadiumBorder()),
+  padding: const WidgetStatePropertyAll(
+    EdgeInsets.symmetric(horizontal: AppShapes.spacing20),
+  ),
+  minimumSize: const WidgetStatePropertyAll(Size.square(AppShapes.size44)),
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
 );
 
 /// A DS `Field`: the label 6 above its input.

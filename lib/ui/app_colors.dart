@@ -32,6 +32,9 @@ abstract final class AppColors {
   /// `color.text.default`.
   static const Color textDefault = Color(0xFF1A1511);
 
+  /// `color.danger.text`: the save error message and its icon.
+  static const Color dangerText = Color(0xFFA42E1C);
+
   /// `color.brand.subtle`: the duration strip.
   static const Color brandSubtle = Color(0xFFFFE8DA);
 
@@ -49,6 +52,9 @@ abstract final class AppColors {
 
   /// `color.border.focus`: focused input border.
   static const Color borderFocus = Color(0xFFD67016);
+
+  /// `color.brand.on`: text on the brand fill (never white).
+  static const Color brandOn = Color(0xFF2B2520);
 }
 
 /// Shape and layout tokens, in logical pixels: corner radii, the minimum
@@ -71,6 +77,7 @@ abstract final class AppShapes {
   static const double spacing8 = 8;
   static const double spacing12 = 12;
   static const double spacing16 = 16;
+  static const double spacing20 = 20;
   static const double spacing24 = 24;
 
   static const double size4 = 4;
@@ -79,6 +86,9 @@ abstract final class AppShapes {
   static const double size40 = 40;
   static const double size44 = 44;
   static const double size80 = 80;
+
+  /// `opacity.40`: a disabled button, colors unchanged.
+  static const double opacity40 = 0.4;
 
   /// `shadow.xl`: bottom drawers and dialogs.
   static const List<BoxShadow> shadowXl = [
