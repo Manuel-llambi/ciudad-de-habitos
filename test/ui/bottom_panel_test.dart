@@ -3,11 +3,11 @@ import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
-import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/bottom_panel.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:ciudad_de_habitos/ui/plot_card.dart';
+import 'package:ds_tokens/ds_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -126,7 +126,7 @@ void main() {
 
   group('style', () {
     Finder veil() => find.byWidgetPredicate(
-      (w) => w is ColoredBox && w.color == AppColors.bgBackdrop,
+      (w) => w is ColoredBox && w.color == DsColors.light.bgBackdrop,
     );
 
     testWidgets('1.1: a veil covers the map behind the form', (tester) async {

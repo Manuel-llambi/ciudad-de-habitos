@@ -5,10 +5,10 @@ import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
-import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/app_text_styles.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
+import 'package:ds_tokens/ds_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -605,7 +605,7 @@ void main() {
 
       final message = find.text('No se pudo guardar. Probá de nuevo.');
       final style = tester.widget<Text>(message).style!;
-      expect(style.color, AppColors.dangerText);
+      expect(style.color, DsColors.light.dangerText);
       expect(style.fontSize, 12);
       expect(style.height, 16 / 12);
       expect(style.fontWeight, FontWeight.w400);
@@ -617,11 +617,8 @@ void main() {
       );
       expect(icon, findsOneWidget);
       expect(tester.widget<Icon>(icon).size, 16);
-      expect(tester.widget<Icon>(icon).color, AppColors.dangerText);
-      expect(
-        tester.getRect(message).left - tester.getRect(icon).right,
-        6,
-      );
+      expect(tester.widget<Icon>(icon).color, DsColors.light.dangerText);
+      expect(tester.getRect(message).left - tester.getRect(icon).right, 6);
     });
 
     testWidgets('7.1: no error before a failed save', (tester) async {
@@ -662,16 +659,16 @@ void main() {
         find.descendant(of: _sheet, matching: find.byType(DecoratedBox)).first,
       );
       final decoration = box.decoration as BoxDecoration;
-      expect(decoration.color, AppColors.surfaceOverlay);
+      expect(decoration.color, DsColors.light.surfaceOverlay);
       expect(
         decoration.borderRadius,
         const BorderRadius.vertical(top: Radius.circular(24)),
       );
       expect(
         decoration.border,
-        Border.all(color: AppColors.borderSubtle, width: 1),
+        Border.all(color: DsColors.light.borderSubtle, width: 1),
       );
-      expect(decoration.boxShadow, AppShapes.shadowXl);
+      expect(decoration.boxShadow, DsShadow.xl);
     });
 
     testWidgets('1.1: a grab handle sits centered above the title', (
@@ -684,14 +681,15 @@ void main() {
         matching: find.byWidgetPredicate(
           (w) =>
               w is DecoratedBox &&
-              (w.decoration as BoxDecoration).color == AppColors.borderStrong,
+              (w.decoration as BoxDecoration).color ==
+                  DsColors.light.borderStrong,
         ),
       );
       expect(handle, findsOneWidget);
       expect(
         (tester.widget<DecoratedBox>(handle).decoration as BoxDecoration)
             .borderRadius,
-        BorderRadius.circular(AppShapes.radiusFull),
+        BorderRadius.circular(DsRadius.full),
       );
       final rect = tester.getRect(handle);
       final sheet = tester.getRect(_sheet);
@@ -709,7 +707,7 @@ void main() {
       expect(style.height, 28 / 20);
       expect(style.fontWeight, FontWeight.w700);
       expect(style.fontFamily, 'TestFont');
-      expect(style.color, AppColors.textDefault);
+      expect(style.color, DsColors.light.textDefault);
       expect(
         tester.getRect(find.text('Nuevo hábito')).left -
             tester.getRect(_sheet).left,
@@ -746,7 +744,7 @@ void main() {
           expect(style.height, 20 / 14, reason: label);
           expect(style.fontWeight, FontWeight.w700, reason: label);
           expect(style.fontFamily, 'TestFont', reason: label);
-          expect(style.color, AppColors.textDefault, reason: label);
+          expect(style.color, DsColors.light.textDefault, reason: label);
         }
         expect(find.textContaining('opcional'), findsNothing);
 
@@ -769,29 +767,32 @@ void main() {
         expect(tester.getSize(field).height, 44);
         final decoration = textFieldAt(tester, 0).decoration!;
         expect(decoration.filled, isTrue);
-        expect(decoration.fillColor, AppColors.bgDefault);
+        expect(decoration.fillColor, DsColors.light.bgDefault);
         expect(
           decoration.enabledBorder,
-          const OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-            borderSide: BorderSide(color: AppColors.borderDefault, width: 1),
+          OutlineInputBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(
+              color: DsColors.light.borderDefault,
+              width: 1,
+            ),
           ),
         );
         expect(
           decoration.focusedBorder,
-          const OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-            borderSide: BorderSide(color: AppColors.borderFocus, width: 2),
+          OutlineInputBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(color: DsColors.light.borderFocus, width: 2),
           ),
         );
-        expect(decoration.hintStyle?.color, AppColors.textSubtle);
+        expect(decoration.hintStyle?.color, DsColors.light.textSubtle);
         expect(decoration.hintStyle?.fontSize, 14);
         expect(decoration.hintStyle?.fontWeight, FontWeight.w400);
         final text = textFieldAt(tester, 0).style!;
         expect(text.fontSize, 14);
         expect(text.height, 20 / 14);
         expect(text.fontWeight, FontWeight.w400);
-        expect(text.color, AppColors.textDefault);
+        expect(text.color, DsColors.light.textDefault);
 
         // Focus thickens the border without moving the content.
         final editable = find.descendant(
@@ -833,12 +834,12 @@ void main() {
         await pumpForm(tester);
 
         final frame = tester.widget<Material>(timeFrame());
-        expect(frame.color, AppColors.bgDefault);
+        expect(frame.color, DsColors.light.bgDefault);
         expect(
           frame.shape,
-          const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-            side: BorderSide(color: AppColors.borderDefault, width: 1),
+          RoundedRectangleBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(12)),
+            side: BorderSide(color: DsColors.light.borderDefault, width: 1),
           ),
         );
         expect(tester.getSize(timeFrame()).height, 44);
@@ -847,7 +848,7 @@ void main() {
         for (final icon in [LucideIcons.bell, LucideIcons.clock]) {
           final widget = tester.widget<Icon>(find.byIcon(icon));
           expect(widget.size, 16);
-          expect(widget.color, AppColors.textSubtle);
+          expect(widget.color, DsColors.light.textSubtle);
         }
         expect(
           tester.getCenter(find.byIcon(LucideIcons.bell)).dx,
@@ -860,7 +861,7 @@ void main() {
         final timeStyle = styleOf(tester, '21:00');
         expect(timeStyle.fontSize, 14);
         expect(timeStyle.fontWeight, FontWeight.w400);
-        expect(timeStyle.color, AppColors.textDefault);
+        expect(timeStyle.color, DsColors.light.textDefault);
         expect(find.byType(TextField), findsNWidgets(2));
 
         // The whole 44 high frame answers the tap.
@@ -886,7 +887,7 @@ void main() {
                   w is DecoratedBox &&
                   w.decoration is BoxDecoration &&
                   (w.decoration as BoxDecoration).color ==
-                      AppColors.brandSubtle,
+                      DsColors.light.brandSubtle,
             ),
           )
           .first;
@@ -903,7 +904,7 @@ void main() {
       expect(calendar, findsOneWidget);
       final icon = tester.widget<Icon>(calendar);
       expect(icon.size, 20);
-      expect(icon.color, AppColors.brandDefault);
+      expect(icon.color, DsColors.light.brandDefault);
       final stripRect = tester.getRect(strip);
       final iconRect = tester.getRect(calendar);
       expect(iconRect.left - stripRect.left, 16);
@@ -919,9 +920,9 @@ void main() {
       final label = spans.singleWhere((s) => s.text == 'Duración: ');
       final days = spans.singleWhere((s) => s.text == '7 días');
       expect(label.style?.fontWeight, FontWeight.w400);
-      expect(label.style?.color, AppColors.textDefault);
+      expect(label.style?.color, DsColors.light.textDefault);
       expect(days.style?.fontWeight, FontWeight.w700);
-      expect(days.style?.color, AppColors.textDefault);
+      expect(days.style?.color, DsColors.light.textDefault);
       expect(days.style?.fontFamily, 'TestFont');
     });
 
@@ -931,7 +932,10 @@ void main() {
       Material paintedMaterial(WidgetTester tester, String label) =>
           tester.widget<Material>(
             find
-                .descendant(of: buttonOf(label), matching: find.byType(Material))
+                .descendant(
+                  of: buttonOf(label),
+                  matching: find.byType(Material),
+                )
                 .first,
           );
 
@@ -953,15 +957,15 @@ void main() {
         await pumpForm(tester);
 
         final material = paintedMaterial(tester, 'Volver');
-        expect(material.color, AppColors.bgDefault);
+        expect(material.color, DsColors.light.bgDefault);
         expect(
           material.shape,
-          const StadiumBorder(
-            side: BorderSide(color: AppColors.borderDefault, width: 1),
+          StadiumBorder(
+            side: BorderSide(color: DsColors.light.borderDefault, width: 1),
           ),
         );
         expect(material.elevation, 0);
-        expectButtonText(tester, material, AppColors.textDefault);
+        expectButtonText(tester, material, DsColors.light.textDefault);
         expect(tester.getSize(buttonOf('Volver')).height, 44);
       });
 
@@ -974,10 +978,10 @@ void main() {
 
         expect(buttonWidget(tester, 'Empezar obra').enabled, isTrue);
         final material = paintedMaterial(tester, 'Empezar obra');
-        expect(material.color, AppColors.brandDefault);
+        expect(material.color, DsColors.light.brandDefault);
         expect(material.shape, isA<StadiumBorder>());
         expect(material.elevation, 0);
-        expectButtonText(tester, material, AppColors.brandOn);
+        expectButtonText(tester, material, DsColors.light.brandOn);
         expect(tester.getSize(buttonOf('Empezar obra')).height, 44);
         expect(
           opacitiesAbove(tester, 'Empezar obra').where((o) => o.opacity < 1),
@@ -997,7 +1001,7 @@ void main() {
             .where((d) => d.boxShadow?.isNotEmpty ?? false)
             .toList();
         expect(shadows, hasLength(1));
-        expect(shadows.single.boxShadow, AppShapes.shadowXl);
+        expect(shadows.single.boxShadow, DsShadow.xl);
       });
 
       testWidgets('1.1: a disabled "Empezar obra" keeps its colors at 40 %', (
@@ -1007,11 +1011,11 @@ void main() {
 
         expect(buttonWidget(tester, 'Empezar obra').enabled, isFalse);
         final material = paintedMaterial(tester, 'Empezar obra');
-        expect(material.color, AppColors.brandDefault);
-        expect(material.textStyle!.color, AppColors.brandOn);
+        expect(material.color, DsColors.light.brandDefault);
+        expect(material.textStyle!.color, DsColors.light.brandOn);
         expect(
           opacitiesAbove(tester, 'Empezar obra').map((o) => o.opacity),
-          contains(AppShapes.opacity40),
+          contains(DsOpacity.o40),
         );
       });
 

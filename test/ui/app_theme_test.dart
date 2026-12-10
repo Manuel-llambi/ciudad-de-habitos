@@ -1,6 +1,7 @@
 import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/app_text_styles.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
+import 'package:ds_tokens/ds_tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,57 +29,61 @@ void main() {
       'progressTrack',
       () => expect(AppColors.progressTrack, const Color(0xFFF5E6D2)),
     );
+  });
+
+  // The DS roles the app once copied by hand, with the values it copied.
+  group('DsColors.light', () {
     test(
       'bgBackdrop',
-      () => expect(AppColors.bgBackdrop, const Color(0x80181A1C)),
+      () => expect(DsColors.light.bgBackdrop, const Color(0x80181A1C)),
     );
     test(
       'surfaceOverlay',
-      () => expect(AppColors.surfaceOverlay, const Color(0xFFFFF8EE)),
+      () => expect(DsColors.light.surfaceOverlay, const Color(0xFFFFF8EE)),
     );
     test(
       'borderSubtle',
-      () => expect(AppColors.borderSubtle, const Color(0xFFFFF1DD)),
+      () => expect(DsColors.light.borderSubtle, const Color(0xFFFFF1DD)),
     );
     test(
       'borderStrong',
-      () => expect(AppColors.borderStrong, const Color(0xFFB5AA9C)),
+      () => expect(DsColors.light.borderStrong, const Color(0xFFB5AA9C)),
     );
     test(
       'textDefault',
-      () => expect(AppColors.textDefault, const Color(0xFF1A1511)),
+      () => expect(DsColors.light.textDefault, const Color(0xFF1A1511)),
     );
     test(
       'dangerText',
-      () => expect(AppColors.dangerText, const Color(0xFFA42E1C)),
+      () => expect(DsColors.light.dangerText, const Color(0xFFA42E1C)),
     );
     test(
       'brandSubtle',
-      () => expect(AppColors.brandSubtle, const Color(0xFFFFE8DA)),
+      () => expect(DsColors.light.brandSubtle, const Color(0xFFFFE8DA)),
     );
     test(
       'brandDefault',
-      () => expect(AppColors.brandDefault, const Color(0xFFFF8A2B)),
+      () => expect(DsColors.light.brandDefault, const Color(0xFFFF8A2B)),
     );
     test(
       'bgDefault',
-      () => expect(AppColors.bgDefault, const Color(0xFFFFFFFF)),
+      () => expect(DsColors.light.bgDefault, const Color(0xFFFFFFFF)),
     );
     test(
       'borderDefault',
-      () => expect(AppColors.borderDefault, const Color(0xFFEADFCB)),
+      () => expect(DsColors.light.borderDefault, const Color(0xFFEADFCB)),
     );
     test(
       'borderFocus',
-      () => expect(AppColors.borderFocus, const Color(0xFFD67016)),
+      () => expect(DsColors.light.borderFocus, const Color(0xFFD67016)),
     );
     test(
       'textSubtle',
-      () => expect(AppColors.textSubtle, const Color(0xFF7A6F63)),
+      () => expect(DsColors.light.textSubtle, const Color(0xFF7A6F63)),
     );
     test(
       'brandOn',
-      () => expect(AppColors.brandOn, const Color(0xFF2B2520)),
+      () => expect(DsColors.light.brandOn, const Color(0xFF2B2520)),
     );
   });
 
@@ -88,36 +93,36 @@ void main() {
     expect(AppShapes.touchTarget, 44);
   });
 
-  test('AppShapes has the DS tokens of the form buttons', () {
-    expect(AppShapes.spacing20, 20);
-    expect(AppShapes.opacity40, 0.4);
+  test('ds_tokens has the DS tokens of the form buttons', () {
+    expect(DsSpacing.s20, 20);
+    expect(DsOpacity.o40, 0.4);
   });
 
-  test('AppShapes has the DS tokens of the duration strip', () {
-    expect(AppShapes.radius8, 8);
-    expect(AppShapes.size20, 20);
+  test('ds_tokens has the DS tokens of the duration strip', () {
+    expect(DsRadius.r8, 8);
+    expect(DsSize.s20, 20);
   });
 
-  test('AppShapes has the DS tokens of the form fields', () {
-    expect(AppShapes.radius12, 12);
-    expect(AppShapes.borderWidth2, 2);
-    expect(AppShapes.spacing6, 6);
-    expect(AppShapes.spacing8, 8);
-    expect(AppShapes.size16, 16);
-    expect(AppShapes.size44, 44);
-    expect(AppShapes.size80, 80);
+  test('ds_tokens has the DS tokens of the form fields', () {
+    expect(DsRadius.r12, 12);
+    expect(DsBorderWidth.b2, 2);
+    expect(DsSpacing.s6, 6);
+    expect(DsSpacing.s8, 8);
+    expect(DsSize.s16, 16);
+    expect(DsSize.s44, 44);
+    expect(DsSize.s80, 80);
   });
 
-  test('AppShapes has the DS tokens of the form drawer', () {
-    expect(AppShapes.radius24, 24);
-    expect(AppShapes.radiusFull, 9999);
-    expect(AppShapes.borderWidth1, 1);
-    expect(AppShapes.spacing12, 12);
-    expect(AppShapes.spacing16, 16);
-    expect(AppShapes.spacing24, 24);
-    expect(AppShapes.size4, 4);
-    expect(AppShapes.size40, 40);
-    expect(AppShapes.shadowXl, const [
+  test('ds_tokens has the DS tokens of the form drawer', () {
+    expect(DsRadius.r24, 24);
+    expect(DsRadius.full, 9999);
+    expect(DsBorderWidth.b1, 1);
+    expect(DsSpacing.s12, 12);
+    expect(DsSpacing.s16, 16);
+    expect(DsSpacing.s24, 24);
+    expect(DsSize.s4, 4);
+    expect(DsSize.s40, 40);
+    expect(DsShadow.xl, const [
       BoxShadow(
         color: Color(0x1F181A1C),
         offset: Offset(0, 20),
@@ -150,6 +155,12 @@ void main() {
       final theme = buildAppTheme(textTheme: base);
 
       expect(theme.textTheme.bodyMedium?.fontFamily, 'TestFont');
+    });
+
+    test('registers the DS colour roles as DsColors.light', () {
+      final theme = buildAppTheme(textTheme: base);
+
+      expect(theme.extension<DsColors>(), DsColors.light);
     });
 
     test('form text styles take the given textTheme font family', () {

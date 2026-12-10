@@ -43,6 +43,10 @@ dependencies:
   characters: ^1.4.1
   google_fonts: ^9.0.0
   lucide_icons_flutter: ^4.0.5
+  # Design system tokens (semantic colour roles and DS-named shapes), by path
+  # while the app is developed next to the design-system repository.
+  ds_tokens:
+    path: ../Prueba-DS-AI/packages/tokens_dart
 
 dev_dependencies:
   flutter_test:
