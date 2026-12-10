@@ -325,13 +325,15 @@ Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del 
 
 ## Tokens en Flutter
 
-- Fuente de verdad: `Prueba-DS-AI/packages/tokens/tokens/*.tokens.json`. Se transcriben a Dart; si el DS cambia, se actualiza primero este archivo y después el código.
+- Fuente de verdad: `Prueba-DS-AI/packages/tokens/tokens/*.tokens.json`, que el DS compila al paquete Dart `ds_tokens`; si el DS cambia, se actualiza primero este archivo y después el código.
 - Dos niveles, igual que el DS: primitivos (rampas) y roles semánticos que los referencian. Los widgets usan solo roles. Van en `lib/ui/`; los tokens de la escena, en `lib/game/`, sin imports cruzados (la escena y la interfaz se comunican por estado de Riverpod).
 - `ThemeData` / `ColorScheme` (**propuesta**): `primary` = `brand.default`, `onPrimary` = `brand.on`, `primaryContainer` = `brand.subtle`, `onPrimaryContainer` = `text.default`, `secondary` = `brand-secondary.default`, `onSecondary` = `brand-secondary.on`, `surface` = `surface.overlay`, `onSurface` = `text.default`, `onSurfaceVariant` = `text.muted`, `outline` = `border.default`, `outlineVariant` = `border.subtle`, `error` = `danger.default`, `onError` = `danger.on`. `success` y `warning` van como tokens propios, fuera del `ColorScheme`.
 - `TextTheme`: Nunito con los roles de la tabla de Tipografía (un `GoogleFonts.nunito(fontWeight: …)` por peso, ver `decisions.md`).
-- Constantes de `spacing`, `size`, `radius`, `border-width`, `opacity`, `duration` y `shadow` con los mismos nombres del DS (por ejemplo `radius12`, `spacing16`, `shadowLg`).
-- Mientras no exista el paquete de tokens en Dart, `lib/ui/` transcribe a mano solo los tokens que usa cada pantalla (decisión del usuario, 2026-12-09): colores en `AppColors` y medidas (`radius`, `border-width`, `spacing`, `size`, `opacity`, `shadow`) en `AppShapes`, con los nombres del DS en camelCase (`surfaceOverlay`, `radius12`, `spacing16`, `shadowXl`), sin renombrar ni borrar los tokens anteriores. Los estilos de texto del formulario van en `AppTextStyles` (extensión del tema), sin tocar los roles del `TextTheme` que usa la tarjeta de parcela.
-- TODO: nombres definitivos de los archivos y de las clases al implementar la feature de tokens.
+- Constantes de `spacing`, `size`, `radius`, `border-width`, `opacity`, `duration` y `shadow` con los nombres que genera `ds_tokens` (por ejemplo `DsRadius.r12`, `DsSpacing.s16`, `DsShadow.lg`).
+- Paquete `ds_tokens` (desde 2026-12-10, ver `decisions.md`): la app consume los tokens del DS desde `Prueba-DS-AI/packages/tokens_dart` como dependencia por ruta (`path: ../Prueba-DS-AI/packages/tokens_dart` en `pubspec.yaml`), en lugar de copiarlos a mano. El paquete se genera desde los mismos `*.tokens.json`; nunca se edita desde la app.
+  - Roles semánticos de color: `DsColors.light`, registrado en `buildAppTheme` como extensión del tema y leído con `context.ds` (`lib/ui/ds_theme.dart`), por ejemplo `context.ds.surfaceOverlay`.
+  - Medidas con nombre del DS: constantes estáticas del paquete, `DsRadius` (`r8`, `r12`, `r24`, `full`), `DsBorderWidth` (`b1`, `b2`), `DsSpacing` (`s6`…`s24`), `DsSize` (`s4`…`s80`), `DsOpacity` (`o40`) y `DsShadow` (`xl`). Son `const`.
+  - Quedan propios de la app, sin nombre del DS (asignarlos a un rol es decisión del usuario): en `AppColors`, `orange`, `ink`, `inkSoft`, `peach`, `cream`, `green`, `coral`, `checkboxBorder` y `progressTrack` (los usa la tarjeta de parcela y el `ColorScheme`); en `AppShapes`, `radiusButton`, `radiusCard` y `touchTarget`. Los estilos de texto del formulario siguen en `AppTextStyles` (extensión del tema), sin tocar los roles del `TextTheme` que usa la tarjeta de parcela. Los colores de la escena siguen en `lib/game/`.
 
 ## Inventario de componentes
 
