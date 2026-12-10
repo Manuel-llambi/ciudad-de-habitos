@@ -5,7 +5,7 @@
 
 ## Resumen
 
-Cuando existe el hábito, su parcela muestra el edificio en estado 0 ("Parcela marcada") y, flotando sobre ella, un badge con la casilla de cumplido, el nombre del hábito y la etapa actual. Es el primer paso visible de la obra y la base sobre la que la feature siguiente conecta la casilla. Ver `context/spec.md` (sección 5, punto 5) y `context/design-system.md` (Estados del edificio, Base y altura, Badge del edificio, Badge de etapa).
+Cuando existe el hábito, su parcela muestra el edificio en estado 0 ("Parcela marcada") y, flotando sobre ella, un badge con la casilla de cumplido y el nombre del hábito. Es el primer paso visible de la obra y la base sobre la que la feature siguiente conecta la casilla. Ver `context/spec.md` (sección 5, punto 5) y `context/design-system.md` (Estados del edificio, Base y altura, Badge del edificio).
 
 ## Fuera de alcance
 
@@ -32,16 +32,16 @@ Cuando existe el hábito, su parcela muestra el edificio en estado 0 ("Parcela m
 
 ### Requirement 2: Badge sobre la parcela
 
-**Historia de usuario:** Como persona de prueba, quiero ver sobre mi obra el nombre del hábito, su etapa y la casilla de cumplido para saber de un vistazo qué estoy construyendo.
+**Historia de usuario:** Como persona de prueba, quiero ver sobre mi obra el nombre del hábito y la casilla de cumplido para saber de un vistazo qué estoy construyendo.
 
 **Criterios de aceptación:**
 
 - 2.1 **Dado** que no hay hábito, **cuando** se muestra la app, **entonces** no se ve ningún badge.
-- 2.2 **Dado** un hábito, **cuando** se muestra la app, **entonces** se ve un badge con la casilla vacía a la izquierda, el nombre del hábito y, debajo, el badge de etapa con el ícono Lucide `flag` y el texto "Parcela marcada".
+- 2.2 **Dado** un hábito, **cuando** se muestra la app, **entonces** se ve un badge con la casilla vacía a la izquierda, y el nombre del hábito, sin badge de etapa.
 - 2.3 **Dado** el badge visible, **cuando** se mide la casilla, **entonces** se dibuja de 32×32 y su zona táctil es de al menos 44×44.
 - 2.4 **Dado** el badge visible, **cuando** se toca la casilla, **entonces** no cambia nada: ni el hábito guardado ni lo que se ve.
 - 2.5 **Dado** un nombre de 24 caracteres que no entra en el ancho máximo del badge, **cuando** se muestra el badge, **entonces** el nombre queda en una sola línea y termina en "…".
-- 2.6 **Dado** el badge visible, **cuando** se revisa su estilo, **entonces** respeta el "Badge del edificio" y el "Badge de etapa" de `context/design-system.md`.
+- 2.6 **Dado** el badge visible, **cuando** se revisa su estilo, **entonces** respeta el "Badge del edificio" de `context/design-system.md`.
 
 ### Requirement 3: El badge sigue a la parcela
 
@@ -71,3 +71,4 @@ Cuando existe el hábito, su parcela muestra el edificio en estado 0 ("Parcela m
 ## Resueltas
 
 - 2026-12-10: el ícono del badge de etapa "Parcela marcada" es `flag` de Lucide (por los banderines de las estacas).
+- 2026-12-10: el badge del mapa no lleva badge de etapa; solo casilla y nombre (decisión del usuario al planificar).

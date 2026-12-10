@@ -90,33 +90,31 @@ class BuildingComponent extends PositionComponent {
 class BuildingBadge extends StatelessWidget {
   const BuildingBadge({
     required this.name,
-    required this.stageLabel,
-    required this.stageIcon,
     required this.checked,
     this.onToggle, // null: the checkbox does nothing (this feature)
   });
 }
 ```
 
-- **Estilo:** "Badge del edificio" y "Badge de etapa" de `context/design-system.md`. Casilla de 32×32 (`radius.8`) dentro de una zona táctil de 44×44; nombre 14/700 en una sola línea con `TextOverflow.ellipsis` dentro de un ancho máximo; debajo, pill `brand.subtle` con ícono de 16 en `text.default` y texto 12/700.
+- **Estilo:** "Badge del edificio" de `context/design-system.md`, sin badge de etapa. Casilla de 32×32 (`radius.8`) dentro de una zona táctil de 44×44; nombre 14/700 en una sola línea con `TextOverflow.ellipsis` dentro de un ancho máximo.
 
 ### `BuildingBadgeLayer` (R2: 2.1, 2.2; R3: 3.2–3.5)
 
 - **Responsabilidad:** decidir si hay badge y dónde va.
 - **Interfaz:** `class BuildingBadgeLayer extends ConsumerWidget`.
-- **Comportamiento:** sin hábito devuelve un widget vacío. Con hábito: toma la vista de `cameraViewProvider` y el tamaño disponible (`LayoutBuilder`, centro = tamaño / 2), calcula el ancla `worldToScreen(centro de la parcela − (0, 128), vista, centro)` y ubica el `BuildingBadge` con su borde inferior en el ancla y centrado en horizontal (`Positioned` + `FractionalTranslation(-0.5, -1)`). Pasa `name`, la etiqueta y el ícono de la etapa (`stageLabel`: estado 0 → "Parcela marcada", ícono `flag`), `checked: false` y `onToggle: null`. Si el ancla queda fuera de pantalla, el badge se dibuja igual fuera de la vista y el `Stack` lo recorta.
+- **Comportamiento:** sin hábito devuelve un widget vacío. Con hábito: toma la vista de `cameraViewProvider` y el tamaño disponible (`LayoutBuilder`, centro = tamaño / 2), calcula el ancla `worldToScreen(centro de la parcela − (0, 128), vista, centro)` y ubica el `BuildingBadge` con su borde inferior en el ancla y centrado en horizontal (`Positioned` + `FractionalTranslation(-0.5, -1)`). Pasa `name`, `checked: false` y `onToggle: null`. Si el ancla queda fuera de pantalla, el badge se dibuja igual fuera de la vista y el `Stack` lo recorta.
 
 ## Interfaz (UI)
 
 - **Pantallas y flujos:** la escena del mapa. Con hábito, el badge flota sobre la parcela. El formulario y la tarjeta de parcela (`BottomPanel`) quedan encima del badge.
 - **Estados:** sin hábito → sin edificio ni badge. Con hábito → estado 0 y badge con la casilla vacía.
-- **Componentes usados:** Badge del edificio y Badge de etapa (`context/design-system.md`); ícono Lucide `flag` (`decisions.md`, 2026-12-10).
+- **Componentes usados:** Badge del edificio (`context/design-system.md`), sin badge de etapa (`decisions.md`, 2026-12-10).
 - **Componentes o tokens nuevos propuestos:** ninguno.
 - **Links de diseño:** `sources/screenshots/Etapas de obra@2x.png`.
 
 ## Modelos de datos
 
-Sin cambios en el dominio ni en el guardado. La etapa se calcula con `Habit.stage`. La etiqueta y el ícono de cada etapa viven en `lib/ui/` (texto de interfaz), con un mapa `BuildingStage → (label, icon)` que en esta feature solo necesita el estado 0.
+Sin cambios en el dominio ni en el guardado. La etapa se calcula con `Habit.stage`.
 
 ## Flujo de datos
 
@@ -133,14 +131,14 @@ Sin cambios en el dominio ni en el guardado. La etapa se calcula con `Habit.stag
 | Toque en la casilla | `onToggle` es `null`: no pasa nada | 2.4 |
 | Ancla fuera de pantalla | El badge queda fuera de la vista, sin fijarse a los bordes | 3.5 |
 | `_apply` en `onLoad` actualiza el provider mientras se construye el árbol de widgets | Riverpod no permite cambiar un provider durante un build. Si pasa, la publicación se difiere hasta después del build (`Future.microtask`); lo cubre un test de arranque con hábito guardado | 1.3, 3.3 |
-| Etapa distinta de 0 (no ocurre todavía) | El dibujo y la etiqueta solo cubren el estado 0; los demás llegan con la feature siguiente | 1.4 |
+| Etapa distinta de 0 (no ocurre todavía) | El dibujo solo cubre el estado 0; los demás llegan con la feature siguiente | 1.4 |
 
 ## Estrategia de testing
 
 - **Unitario (Dart puro):** `worldToScreen` con zoom 1, 0,5 y 2,5, y la ida y vuelta con `screenToWorld` (3.1).
 - **Provider:** `cameraViewProvider` arranca con el centro del mapa y el zoom inicial, y `set` cambia el valor. `CityGame` lo actualiza al arrastrar y al centrar en la parcela (3.3).
 - **Escena:** `BuildingComponent` queda en el centro del rombo y con la `priority` de `depthPriority`; `HabitSiteComponent` lo agrega al crear el hábito y al montarse con un hábito guardado, y no lo agrega sin hábito (1.1–1.3, 1.5). El dibujo del estado 0 se verifica a mano (1.4).
-- **Widgets:** `BuildingBadge` muestra el nombre, "Parcela marcada", el ícono `flag` y la casilla vacía; la zona táctil mide al menos 44×44; con un nombre de 24 caracteres anchos queda en una línea con "…"; tocar la casilla no cambia nada (2.2–2.5). `BuildingBadgeLayer` no muestra nada sin hábito, y con hábito ubica el badge en el ancla calculada y lo mueve cuando cambia el provider, con el mismo tamaño en cualquier zoom (2.1, 3.2–3.5).
+- **Widgets:** `BuildingBadge` muestra el nombre y la casilla vacía, sin etapa; la zona táctil mide al menos 44×44; con un nombre de 24 caracteres anchos queda en una línea con "…"; tocar la casilla no cambia nada (2.2–2.5). `BuildingBadgeLayer` no muestra nada sin hábito, y con hábito ubica el badge en el ancla calculada y lo mueve cuando cambia el provider, con el mismo tamaño en cualquier zoom (2.1, 3.2–3.5).
 - **Manual en el A55:** dibujo del estado 0 contra el lienzo (1.4, 2.6), badge que sigue al mapa, 60 fps en `--profile` (4.1) y cerrar y reabrir la app (4.2).
 
 ## Decisiones de diseño y trade-offs
