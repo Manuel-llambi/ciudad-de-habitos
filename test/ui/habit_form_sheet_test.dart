@@ -6,6 +6,7 @@ import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/ui/app_colors.dart';
+import 'package:ciudad_de_habitos/ui/app_text_styles.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -922,6 +923,116 @@ void main() {
       expect(days.style?.fontWeight, FontWeight.w700);
       expect(days.style?.color, AppColors.textDefault);
       expect(days.style?.fontFamily, 'TestFont');
+    });
+
+    group('buttons', () {
+      // The Material a ButtonStyleButton paints, with the resolved style
+      // (same technique as plot_card_test.dart).
+      Material paintedMaterial(WidgetTester tester, String label) =>
+          tester.widget<Material>(
+            find
+                .descendant(of: buttonOf(label), matching: find.byType(Material))
+                .first,
+          );
+
+      Iterable<Opacity> opacitiesAbove(WidgetTester tester, String label) =>
+          tester.widgetList<Opacity>(
+            find.ancestor(of: buttonOf(label), matching: find.byType(Opacity)),
+          );
+
+      void expectButtonText(WidgetTester tester, Material material, Color c) {
+        final button = AppTextStyles.of(tester.element(_sheet)).button;
+        final style = material.textStyle!;
+        expect(style.color, c);
+        expect(style.fontSize, button.fontSize);
+        expect(style.height, button.height);
+        expect(style.fontWeight, button.fontWeight);
+      }
+
+      testWidgets('1.1: "Volver" is a DS outline button', (tester) async {
+        await pumpForm(tester);
+
+        final material = paintedMaterial(tester, 'Volver');
+        expect(material.color, AppColors.bgDefault);
+        expect(
+          material.shape,
+          const StadiumBorder(
+            side: BorderSide(color: AppColors.borderDefault, width: 1),
+          ),
+        );
+        expect(material.elevation, 0);
+        expectButtonText(tester, material, AppColors.textDefault);
+        expect(tester.getSize(buttonOf('Volver')).height, 44);
+      });
+
+      testWidgets('1.1: an enabled "Empezar obra" is a DS primary button', (
+        tester,
+      ) async {
+        await pumpForm(tester);
+        await tester.enterText(find.byType(TextField).first, 'Leer');
+        await tester.pump();
+
+        expect(buttonWidget(tester, 'Empezar obra').enabled, isTrue);
+        final material = paintedMaterial(tester, 'Empezar obra');
+        expect(material.color, AppColors.brandDefault);
+        expect(material.shape, isA<StadiumBorder>());
+        expect(material.elevation, 0);
+        expectButtonText(tester, material, AppColors.brandOn);
+        expect(tester.getSize(buttonOf('Empezar obra')).height, 44);
+        expect(
+          opacitiesAbove(tester, 'Empezar obra').where((o) => o.opacity < 1),
+          isEmpty,
+        );
+
+        // No shadow above the button but the drawer's own.
+        final shadows = tester
+            .widgetList<DecoratedBox>(
+              find.ancestor(
+                of: buttonOf('Empezar obra'),
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .map((box) => box.decoration)
+            .whereType<BoxDecoration>()
+            .where((d) => d.boxShadow?.isNotEmpty ?? false)
+            .toList();
+        expect(shadows, hasLength(1));
+        expect(shadows.single.boxShadow, AppShapes.shadowXl);
+      });
+
+      testWidgets('1.1: a disabled "Empezar obra" keeps its colors at 40 %', (
+        tester,
+      ) async {
+        await pumpForm(tester);
+
+        expect(buttonWidget(tester, 'Empezar obra').enabled, isFalse);
+        final material = paintedMaterial(tester, 'Empezar obra');
+        expect(material.color, AppColors.brandDefault);
+        expect(material.textStyle!.color, AppColors.brandOn);
+        expect(
+          opacitiesAbove(tester, 'Empezar obra').map((o) => o.opacity),
+          contains(AppShapes.opacity40),
+        );
+      });
+
+      testWidgets('1.1: two equal buttons 12 apart with 20 side padding', (
+        tester,
+      ) async {
+        await pumpForm(tester);
+
+        final back = tester.getRect(buttonOf('Volver'));
+        final start = tester.getRect(buttonOf('Empezar obra'));
+        expect(back.width, start.width);
+        expect(start.left - back.right, 12);
+        for (final label in ['Volver', 'Empezar obra']) {
+          final padding = buttonWidget(
+            tester,
+            label,
+          ).style!.padding!.resolve({})!.resolve(TextDirection.ltr);
+          expect(padding.left, 20);
+          expect(padding.right, 20);
+        }
+      });
     });
   });
 }

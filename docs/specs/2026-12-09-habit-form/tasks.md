@@ -50,7 +50,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T25 | Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS) | 2.1, 3.1, 4.1 (estilo) | [x] Hecha |
 | T26 | Estilo: franja de duración | 5.1 (estilo) | [x] Hecha |
 | T27 | Estilo: mensaje de error al guardar | 7.1 (estilo) | [x] Hecha |
-| T28 | Estilo: botones "Volver" y "Empezar obra" (`Button` `lg` del DS) | 1.1 (estilo) | [ ] Pendiente |
+| T28 | Estilo: botones "Volver" y "Empezar obra" (`Button` `lg` del DS) | 1.1 (estilo) | [x] Hecha |
 | T22 | Verificación manual en el A55 | 1.5, 4.2, 4.3, 4.4, 4.5, 6.6, 8.1 | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -1054,7 +1054,18 @@ Ciclo TDD, un paso: rojo, los botones de T12 tienen la altura por defecto de Mat
 
 **Decision log:**
 
+- 2026-12-10 — Rojo real después de agregar los tokens (sus tests fallaban por compilación): "Volver" pintaba un `Material` transparente, sin `bgDefault` ni borde; el texto de "Empezar obra" medía 15 en vez de 16; deshabilitado, Material lo pintaba gris (`#2B2520` al 12 %) en vez de `brandDefault`; y no había separación entre los botones (0 en vez de 12).
+- 2026-12-10 — Guardas que ya pasaban con el código de T12: el fondo y el color del texto de "Empezar obra" habilitado (el `primary` del tema ya es `#FF8A2B` y su texto sale en `#2B2520`), la forma de píldora y la elevación 0 de Material 3, los anchos iguales (los dos `Expanded`) y la ausencia de sombras propias.
+- 2026-12-10 — Una función `_buttonStyle` compartida (`ButtonStyle` con `WidgetStatePropertyAll` para fondo, texto, forma `StadiumBorder`, elevación 0, padding horizontal `spacing20`, `minimumSize` `Size.square(size44)` y `MaterialTapTargetSize.shrinkWrap`); el texto es `AppTextStyles.button` con solo el color cambiado. Los colores fijos en todos los estados evitan el gris de Material en el deshabilitado — **Justificación:** A5 (opacidad sin colores propios) y un solo lugar para el `Button` `lg`.
+- 2026-12-10 — El `minimumSize` es 44×44 (zona táctil mínima de DR5 en los dos ejes) y no un alto fijo, para que un texto agrandado por accesibilidad no se recorte.
+- 2026-12-10 — El `Opacity` de "Empezar obra" queda siempre en el árbol (1 o `opacity40`), así el botón no se vuelve a crear al habilitarse o deshabilitarse.
+- 2026-12-10 — Mutación: sin el `Opacity` (opacidad fija en 1) y sin el borde de "Volver", fallaron los tests del deshabilitado ("keeps its colors at 40 %") y de "Volver" ("is a DS outline button"); se restauró el código.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/habit_form_sheet_test.dart`, grupo `style` → `buttons` (4 tests: "Volver" Outline con fondo, borde, elevación, estilo de texto y alto 44; "Empezar obra" habilitado Primary con alto 44, sin opacidad ni sombra propia; deshabilitado con los mismos colores y `opacity40`; anchos iguales, separación 12 y padding horizontal 20); `app_theme_test.dart` (1 color y 2 medidas nuevas). Los tests de T12–T19 y T23 pasan sin cambios. Suite: 354 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T22 — Verificación manual en el A55
 

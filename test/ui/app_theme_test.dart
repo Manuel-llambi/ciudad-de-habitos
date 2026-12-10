@@ -76,12 +76,21 @@ void main() {
       'textSubtle',
       () => expect(AppColors.textSubtle, const Color(0xFF7A6F63)),
     );
+    test(
+      'brandOn',
+      () => expect(AppColors.brandOn, const Color(0xFF2B2520)),
+    );
   });
 
   test('AppShapes has the button and card radii and the touch target', () {
     expect(AppShapes.radiusButton, 14);
     expect(AppShapes.radiusCard, 22);
     expect(AppShapes.touchTarget, 44);
+  });
+
+  test('AppShapes has the DS tokens of the form buttons', () {
+    expect(AppShapes.spacing20, 20);
+    expect(AppShapes.opacity40, 0.4);
   });
 
   test('AppShapes has the DS tokens of the duration strip', () {
