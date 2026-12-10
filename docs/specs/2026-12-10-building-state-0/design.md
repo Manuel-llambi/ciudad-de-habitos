@@ -96,7 +96,7 @@ class BuildingBadge extends StatelessWidget {
 }
 ```
 
-- **Estilo:** "Badge del edificio" de `context/design-system.md`, sin badge de etapa. Casilla de 32×32 (`radius.8`) dentro de una zona táctil de 44×44; nombre 14/700 en una sola línea con `TextOverflow.ellipsis` dentro de un ancho máximo.
+- **Estilo:** "Badge del edificio" de `context/design-system.md`, sin badge de etapa. Medidas según `context/design-system.md` (decisión del 2026-12-10): alto 44, que es la zona táctil de la casilla; casilla de 32×32 (`radius.8`) con 6 de aire; 8 entre casilla y nombre; 16 a la derecha; nombre 14/20/700 en una sola línea con `TextOverflow.ellipsis`; el badge se ajusta al nombre hasta un ancho máximo de 240.
 
 ### `BuildingBadgeLayer` (R2: 2.1, 2.2; R3: 3.2–3.5)
 
