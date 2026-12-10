@@ -85,7 +85,6 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final styles = AppTextStyles.of(context);
     final title = styles.drawerTitle.copyWith(color: AppColors.textDefault);
     final label = styles.fieldLabel.copyWith(color: AppColors.textDefault);
@@ -173,11 +172,25 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
               label: body,
               days: styles.bodyStrong.copyWith(color: AppColors.textDefault),
             ),
-            // The message color is style work (T27); here it takes the role.
+            // The DS `Field.Error`: icon and text in the danger text color.
             if (_error)
-              Text(
-                'No se pudo guardar. Probá de nuevo.',
-                style: textTheme.bodyMedium,
+              Row(
+                spacing: AppShapes.spacing6,
+                children: [
+                  const Icon(
+                    LucideIcons.circleX,
+                    size: AppShapes.size16,
+                    color: AppColors.dangerText,
+                  ),
+                  Expanded(
+                    child: Text(
+                      'No se pudo guardar. Probá de nuevo.',
+                      style: styles.error.copyWith(
+                        color: AppColors.dangerText,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             Row(
               children: [

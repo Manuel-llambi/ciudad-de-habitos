@@ -49,6 +49,10 @@ void main() {
       () => expect(AppColors.textDefault, const Color(0xFF1A1511)),
     );
     test(
+      'dangerText',
+      () => expect(AppColors.dangerText, const Color(0xFFA42E1C)),
+    );
+    test(
       'brandSubtle',
       () => expect(AppColors.brandSubtle, const Color(0xFFFFE8DA)),
     );

@@ -32,6 +32,9 @@ abstract final class AppColors {
   /// `color.text.default`.
   static const Color textDefault = Color(0xFF1A1511);
 
+  /// `color.danger.text`: the save error message and its icon.
+  static const Color dangerText = Color(0xFFA42E1C);
+
   /// `color.brand.subtle`: the duration strip.
   static const Color brandSubtle = Color(0xFFFFE8DA);
 

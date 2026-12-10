@@ -49,7 +49,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T24 | Estilo: `Drawer` del formulario y título | 1.1 (estilo) | [x] Hecha |
 | T25 | Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS) | 2.1, 3.1, 4.1 (estilo) | [x] Hecha |
 | T26 | Estilo: franja de duración | 5.1 (estilo) | [x] Hecha |
-| T27 | Estilo: mensaje de error al guardar | 7.1 (estilo) | [ ] Pendiente |
+| T27 | Estilo: mensaje de error al guardar | 7.1 (estilo) | [x] Hecha |
 | T28 | Estilo: botones "Volver" y "Empezar obra" (`Button` `lg` del DS) | 1.1 (estilo) | [ ] Pendiente |
 | T22 | Verificación manual en el A55 | 1.5, 4.2, 4.3, 4.4, 4.5, 6.6, 8.1 | [ ] Pendiente |
 
@@ -1018,7 +1018,14 @@ Ciclo TDD, un paso: rojo, el mensaje de T17 no tiene ícono ni el estilo de erro
 
 **Decision log:**
 
+- 2026-12-10 — Rojo real: con el widget de T17 (un `Text` suelto con `bodyMedium`), el test "the error has the DS field error look" falla; con la `Row` pasa.
+- 2026-12-10 — El texto va dentro de un `Expanded` para que un mensaje largo haga salto de línea en vez de desbordar la fila. Se quitó la variable `textTheme` del `build`, que ya no usaba nadie.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/habit_form_sheet_test.dart`, grupo `save error` (1 test: color `dangerText`, 12/16/400 de `AppTextStyles.error`, ícono `circleX` de 16 en `dangerText` a 6 a la izquierda del texto); `app_theme_test.dart` (1 color nuevo). Los tests de T17 pasan sin cambios. Suite: 348 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T28 — Estilo: botones "Volver" y "Empezar obra" (`Button` `lg` del DS)
 

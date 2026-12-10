@@ -596,6 +596,33 @@ void main() {
       );
     });
 
+    testWidgets('7.1: the error has the DS field error look', (tester) async {
+      final fake = FakeHabitRepository();
+      await pumpFormOnPlot(tester, fake);
+
+      await failOnce(tester, fake);
+
+      final message = find.text('No se pudo guardar. Probá de nuevo.');
+      final style = tester.widget<Text>(message).style!;
+      expect(style.color, AppColors.dangerText);
+      expect(style.fontSize, 12);
+      expect(style.height, 16 / 12);
+      expect(style.fontWeight, FontWeight.w400);
+
+      final row = find.ancestor(of: message, matching: find.byType(Row)).first;
+      final icon = find.descendant(
+        of: row,
+        matching: find.byIcon(LucideIcons.circleX),
+      );
+      expect(icon, findsOneWidget);
+      expect(tester.widget<Icon>(icon).size, 16);
+      expect(tester.widget<Icon>(icon).color, AppColors.dangerText);
+      expect(
+        tester.getRect(message).left - tester.getRect(icon).right,
+        6,
+      );
+    });
+
     testWidgets('7.1: no error before a failed save', (tester) async {
       final fake = FakeHabitRepository();
       await pumpFormOnPlot(tester, fake);
