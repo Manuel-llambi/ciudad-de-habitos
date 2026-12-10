@@ -15,6 +15,7 @@ Cuando existe el hábito, su parcela muestra el edificio en estado 0 ("Parcela m
 - Retirar los árboles y centrar la cámara al crear el hábito: ya lo hace la feature "Formulario y guardado local del hábito".
 - Mantener el badge visible cuando la parcela sale de la pantalla (fijarlo a los bordes).
 - Panel de detalle del hábito.
+- Descripción de la casilla para lectores de pantalla: entra con la feature de la casilla, cuando refleje si está tildada (decisión del usuario, 2026-12-10).
 
 ## Requirements
 
