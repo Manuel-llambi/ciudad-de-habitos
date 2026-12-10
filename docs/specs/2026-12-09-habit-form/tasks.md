@@ -48,7 +48,7 @@ Las tareas de comportamiento de la interfaz (T12–T19) usan solo tokens existen
 | T21 | Estilo: velo detrás del formulario | 1.1 (estilo) | [x] Hecha |
 | T24 | Estilo: `Drawer` del formulario y título | 1.1 (estilo) | [x] Hecha |
 | T25 | Estilo: etiquetas, campos de texto y campo de hora (`Field` e `Input` del DS) | 2.1, 3.1, 4.1 (estilo) | [x] Hecha |
-| T26 | Estilo: franja de duración | 5.1 (estilo) | [ ] Pendiente |
+| T26 | Estilo: franja de duración | 5.1 (estilo) | [x] Hecha |
 | T27 | Estilo: mensaje de error al guardar | 7.1 (estilo) | [ ] Pendiente |
 | T28 | Estilo: botones "Volver" y "Empezar obra" (`Button` `lg` del DS) | 1.1 (estilo) | [ ] Pendiente |
 | T22 | Verificación manual en el A55 | 1.5, 4.2, 4.3, 4.4, 4.5, 6.6, 8.1 | [ ] Pendiente |
@@ -989,7 +989,14 @@ Ciclo TDD, un paso: rojo, la franja de T12 no tiene fondo ni ícono. Verde: la f
 
 **Decision log:**
 
+- 2026-12-10 — Rojo real después de agregar los tokens: la franja era un `Text` suelto con el `bodyMedium` del tema, sin `DecoratedBox` con `brandSubtle` ni ícono.
+- 2026-12-10 — Widget privado `_DurationStrip` (`DecoratedBox` + `Padding` 16 + `Row` con `spacing` 12) que recibe los dos estilos ya con `textDefault`; el texto es un `Text.rich` con dos `TextSpan` (`body` y `bodyStrong`, sin `copyWith` de peso, A1). Se quitó la variable `strip` del `build`.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/habit_form_sheet_test.dart`, grupo `style` (1 test: fondo, radio, sin borde ni sombra, ícono de calendario 20 en `brandDefault` a 16 del borde y a 12 del texto, pesos y color de los dos tramos del texto); `app_theme_test.dart` (2 colores y 2 medidas nuevas). Suite: 346 tests; `flutter analyze` sin issues.
+- **Notas:** ninguna.
 
 ## T27 — Estilo: mensaje de error al guardar
 

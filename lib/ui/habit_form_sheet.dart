@@ -90,8 +90,6 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     final title = styles.drawerTitle.copyWith(color: AppColors.textDefault);
     final label = styles.fieldLabel.copyWith(color: AppColors.textDefault);
     final body = styles.body.copyWith(color: AppColors.textDefault);
-    // The duration strip keeps the theme role until T26 styles it.
-    final strip = textTheme.bodyMedium?.copyWith(color: AppColors.ink);
 
     // The DS drawer: its two layer shadow does not fit Material elevation.
     return DecoratedBox(
@@ -171,7 +169,10 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 onTap: _pickTime,
               ),
             ),
-            Text('Duración: 7 días', style: strip),
+            _DurationStrip(
+              label: body,
+              days: styles.bodyStrong.copyWith(color: AppColors.textDefault),
+            ),
             // The message color is style work (T27); here it takes the role.
             if (_error)
               Text(
@@ -311,6 +312,46 @@ class _GrabHandle extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.borderStrong,
         borderRadius: BorderRadius.all(Radius.circular(AppShapes.radiusFull)),
+      ),
+    ),
+  );
+}
+
+/// The fixed duration of the habit, with the metrics of the DS `Toast`.
+/// It shows information only: nothing in it responds to taps.
+class _DurationStrip extends StatelessWidget {
+  const _DurationStrip({required this.label, required this.days});
+
+  final TextStyle label;
+  final TextStyle days;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: AppColors.brandSubtle,
+      borderRadius: BorderRadius.all(Radius.circular(AppShapes.radius8)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(AppShapes.spacing16),
+      child: Row(
+        spacing: AppShapes.spacing12,
+        children: [
+          const Icon(
+            LucideIcons.calendar,
+            size: AppShapes.size20,
+            color: AppColors.brandDefault,
+          ),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: 'Duración: ', style: label),
+                  TextSpan(text: '7 días', style: days),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     ),
   );

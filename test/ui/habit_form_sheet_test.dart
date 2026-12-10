@@ -843,5 +843,58 @@ void main() {
         expect(tester.getSize(inkWell.first).height, 44);
       });
     });
+
+    testWidgets('5.1: the duration strip has the DS toast look', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      final text = find.text('Duración: 7 días', findRichText: true);
+      final strip = find
+          .ancestor(
+            of: text,
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is DecoratedBox &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration as BoxDecoration).color ==
+                      AppColors.brandSubtle,
+            ),
+          )
+          .first;
+      final decoration =
+          tester.widget<DecoratedBox>(strip).decoration as BoxDecoration;
+      expect(decoration.borderRadius, BorderRadius.circular(8));
+      expect(decoration.border, isNull);
+      expect(decoration.boxShadow, isNull);
+
+      final calendar = find.descendant(
+        of: strip,
+        matching: find.byIcon(LucideIcons.calendar),
+      );
+      expect(calendar, findsOneWidget);
+      final icon = tester.widget<Icon>(calendar);
+      expect(icon.size, 20);
+      expect(icon.color, AppColors.brandDefault);
+      final stripRect = tester.getRect(strip);
+      final iconRect = tester.getRect(calendar);
+      expect(iconRect.left - stripRect.left, 16);
+      expect(iconRect.top - stripRect.top, 16);
+      expect(tester.getRect(text).left - iconRect.right, 12);
+
+      // "Duración: " in the body style, "7 días" in bold, both default text.
+      final spans = <TextSpan>[];
+      tester.widget<RichText>(text).text.visitChildren((span) {
+        if (span is TextSpan && span.text != null) spans.add(span);
+        return true;
+      });
+      final label = spans.singleWhere((s) => s.text == 'Duración: ');
+      final days = spans.singleWhere((s) => s.text == '7 días');
+      expect(label.style?.fontWeight, FontWeight.w400);
+      expect(label.style?.color, AppColors.textDefault);
+      expect(days.style?.fontWeight, FontWeight.w700);
+      expect(days.style?.color, AppColors.textDefault);
+      expect(days.style?.fontFamily, 'TestFont');
+    });
   });
 }

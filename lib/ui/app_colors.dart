@@ -32,6 +32,12 @@ abstract final class AppColors {
   /// `color.text.default`.
   static const Color textDefault = Color(0xFF1A1511);
 
+  /// `color.brand.subtle`: the duration strip.
+  static const Color brandSubtle = Color(0xFFFFE8DA);
+
+  /// `color.brand.default`.
+  static const Color brandDefault = Color(0xFFFF8A2B);
+
   /// `color.text.subtle`: placeholders and supporting icons.
   static const Color textSubtle = Color(0xFF7A6F63);
 
@@ -53,6 +59,7 @@ abstract final class AppShapes {
   static const double radiusCard = 22;
   static const double touchTarget = 44;
 
+  static const double radius8 = 8;
   static const double radius12 = 12;
   static const double radius24 = 24;
   static const double radiusFull = 9999;
@@ -68,6 +75,7 @@ abstract final class AppShapes {
 
   static const double size4 = 4;
   static const double size16 = 16;
+  static const double size20 = 20;
   static const double size40 = 40;
   static const double size44 = 44;
   static const double size80 = 80;

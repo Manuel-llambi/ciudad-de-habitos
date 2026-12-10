@@ -49,6 +49,14 @@ void main() {
       () => expect(AppColors.textDefault, const Color(0xFF1A1511)),
     );
     test(
+      'brandSubtle',
+      () => expect(AppColors.brandSubtle, const Color(0xFFFFE8DA)),
+    );
+    test(
+      'brandDefault',
+      () => expect(AppColors.brandDefault, const Color(0xFFFF8A2B)),
+    );
+    test(
       'bgDefault',
       () => expect(AppColors.bgDefault, const Color(0xFFFFFFFF)),
     );
@@ -70,6 +78,11 @@ void main() {
     expect(AppShapes.radiusButton, 14);
     expect(AppShapes.radiusCard, 22);
     expect(AppShapes.touchTarget, 44);
+  });
+
+  test('AppShapes has the DS tokens of the duration strip', () {
+    expect(AppShapes.radius8, 8);
+    expect(AppShapes.size20, 20);
   });
 
   test('AppShapes has the DS tokens of the form fields', () {
