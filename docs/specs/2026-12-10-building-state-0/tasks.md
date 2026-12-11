@@ -17,7 +17,7 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 | T2 | `cameraViewProvider`: vista inicial y `set` | 3.3 (soporte) | [x] Hecha |
 | T3 | `CityGame._apply` publica la vista en `cameraViewProvider` | 3.3, 1.3 (soporte) | [x] Hecha |
 | T4 | Tokens de parcela en `SceneColors` y dibujo del estado 0 | 1.4 | [x] Hecha |
-| T5 | `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez | 1.2 (soporte), 1.4 (soporte), 1.5 | [ ] Pendiente |
+| T5 | `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez | 1.2 (soporte), 1.4 (soporte), 1.5 | [x] Hecha |
 | T6 | `HabitSiteComponent` agrega el `BuildingComponent` | 1.1, 1.2, 1.3, 4.2 (soporte) | [ ] Pendiente |
 | T7 | `BuildingBadge`: casilla y nombre, con sus medidas | 2.2, 2.3 | [ ] Pendiente |
 | T8 | `BuildingBadge`: casilla inerte y ancho máximo 240 con "…" | 2.4, 2.5 | [ ] Pendiente |
@@ -203,7 +203,15 @@ Tests en `test/game/building/building_component_test.dart`, sin montar un juego 
 
 **Decision log:**
 
+- El centro de la parcela en tiles se calcula en un helper estático privado (`_center`), que usan tanto `position` como `priority`, para que el anclaje y la profundidad salgan siempre del mismo punto.
+- `onLoad` graba siempre con `paintPlotMarked`, sin mirar `stage`: el dibujo de otras etapas no existe todavía y la tarea no define ese caso.
+- `SpyCanvas` local: registra todas las llamadas y, aparte, los `Picture` que recibe `drawPicture`; así el test de "antes de `onLoad`" comprueba que no hay ninguna llamada, y el de `render` compara cada `Picture` con `identical`.
+- Rojo: antes de implementar, el archivo de tests no compilaba (`Error when reading 'lib/game/building/building_component.dart'`, `Method not found: 'BuildingComponent'`).
+- Prueba de los tests con mutaciones (revertidas): anclar en la esquina de la parcela (sin el `+ 1`) hace fallar el test de anclaje; usar una prioridad fija (`1000000`, la de `ghostPriority`) o la de la esquina (`13000`) hace fallar el test de profundidad; grabar un `Picture` nuevo en cada `render` hace fallar el test del `Picture` grabado una vez; no liberar el `Picture` en `onRemove` hace fallar el test de liberación.
+
 **Outcome:**
+
+Se creó `lib/game/building/building_component.dart` con `BuildingComponent extends PositionComponent` (`plot` y `stage` públicos; `position` en `tileToWorld` del centro de la parcela y `priority` en su `depthPriority`, ambos en el `super(...)`), que graba el estado 0 con `paintPlotMarked` una sola vez en `onLoad`, lo dibuja en `render` y lo libera en `onRemove`; expone `@visibleForTesting Picture? get picture`. No se agrega al mundo (T6). Se agregó `test/game/building/building_component_test.dart` con 5 tests: anclaje al centro del rombo, profundidad frente a árboles en `(6, 7)` y `(8, 8)`, nada dibujado antes de `onLoad`, el mismo `Picture` en tres `render` y liberación en `onRemove`. Los tests previos pasan sin cambios. `flutter analyze`: sin issues. `flutter test`: 382 tests pasan.
 
 ## T6 — `HabitSiteComponent` agrega el `BuildingComponent`
 
