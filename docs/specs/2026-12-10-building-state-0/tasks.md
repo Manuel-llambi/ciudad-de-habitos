@@ -15,7 +15,7 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 |----|-------|------------|--------|
 | T1 | `worldToScreen`: inversa de `screenToWorld` | 3.1, 3.2 (soporte) | [x] Hecha |
 | T2 | `cameraViewProvider`: vista inicial y `set` | 3.3 (soporte) | [x] Hecha |
-| T3 | `CityGame._apply` publica la vista en `cameraViewProvider` | 3.3, 1.3 (soporte) | [ ] Pendiente |
+| T3 | `CityGame._apply` publica la vista en `cameraViewProvider` | 3.3, 1.3 (soporte) | [x] Hecha |
 | T4 | Tokens de parcela en `SceneColors` y dibujo del estado 0 | 1.4 | [ ] Pendiente |
 | T5 | `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez | 1.2 (soporte), 1.4 (soporte), 1.5 | [ ] Pendiente |
 | T6 | `HabitSiteComponent` agrega el `BuildingComponent` | 1.1, 1.2, 1.3, 4.2 (soporte) | [ ] Pendiente |
@@ -125,7 +125,14 @@ Tests en `test/game/city_game_test.dart`, grupo nuevo `camera view provider`, co
 
 **Decision log:**
 
+- No hizo falta diferir la publicación de `onLoad` con `Future.microtask`: Riverpod no se quejó al publicar durante la carga (el `onLoad` del juego no corre dentro del build del árbol de widgets). Todas las publicaciones, incluida la de `onLoad`, son sincrónicas.
+- La comparación entre provider y `viewfinder` se agrupa en un helper local del grupo (`expectMatchesViewfinder`, tolerancia `1e-4` en el centro y `1e-6` en el zoom), que usan el arranque sin hábito, el arranque con hábito guardado y la rueda.
+- Rojo: antes de implementar, fallaban 5 de los 6 tests nuevos (el provider seguía en `(0, 256)`). El de arranque sin hábito pasó desde el principio, como preveía la tarea: el valor inicial de T2 ya coincide.
+- Prueba de los tests con mutaciones (revertidas): quitar la publicación de `_apply` hace fallar los 5 tests con rojo propio; publicar solo durante la carga (`if (!isLoaded)`) hace fallar los 4 de gestos y de centrado en la parcela. Publicar la vista releída del `viewfinder` en lugar de `view` no es distinguible con las tolerancias fijadas (`1e-6`): para estos valores el error de float32 es menor; queda cubierto por el comentario en `_apply`.
+
 **Outcome:**
+
+`CityGame._apply` publica la `view` que recibe en `cameraViewProvider` además de actualizar el `viewfinder`, sin diferir ninguna publicación; se importó `camera/camera_view_provider.dart` y se actualizó el comentario de la clase. Ningún otro método cambió. Se agregó el grupo `camera view provider` en `test/game/city_game_test.dart` con 6 tests: arranque sin hábito, arranque con hábito guardado en `Plot(12, 3)`, arrastre, pellizco, rueda y centrado al crear el hábito con zoom 1,7. Los tests previos pasan sin cambios. `flutter analyze`: sin issues. `flutter test`: 369 tests pasan.
 
 ## T4 — Tokens de parcela en `SceneColors` y dibujo del estado 0
 

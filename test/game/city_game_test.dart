@@ -1,8 +1,10 @@
 import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
+import 'package:ciudad_de_habitos/game/camera/camera_view_provider.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
+import 'package:ciudad_de_habitos/game/iso/camera_math.dart';
 import 'package:ciudad_de_habitos/game/map_config.dart';
 import 'package:ciudad_de_habitos/game/plot/ghost_plot_component.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
@@ -19,6 +21,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'city_game_harness.dart';
+import 'habit/fake_habit_repository.dart';
+import 'iso/point_matchers.dart';
 
 /// Matches a [Vector2] within a small tolerance on each axis.
 Matcher isVectorCloseTo(double x, double y) => isA<Vector2>()
@@ -447,6 +451,127 @@ void main() {
         game.world.children.whereType<GhostPlotComponent>().single.isVisible,
         isFalse,
       );
+    });
+  });
+
+  group('camera view provider', () {
+    const plot = Plot(12, 3);
+
+    CameraView publishedView(WidgetTester tester) =>
+        containerOf(tester).read(cameraViewProvider);
+
+    /// Checks that the published view matches the viewfinder, which keeps
+    /// position and zoom as 32-bit floats.
+    void expectMatchesViewfinder(WidgetTester tester, CityGame game) {
+      final view = publishedView(tester);
+      final viewfinder = game.camera.viewfinder;
+      expect(
+        view.center,
+        isPointCloseTo(viewfinder.position.x, viewfinder.position.y, 1e-4),
+      );
+      expect(view.zoom, closeTo(viewfinder.zoom, 1e-6));
+    }
+
+    testWidgets('3.3 starts with the map center, like the viewfinder', (
+      tester,
+    ) async {
+      final game = await pumpCityGame(tester);
+
+      final view = publishedView(tester);
+      expect(view.center, isPointCloseTo(0, 256, 1e-6));
+      expect(view.zoom, closeTo(1, 1e-6));
+      expectMatchesViewfinder(tester, game);
+    });
+
+    testWidgets('1.3 starts centered on the saved habit plot', (tester) async {
+      final habit = Habit.create(
+        name: 'Leer',
+        reminder: ReminderTime(21, 0),
+        plot: plot,
+        seed: 1,
+      );
+      final game = await pumpCityGame(
+        tester,
+        overrides: [initialHabitProvider.overrideWithValue(habit)],
+      );
+
+      final view = publishedView(tester);
+      // tileToWorld(13, 4), the middle of the plot.
+      expect(view.center, isPointCloseTo(288, 272, 1e-6));
+      expect(view.zoom, closeTo(1, 1e-6));
+      expectMatchesViewfinder(tester, game);
+    });
+
+    testWidgets('3.3 a drag publishes the new view at once', (tester) async {
+      final game = await pumpCityGame(tester);
+
+      scaleGesture(
+        game,
+        from: const Offset(100, 100),
+        to: const Offset(130, 80),
+      );
+
+      final view = publishedView(tester);
+      expect(view.center, isPointCloseTo(-30, 276, 1e-6));
+      expect(view.zoom, closeTo(1, 1e-6));
+    });
+
+    testWidgets('3.3 a pinch publishes the new view at once', (tester) async {
+      final game = await pumpCityGame(tester);
+
+      scaleGesture(
+        game,
+        from: const Offset(300, 400),
+        to: const Offset(300, 400),
+        scale: 2,
+      );
+
+      final view = publishedView(tester);
+      expect(view.center, isPointCloseTo(50, 256, 1e-6));
+      expect(view.zoom, closeTo(2, 1e-6));
+    });
+
+    testWidgets('3.3 a mouse-wheel zoom publishes the new view at once', (
+      tester,
+    ) async {
+      final game = await pumpCityGame(tester);
+
+      scroll(game, at: const Offset(300, 400), dy: -100);
+
+      expectMatchesViewfinder(tester, game);
+      expect(publishedView(tester).zoom, greaterThan(1));
+    });
+
+    testWidgets('3.3 creating the habit publishes the view centered on it', (
+      tester,
+    ) async {
+      final game = await pumpCityGame(
+        tester,
+        overrides: [
+          habitRepositoryProvider.overrideWithValue(FakeHabitRepository()),
+        ],
+      );
+      // Set by hand, without going through the camera update.
+      game.camera.viewfinder.zoom = 1.7;
+
+      final container = containerOf(tester);
+      container.read(plotSelectionProvider.notifier)
+        ..select(plot)
+        ..confirm();
+      await container
+          .read(habitStoreProvider.notifier)
+          .create(
+            name: 'Leer',
+            purpose: '',
+            reminder: ReminderTime(21, 0),
+            plot: plot,
+          );
+      await tester.pump();
+
+      final view = publishedView(tester);
+      // centeredOnPlot(Plot(12, 3), 1.7): tileToWorld(13, 4).
+      expect(view.center, isPointCloseTo(288, 272, 1e-6));
+      expect(view.zoom, closeTo(1.7, 1e-6));
     });
   });
 }

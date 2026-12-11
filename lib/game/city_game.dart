@@ -9,6 +9,7 @@ import 'package:flame/input.dart' show TapDetector;
 import 'package:flame_riverpod/flame_riverpod.dart';
 
 import '../domain/plot.dart';
+import 'camera/camera_view_provider.dart';
 import 'habit/habit_providers.dart';
 import 'iso/camera_math.dart';
 import 'iso/iso_projection.dart';
@@ -26,7 +27,8 @@ import 'terrain/scene_colors.dart';
 
 /// The city scene: terrain in the world and a camera over it.
 ///
-/// Only translates gestures into calls to the pure camera math.
+/// Translates gestures into calls to the pure camera math, and publishes
+/// every camera view in [cameraViewProvider] for the interface.
 class CityGame extends FlameGame
     with
         ScaleDetector,
@@ -150,6 +152,8 @@ class CityGame extends FlameGame
     camera.viewfinder
       ..position = Vector2(view.center.x, view.center.y)
       ..zoom = view.zoom;
+    // Publishes [view] itself: the viewfinder keeps it as 32-bit floats.
+    ref.read(cameraViewProvider.notifier).set(view);
   }
 
   static Point<double> _toPoint(Vector2 v) => Point(v.x, v.y);
