@@ -51,7 +51,7 @@ Verificación de cada tarea TDD: `flutter analyze && flutter test`.
 - El código vive en `lib/` (convención de Flutter; no hay `src/`). Tests en `test/`, espejando la estructura de `lib/`.
 - Capas: `lib/domain/` (Dart puro, sin imports de Flutter ni Flame), `lib/data/` (guardado local), `lib/game/` (escena Flame), `lib/ui/` (widgets). La escena y la interfaz se comunican por estado de Riverpod.
 - El estado del edificio se calcula desde las fechas cumplidas; nunca se guarda.
-- Identificadores, comentarios y nombres de archivo en inglés. Textos de interfaz según `context/design-system.md`.
+- Identificadores, comentarios y nombres de archivo en inglés. Textos de interfaz según `context/design-system.md` (estilo) y `sources/brief/Content System - Ciudad de Habitos.md` (voz, tono, vocabulario y banco de mensajes).
 - Lints: `flutter_lints` (ver `analysis_options.yaml`).
 
 ## Git

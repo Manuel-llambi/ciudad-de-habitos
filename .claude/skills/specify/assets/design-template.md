@@ -48,6 +48,7 @@ todo se apoya en `context/design-system.md`.>
 - **Pantallas y flujos:** <qué pantallas toca y cómo se navega entre ellas>
 - **Estados:** vacío · carga · error · éxito — <cómo se ve cada uno>
 - **Componentes usados:** <referenciar `context/design-system.md`>
+- **Textos de interfaz:** <cada texto sigue `sources/brief/Content System - Ciudad de Habitos.md` (vocabulario oficial, tono según el momento y banco de mensajes)>
 - **Componentes o tokens nuevos propuestos:** <primero se agregan a `context/design-system.md` y se anotan en `context/decisions.md`>
 - **Links de diseño:** <Figma o `sources/screenshots/`>
 

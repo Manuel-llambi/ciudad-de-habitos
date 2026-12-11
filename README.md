@@ -21,4 +21,4 @@ flutter test         # tests
 - `context/spec.md`: qué es el producto y el alcance del MVP.
 - `context/progress.md`: estado actual del trabajo.
 - `docs/specs/`: specs por feature.
-- `sources/brief/`: documentos originales del proyecto.
+- `sources/brief/`: documentos originales del proyecto (incluye el Content System, guía de los textos de la app).
