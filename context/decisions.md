@@ -1,6 +1,6 @@
 # Decisiones permanentes
 
-**Última actualización:** 2026-12-10
+**Última actualización:** 2026-12-11
 
 | Fecha | Decisión | Motivo | Estado |
 |---|---|---|---|
@@ -31,8 +31,9 @@
 | 2026-12-10 | El obrero del estado 0 queda fuera de la feature "Edificio en estado 0 y badge"; el estado 0 se dibuja con estacas, banderines, cinta y cartel de obra | No tiene arte definido en `context/design-system.md`; entra como agregado chico cuando se defina | **Pendiente de definir** |
 | 2026-12-10 | Ícono del badge de etapa del estado 0 ("Parcela marcada"): `flag` de Lucide | El DS define un ícono de `size.16` sin nombrarlo; los banderines de las estacas son lo distintivo del estado 0 | Vigente (fuera del badge del mapa; queda para donde se use el badge de etapa) |
 | 2026-12-10 | El badge del edificio sobre el mapa muestra solo la casilla y el nombre, sin badge de etapa | Decisión del usuario al planificar "Edificio en estado 0 y badge" | Vigente |
-| 2026-12-10 | Medidas del badge del edificio: alto 44 (zona táctil de la casilla), casilla 32 con 6 de aire, 8 entre casilla y nombre, 16 a la derecha, nombre 14/20/700 (`bodyStrong`), ancho según el nombre con máximo 240 | El DS no definía padding, separaciones, alto de línea ni ancho máximo del badge | Vigente |
+| 2026-12-10 | Medidas del badge del edificio: alto 44 (zona táctil de la casilla), casilla 32 con 6 de aire, 8 entre casilla y nombre, 16 a la derecha, nombre 14/20/700 (`bodyStrong`), ancho según el nombre con máximo 240 | El DS no definía padding, separaciones, alto de línea ni ancho máximo del badge | Reemplazada (alto y aire; ver 2026-12-11) |
 | 2026-12-10 | La app consume los tokens del DS desde el paquete Dart `ds_tokens` (`Prueba-DS-AI/packages/tokens_dart`) como dependencia por ruta: roles de color con `DsColors.light` en el tema (`context.ds`) y medidas con las constantes `DsRadius`, `DsBorderWidth`, `DsSpacing`, `DsSize`, `DsOpacity` y `DsShadow`. Se borran las copias a mano de `AppColors` y `AppShapes`; quedan solo los tokens propios sin nombre del DS. Los colores de la escena siguen siendo propios de `lib/game/` | Una sola fuente de tokens generada desde el DS, sin copias que se desincronicen; los valores son idénticos, así que no cambia nada visible. Reemplaza la transcripción a mano del 2026-12-09 | Vigente |
+| 2026-12-11 | Badge del edificio debajo de la parcela: su borde superior, centrado en horizontal, queda 8 px de pantalla debajo de la esquina sur de la parcela (constante con cualquier zoom). Medidas nuevas: alto 56 (zona táctil de la casilla de 56×56), casilla 32 con 12 de aire arriba, abajo y a la izquierda, 12 entre casilla y nombre, 20 a la derecha; siguen el nombre 14/20/700 y el máximo de 240. Reemplaza el ancla 128 px sobre el centro de la parcela y las medidas del 2026-12-10 | Revisión en el A55: el badge tapaba la obra y se veía apretado; decisión del usuario | Vigente |
 
 ## No se delega a la IA
 
