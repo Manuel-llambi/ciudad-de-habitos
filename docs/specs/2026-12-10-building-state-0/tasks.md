@@ -22,7 +22,7 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 | T7 | `BuildingBadge`: casilla y nombre, con sus medidas | 2.2, 2.3 | [x] Hecha |
 | T8 | `BuildingBadge`: casilla inerte y ancho máximo 240 con "…" | 2.4, 2.5 | [x] Hecha |
 | T9 | `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte | 2.1, 2.2, 2.4 (soporte) | [x] Hecha |
-| T10 | `BuildingBadgeLayer`: posición sobre la parcela según la cámara | 3.2, 3.3, 3.4, 3.5 | [ ] Pendiente |
+| T10 | `BuildingBadgeLayer`: posición sobre la parcela según la cámara | 3.2, 3.3, 3.4, 3.5 | [x] Hecha |
 | T11 | `CityApp`: capa del badge entre el juego y `BottomPanel` | 1.1, 1.2, 1.3, 2.1, 2.2, 3.3, 4.2 (soporte) | [ ] Pendiente |
 | T12 | Estilo de `BuildingBadge`: pill, sombra, casilla vacía y color del nombre | 2.6 | [ ] Pendiente |
 | T13 | Verificación manual en el A55 | 1.4, 2.6, 3.3, 4.1, 4.2 | [ ] Pendiente |
@@ -377,7 +377,18 @@ Tests en `test/ui/building_badge_layer_test.dart`, grupo nuevo, con el armado de
 
 **Decision log:**
 
+- 2026-12-11 — Centro de la parcela: se calcula con `MapConfig.plotSize / 2` (no con `+ 1` literal), igual que `BuildingComponent._center` de T5, para que el ancla del badge y el del edificio salgan del mismo cálculo. Eso suma un import que la lista de la descripción no nombra: `lib/game/map_config.dart` (Dart puro, sin Flame).
+- 2026-12-11 — La altura máxima del encuadre es `BuildingBadgeLayer.buildingFrameHeight = 128` (constante pública con nombre en la capa). El ancla de mundo (centro de la parcela − 128) se calcula fuera del `LayoutBuilder`; dentro solo se pasa a pantalla con `worldToScreen` y el centro `constraints.biggest / 2`.
+- 2026-12-11 — Test 3.4: `tester.getSize` mide el tamaño de layout y no ve transformaciones de pintado; con la mutación `Transform.scale(scale: view.zoom)` el test original (solo `getSize`) pasaba. Se agregó al mismo test la comparación del tamaño en pantalla (`getBottomRight − getTopLeft`, que sí pasan por las transformaciones) contra el de layout, para los tres zooms.
+- 2026-12-11 — Rojo: con el badge sin ubicar de T9 fallaron 3.2, 3.3 y 3.5; 3.4 pasó como resguardo (el badge sin ubicar no se escala).
+- 2026-12-11 — Capas: los imports de `building_badge_layer.dart` son `dart:math`, `flutter_riverpod`, `material_ui`, `camera_view_provider.dart`, `habit_providers.dart`, `camera_math.dart`, `iso_projection.dart`, `map_config.dart` y `building_badge.dart`; nada de Flame (verificado con búsqueda).
+
 **Outcome:**
+
+- `lib/ui/building_badge_layer.dart`: con hábito, la capa observa `cameraViewProvider` con `ref.watch`, calcula el ancla `worldToScreen(centro de la parcela − (0, 128), vista, constraints.biggest / 2)` dentro de un `LayoutBuilder` y ubica el `BuildingBadge` en un `Stack` propio (recorte por defecto) con `Positioned(left: ancla.x, top: ancla.y)` y `FractionalTranslation(Offset(-0.5, -1))`. Sin corrección fuera de pantalla. Sin hábito sigue devolviendo `SizedBox.shrink()`.
+- Tests nuevos en `test/ui/building_badge_layer_test.dart`, grupo `position over the plot` (4), pantalla de 400×800 con `devicePixelRatio` 1 y hábito en `Plot(6, 7)`: 3.2 vista inicial `(168, 256)`; 3.3 zoom 2 `(136, 112)` y centro `(-32, 112)` `(200, 400)`; 3.4 mismo tamaño (layout y en pantalla) con zoom 0,5, 1 y 2,5; 3.5 centro `(1000, 1000)`: sin excepciones, en el árbol y en `(-832, -488)`. Los 4 tests de T9 pasan sin cambios.
+- Mutaciones, todas detectadas y revertidas: (a) sin elevar 128 → fallan 3.2, 3.3 y 3.5; (b) esquina de la parcela sin el `+ 1` → fallan 3.2, 3.3 y 3.5; (c) `ref.read` en lugar de `ref.watch` → fallan 3.3 y 3.5; dividir por el zoom → falla 3.3; (d) ancla en la esquina superior izquierda (sin `FractionalTranslation`) → fallan 3.2, 3.3 y 3.5; (e) badge escalado con `Transform.scale(view.zoom)` → fallan 3.3 y 3.4 (3.4 recién con el tamaño en pantalla); ancla recortada a la pantalla → falla 3.5.
+- `flutter analyze`: sin issues. `flutter test`: 403 tests, todos pasan.
 
 ## T11 — `CityApp`: capa del badge entre el juego y `BottomPanel`
 

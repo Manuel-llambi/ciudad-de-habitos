@@ -1,7 +1,11 @@
+import 'dart:math';
+
 import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
+import 'package:ciudad_de_habitos/game/camera/camera_view_provider.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
+import 'package:ciudad_de_habitos/game/iso/camera_math.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/building_badge.dart';
 import 'package:ciudad_de_habitos/ui/building_badge_layer.dart';
@@ -101,5 +105,103 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(container.read(habitStoreProvider), same(h));
     expect(tester.widget<BuildingBadge>(badge).checked, isFalse);
+  });
+
+  group('position over the plot', () {
+    // Habit on Plot(6, 7): plot center (-32, 240) in world, anchor (-32, 112).
+    // Screen 400x800 at devicePixelRatio 1, so the screen center is (200, 400).
+    late ProviderContainer container;
+
+    Future<void> pumpOnPlot(WidgetTester tester) async {
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      container = ProviderContainer.test(
+        overrides: [
+          initialHabitProvider.overrideWithValue(
+            Habit.create(
+              name: 'Leer 20 minutos',
+              reminder: ReminderTime(21, 0),
+              plot: const Plot(6, 7),
+              seed: 1,
+            ),
+          ),
+        ],
+      );
+      await pumpLayer(tester, container);
+    }
+
+    Future<void> setView(
+      WidgetTester tester,
+      Point<double> center,
+      double zoom,
+    ) async {
+      container
+          .read(cameraViewProvider.notifier)
+          .set(CameraView(center: center, zoom: zoom));
+      await tester.pump();
+    }
+
+    Offset bottomCenter(WidgetTester tester) {
+      final badge = find.byType(BuildingBadge);
+      return (tester.getBottomLeft(badge) + tester.getBottomRight(badge)) / 2;
+    }
+
+    void expectBottomCenterAt(WidgetTester tester, double x, double y) {
+      final p = bottomCenter(tester);
+      expect(p.dx, closeTo(x, 0.5));
+      expect(p.dy, closeTo(y, 0.5));
+    }
+
+    testWidgets('3.2: at the initial view the badge sits above the plot', (
+      tester,
+    ) async {
+      await pumpOnPlot(tester);
+
+      expectBottomCenterAt(tester, 168, 256);
+    });
+
+    testWidgets('3.3: the badge follows the camera view', (tester) async {
+      await pumpOnPlot(tester);
+
+      await setView(tester, const Point(0, 256), 2);
+      expectBottomCenterAt(tester, 136, 112);
+
+      await setView(tester, const Point(-32, 112), 1);
+      expectBottomCenterAt(tester, 200, 400);
+    });
+
+    testWidgets('3.4: the badge keeps its size at any zoom', (tester) async {
+      await pumpOnPlot(tester);
+
+      final badge = find.byType(BuildingBadge);
+      final sizes = <Size>[];
+      // getSize reads the layout size, which ignores paint transforms such as
+      // Transform.scale; the on-screen corners do go through them.
+      final screenSizes = <Size>[];
+      for (final zoom in [0.5, 1.0, 2.5]) {
+        await setView(tester, const Point(0, 256), zoom);
+        sizes.add(tester.getSize(badge));
+        final corners = tester.getBottomRight(badge) - tester.getTopLeft(badge);
+        screenSizes.add(Size(corners.dx, corners.dy));
+      }
+
+      expect(sizes[1], sizes[0]);
+      expect(sizes[2], sizes[0]);
+      expect(screenSizes[0], sizes[0]);
+      expect(screenSizes[1], sizes[0]);
+      expect(screenSizes[2], sizes[0]);
+    });
+
+    testWidgets('3.5: an anchor off screen is not corrected', (tester) async {
+      await pumpOnPlot(tester);
+
+      await setView(tester, const Point(1000, 1000), 1);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(BuildingBadge), findsOneWidget);
+      expectBottomCenterAt(tester, -832, -488);
+    });
   });
 }
