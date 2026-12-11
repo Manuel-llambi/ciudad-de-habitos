@@ -18,7 +18,7 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 | T3 | `CityGame._apply` publica la vista en `cameraViewProvider` | 3.3, 1.3 (soporte) | [x] Hecha |
 | T4 | Tokens de parcela en `SceneColors` y dibujo del estado 0 | 1.4 | [x] Hecha |
 | T5 | `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez | 1.2 (soporte), 1.4 (soporte), 1.5 | [x] Hecha |
-| T6 | `HabitSiteComponent` agrega el `BuildingComponent` | 1.1, 1.2, 1.3, 4.2 (soporte) | [ ] Pendiente |
+| T6 | `HabitSiteComponent` agrega el `BuildingComponent` | 1.1, 1.2, 1.3, 4.2 (soporte) | [x] Hecha |
 | T7 | `BuildingBadge`: casilla y nombre, con sus medidas | 2.2, 2.3 | [ ] Pendiente |
 | T8 | `BuildingBadge`: casilla inerte y ancho máximo 240 con "…" | 2.4, 2.5 | [ ] Pendiente |
 | T9 | `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte | 2.1, 2.2, 2.4 (soporte) | [ ] Pendiente |
@@ -239,7 +239,14 @@ Tests en `test/game/plot/habit_site_component_test.dart`, grupo nuevo `building`
 
 **Decision log:**
 
+- El hábito guardado se lee con `ref.read` justo después de `super.onMount()`, con un comentario que explica por qué no puede ir antes; el registro del `listen` sigue antes de `super.onMount()`.
+- En el grupo `building`, un helper local `expectOneBuildingOnPlot` agrupa las comprobaciones comunes de 1.2 y 1.3 (un solo edificio, `plot`, `stage` y `position`).
+- Rojo: antes de implementar, fallaron 1.2 (`buildingsOf` vacío tras crear el hábito) y 1.3 (vacío con hábito guardado); 1.1 y 7.2 pasaban desde el inicio, como se espera de casos negativos.
+- Prueba de los tests con mutaciones (revertidas): agregar el edificio solo desde el `listen` hace fallar 1.3; llamar a `ref.read` antes de `super.onMount()` hace fallar los 8 tests del archivo (el componente lanza al montarse); agregarlo dos veces en `onMount` hace fallar 1.3; agregarlo al confirmar la parcela (un `listen` sobre `plotSelectionProvider`, antes de que termine el guardado) hace fallar 1.2 (dos edificios) y 7.2 (un edificio con el guardado fallido).
+
 **Outcome:**
+
+`HabitSiteComponent` (`lib/game/plot/habit_site_component.dart`) agrega el `BuildingComponent` del hábito con un helper privado `_addBuilding`: al crear el hábito, desde el `listen` existente (después de `clearPlot` y `centerOnPlot`), y al montarse con un hábito guardado, después de `super.onMount()`. Se actualizó el comentario de la clase. `CityGame` no cambió. Se agregó el grupo `building` en `test/game/plot/habit_site_component_test.dart` con 4 tests: sin hábito no hay edificio (1.1), crear el hábito agrega un edificio en el centro del rombo (1.2), con hábito guardado el edificio aparece al montarse y sin excepciones (1.3 / 4.2) y un guardado fallido no agrega edificio (7.2). Los tests previos pasan sin cambios. `flutter analyze`: sin issues. `flutter test`: 386 tests pasan.
 
 ## T7 — `BuildingBadge`: casilla y nombre, con sus medidas
 

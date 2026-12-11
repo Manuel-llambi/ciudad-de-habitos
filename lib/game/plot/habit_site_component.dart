@@ -1,11 +1,14 @@
 import 'package:flame/components.dart';
 import 'package:flame_riverpod/flame_riverpod.dart';
 
+import '../../domain/habit.dart';
+import '../building/building_component.dart';
 import '../city_game.dart';
 import '../habit/habit_providers.dart';
 
-/// Where the habit's building stands. For now it only reacts to the habit
-/// being created: clears the plot and centers the camera on it.
+/// Where the habit's building stands. When the habit is created it clears
+/// the plot, centers the camera on it and adds the habit's building; when it
+/// mounts with a saved habit it adds that habit's building.
 class HabitSiteComponent extends Component
     with HasGameReference<CityGame>, RiverpodComponentMixin {
   @override
@@ -18,9 +21,20 @@ class HabitSiteComponent extends Component
           game
             ..clearPlot(habit.plot)
             ..centerOnPlot(habit.plot);
+          _addBuilding(habit);
         }
       }),
     );
     super.onMount();
+    // After super.onMount(): it is what gives ref its game, so ref.read
+    // fails before it.
+    final saved = ref.read(habitStoreProvider);
+    if (saved != null) {
+      _addBuilding(saved);
+    }
+  }
+
+  void _addBuilding(Habit habit) {
+    game.world.add(BuildingComponent(plot: habit.plot, stage: habit.stage));
   }
 }
