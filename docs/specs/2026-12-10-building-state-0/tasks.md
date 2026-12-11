@@ -16,7 +16,7 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 | T1 | `worldToScreen`: inversa de `screenToWorld` | 3.1, 3.2 (soporte) | [x] Hecha |
 | T2 | `cameraViewProvider`: vista inicial y `set` | 3.3 (soporte) | [x] Hecha |
 | T3 | `CityGame._apply` publica la vista en `cameraViewProvider` | 3.3, 1.3 (soporte) | [x] Hecha |
-| T4 | Tokens de parcela en `SceneColors` y dibujo del estado 0 | 1.4 | [ ] Pendiente |
+| T4 | Tokens de parcela en `SceneColors` y dibujo del estado 0 | 1.4 | [x] Hecha |
 | T5 | `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez | 1.2 (soporte), 1.4 (soporte), 1.5 | [ ] Pendiente |
 | T6 | `HabitSiteComponent` agrega el `BuildingComponent` | 1.1, 1.2, 1.3, 4.2 (soporte) | [ ] Pendiente |
 | T7 | `BuildingBadge`: casilla y nombre, con sus medidas | 2.2, 2.3 | [ ] Pendiente |
@@ -168,7 +168,17 @@ Tests en `test/game/building/building_painters_test.dart` (carpeta nueva). Un `S
 
 **Decision log:**
 
+- Medidas tomadas del lienzo (escala 0,571): estacas en `(-48, 0)`, `(0, -24)`, `(48, 0)` y `(0, 24)`, de 10 px de alto (`trunk` de 1 px y `trunkShadow` de 1 px a su derecha); banderín triangular `orange` de 7×4 px en la punta, apuntando a la derecha; cartel con el tablero como paralelogramo paralelo al lado izquierda–adelante (18×16 de caja, 7 px de alto), dos franjas `cream` y patas con base en `(-26,25; 9)` y `(-12,25; 16)`. No hizo falta ningún color fuera del DS.
+- Franjas de la parcela: 4 bandas de 0,25 tile a lo largo del eje `u` del tile (u en 0,25–0,5, 0,75–1, 1,25–1,5 y 1,75–2), calculadas en coordenadas de tile locales de la parcela.
+- Cinta: 8 tramos por lado, alternando `orange` y `cream`, a 4,5 px sobre la base de las estacas y de 1,5 px de grosor; en las estacas izquierda y derecha se ancla 1 px hacia afuera (por el lado exterior de la estaca). Con la regla de la caja del criterio de la cinta, los tramos de un lado vecino que tocan la estaca compartida caían dentro de la caja del otro lado y aportaban el color que faltaba (con 8 tramos anclados en la estaca, las mutaciones de lado de un solo color o lado quitado pasaban). Anclar por fuera saca esos tramos de la caja del lado vecino; la altura de 4,5 px mantiene la cinta por debajo de `top de la estaca + 1`, así que no cuenta como banderín. Antes de llegar a esto se probaron 4 tramos con estacas de 14 px y luego de 10 px: los tramos largos subían hasta la punta de la estaca y la cinta pasaba como banderín.
+- El test identifica el tablero como la forma `orange` más ancha que alta que se superpone con las patas y tiene **mayor área**: los tramos de la cinta del lado izquierda–adelante también cruzan las patas y son más anchos que altos, así que sin ese desempate el test tomaba un tramo como tablero.
+- `SpyCanvas` propio en el test: registra cada llamada con su nombre de método, su `Paint` (si tiene) y la caja de la forma (`Rect`, `RRect.outerRect` o `Path.getBounds()`); el test exige que toda llamada sea de dibujo permitido o `save`/`restore`/`translate`, y que toda llamada con `Paint` sea de dibujo permitido.
+- Rojo: antes de implementar, el archivo de tests no compilaba (`Method not found: 'paintPlotMarked'`).
+- Prueba de los tests con mutaciones (revertidas): invertir los colores de las caras de la plataforma hace fallar el test de parcela y plataforma; quitar el banderín de cualquiera de las 4 estacas hace fallar el test de estacas; dejar cualquiera de los 4 lados de la cinta solo `orange`, solo `cream` o quitarlo hace fallar el test de la cinta (12 mutaciones); llevar el cartel a la mitad trasera hace fallar los tests del cartel y de la cinta; pintar con `PaintingStyle.stroke` hace fallar el test de colores y relleno.
+
 **Outcome:**
+
+Se agregaron `lotGrass`, `lotGrassStripe`, `plotSideLight` y `plotSideShadow` a `SceneColors`, en el grupo "Ground and background", sin tocar los existentes. Se creó `lib/game/building/building_painters.dart` (importa solo `dart:ui` y `scene_colors.dart`) con `paintPlotMarked` y la constante pública `plotMarkedStakes`: plataforma de 2 px, rombo `lotGrass` de 128×64 con 4 franjas `lotGrassStripe`, cinta `orange`/`cream` en los 4 lados, 4 estacas `trunk`/`trunkShadow` con banderín `orange` y cartel de obra en la mitad delantera; solo rellenos, solo `drawRect` y `drawPath`. Sin obrero. Se agregó `test/game/building/building_painters_test.dart` con 8 tests: valores de los tokens, colores y relleno, parcela y plataforma, estacas y banderines, cartel, cinta, encuadre y dibujo sobre un canvas real. `decor_painters_test.dart` y `ground_layer_test.dart` pasan sin cambios. `flutter analyze`: sin issues. `flutter test`: 377 tests pasan.
 
 ## T5 — `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez
 
