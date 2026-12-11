@@ -960,7 +960,8 @@ void main() {
         expect(material.color, DsColors.light.bgDefault);
         expect(
           material.shape,
-          StadiumBorder(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(DsRadius.full),
             side: BorderSide(color: DsColors.light.borderDefault, width: 1),
           ),
         );
@@ -979,7 +980,12 @@ void main() {
         expect(buttonWidget(tester, 'Empezar obra').enabled, isTrue);
         final material = paintedMaterial(tester, 'Empezar obra');
         expect(material.color, DsColors.light.brandDefault);
-        expect(material.shape, isA<StadiumBorder>());
+        expect(
+          material.shape,
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(DsRadius.full),
+          ),
+        );
         expect(material.elevation, 0);
         expectButtonText(tester, material, DsColors.light.brandOn);
         expect(tester.getSize(buttonOf('Empezar obra')).height, 44);
@@ -1028,13 +1034,18 @@ void main() {
         final start = tester.getRect(buttonOf('Empezar obra'));
         expect(back.width, start.width);
         expect(start.left - back.right, 12);
-        for (final label in ['Volver', 'Empezar obra']) {
+        // The CSS box is `border-box`: the outline border sits inside the
+        // 20 padding edge, so DsButton adds its width to the padding.
+        for (final (label, border) in [
+          ('Volver', 1.0),
+          ('Empezar obra', 0.0),
+        ]) {
           final padding = buttonWidget(
             tester,
             label,
           ).style!.padding!.resolve({})!.resolve(TextDirection.ltr);
-          expect(padding.left, 20);
-          expect(padding.right, 20);
+          expect(padding.left, 20 + border);
+          expect(padding.right, 20 + border);
         }
       });
     });

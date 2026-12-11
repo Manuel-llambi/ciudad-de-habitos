@@ -47,6 +47,9 @@ dependencies:
   # while the app is developed next to the design-system repository.
   ds_tokens:
     path: ../Prueba-DS-AI/packages/tokens_dart
+  # Design system Flutter widgets (DsButton), by path like ds_tokens.
+  ds_ui:
+    path: ../Prueba-DS-AI/packages/ui_dart
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +72,20 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Nunito bundled under the family name DsFontFamily.sans uses ("Nunito"),
+  # so DsButton renders it without a network download. OFL in assets/fonts.
+  fonts:
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Nunito-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Nunito-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Nunito-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

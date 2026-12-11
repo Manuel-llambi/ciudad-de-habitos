@@ -9,6 +9,7 @@ import '../game/habit/habit_providers.dart';
 import '../game/plot/plot_selection.dart';
 
 import 'package:ds_tokens/ds_tokens.dart';
+import 'package:ds_ui/ds_ui.dart';
 
 import 'app_text_styles.dart';
 import 'ds_theme.dart';
@@ -196,35 +197,21 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
               spacing: DsSpacing.s12,
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: DsButton(
+                    variant: DsButtonVariant.outline,
+                    size: DsButtonSize.lg,
                     onPressed: () =>
                         ref.read(plotSelectionProvider.notifier).back(),
-                    style: _buttonStyle(
-                      styles,
-                      background: colors.bgDefault,
-                      foreground: colors.textDefault,
-                      side: BorderSide(
-                        color: colors.borderDefault,
-                        width: DsBorderWidth.b1,
-                      ),
-                    ),
                     child: const Text('Volver'),
                   ),
                 ),
                 Expanded(
-                  // A disabled DS button keeps its colors at 40 % (A5). The
-                  // Opacity stays in the tree so the button keeps its state.
-                  child: Opacity(
-                    opacity: _canStart ? 1 : DsOpacity.o40,
-                    child: FilledButton(
-                      onPressed: _canStart ? _start : null,
-                      style: _buttonStyle(
-                        styles,
-                        background: colors.brandDefault,
-                        foreground: colors.brandOn,
-                      ),
-                      child: const Text('Empezar obra'),
-                    ),
+                  // DsButton dims itself to `opacity.40` when disabled.
+                  child: DsButton(
+                    variant: DsButtonVariant.primary,
+                    size: DsButtonSize.lg,
+                    onPressed: _canStart ? _start : null,
+                    child: const Text('Empezar obra'),
                   ),
                 ),
               ],
@@ -262,28 +249,6 @@ InputDecoration _inputDecoration(
     borderRadius: const BorderRadius.all(Radius.circular(DsRadius.r12)),
     borderSide: BorderSide(color: colors.borderFocus, width: DsBorderWidth.b2),
   ),
-);
-
-/// The DS `Button` `lg`: a 44 high pill without shadow, 20 side padding
-/// and the button text style in [foreground]. The colors hold in every
-/// state, so a disabled button is not greyed out (the caller dims it).
-ButtonStyle _buttonStyle(
-  AppTextStyles styles, {
-  required Color background,
-  required Color foreground,
-  BorderSide? side,
-}) => ButtonStyle(
-  backgroundColor: WidgetStatePropertyAll(background),
-  foregroundColor: WidgetStatePropertyAll(foreground),
-  textStyle: WidgetStatePropertyAll(styles.button.copyWith(color: foreground)),
-  elevation: const WidgetStatePropertyAll(0),
-  side: side == null ? null : WidgetStatePropertyAll(side),
-  shape: const WidgetStatePropertyAll(StadiumBorder()),
-  padding: const WidgetStatePropertyAll(
-    EdgeInsets.symmetric(horizontal: DsSpacing.s20),
-  ),
-  minimumSize: const WidgetStatePropertyAll(Size.square(DsSize.s44)),
-  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
 );
 
 /// A DS `Field`: the label 6 above its input.
