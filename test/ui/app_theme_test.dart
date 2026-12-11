@@ -138,6 +138,10 @@ void main() {
     ]);
   });
 
+  test('ds_tokens has the DS tokens of the building badge', () {
+    expect(DsSize.s32, 32);
+  });
+
   group('buildAppTheme', () {
     test('maps the color scheme to the design tokens', () {
       final scheme = buildAppTheme(textTheme: base).colorScheme;

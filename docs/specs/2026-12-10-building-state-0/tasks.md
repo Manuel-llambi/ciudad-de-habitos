@@ -19,7 +19,7 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 | T4 | Tokens de parcela en `SceneColors` y dibujo del estado 0 | 1.4 | [x] Hecha |
 | T5 | `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez | 1.2 (soporte), 1.4 (soporte), 1.5 | [x] Hecha |
 | T6 | `HabitSiteComponent` agrega el `BuildingComponent` | 1.1, 1.2, 1.3, 4.2 (soporte) | [x] Hecha |
-| T7 | `BuildingBadge`: casilla y nombre, con sus medidas | 2.2, 2.3 | [ ] Pendiente |
+| T7 | `BuildingBadge`: casilla y nombre, con sus medidas | 2.2, 2.3 | [x] Hecha |
 | T8 | `BuildingBadge`: casilla inerte y ancho máximo 240 con "…" | 2.4, 2.5 | [ ] Pendiente |
 | T9 | `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte | 2.1, 2.2, 2.4 (soporte) | [ ] Pendiente |
 | T10 | `BuildingBadgeLayer`: posición sobre la parcela según la cámara | 3.2, 3.3, 3.4, 3.5 | [ ] Pendiente |
@@ -267,13 +267,24 @@ Tests en `test/ui/building_badge_test.dart`, sin `Scaffold`: `MaterialApp(theme:
 
 - 2.2 (contenido) — con `name: 'Leer 20 minutos'` y `checked: false`, se ve el texto "Leer 20 minutos"; dentro del badge hay exactamente un `Text` (el nombre) y ningún `Icon`, así que no hay badge de etapa ni check en la casilla. Falla si aparece una etiqueta o un ícono de etapa, o si la casilla vacía dibuja un check.
 - 2.2 (orden) — la caja de la casilla está a la izquierda del nombre: su borde derecho (`getTopRight`) tiene `x` menor que el borde izquierdo del nombre (`getTopLeft`). Falla si el orden es otro.
-- 2.3 — la caja visible de la casilla mide 32×32 y la zona táctil mide 44×44 (`tester.getSize` sobre sus `Key`s); con un `onToggle` dado, `expectLater(tester, meetsGuideline(androidTapTargetGuideline))` pasa. Falla si la caja mide 44 o la zona táctil 32.
+- 2.3 — la caja visible de la casilla mide 32×32 y la zona táctil mide 44×44 (`tester.getSize` sobre sus `Key`s); con un `onToggle` dado, `expectLater(tester, meetsGuideline(iOSTapTargetGuideline))` pasa (mínimo 44×44, como el requisito 2.3 y el DS). Falla si la caja mide 44 o la zona táctil 32.
 - Diseño (medidas, design.md `BuildingBadge`) — respecto del borde superior izquierdo del badge: el badge mide 44 de alto; la caja de la casilla empieza en `(6, 6)`; el nombre empieza en `x = 46` (6 + 32 + 8) y está centrado en vertical; el ancho del badge es `46 + ancho del nombre + 16` (se ajusta al nombre). El `Text` del nombre usa un estilo con `fontSize == 14`, `height == 20 / 14` y `fontWeight == FontWeight.w700` (`bodyStrong`). Tolerancia 0,5. Falla si el badge ocupa todo el ancho del padre o si falta alguno de los espacios.
 - Diseño (sin regresiones) — `AppShapes.size32 == 32` en `app_theme_test.dart`; los tests previos pasan; `flutter analyze` sin issues.
 
 **Decision log:**
 
+- 2026-12-11 — Tokens: no se transcribe `AppShapes.size32`. Según `context/decisions.md` (2026-12-10) y design.md, los tokens del DS se leen del paquete `ds_tokens` y las copias en `AppShapes` se borraron; `ds_tokens` ya tiene `DsSize.s32`. El badge usa `DsSize.s32`, `DsSize.s44`, `DsRadius.r8`, `DsSpacing.s6`, `DsSpacing.s8` y `DsSpacing.s16`, y no se agrega nada a `lib/ui/`. El test de valor pasa a ser `DsSize.s32 == 32` en `app_theme_test.dart` (en lugar de `AppShapes.size32 == 32`), con el mismo formato que los demás tests de `ds_tokens`.
+- 2026-12-11 — Guía de zona táctil: `androidTapTargetGuideline` exige 48×48, por lo que no coincide con la zona de 44×44 del DS y del requisito 2.3. El usuario eligió `iOSTapTargetGuideline` (44×44) y mantener la zona táctil de 44×44; se corrigió el criterio 2.3. Mientras la zona táctil no tenga acción de toque (llega en T8), la guía no encuentra nodos que evaluar y pasa sin medir nada; la medida real de 44×44 la cubre `tester.getSize`.
+- 2026-12-11 — Separación casilla–nombre: la zona táctil ya se extiende `DsSize.s44 − DsSpacing.s6 − DsSize.s32 = 6` a la derecha de la caja, así que después de ella se suma solo `DsSpacing.s8 − 6 = 2`, calculado desde los tokens. El nombre queda en `x = 46`.
+- 2026-12-11 — Las `Key`s son constantes públicas del componente: `BuildingBadge.checkboxKey` y `BuildingBadge.tapZoneKey`. La caja no tiene color ni borde hasta T12; solo lleva `radius.8`.
+
 **Outcome:**
+
+- Nuevo `lib/ui/building_badge.dart`: `BuildingBadge` (`StatelessWidget`, sin Riverpod) con `name`, `checked` y `onToggle` opcional. Es una fila de alto 44, ajustada al nombre: zona táctil de 44×44 con la caja de 32×32 a 6 del borde superior, inferior e izquierdo, nombre en `bodyStrong` desde `x = 46` y 16 a la derecha. `onToggle` todavía no está conectado (T8).
+- Tests nuevos en `test/ui/building_badge_test.dart` (5): contenido, orden, tamaños de la caja y de la zona táctil más `iOSTapTargetGuideline`, medidas y estilo del nombre. En `test/ui/app_theme_test.dart` se agregó 1 test de valor (`DsSize.s32`).
+- Rojo: `building_badge_test.dart` no cargaba porque faltaba `building_badge.dart`. Verde: 42 tests en los dos archivos.
+- Mutaciones, todas detectadas y revertidas: (a) caja de 44 → fallan 2.3 y medidas; (b) sin la separación de 8 → fallan medidas; (c) badge con el ancho del padre (`MainAxisSize.max`) → fallan medidas; (d) `Icon` agregado → fallan 2.2 contenido y medidas.
+- `flutter analyze`: sin issues. `flutter test`: 392 tests, todos pasan.
 
 ## T8 — `BuildingBadge`: casilla inerte y ancho máximo 240 con "…"
 
