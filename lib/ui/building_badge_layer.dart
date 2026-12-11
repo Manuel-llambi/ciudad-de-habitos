@@ -11,15 +11,17 @@ import '../game/map_config.dart';
 import 'building_badge.dart';
 
 /// Shows the habit's [BuildingBadge] once there is a habit, and nothing
-/// before. The badge floats above the plot: its bottom center follows the
-/// camera view at the top of the building frame, at a fixed screen size.
+/// before. The badge floats below the plot, so the building growing upward
+/// never hides behind it: its top center follows the camera view [gap] screen
+/// pixels below the plot's south corner, at a fixed screen size.
 /// The checkbox stays inert in this feature (`onToggle: null`).
 class BuildingBadgeLayer extends ConsumerWidget {
   const BuildingBadgeLayer({super.key});
 
-  /// Maximum height of the building frame in world pixels ("Base y altura"
-  /// in the design system): the badge sits this far above the plot center.
-  static const double buildingFrameHeight = 128;
+  /// Screen gap between the plot's south corner and the badge's top edge; a
+  /// component constant that does not scale with zoom (context/decisions.md,
+  /// 2026-12-11).
+  static const double gap = 8;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,17 +29,17 @@ class BuildingBadgeLayer extends ConsumerWidget {
     if (habit == null) return const SizedBox.shrink();
     final view = ref.watch(cameraViewProvider);
 
-    const half = MapConfig.plotSize / 2;
-    final plotCenter = tileToWorld(
-      Point(habit.plot.x + half, habit.plot.y + half),
+    // The south corner is the plot's lowest point on screen.
+    const side = MapConfig.plotSize * 1.0;
+    final southCorner = tileToWorld(
+      Point(habit.plot.x + side, habit.plot.y + side),
     );
-    final top = Point(plotCenter.x, plotCenter.y - buildingFrameHeight);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
         final anchor = worldToScreen(
-          top,
+          southCorner,
           view,
           Point(size.width / 2, size.height / 2),
         );
@@ -45,9 +47,9 @@ class BuildingBadgeLayer extends ConsumerWidget {
           children: [
             Positioned(
               left: anchor.x,
-              top: anchor.y,
+              top: anchor.y + gap,
               child: FractionalTranslation(
-                translation: const Offset(-0.5, -1),
+                translation: const Offset(-0.5, 0),
                 child: BuildingBadge(
                   name: habit.name,
                   checked: false,

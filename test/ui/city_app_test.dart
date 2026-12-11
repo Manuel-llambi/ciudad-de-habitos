@@ -367,9 +367,9 @@ void main() {
     Iterable<BuildingComponent> buildingsOf(CityGame game) =>
         game.world.children.whereType<BuildingComponent>();
 
-    /// The middle of the badge's bottom edge, in screen coordinates.
-    Offset bottomCenterOf(WidgetTester tester) =>
-        (tester.getBottomLeft(badge) + tester.getBottomRight(badge)) / 2;
+    /// The middle of the badge's top edge, in screen coordinates.
+    Offset topCenterOf(WidgetTester tester) =>
+        (tester.getTopLeft(badge) + tester.getTopRight(badge)) / 2;
 
     void expectOffsetClose(Offset actual, Offset expected) {
       expect(actual.dx, closeTo(expected.dx, 0.5));
@@ -429,7 +429,9 @@ void main() {
         find.descendant(of: badge, matching: find.byType(Icon)),
         findsNothing,
       );
-      expectOffsetClose(bottomCenterOf(tester), const Offset(200, 272));
+      // Centered on the plot at zoom 1: south corner 32 below the center (400),
+      // plus the 8 px gap.
+      expectOffsetClose(topCenterOf(tester), const Offset(200, 440));
     });
 
     testWidgets('1.3 / 4.2: a saved habit opens with building and badge', (
@@ -446,7 +448,9 @@ void main() {
       expect(building.stage, BuildingStage.plotMarked);
       expect(badge, findsOneWidget);
       expect(tester.widget<BuildingBadge>(badge).name, 'Leer');
-      expectOffsetClose(bottomCenterOf(tester), const Offset(200, 272));
+      // Centered on the plot at zoom 1: south corner 32 below the center (400),
+      // plus the 8 px gap.
+      expectOffsetClose(topCenterOf(tester), const Offset(200, 440));
     });
 
     testWidgets('3.3: dragging the map moves the badge with the plot', (
@@ -462,7 +466,7 @@ void main() {
 
       final viewfinder = game.camera.viewfinder;
       final oldCenter = viewfinder.position.clone();
-      final oldBadge = bottomCenterOf(tester);
+      final oldBadge = topCenterOf(tester);
 
       await tester.dragFrom(const Offset(200, 500), const Offset(-100, 0));
       await tester.pump();
@@ -470,7 +474,7 @@ void main() {
       final newCenter = viewfinder.position.clone();
       final zoom = viewfinder.zoom;
       expect(newCenter, isNot(isVectorCloseTo(oldCenter.x, oldCenter.y)));
-      final moved = bottomCenterOf(tester) - oldBadge;
+      final moved = topCenterOf(tester) - oldBadge;
       final expected = Offset(
         (oldCenter.x - newCenter.x) * zoom,
         (oldCenter.y - newCenter.y) * zoom,

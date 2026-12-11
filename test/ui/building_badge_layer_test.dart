@@ -84,32 +84,40 @@ void main() {
     await tester.pump();
 
     expect(find.byType(BuildingBadge), findsOneWidget);
-    expect(tester.widget<BuildingBadge>(find.byType(BuildingBadge)).name, 'Leer');
-  });
-
-  testWidgets('2.4: the checkbox is inert and the saved habit does not change', (
-    tester,
-  ) async {
-    final h = savedHabit();
-    final container = ProviderContainer.test(
-      overrides: [initialHabitProvider.overrideWithValue(h)],
+    expect(
+      tester.widget<BuildingBadge>(find.byType(BuildingBadge)).name,
+      'Leer',
     );
-    await pumpLayer(tester, container);
-
-    final badge = find.byType(BuildingBadge);
-    expect(tester.widget<BuildingBadge>(badge).onToggle, isNull);
-
-    await tester.tap(find.byKey(BuildingBadge.tapZoneKey), warnIfMissed: false);
-    await tester.pump();
-
-    expect(tester.takeException(), isNull);
-    expect(container.read(habitStoreProvider), same(h));
-    expect(tester.widget<BuildingBadge>(badge).checked, isFalse);
   });
 
-  group('position over the plot', () {
-    // Habit on Plot(6, 7): plot center (-32, 240) in world, anchor (-32, 112).
+  testWidgets(
+    '2.4: the checkbox is inert and the saved habit does not change',
+    (tester) async {
+      final h = savedHabit();
+      final container = ProviderContainer.test(
+        overrides: [initialHabitProvider.overrideWithValue(h)],
+      );
+      await pumpLayer(tester, container);
+
+      final badge = find.byType(BuildingBadge);
+      expect(tester.widget<BuildingBadge>(badge).onToggle, isNull);
+
+      await tester.tap(
+        find.byKey(BuildingBadge.tapZoneKey),
+        warnIfMissed: false,
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(container.read(habitStoreProvider), same(h));
+      expect(tester.widget<BuildingBadge>(badge).checked, isFalse);
+    },
+  );
+
+  group('position below the plot', () {
+    // Habit on Plot(6, 7): south corner tile (8, 9), (-32, 272) in world.
     // Screen 400x800 at devicePixelRatio 1, so the screen center is (200, 400).
+    // The badge's top center sits 8 screen px below that corner at any zoom.
     late ProviderContainer container;
 
     Future<void> pumpOnPlot(WidgetTester tester) async {
@@ -143,33 +151,35 @@ void main() {
       await tester.pump();
     }
 
-    Offset bottomCenter(WidgetTester tester) {
+    Offset topCenter(WidgetTester tester) {
       final badge = find.byType(BuildingBadge);
-      return (tester.getBottomLeft(badge) + tester.getBottomRight(badge)) / 2;
+      return (tester.getTopLeft(badge) + tester.getTopRight(badge)) / 2;
     }
 
-    void expectBottomCenterAt(WidgetTester tester, double x, double y) {
-      final p = bottomCenter(tester);
+    void expectTopCenterAt(WidgetTester tester, double x, double y) {
+      final p = topCenter(tester);
       expect(p.dx, closeTo(x, 0.5));
       expect(p.dy, closeTo(y, 0.5));
     }
 
-    testWidgets('3.2: at the initial view the badge sits above the plot', (
+    testWidgets('3.2: at the initial view the badge sits 8 px below the plot', (
       tester,
     ) async {
       await pumpOnPlot(tester);
 
-      expectBottomCenterAt(tester, 168, 256);
+      // South corner on screen: (-32 - 0, 272 - 256) + (200, 400) = (168, 416).
+      expectTopCenterAt(tester, 168, 424);
     });
 
     testWidgets('3.3: the badge follows the camera view', (tester) async {
       await pumpOnPlot(tester);
 
+      // At zoom 2 the corner moves to (136, 432); the 8 px gap does not scale.
       await setView(tester, const Point(0, 256), 2);
-      expectBottomCenterAt(tester, 136, 112);
+      expectTopCenterAt(tester, 136, 440);
 
-      await setView(tester, const Point(-32, 112), 1);
-      expectBottomCenterAt(tester, 200, 400);
+      await setView(tester, const Point(-32, 272), 1);
+      expectTopCenterAt(tester, 200, 408);
     });
 
     testWidgets('3.4: the badge keeps its size at any zoom', (tester) async {
@@ -201,7 +211,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(BuildingBadge), findsOneWidget);
-      expectBottomCenterAt(tester, -832, -488);
+      expectTopCenterAt(tester, -832, -320);
     });
   });
 }
