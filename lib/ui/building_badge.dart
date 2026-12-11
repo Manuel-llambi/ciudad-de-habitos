@@ -20,6 +20,10 @@ class BuildingBadge extends StatelessWidget {
   /// Key of the checkbox tap zone.
   static const tapZoneKey = ValueKey('buildingBadge.tapZone');
 
+  /// Widest the badge gets; longer names are cut with an ellipsis. A
+  /// component constant, not a DS token (context/decisions.md, 2026-12-10).
+  static const double maxWidth = 240;
+
   final String name;
   final bool checked;
 
@@ -36,35 +40,54 @@ class BuildingBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: DsSize.s44,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox.square(
-            key: tapZoneKey,
-            dimension: DsSize.s44,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: _boxInset),
-                child: Container(
-                  key: checkboxKey,
-                  width: DsSize.s32,
-                  height: DsSize.s32,
-                  decoration: const BoxDecoration(
-                    borderRadius: BorderRadius.all(
-                      Radius.circular(DsRadius.r8),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: maxWidth),
+      child: SizedBox(
+        height: DsSize.s44,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Only the tap zone reacts to taps; with a null onToggle it has
+            // no action at all.
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onToggle,
+              child: SizedBox.square(
+                key: tapZoneKey,
+                dimension: DsSize.s44,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: _boxInset),
+                    child: Container(
+                      key: checkboxKey,
+                      width: DsSize.s32,
+                      height: DsSize.s32,
+                      decoration: const BoxDecoration(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(DsRadius.r8),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: DsSpacing.s8 - _tapZoneRightOfBox),
-          Text(name, style: AppTextStyles.of(context).bodyStrong),
-          const SizedBox(width: DsSpacing.s16),
-        ],
+            const SizedBox(width: DsSpacing.s8 - _tapZoneRightOfBox),
+            // Loose fit: a short name keeps its own width, a long one gets
+            // what is left up to maxWidth and is cut with an ellipsis.
+            Flexible(
+              child: Text(
+                name,
+                style: AppTextStyles.of(context).bodyStrong,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: DsSpacing.s16),
+          ],
+        ),
       ),
     );
   }

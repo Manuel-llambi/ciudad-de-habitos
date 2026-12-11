@@ -20,7 +20,7 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 | T5 | `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez | 1.2 (soporte), 1.4 (soporte), 1.5 | [x] Hecha |
 | T6 | `HabitSiteComponent` agrega el `BuildingComponent` | 1.1, 1.2, 1.3, 4.2 (soporte) | [x] Hecha |
 | T7 | `BuildingBadge`: casilla y nombre, con sus medidas | 2.2, 2.3 | [x] Hecha |
-| T8 | `BuildingBadge`: casilla inerte y ancho máximo 240 con "…" | 2.4, 2.5 | [ ] Pendiente |
+| T8 | `BuildingBadge`: casilla inerte y ancho máximo 240 con "…" | 2.4, 2.5 | [x] Hecha |
 | T9 | `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte | 2.1, 2.2, 2.4 (soporte) | [ ] Pendiente |
 | T10 | `BuildingBadgeLayer`: posición sobre la parcela según la cámara | 3.2, 3.3, 3.4, 3.5 | [ ] Pendiente |
 | T11 | `CityApp`: capa del badge entre el juego y `BottomPanel` | 1.1, 1.2, 1.3, 2.1, 2.2, 3.3, 4.2 (soporte) | [ ] Pendiente |
@@ -309,7 +309,18 @@ Tests en `test/ui/building_badge_test.dart`, con el mismo armado de T7 (`Materia
 
 **Decision log:**
 
+- 2026-12-11 — Toque: un `GestureDetector` con `behavior: HitTestBehavior.opaque` y `onTap: onToggle` envuelve solo la zona táctil de 44×44 (`BuildingBadge.tapZoneKey`), no todo el badge. Con `onToggle: null` el detector no tiene acción ni nodo de semántica con toque, así que tocar no hace nada.
+- 2026-12-11 — Guía de zona táctil: con una acción real, `iOSTapTargetGuideline` ahora mide el nodo de la zona y pasa con 44×44; no hizo falta agrandarla. Se comprobó que mide de verdad: si la acción se pasa a la caja de 32×32, el test 2.3 falla con "Tappable objects should be at least Size(44.0, 44.0)".
+- 2026-12-11 — Ancho máximo: `static const double maxWidth = 240` en `BuildingBadge`, aplicado con un `ConstrainedBox(maxWidth)` alrededor de la fila; no es un token del DS ni va a `app_theme_test.dart`. El nombre va en un `Flexible` (ajuste suelto), así que un nombre corto conserva su ancho y uno largo recibe lo que queda (178) y se corta con "…".
+- 2026-12-11 — El test 2.5 importa `RenderParagraph` desde `package:flutter/rendering.dart` (`show RenderParagraph`), porque `material_ui` no lo reexporta. En el test 2.4 sin `onToggle` el toque usa `warnIfMissed: false`: sin acción la zona puede no recibir el toque, y lo que se verifica es que no lance ni cambie nada.
+
 **Outcome:**
+
+- `lib/ui/building_badge.dart`: la zona táctil llama a `onToggle` (si no es `null`); constante `BuildingBadge.maxWidth = 240`; el nombre en un `Flexible` con `maxLines: 1`, `softWrap: false` y `overflow: TextOverflow.ellipsis`. Sigue siendo `StatelessWidget`.
+- Tests nuevos en `test/ui/building_badge_test.dart` (3): 2.4 sin `onToggle` (no lanza y nada cambia), 2.4 con `onToggle` (la zona lo llama una vez, el nombre no) y 2.5 (nombre largo: badge de 240×44, nombre de `x = 46` a `x = 224`, `maxLines == 1`, `ellipsis`, `didExceedMaxLines == true`, 20 de alto). Los 5 tests de T7 pasan sin cambios.
+- Rojo: primero no compilaba (faltaba `BuildingBadge.maxWidth`); con la constante agregada fallaban 2.4 con `onToggle` (0 llamadas en lugar de 1) y 2.5 (ancho 398 en lugar de 240). El test 2.4 sin `onToggle` ya pasaba, como resguardo. Verde: 8 tests en el archivo.
+- Mutaciones, todas detectadas y revertidas: (a) ignorar `onToggle` → falla 2.4 con `onToggle`; (b) todo el badge como zona táctil → falla 2.4 con `onToggle` (2 llamadas); (c) sin el ancho máximo → falla 2.5 (398); (d) sin `maxLines`/`softWrap`/`ellipsis` → falla 2.5; extra: acción solo en la caja de 32×32 → falla 2.3 por `iOSTapTargetGuideline`.
+- `flutter analyze`: sin issues. `flutter test`: 395 tests, todos pasan.
 
 ## T9 — `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte
 

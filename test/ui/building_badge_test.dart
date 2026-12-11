@@ -1,5 +1,6 @@
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/building_badge.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -92,5 +93,71 @@ void main() {
     expect(style.fontSize, 14);
     expect(style.height, 20 / 14);
     expect(style.fontWeight, FontWeight.w700);
+  });
+
+  testWidgets('2.4: with onToggle null, tapping the checkbox changes nothing', (
+    tester,
+  ) async {
+    await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+    final badgeBefore = tester.getRect(_badge);
+    final boxBefore = tester.getRect(_box);
+
+    // With no action the zone may not take the hit; the tap must still be safe.
+    await tester.tap(_tapZone, warnIfMissed: false);
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(_name), findsOneWidget);
+    expect(
+      find.descendant(of: _badge, matching: find.byType(Icon)),
+      findsNothing,
+    );
+    expect(tester.getRect(_badge), badgeBefore);
+    expect(tester.getRect(_box), boxBefore);
+  });
+
+  testWidgets('2.4 (support): the tap zone calls onToggle, the name does not', (
+    tester,
+  ) async {
+    var calls = 0;
+    await pumpBadge(
+      tester,
+      BuildingBadge(name: _name, checked: false, onToggle: () => calls++),
+    );
+
+    await tester.tap(_tapZone);
+    await tester.pump();
+    expect(calls, 1);
+
+    await tester.tap(_nameText);
+    await tester.pump();
+    expect(calls, 1);
+  });
+
+  testWidgets('2.5: a long name is cut with an ellipsis at 240 wide', (
+    tester,
+  ) async {
+    const longName = 'WWWWWWWWWWWWWWWWWWWWWWWW';
+    await pumpBadge(
+      tester,
+      const BuildingBadge(name: longName, checked: false),
+    );
+    final longText = find.descendant(of: _badge, matching: find.text(longName));
+
+    final badge = tester.getRect(_badge);
+    final name = tester.getRect(longText);
+    expect(badge.width, moreOrLessEquals(BuildingBadge.maxWidth, epsilon: 0.5));
+    expect(badge.width, moreOrLessEquals(240, epsilon: 0.5));
+    expect(badge.height, moreOrLessEquals(44, epsilon: 0.5));
+    expect(name.left - badge.left, moreOrLessEquals(46, epsilon: 0.5));
+    expect(name.right - badge.left, moreOrLessEquals(224, epsilon: 0.5));
+
+    final text = tester.widget<Text>(longText);
+    expect(text.maxLines, 1);
+    expect(text.overflow, TextOverflow.ellipsis);
+
+    final paragraph = tester.renderObject<RenderParagraph>(longText);
+    expect(paragraph.didExceedMaxLines, isTrue);
+    expect(paragraph.size.height, moreOrLessEquals(20, epsilon: 0.5));
   });
 }
