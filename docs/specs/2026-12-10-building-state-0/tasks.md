@@ -23,7 +23,7 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 | T8 | `BuildingBadge`: casilla inerte y ancho máximo 240 con "…" | 2.4, 2.5 | [x] Hecha |
 | T9 | `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte | 2.1, 2.2, 2.4 (soporte) | [x] Hecha |
 | T10 | `BuildingBadgeLayer`: posición sobre la parcela según la cámara | 3.2, 3.3, 3.4, 3.5 | [x] Hecha |
-| T11 | `CityApp`: capa del badge entre el juego y `BottomPanel` | 1.1, 1.2, 1.3, 2.1, 2.2, 3.3, 4.2 (soporte) | [ ] Pendiente |
+| T11 | `CityApp`: capa del badge entre el juego y `BottomPanel` | 1.1, 1.2, 1.3, 2.1, 2.2, 3.3, 4.2 (soporte) | [x] Hecha |
 | T12 | Estilo de `BuildingBadge`: pill, sombra, casilla vacía y color del nombre | 2.6 | [ ] Pendiente |
 | T13 | Verificación manual en el A55 | 1.4, 2.6, 3.3, 4.1, 4.2 | [ ] Pendiente |
 
@@ -414,7 +414,16 @@ Tests en `test/ui/city_app_test.dart`, grupo nuevo `building badge`, con `pumpCi
 
 **Decision log:**
 
+- 2026-12-11 — No hizo falta el diferido con `Future.microtask`: al arrancar con el hábito guardado, la publicación de `onLoad` en `cameraViewProvider` mientras la capa lo observa no lanza (`tester.takeException()` es `null`), igual que en T3. `CityGame` no cambia; todas las publicaciones siguen siendo sincrónicas.
+- 2026-12-11 — Rojo: antes de agregar la capa fallaron 4 de los 5 tests nuevos (1.2 / 2.2, 1.3 / 4.2, 3.3 y orden). 1.1 / 2.1 pasó como resguardo: sin capa tampoco hay badge.
+- 2026-12-11 — La mutación de fondo opaco se aplicó de forma temporal dentro de `BuildingBadgeLayer` (no en `CityApp`), para que no la detecte el test de orden y se vea qué test atrapa la absorción de toques. Con fondo solo cuando hay hábito, la detecta 3.3; los tests previos de toque con hábito ("6.5 / 6.6 / 6.8" y "8.1 / 8.2") esperan que el toque no cambie nada, así que no la distinguen. Con fondo también sin hábito, fallan además "a scene tap goes through while the plot card is shown" y "1.1: confirming the plot opens the form", entre otros.
+
 **Outcome:**
+
+- `lib/ui/city_app.dart`: `const Positioned.fill(child: BuildingBadgeLayer())` entre `RiverpodAwareGameWidget` y el `Align` de `BottomPanel`, import de `building_badge_layer.dart` y comentario de la clase actualizado (el badge flota sobre la escena, debajo del panel, sin fondo). `BuildingBadge`, `BuildingBadgeLayer` y `CityGame` no cambian.
+- Tests nuevos en `test/ui/city_app_test.dart`, grupo `building badge` (5): 1.1 / 2.1 sin hábito; 1.2 / 2.2 flujo completo con toques en `Plot(4, 7)` (edificio en estado 0, badge "Leer" sin marcar, sin "Parcela marcada" ni `Icon`, centro inferior `(200, 272)`); 1.3 / 4.2 arranque con hábito guardado en `Plot(12, 3)` (sin excepciones, edificio y badge en `(200, 272)`); 3.3 arrastre desde `(200, 500)` que mueve el `viewfinder` y el badge lo mismo que la parcela; orden de los hijos del `Stack`. Los tests previos pasan sin cambios.
+- Mutaciones, todas detectadas y revertidas: (a) capa encima de `BottomPanel` → falla el test de orden; (b) sin capa → fallan 1.2 / 2.2, 1.3 / 4.2, 3.3 y orden; (c) fondo opaco en la capa con hábito → falla 3.3; con fondo también sin hábito → fallan además los toques de escena previos.
+- `flutter analyze`: sin issues. `flutter test`: 408 tests, todos pasan.
 
 ## T12 — Estilo de `BuildingBadge`: pill, sombra, casilla vacía y color del nombre
 
