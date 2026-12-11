@@ -21,7 +21,7 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 | T6 | `HabitSiteComponent` agrega el `BuildingComponent` | 1.1, 1.2, 1.3, 4.2 (soporte) | [x] Hecha |
 | T7 | `BuildingBadge`: casilla y nombre, con sus medidas | 2.2, 2.3 | [x] Hecha |
 | T8 | `BuildingBadge`: casilla inerte y ancho máximo 240 con "…" | 2.4, 2.5 | [x] Hecha |
-| T9 | `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte | 2.1, 2.2, 2.4 (soporte) | [ ] Pendiente |
+| T9 | `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte | 2.1, 2.2, 2.4 (soporte) | [x] Hecha |
 | T10 | `BuildingBadgeLayer`: posición sobre la parcela según la cámara | 3.2, 3.3, 3.4, 3.5 | [ ] Pendiente |
 | T11 | `CityApp`: capa del badge entre el juego y `BottomPanel` | 1.1, 1.2, 1.3, 2.1, 2.2, 3.3, 4.2 (soporte) | [ ] Pendiente |
 | T12 | Estilo de `BuildingBadge`: pill, sombra, casilla vacía y color del nombre | 2.6 | [ ] Pendiente |
@@ -343,7 +343,17 @@ Tests en `test/ui/building_badge_layer_test.dart`, sin montar el juego, con el a
 
 **Decision log:**
 
+- 2026-12-11 — Rojo en dos pasos: primero el test no compilaba (faltaba `building_badge_layer.dart`); después, con un esqueleto que siempre devuelve `SizedBox.shrink()`, fallaron los tres casos con hábito y 2.1 pasó como resguardo.
+- 2026-12-11 — En el test 2.4 el toque usa `warnIfMissed: false`, igual que en T8: con `onToggle: null` la zona táctil no tiene acción y puede no recibir el toque; lo que se verifica es que no lance y que el hábito guardado siga siendo el mismo (`same(h)`).
+- 2026-12-11 — `onToggle: null` se escribe explícito en la capa aunque es el valor por defecto, para dejar a la vista que la casilla es inerte en esta feature; `flutter_lints` no lo marca.
+
 **Outcome:**
+
+- Nuevo `lib/ui/building_badge_layer.dart`: `BuildingBadgeLayer` (`ConsumerWidget`) observa `habitStoreProvider` con `ref.watch`; sin hábito devuelve `SizedBox.shrink()` y con hábito un `BuildingBadge(name: habit.name, checked: false, onToggle: null)`, sin ubicar (la posición es T10). Importa solo `flutter_riverpod`, `material_ui`, `habit_providers.dart` y `building_badge.dart` (verificado con búsqueda).
+- Tests nuevos en `test/ui/building_badge_layer_test.dart` (4): 2.1 sin hábito, 2.2 con hábito guardado, 2.2 al crear y 2.4 casilla inerte.
+- Verde: 4 tests en el archivo.
+- Mutaciones, todas detectadas y revertidas: (a) nombre fijo "Leer 20 minutos" → falla 2.2 al crear; (b) `ref.read` en lugar de `ref.watch` → falla 2.2 al crear; (c) `onToggle` que borra el hábito del store → falla 2.4; (d) badge siempre visible, aun sin hábito → fallan 2.1 y 2.2 al crear.
+- `flutter analyze`: sin issues. `flutter test`: 399 tests, todos pasan.
 
 ## T10 — `BuildingBadgeLayer`: posición sobre la parcela según la cámara
 
