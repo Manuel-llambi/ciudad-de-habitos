@@ -24,8 +24,8 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 | T9 | `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte | 2.1, 2.2, 2.4 (soporte) | [x] Hecha |
 | T10 | `BuildingBadgeLayer`: posición sobre la parcela según la cámara | 3.2, 3.3, 3.4, 3.5 | [x] Hecha |
 | T11 | `CityApp`: capa del badge entre el juego y `BottomPanel` | 1.1, 1.2, 1.3, 2.1, 2.2, 3.3, 4.2 (soporte) | [x] Hecha |
-| T12 | Estilo de `BuildingBadge`: pill, sombra, casilla vacía y color del nombre | 2.6 | [ ] Pendiente |
-| T13 | Verificación manual en el A55 | 1.4, 2.6, 3.3, 4.1, 4.2 | [ ] Pendiente |
+| T12 | Estilo de `BuildingBadge`: pill, sombra, casilla vacía y color del nombre | 2.6 | [x] Hecha |
+| T13 | Verificación manual en el A55 | 1.4, 2.6, 3.3, 4.1, 4.2 | [x] Hecha |
 
 ### Cobertura de requisitos
 
@@ -452,7 +452,11 @@ Tests en `test/ui/building_badge_test.dart`, grupo nuevo `style`, con el armado 
 
 **Decision log:**
 
+- 2026-12-11 — Los tokens se leen de `ds_tokens` (`context.ds`, `DsShadow.md`, `DsRadius`, `DsBorderWidth`) en lugar de `AppColors`/`AppShapes` (`context/decisions.md`, 2026-12-10); la pill lleva la `Key` `BuildingBadge.pillKey`. El test de valor de `DsShadow.md` está en `app_theme_test.dart`.
+
 **Outcome:**
+
+Hecha. Pill `surface.overlay` con `shadow.md`, casilla vacía con borde `checkboxBorder` de 2 px y `radius.8`, nombre en `text.default`. Commiteada junto con el padding de la corrección de T13 (mismas líneas de `building_badge.dart`).
 
 ## T13 — Verificación manual en el A55
 
@@ -486,3 +490,5 @@ Tarea sin test automático (design.md, Estrategia de testing, Manual en el A55).
 - 2026-12-11 — Corrección de la revisión en el A55 (decisión del usuario; `context/decisions.md`, 2026-12-11): el badge tapaba la obra y se veía apretado. (1) Posición: el badge pasa debajo de la parcela; su borde superior, centrado en horizontal, queda 8 px de pantalla debajo de la esquina sur, `worldToScreen(tileToWorld(Point(plot.x + plotSize, plot.y + plotSize)), vista, centro) + (0, 8)` con `FractionalTranslation(Offset(-0.5, 0))`; se borra `BuildingBadgeLayer.buildingFrameHeight`. (2) Medidas: alto `DsSize.s56`; la zona táctil pasa a 56×56 (sigue cumpliendo el mínimo de 44×44) con la caja de 32×32 a `DsSpacing.s12` del borde superior, inferior e izquierdo; la zona ya se extiende `56 − 12 − 32 = 12` a la derecha de la caja, que es toda la separación de `DsSpacing.s12`, así que después de ella se suma `12 − 12 = 0`; el nombre arranca en `x = 56` y termina `DsSpacing.s20` antes del borde derecho (con un nombre largo, de `x = 56` a `x = 220`). Se actualizaron los tests de medidas y 2.3 de `building_badge_test.dart` y los de posición (3.2, 3.3, 3.5) de `building_badge_layer_test.dart`.
 
 **Outcome:**
+
+Hecha el 2026-12-11. La primera revisión en el A55 llevó el badge debajo de la parcela y le dio más aire (ver Decision log). Con la corrección, el usuario confirmó que todo se ve bien en el dispositivo. `flutter analyze` sin issues y 411 tests en verde.
