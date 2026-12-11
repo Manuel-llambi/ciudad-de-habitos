@@ -96,13 +96,13 @@ class BuildingBadge extends StatelessWidget {
 }
 ```
 
-- **Estilo:** "Badge del edificio" de `context/design-system.md`, sin badge de etapa. Medidas según `context/design-system.md` (decisión del 2026-12-10): alto 44, que es la zona táctil de la casilla; casilla de 32×32 (`radius.8`) con 6 de aire; 8 entre casilla y nombre; 16 a la derecha; nombre 14/20/700 en una sola línea con `TextOverflow.ellipsis`; el badge se ajusta al nombre hasta un ancho máximo de 240.
+- **Estilo:** "Badge del edificio" de `context/design-system.md`, sin badge de etapa. Medidas según `context/design-system.md` (decisión del 2026-12-11, que reemplaza la del 2026-12-10): alto 56, que es la zona táctil de la casilla (56×56); casilla de 32×32 (`radius.8`) con 12 de aire arriba, abajo y a la izquierda; 12 entre casilla y nombre; 20 a la derecha; nombre 14/20/700 en una sola línea con `TextOverflow.ellipsis`; el badge se ajusta al nombre hasta un ancho máximo de 240.
 
 ### `BuildingBadgeLayer` (R2: 2.1, 2.2; R3: 3.2–3.5)
 
 - **Responsabilidad:** decidir si hay badge y dónde va.
 - **Interfaz:** `class BuildingBadgeLayer extends ConsumerWidget`.
-- **Comportamiento:** sin hábito devuelve un widget vacío. Con hábito: toma la vista de `cameraViewProvider` y el tamaño disponible (`LayoutBuilder`, centro = tamaño / 2), calcula el ancla `worldToScreen(centro de la parcela − (0, 128), vista, centro)` y ubica el `BuildingBadge` con su borde inferior en el ancla y centrado en horizontal (`Positioned` + `FractionalTranslation(-0.5, -1)`). Pasa `name`, `checked: false` y `onToggle: null`. Si el ancla queda fuera de pantalla, el badge se dibuja igual fuera de la vista y el `Stack` lo recorta.
+- **Comportamiento:** sin hábito devuelve un widget vacío. Con hábito: toma la vista de `cameraViewProvider` y el tamaño disponible (`LayoutBuilder`, centro = tamaño / 2), calcula el ancla `worldToScreen(esquina sur de la parcela, vista, centro) + (0, 8)` y ubica el `BuildingBadge` con su borde superior en el ancla y centrado en horizontal (`Positioned` + `FractionalTranslation(-0.5, 0)`). La esquina sur es `tileToWorld(Point(plot.x + plotSize, plot.y + plotSize))`, el punto de la parcela más bajo en pantalla; los 8 px se suman en pantalla, así la separación no cambia con el zoom. Pasa `name`, `checked: false` y `onToggle: null`. Si el ancla queda fuera de pantalla, el badge se dibuja igual fuera de la vista y el `Stack` lo recorta.
 
 ## Interfaz (UI)
 
@@ -138,12 +138,12 @@ Sin cambios en el dominio ni en el guardado. La etapa se calcula con `Habit.stag
 - **Unitario (Dart puro):** `worldToScreen` con zoom 1, 0,5 y 2,5, y la ida y vuelta con `screenToWorld` (3.1).
 - **Provider:** `cameraViewProvider` arranca con el centro del mapa y el zoom inicial, y `set` cambia el valor. `CityGame` lo actualiza al arrastrar y al centrar en la parcela (3.3).
 - **Escena:** `BuildingComponent` queda en el centro del rombo y con la `priority` de `depthPriority`; `HabitSiteComponent` lo agrega al crear el hábito y al montarse con un hábito guardado, y no lo agrega sin hábito (1.1–1.3, 1.5). El dibujo del estado 0 se verifica a mano (1.4).
-- **Widgets:** `BuildingBadge` muestra el nombre y la casilla vacía, sin etapa; la zona táctil mide al menos 44×44; con un nombre de 24 caracteres anchos queda en una línea con "…"; tocar la casilla no cambia nada (2.2–2.5). `BuildingBadgeLayer` no muestra nada sin hábito, y con hábito ubica el badge en el ancla calculada y lo mueve cuando cambia el provider, con el mismo tamaño en cualquier zoom (2.1, 3.2–3.5).
+- **Widgets:** `BuildingBadge` muestra el nombre y la casilla vacía, sin etapa; la zona táctil mide al menos 44×44 (56×56 desde el 2026-12-11); con un nombre de 24 caracteres anchos queda en una línea con "…"; tocar la casilla no cambia nada (2.2–2.5). `BuildingBadgeLayer` no muestra nada sin hábito, y con hábito ubica el badge en el ancla calculada y lo mueve cuando cambia el provider, con el mismo tamaño en cualquier zoom (2.1, 3.2–3.5).
 - **Manual en el A55:** dibujo del estado 0 contra el lienzo (1.4, 2.6), badge que sigue al mapa, 60 fps en `--profile` (4.1) y cerrar y reabrir la app (4.2).
 
 ## Decisiones de diseño y trade-offs
 
 - **Decisión:** badge como widget de Flutter superpuesto — **Justificación:** reusa tema, tipografía, íconos y zona táctil; tamaño constante con el zoom; widget tests — **Alternativa considerada:** componente de Flame, descartada porque obliga a dibujar texto y sombra a mano y la casilla quedaría por debajo de 44 px a 0,5×.
 - **Decisión:** `CityGame` publica la vista en un provider desde `_apply` — **Justificación:** un único punto de cambio de cámara, y la capa no conoce a Flame — **Alternativa considerada:** que la capa lea el `viewfinder` del juego, descartada porque acopla la interfaz a Flame y no avisa los cambios.
-- **Decisión:** ancla fija 128 px por encima del centro de la parcela — **Justificación:** es la altura máxima del encuadre, así el badge no salta cuando crezca el edificio — **Alternativa considerada:** ancla según la altura de cada etapa, descartada porque mueve el badge en cada avance.
+- **Decisión:** ancla 8 px de pantalla debajo de la esquina sur de la parcela (`context/decisions.md`, 2026-12-11) — **Justificación:** el edificio crece hacia arriba, así que un badge debajo de la parcela nunca lo tapa y no salta cuando el edificio avanza; la separación en pantalla es la misma con cualquier zoom. En la revisión en el A55 el badge encima tapaba la obra — **Alternativas consideradas:** ancla fija 128 px por encima del centro de la parcela (la altura máxima del encuadre), reemplazada porque tapaba la obra; ancla según la altura de cada etapa, descartada porque mueve el badge en cada avance.
 - **Decisión:** `priority` del edificio con `depthPriority` del centro de la parcela — **Justificación:** misma regla que los árboles; el centro es un buen representante de la parcela 2×2 — **Alternativa considerada:** dividir el edificio en partes con prioridades distintas, descartada (YAGNI para un solo edificio).

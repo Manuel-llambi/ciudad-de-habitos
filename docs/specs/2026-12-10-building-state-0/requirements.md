@@ -51,7 +51,7 @@ Cuando existe el hábito, su parcela muestra el edificio en estado 0 ("Parcela m
 **Criterios de aceptación:**
 
 - 3.1 **Dado** una vista de cámara (centro y zoom), **cuando** un punto del mundo se pasa a pantalla y de vuelta al mundo, **entonces** se obtiene el mismo punto, para cualquier zoom entre 0,5× y 2,5×.
-- 3.2 **Dado** un hábito, **cuando** se muestra el badge, **entonces** queda centrado en horizontal sobre el punto de pantalla que corresponde al centro de la parcela elevado 128 px de mundo (la altura máxima del encuadre), con su borde inferior en ese punto.
+- 3.2 **Dado** un hábito, **cuando** se muestra el badge, **entonces** queda centrado en horizontal debajo del punto de pantalla que corresponde a la esquina sur (inferior) de la parcela, con su borde superior 8 px de pantalla por debajo de ese punto, con cualquier zoom (corrección de la revisión en el A55, `context/decisions.md`, 2026-12-11).
 - 3.3 **Dado** el badge visible, **cuando** se arrastra el mapa, se hace zoom o la cámara se centra en la parcela, **entonces** el badge se mueve a la nueva posición de pantalla calculada según 3.2.
 - 3.4 **Dado** el badge visible, **cuando** cambia el zoom de la cámara, **entonces** el badge mantiene el mismo tamaño en pantalla.
 - 3.5 **Dado** que el punto de anclaje del badge queda fuera de la pantalla, **cuando** se muestra la app, **entonces** el badge no se fija a los bordes: queda fuera de la vista igual que la parcela.
