@@ -13,7 +13,7 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `worldToScreen`: inversa de `screenToWorld` | 3.1, 3.2 (soporte) | [ ] Pendiente |
+| T1 | `worldToScreen`: inversa de `screenToWorld` | 3.1, 3.2 (soporte) | [x] Hecha |
 | T2 | `cameraViewProvider`: vista inicial y `set` | 3.3 (soporte) | [ ] Pendiente |
 | T3 | `CityGame._apply` publica la vista en `cameraViewProvider` | 3.3, 1.3 (soporte) | [ ] Pendiente |
 | T4 | Tokens de parcela en `SceneColors` y dibujo del estado 0 | 1.4 | [ ] Pendiente |
@@ -67,7 +67,13 @@ En `lib/game/iso/camera_math.dart`, agregar `Point<double> worldToScreen(Point<d
 
 **Decision log:**
 
+- Los valores fijos por zoom se expresan como una lista de records `(zoom:, screen:)` y no como un `Map` constante: Dart no admite claves `double` en un mapa `const` (no tienen igualdad primitiva). El primer intento falló por eso al compilar.
+- Rojo: antes de implementar, el archivo de tests no compilaba (`Method not found: 'worldToScreen'`).
+- Prueba de los tests con mutaciones (revertidas): dividir por el zoom en lugar de multiplicar hace fallar 3 de los 4 tests nuevos (valores fijos y las dos idas y vueltas; el del centro no, porque ahí el desplazamiento es cero). Quitar `screenCenter` hace fallar los 4 tests nuevos.
+
 **Outcome:**
+
+Se agregó `worldToScreen` en `lib/game/iso/camera_math.dart`, junto a `screenToWorld`, con el comentario `/// Inverse of [screenToWorld].`. Se agregó el grupo `worldToScreen` en `test/game/iso/camera_math_test.dart` con 4 tests: centro de la vista al centro de pantalla (zoom 0,5, 1 y 2,5), valores fijos para zoom 1, 0,5, 2 y 2,5, y las dos idas y vueltas (zoom 0,5, 1, 1,7 y 2,5, tolerancia `1e-9`). Los tests previos del archivo pasan sin cambios (24 en el archivo). `flutter analyze`: sin issues. `flutter test`: 361 tests pasan.
 
 ## T2 — `cameraViewProvider`: vista inicial y `set`
 

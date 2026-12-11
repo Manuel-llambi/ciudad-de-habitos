@@ -20,6 +20,13 @@ Point<double> screenToWorld(
   Point<double> screenCenter,
 ) => view.center + (screen - screenCenter) * (1 / view.zoom);
 
+/// Inverse of [screenToWorld].
+Point<double> worldToScreen(
+  Point<double> world,
+  CameraView view,
+  Point<double> screenCenter,
+) => screenCenter + (world - view.center) * view.zoom;
+
 /// Limits [zoom] to [MapConfig.minZoom]..[MapConfig.maxZoom].
 double clampZoom(double zoom) =>
     zoom.clamp(MapConfig.minZoom, MapConfig.maxZoom);

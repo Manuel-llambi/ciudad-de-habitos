@@ -49,6 +49,85 @@ void main() {
     });
   });
 
+  group('worldToScreen', () {
+    const viewCenter = Point<double>(0, 256);
+
+    test('the camera center goes to the screen center at any zoom', () {
+      for (final zoom in zooms) {
+        final view = CameraView(center: viewCenter, zoom: zoom);
+        expect(
+          worldToScreen(viewCenter, view, screenCenter),
+          isPointCloseTo(200, 400),
+          reason: 'zoom $zoom',
+        );
+      }
+    });
+
+    test('multiplies the world offset by the zoom from the screen center', () {
+      const point = Point<double>(-32, 112);
+      const expected = [
+        (zoom: 1.0, screen: Point<double>(168, 256)),
+        (zoom: 0.5, screen: Point<double>(184, 328)),
+        (zoom: 2.0, screen: Point<double>(136, 112)),
+        (zoom: 2.5, screen: Point<double>(120, 40)),
+      ];
+      for (final (:zoom, :screen) in expected) {
+        final view = CameraView(center: viewCenter, zoom: zoom);
+        expect(
+          worldToScreen(point, view, screenCenter),
+          isPointCloseTo(screen.x, screen.y),
+          reason: 'zoom $zoom',
+        );
+      }
+    });
+
+    const roundTripZooms = [0.5, 1.0, 1.7, 2.5];
+
+    test('screenToWorld undoes worldToScreen', () {
+      const worldPoints = [
+        Point<double>(0, 256),
+        Point<double>(-32, 112),
+        Point<double>(5000, -3000), // off screen
+      ];
+      for (final zoom in roundTripZooms) {
+        final view = CameraView(center: viewCenter, zoom: zoom);
+        for (final p in worldPoints) {
+          expect(
+            screenToWorld(
+              worldToScreen(p, view, screenCenter),
+              view,
+              screenCenter,
+            ),
+            isPointCloseTo(p.x, p.y),
+            reason: 'zoom $zoom, point $p',
+          );
+        }
+      }
+    });
+
+    test('worldToScreen undoes screenToWorld', () {
+      const screenPoints = [
+        Point<double>(0, 0),
+        Point<double>(200, 400),
+        Point<double>(-500, 1200),
+      ];
+      for (final zoom in roundTripZooms) {
+        final view = CameraView(center: viewCenter, zoom: zoom);
+        for (final s in screenPoints) {
+          expect(
+            worldToScreen(
+              screenToWorld(s, view, screenCenter),
+              view,
+              screenCenter,
+            ),
+            isPointCloseTo(s.x, s.y),
+            reason: 'zoom $zoom, point $s',
+          );
+        }
+      }
+    });
+  });
+
   group('anchoredView', () {
     test('keeps the anchor world point under the focal point', () {
       const anchor = Point<double>(0, 256);
