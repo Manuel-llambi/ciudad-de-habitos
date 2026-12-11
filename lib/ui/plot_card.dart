@@ -1,3 +1,5 @@
+import 'package:ds_tokens/ds_tokens.dart';
+import 'package:ds_ui/ds_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,24 +65,30 @@ class PlotCard extends ConsumerWidget {
               content,
               if (state is ChoosingPlot) ...[
                 const SizedBox(height: 16),
+                // The DS "plot buttons" pattern: two equal `lg` buttons.
                 Row(
+                  spacing: DsSpacing.s12,
                   children: [
                     Expanded(
-                      child: FilledButton(
+                      child: DsButton(
+                        variant: DsButtonVariant.secondary,
+                        size: DsButtonSize.lg,
                         onPressed: () =>
                             ref.read(plotSelectionProvider.notifier).cancel(),
-                        style: _buttonStyle(backgroundColor: AppColors.peach),
                         child: const Text('Cancelar'),
                       ),
                     ),
-                    const SizedBox(width: 12),
                     Expanded(
-                      child: _BuildButton(
+                      // DsButton dims itself to `opacity.40` when disabled.
+                      child: DsButton(
+                        variant: DsButtonVariant.primary,
+                        size: DsButtonSize.lg,
                         onPressed: state.isValid
                             ? () => ref
                                   .read(plotSelectionProvider.notifier)
                                   .confirm()
                             : null,
+                        child: const Text('Construir acá'),
                       ),
                     ),
                   ],
@@ -90,54 +98,6 @@ class PlotCard extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Shared look of the plot buttons ("Botones de parcela" in the design
-/// system). No textStyle: the label takes the theme labelLarge role and the
-/// button only changes its color (foregroundColor / disabledForegroundColor).
-ButtonStyle _buttonStyle({required Color backgroundColor}) =>
-    FilledButton.styleFrom(
-      minimumSize: const Size(0, 48),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppShapes.radiusButton),
-      ),
-      elevation: 0,
-      foregroundColor: AppColors.ink,
-      backgroundColor: backgroundColor,
-      disabledBackgroundColor: AppColors.progressTrack,
-      disabledForegroundColor: AppColors.inkSoft,
-    );
-
-/// "Construir acá": the main button. Enabled, it carries the main button
-/// shadow, which Material elevation cannot express (custom color and
-/// offset); disabled, it is flat.
-class _BuildButton extends StatelessWidget {
-  const _BuildButton({required this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  static const _mainShadow = BoxShadow(
-    color: Color(0x59D66414),
-    offset: Offset(0, 6),
-    blurRadius: 16,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final button = FilledButton(
-      onPressed: onPressed,
-      style: _buttonStyle(backgroundColor: AppColors.orange),
-      child: const Text('Construir acá'),
-    );
-    if (onPressed == null) return button;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppShapes.radiusButton),
-        boxShadow: const [_mainShadow],
-      ),
-      child: button,
     );
   }
 }

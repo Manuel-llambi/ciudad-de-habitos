@@ -3,6 +3,7 @@ import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/plot_card.dart';
+import 'package:ds_tokens/ds_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -206,12 +207,6 @@ void main() {
   });
 
   group('buttons', () {
-    const mainShadow = BoxShadow(
-      color: Color(0x59D66414),
-      offset: Offset(0, 6),
-      blurRadius: 16,
-    );
-
     Finder cancelButton() => buttonWithText('Cancelar');
     Finder buildButton() => buttonWithText('Construir acá');
 
@@ -221,17 +216,22 @@ void main() {
           find.descendant(of: button, matching: find.byType(Material)).first,
         );
 
-    Finder mainShadowAbove(Finder button) => find.ancestor(
-      of: button,
-      matching: find.byWidgetPredicate(
-        (w) =>
-            w is DecoratedBox &&
-            w.decoration is BoxDecoration &&
-            ((w.decoration as BoxDecoration).boxShadow ?? const []).contains(
-              mainShadow,
-            ),
-      ),
-    );
+    Iterable<double> opacitiesAbove(WidgetTester tester, Finder button) =>
+        tester
+            .widgetList<Opacity>(
+              find.ancestor(of: button, matching: find.byType(Opacity)),
+            )
+            .map((o) => o.opacity);
+
+    // Every shadow between the button and the card, the card's excluded.
+    Iterable<BoxShadow> shadowsAbove(WidgetTester tester, Finder button) =>
+        tester
+            .widgetList<DecoratedBox>(
+              find.ancestor(of: button, matching: find.byType(DecoratedBox)),
+            )
+            .map((box) => box.decoration)
+            .whereType<BoxDecoration>()
+            .expand((d) => d.boxShadow ?? const <BoxShadow>[]);
 
     Future<ProviderContainer> pumpWithPlot(
       WidgetTester tester,
@@ -290,40 +290,48 @@ void main() {
       expect(find.text(invalidTitle), findsOneWidget);
     });
 
-    testWidgets('enabled buttons follow the design system', (tester) async {
+    testWidgets('enabled buttons are DS secondary and primary buttons', (
+      tester,
+    ) async {
       await pumpWithPlot(tester, const Plot(4, 7));
 
       final build = paintedMaterial(tester, buildButton());
       final cancel = paintedMaterial(tester, cancelButton());
-      expect(build.color, AppColors.orange);
-      expect(cancel.color, AppColors.peach);
+      expect(cancel.color, DsColors.light.brandSubtle);
+      expect(cancel.textStyle!.color, DsColors.light.textDefault);
+      expect(build.color, DsColors.light.brandDefault);
+      expect(build.textStyle!.color, DsColors.light.brandOn);
       for (final material in [build, cancel]) {
         expect(
           material.shape,
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(DsRadius.full),
+          ),
         );
         expect(material.elevation, 0);
-        expect(material.textStyle!.color, AppColors.ink);
-        expect(material.textStyle!.fontSize, 15);
-        expect(material.textStyle!.fontWeight, FontWeight.w800);
       }
-      expect(mainShadowAbove(buildButton()), findsOneWidget);
-      expect(mainShadowAbove(cancelButton()), findsNothing);
+      for (final button in [buildButton(), cancelButton()]) {
+        expect(opacitiesAbove(tester, button).where((o) => o < 1), isEmpty);
+        expect(shadowsAbove(tester, button), [cardShadow]);
+      }
     });
 
-    testWidgets('disabled Build here is flat with muted colors', (
-      tester,
-    ) async {
+    testWidgets('disabled Build here keeps its colors at 40 %', (tester) async {
       await pumpWithPlot(tester, const Plot(15, 5));
 
       final build = paintedMaterial(tester, buildButton());
-      expect(build.color, AppColors.progressTrack);
-      expect(build.textStyle!.color, AppColors.inkSoft);
+      expect(build.color, DsColors.light.brandDefault);
+      expect(build.textStyle!.color, DsColors.light.brandOn);
       expect(build.elevation, 0);
-      expect(mainShadowAbove(buildButton()), findsNothing);
+      expect(opacitiesAbove(tester, buildButton()), contains(DsOpacity.o40));
+      expect(shadowsAbove(tester, buildButton()), [cardShadow]);
       final cancel = paintedMaterial(tester, cancelButton());
-      expect(cancel.color, AppColors.peach);
-      expect(cancel.textStyle!.color, AppColors.ink);
+      expect(cancel.color, DsColors.light.brandSubtle);
+      expect(cancel.textStyle!.color, DsColors.light.textDefault);
+      expect(
+        opacitiesAbove(tester, cancelButton()).where((o) => o < 1),
+        isEmpty,
+      );
     });
 
     testWidgets('buttons share the row with equal width and a 12 gap', (
@@ -334,8 +342,8 @@ void main() {
       final cancelSize = tester.getSize(cancelButton());
       final buildSize = tester.getSize(buildButton());
       expect(cancelSize.width, buildSize.width);
-      expect(cancelSize.height, 48);
-      expect(buildSize.height, 48);
+      expect(cancelSize.height, 44);
+      expect(buildSize.height, 44);
       expect(
         tester.getTopRight(cancelButton()).dx + 12,
         tester.getTopLeft(buildButton()).dx,
@@ -382,12 +390,14 @@ void main() {
       color: AppColors.inkSoft,
     );
 
+    // DsButton sets its own label style, so the theme labelLarge role does
+    // not reach it: Nunito 16/700.
     void expectLabel(WidgetTester tester, String text, Color color) =>
         expectRole(
           effectiveStyle(tester, text),
-          family: 'LabelFont',
-          size: 21,
-          weight: FontWeight.w100,
+          family: DsFontFamily.sans,
+          size: DsFontSize.f16,
+          weight: DsFontWeight.f700,
           color: color,
         );
 
@@ -405,25 +415,26 @@ void main() {
       expectTitle(tester, welcomeTitle);
     });
 
-    testWidgets('a valid plot takes the roles for title, text and buttons', (
+    testWidgets('a valid plot takes the roles, buttons the DS label', (
       tester,
     ) async {
       await pumpOdd(tester, const Plot(4, 7));
 
       expectTitle(tester, validTitle);
       expectBody(tester, validBody);
-      expectLabel(tester, 'Cancelar', AppColors.ink);
-      expectLabel(tester, 'Construir acá', AppColors.ink);
+      expectLabel(tester, 'Cancelar', DsColors.light.textDefault);
+      expectLabel(tester, 'Construir acá', DsColors.light.brandOn);
     });
 
-    testWidgets('an invalid plot takes the roles, disabled label muted', (
+    testWidgets('an invalid plot takes the roles, disabled label unchanged', (
       tester,
     ) async {
       await pumpOdd(tester, const Plot(15, 5));
 
       expectTitle(tester, invalidTitle);
       expectBody(tester, invalidBody);
-      expectLabel(tester, 'Construir acá', AppColors.inkSoft);
+      // Disabled, the label keeps its color: the 40 % opacity dims it.
+      expectLabel(tester, 'Construir acá', DsColors.light.brandOn);
     });
 
     testWidgets('a transparent Material wraps only the card', (tester) async {
