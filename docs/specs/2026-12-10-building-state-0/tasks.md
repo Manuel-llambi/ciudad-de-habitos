@@ -9,23 +9,23 @@
 
 Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa). Verificación de cada tarea: `flutter analyze && flutter test`. Los tests viven en `test/`, espejando `lib/` (`test/game/iso/`, `test/game/camera/` nueva, `test/game/building/` nueva, `test/game/plot/`, `test/ui/`). El dominio no cambia: `Habit.stage` y `BuildingStage.plotMarked` ya existen. `lucide_icons_flutter`, `flutter_riverpod` y `flame_riverpod` ya están en `pubspec.yaml`; no hay dependencias nuevas. Los tests de escena usan `pumpCityGame` y `containerOf` de `test/game/city_game_harness.dart` y `FakeHabitRepository` de `test/game/habit/fake_habit_repository.dart`; los de la app, `pumpCityApp` de `test/ui/city_app_test.dart`; los de widgets, `testTextTheme` (`test/ui/test_text_theme.dart`). La escena (`lib/game/`) no importa nada de `lib/ui/` y la interfaz no conoce a Flame: se comunican por `cameraViewProvider` y `habitStoreProvider`.
 
-El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (requirements.md, Resueltas; `decisions.md`, 2026-12-10). Sus medidas están fijadas en "Badge del edificio" de `context/design-system.md` y en design.md (`BuildingBadge`, Estilo): alto `size.44` (la zona táctil de la casilla), casilla de `size.32` con `radius.8` y `spacing.6` de aire arriba, abajo y a la izquierda, `spacing.8` entre casilla y nombre, `spacing.16` a la derecha, nombre 14/20/700 (`bodyStrong` de `AppTextStyles`) en una línea con "…", ancho ajustado al nombre hasta un máximo de 240. Las tareas de comportamiento del badge (T7–T10) usan esas medidas sin fijar el estilo visual (colores, sombra, borde); el estilo va en T12. Los tokens del DS que falten en `lib/ui/` se transcriben según la convención de "Tokens en Flutter" de `context/design-system.md` (nombres del DS en camelCase, sin renombrar ni borrar los anteriores, cada token nuevo con su test de valor en `test/ui/app_theme_test.dart`). La descripción de la casilla para lectores de pantalla queda fuera de alcance (entra con la feature de la casilla).
+El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (requirements.md, Resueltas; `decisions.md`, 2026-12-10). Sus medidas están fijadas en "Badge del edificio" de `context/design-system.md` y en design.md (`BuildingBadge`, Estilo): alto `size.56` (la zona táctil de la casilla, de 56×56), casilla de `size.32` con `radius.8` y `spacing.12` de aire arriba, abajo y a la izquierda, `spacing.12` entre casilla y nombre, `spacing.20` a la derecha, nombre 14/20/700 (`bodyStrong` de `AppTextStyles`) en una línea con "…", ancho ajustado al nombre hasta un máximo de 240. Estas medidas y la posición del badge (debajo de la parcela, 8 px bajo su esquina sur) son la corrección de la revisión en el A55 (`context/decisions.md`, 2026-12-11; ver el Decision log de T13); las descripciones de T7–T10 conservan las medidas originales (alto 44, aire 6, 8 y 16; ancla 128 px sobre el centro) como registro. Las tareas de comportamiento del badge (T7–T10) usan esas medidas sin fijar el estilo visual (colores, sombra, borde); el estilo va en T12. Los tokens del DS que falten en `lib/ui/` se transcriben según la convención de "Tokens en Flutter" de `context/design-system.md` (nombres del DS en camelCase, sin renombrar ni borrar los anteriores, cada token nuevo con su test de valor en `test/ui/app_theme_test.dart`). La descripción de la casilla para lectores de pantalla queda fuera de alcance (entra con la feature de la casilla).
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `worldToScreen`: inversa de `screenToWorld` | 3.1, 3.2 (soporte) | [x] Hecha |
-| T2 | `cameraViewProvider`: vista inicial y `set` | 3.3 (soporte) | [ ] Pendiente |
-| T3 | `CityGame._apply` publica la vista en `cameraViewProvider` | 3.3, 1.3 (soporte) | [ ] Pendiente |
-| T4 | Tokens de parcela en `SceneColors` y dibujo del estado 0 | 1.4 | [ ] Pendiente |
-| T5 | `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez | 1.2 (soporte), 1.4 (soporte), 1.5 | [ ] Pendiente |
-| T6 | `HabitSiteComponent` agrega el `BuildingComponent` | 1.1, 1.2, 1.3, 4.2 (soporte) | [ ] Pendiente |
-| T7 | `BuildingBadge`: casilla y nombre, con sus medidas | 2.2, 2.3 | [ ] Pendiente |
-| T8 | `BuildingBadge`: casilla inerte y ancho máximo 240 con "…" | 2.4, 2.5 | [ ] Pendiente |
-| T9 | `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte | 2.1, 2.2, 2.4 (soporte) | [ ] Pendiente |
-| T10 | `BuildingBadgeLayer`: posición sobre la parcela según la cámara | 3.2, 3.3, 3.4, 3.5 | [ ] Pendiente |
-| T11 | `CityApp`: capa del badge entre el juego y `BottomPanel` | 1.1, 1.2, 1.3, 2.1, 2.2, 3.3, 4.2 (soporte) | [ ] Pendiente |
-| T12 | Estilo de `BuildingBadge`: pill, sombra, casilla vacía y color del nombre | 2.6 | [ ] Pendiente |
-| T13 | Verificación manual en el A55 | 1.4, 2.6, 3.3, 4.1, 4.2 | [ ] Pendiente |
+| T2 | `cameraViewProvider`: vista inicial y `set` | 3.3 (soporte) | [x] Hecha |
+| T3 | `CityGame._apply` publica la vista en `cameraViewProvider` | 3.3, 1.3 (soporte) | [x] Hecha |
+| T4 | Tokens de parcela en `SceneColors` y dibujo del estado 0 | 1.4 | [x] Hecha |
+| T5 | `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez | 1.2 (soporte), 1.4 (soporte), 1.5 | [x] Hecha |
+| T6 | `HabitSiteComponent` agrega el `BuildingComponent` | 1.1, 1.2, 1.3, 4.2 (soporte) | [x] Hecha |
+| T7 | `BuildingBadge`: casilla y nombre, con sus medidas | 2.2, 2.3 | [x] Hecha |
+| T8 | `BuildingBadge`: casilla inerte y ancho máximo 240 con "…" | 2.4, 2.5 | [x] Hecha |
+| T9 | `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte | 2.1, 2.2, 2.4 (soporte) | [x] Hecha |
+| T10 | `BuildingBadgeLayer`: posición sobre la parcela según la cámara | 3.2, 3.3, 3.4, 3.5 | [x] Hecha |
+| T11 | `CityApp`: capa del badge entre el juego y `BottomPanel` | 1.1, 1.2, 1.3, 2.1, 2.2, 3.3, 4.2 (soporte) | [x] Hecha |
+| T12 | Estilo de `BuildingBadge`: pill, sombra, casilla vacía y color del nombre | 2.6 | [x] Hecha |
+| T13 | Verificación manual en el A55 | 1.4, 2.6, 3.3, 4.1, 4.2 | [x] Hecha |
 
 ### Cobertura de requisitos
 
@@ -92,7 +92,15 @@ Crear `lib/game/camera/camera_view_provider.dart` (carpeta nueva) con `CameraVie
 
 **Decision log:**
 
+- El centro inicial se calcula con `tileToWorld(const Point(MapConfig.size / 2, MapConfig.size / 2))` en lugar de escribir `(0, 256)` fijo, para que siga al tamaño del mapa.
+- La notificación se verifica con un `container.listen` registrado antes de `set`, que guarda cada `next` en una lista; así se comprueba a la vez que hay exactamente una notificación y que trae la misma instancia.
+- Rojo: antes de implementar, el archivo de tests no compilaba (`Undefined name 'cameraViewProvider'`, archivo inexistente).
+- Prueba de los tests con mutaciones (revertidas): devolver el centro `Point(0, 0)` hace fallar el test de la vista inicial; devolver `Point(8, 8)` sin pasar por `tileToWorld`, también; dejar `set` sin efecto hace fallar el test de `set`.
+- Capas: los imports del archivo son solo `dart:math`, `flutter_riverpod`, `camera_math.dart`, `iso_projection.dart` y `map_config.dart`; la búsqueda no encuentra nada de `lib/ui/`, `package:flame` ni `package:flame_riverpod`.
+
 **Outcome:**
+
+Se creó `lib/game/camera/camera_view_provider.dart` con `CameraViewNotifier` (vista inicial en el centro del mapa, `(0, 256)`, con `MapConfig.initialZoom`; `set` reemplaza el estado) y `cameraViewProvider`, con el mismo patrón que `plotSelectionProvider`. Se agregó `test/game/camera/camera_view_provider_test.dart` con 2 tests: la vista inicial y `set` (misma instancia en el provider y una sola notificación con esa instancia). `CityGame` no cambió. `flutter analyze`: sin issues. `flutter test`: 363 tests pasan.
 
 ## T3 — `CityGame._apply` publica la vista en `cameraViewProvider`
 
@@ -117,7 +125,14 @@ Tests en `test/game/city_game_test.dart`, grupo nuevo `camera view provider`, co
 
 **Decision log:**
 
+- No hizo falta diferir la publicación de `onLoad` con `Future.microtask`: Riverpod no se quejó al publicar durante la carga (el `onLoad` del juego no corre dentro del build del árbol de widgets). Todas las publicaciones, incluida la de `onLoad`, son sincrónicas.
+- La comparación entre provider y `viewfinder` se agrupa en un helper local del grupo (`expectMatchesViewfinder`, tolerancia `1e-4` en el centro y `1e-6` en el zoom), que usan el arranque sin hábito, el arranque con hábito guardado y la rueda.
+- Rojo: antes de implementar, fallaban 5 de los 6 tests nuevos (el provider seguía en `(0, 256)`). El de arranque sin hábito pasó desde el principio, como preveía la tarea: el valor inicial de T2 ya coincide.
+- Prueba de los tests con mutaciones (revertidas): quitar la publicación de `_apply` hace fallar los 5 tests con rojo propio; publicar solo durante la carga (`if (!isLoaded)`) hace fallar los 4 de gestos y de centrado en la parcela. Publicar la vista releída del `viewfinder` en lugar de `view` no es distinguible con las tolerancias fijadas (`1e-6`): para estos valores el error de float32 es menor; queda cubierto por el comentario en `_apply`.
+
 **Outcome:**
+
+`CityGame._apply` publica la `view` que recibe en `cameraViewProvider` además de actualizar el `viewfinder`, sin diferir ninguna publicación; se importó `camera/camera_view_provider.dart` y se actualizó el comentario de la clase. Ningún otro método cambió. Se agregó el grupo `camera view provider` en `test/game/city_game_test.dart` con 6 tests: arranque sin hábito, arranque con hábito guardado en `Plot(12, 3)`, arrastre, pellizco, rueda y centrado al crear el hábito con zoom 1,7. Los tests previos pasan sin cambios. `flutter analyze`: sin issues. `flutter test`: 369 tests pasan.
 
 ## T4 — Tokens de parcela en `SceneColors` y dibujo del estado 0
 
@@ -153,7 +168,17 @@ Tests en `test/game/building/building_painters_test.dart` (carpeta nueva). Un `S
 
 **Decision log:**
 
+- Medidas tomadas del lienzo (escala 0,571): estacas en `(-48, 0)`, `(0, -24)`, `(48, 0)` y `(0, 24)`, de 10 px de alto (`trunk` de 1 px y `trunkShadow` de 1 px a su derecha); banderín triangular `orange` de 7×4 px en la punta, apuntando a la derecha; cartel con el tablero como paralelogramo paralelo al lado izquierda–adelante (18×16 de caja, 7 px de alto), dos franjas `cream` y patas con base en `(-26,25; 9)` y `(-12,25; 16)`. No hizo falta ningún color fuera del DS.
+- Franjas de la parcela: 4 bandas de 0,25 tile a lo largo del eje `u` del tile (u en 0,25–0,5, 0,75–1, 1,25–1,5 y 1,75–2), calculadas en coordenadas de tile locales de la parcela.
+- Cinta: 8 tramos por lado, alternando `orange` y `cream`, a 4,5 px sobre la base de las estacas y de 1,5 px de grosor; en las estacas izquierda y derecha se ancla 1 px hacia afuera (por el lado exterior de la estaca). Con la regla de la caja del criterio de la cinta, los tramos de un lado vecino que tocan la estaca compartida caían dentro de la caja del otro lado y aportaban el color que faltaba (con 8 tramos anclados en la estaca, las mutaciones de lado de un solo color o lado quitado pasaban). Anclar por fuera saca esos tramos de la caja del lado vecino; la altura de 4,5 px mantiene la cinta por debajo de `top de la estaca + 1`, así que no cuenta como banderín. Antes de llegar a esto se probaron 4 tramos con estacas de 14 px y luego de 10 px: los tramos largos subían hasta la punta de la estaca y la cinta pasaba como banderín.
+- El test identifica el tablero como la forma `orange` más ancha que alta que se superpone con las patas y tiene **mayor área**: los tramos de la cinta del lado izquierda–adelante también cruzan las patas y son más anchos que altos, así que sin ese desempate el test tomaba un tramo como tablero.
+- `SpyCanvas` propio en el test: registra cada llamada con su nombre de método, su `Paint` (si tiene) y la caja de la forma (`Rect`, `RRect.outerRect` o `Path.getBounds()`); el test exige que toda llamada sea de dibujo permitido o `save`/`restore`/`translate`, y que toda llamada con `Paint` sea de dibujo permitido.
+- Rojo: antes de implementar, el archivo de tests no compilaba (`Method not found: 'paintPlotMarked'`).
+- Prueba de los tests con mutaciones (revertidas): invertir los colores de las caras de la plataforma hace fallar el test de parcela y plataforma; quitar el banderín de cualquiera de las 4 estacas hace fallar el test de estacas; dejar cualquiera de los 4 lados de la cinta solo `orange`, solo `cream` o quitarlo hace fallar el test de la cinta (12 mutaciones); llevar el cartel a la mitad trasera hace fallar los tests del cartel y de la cinta; pintar con `PaintingStyle.stroke` hace fallar el test de colores y relleno.
+
 **Outcome:**
+
+Se agregaron `lotGrass`, `lotGrassStripe`, `plotSideLight` y `plotSideShadow` a `SceneColors`, en el grupo "Ground and background", sin tocar los existentes. Se creó `lib/game/building/building_painters.dart` (importa solo `dart:ui` y `scene_colors.dart`) con `paintPlotMarked` y la constante pública `plotMarkedStakes`: plataforma de 2 px, rombo `lotGrass` de 128×64 con 4 franjas `lotGrassStripe`, cinta `orange`/`cream` en los 4 lados, 4 estacas `trunk`/`trunkShadow` con banderín `orange` y cartel de obra en la mitad delantera; solo rellenos, solo `drawRect` y `drawPath`. Sin obrero. Se agregó `test/game/building/building_painters_test.dart` con 8 tests: valores de los tokens, colores y relleno, parcela y plataforma, estacas y banderines, cartel, cinta, encuadre y dibujo sobre un canvas real. `decor_painters_test.dart` y `ground_layer_test.dart` pasan sin cambios. `flutter analyze`: sin issues. `flutter test`: 377 tests pasan.
 
 ## T5 — `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez
 
@@ -178,7 +203,15 @@ Tests en `test/game/building/building_component_test.dart`, sin montar un juego 
 
 **Decision log:**
 
+- El centro de la parcela en tiles se calcula en un helper estático privado (`_center`), que usan tanto `position` como `priority`, para que el anclaje y la profundidad salgan siempre del mismo punto.
+- `onLoad` graba siempre con `paintPlotMarked`, sin mirar `stage`: el dibujo de otras etapas no existe todavía y la tarea no define ese caso.
+- `SpyCanvas` local: registra todas las llamadas y, aparte, los `Picture` que recibe `drawPicture`; así el test de "antes de `onLoad`" comprueba que no hay ninguna llamada, y el de `render` compara cada `Picture` con `identical`.
+- Rojo: antes de implementar, el archivo de tests no compilaba (`Error when reading 'lib/game/building/building_component.dart'`, `Method not found: 'BuildingComponent'`).
+- Prueba de los tests con mutaciones (revertidas): anclar en la esquina de la parcela (sin el `+ 1`) hace fallar el test de anclaje; usar una prioridad fija (`1000000`, la de `ghostPriority`) o la de la esquina (`13000`) hace fallar el test de profundidad; grabar un `Picture` nuevo en cada `render` hace fallar el test del `Picture` grabado una vez; no liberar el `Picture` en `onRemove` hace fallar el test de liberación.
+
 **Outcome:**
+
+Se creó `lib/game/building/building_component.dart` con `BuildingComponent extends PositionComponent` (`plot` y `stage` públicos; `position` en `tileToWorld` del centro de la parcela y `priority` en su `depthPriority`, ambos en el `super(...)`), que graba el estado 0 con `paintPlotMarked` una sola vez en `onLoad`, lo dibuja en `render` y lo libera en `onRemove`; expone `@visibleForTesting Picture? get picture`. No se agrega al mundo (T6). Se agregó `test/game/building/building_component_test.dart` con 5 tests: anclaje al centro del rombo, profundidad frente a árboles en `(6, 7)` y `(8, 8)`, nada dibujado antes de `onLoad`, el mismo `Picture` en tres `render` y liberación en `onRemove`. Los tests previos pasan sin cambios. `flutter analyze`: sin issues. `flutter test`: 382 tests pasan.
 
 ## T6 — `HabitSiteComponent` agrega el `BuildingComponent`
 
@@ -206,7 +239,14 @@ Tests en `test/game/plot/habit_site_component_test.dart`, grupo nuevo `building`
 
 **Decision log:**
 
+- El hábito guardado se lee con `ref.read` justo después de `super.onMount()`, con un comentario que explica por qué no puede ir antes; el registro del `listen` sigue antes de `super.onMount()`.
+- En el grupo `building`, un helper local `expectOneBuildingOnPlot` agrupa las comprobaciones comunes de 1.2 y 1.3 (un solo edificio, `plot`, `stage` y `position`).
+- Rojo: antes de implementar, fallaron 1.2 (`buildingsOf` vacío tras crear el hábito) y 1.3 (vacío con hábito guardado); 1.1 y 7.2 pasaban desde el inicio, como se espera de casos negativos.
+- Prueba de los tests con mutaciones (revertidas): agregar el edificio solo desde el `listen` hace fallar 1.3; llamar a `ref.read` antes de `super.onMount()` hace fallar los 8 tests del archivo (el componente lanza al montarse); agregarlo dos veces en `onMount` hace fallar 1.3; agregarlo al confirmar la parcela (un `listen` sobre `plotSelectionProvider`, antes de que termine el guardado) hace fallar 1.2 (dos edificios) y 7.2 (un edificio con el guardado fallido).
+
 **Outcome:**
+
+`HabitSiteComponent` (`lib/game/plot/habit_site_component.dart`) agrega el `BuildingComponent` del hábito con un helper privado `_addBuilding`: al crear el hábito, desde el `listen` existente (después de `clearPlot` y `centerOnPlot`), y al montarse con un hábito guardado, después de `super.onMount()`. Se actualizó el comentario de la clase. `CityGame` no cambió. Se agregó el grupo `building` en `test/game/plot/habit_site_component_test.dart` con 4 tests: sin hábito no hay edificio (1.1), crear el hábito agrega un edificio en el centro del rombo (1.2), con hábito guardado el edificio aparece al montarse y sin excepciones (1.3 / 4.2) y un guardado fallido no agrega edificio (7.2). Los tests previos pasan sin cambios. `flutter analyze`: sin issues. `flutter test`: 386 tests pasan.
 
 ## T7 — `BuildingBadge`: casilla y nombre, con sus medidas
 
@@ -227,13 +267,24 @@ Tests en `test/ui/building_badge_test.dart`, sin `Scaffold`: `MaterialApp(theme:
 
 - 2.2 (contenido) — con `name: 'Leer 20 minutos'` y `checked: false`, se ve el texto "Leer 20 minutos"; dentro del badge hay exactamente un `Text` (el nombre) y ningún `Icon`, así que no hay badge de etapa ni check en la casilla. Falla si aparece una etiqueta o un ícono de etapa, o si la casilla vacía dibuja un check.
 - 2.2 (orden) — la caja de la casilla está a la izquierda del nombre: su borde derecho (`getTopRight`) tiene `x` menor que el borde izquierdo del nombre (`getTopLeft`). Falla si el orden es otro.
-- 2.3 — la caja visible de la casilla mide 32×32 y la zona táctil mide 44×44 (`tester.getSize` sobre sus `Key`s); con un `onToggle` dado, `expectLater(tester, meetsGuideline(androidTapTargetGuideline))` pasa. Falla si la caja mide 44 o la zona táctil 32.
+- 2.3 — la caja visible de la casilla mide 32×32 y la zona táctil mide 44×44 (`tester.getSize` sobre sus `Key`s); con un `onToggle` dado, `expectLater(tester, meetsGuideline(iOSTapTargetGuideline))` pasa (mínimo 44×44, como el requisito 2.3 y el DS). Falla si la caja mide 44 o la zona táctil 32.
 - Diseño (medidas, design.md `BuildingBadge`) — respecto del borde superior izquierdo del badge: el badge mide 44 de alto; la caja de la casilla empieza en `(6, 6)`; el nombre empieza en `x = 46` (6 + 32 + 8) y está centrado en vertical; el ancho del badge es `46 + ancho del nombre + 16` (se ajusta al nombre). El `Text` del nombre usa un estilo con `fontSize == 14`, `height == 20 / 14` y `fontWeight == FontWeight.w700` (`bodyStrong`). Tolerancia 0,5. Falla si el badge ocupa todo el ancho del padre o si falta alguno de los espacios.
 - Diseño (sin regresiones) — `AppShapes.size32 == 32` en `app_theme_test.dart`; los tests previos pasan; `flutter analyze` sin issues.
 
 **Decision log:**
 
+- 2026-12-11 — Tokens: no se transcribe `AppShapes.size32`. Según `context/decisions.md` (2026-12-10) y design.md, los tokens del DS se leen del paquete `ds_tokens` y las copias en `AppShapes` se borraron; `ds_tokens` ya tiene `DsSize.s32`. El badge usa `DsSize.s32`, `DsSize.s44`, `DsRadius.r8`, `DsSpacing.s6`, `DsSpacing.s8` y `DsSpacing.s16`, y no se agrega nada a `lib/ui/`. El test de valor pasa a ser `DsSize.s32 == 32` en `app_theme_test.dart` (en lugar de `AppShapes.size32 == 32`), con el mismo formato que los demás tests de `ds_tokens`.
+- 2026-12-11 — Guía de zona táctil: `androidTapTargetGuideline` exige 48×48, por lo que no coincide con la zona de 44×44 del DS y del requisito 2.3. El usuario eligió `iOSTapTargetGuideline` (44×44) y mantener la zona táctil de 44×44; se corrigió el criterio 2.3. Mientras la zona táctil no tenga acción de toque (llega en T8), la guía no encuentra nodos que evaluar y pasa sin medir nada; la medida real de 44×44 la cubre `tester.getSize`.
+- 2026-12-11 — Separación casilla–nombre: la zona táctil ya se extiende `DsSize.s44 − DsSpacing.s6 − DsSize.s32 = 6` a la derecha de la caja, así que después de ella se suma solo `DsSpacing.s8 − 6 = 2`, calculado desde los tokens. El nombre queda en `x = 46`.
+- 2026-12-11 — Las `Key`s son constantes públicas del componente: `BuildingBadge.checkboxKey` y `BuildingBadge.tapZoneKey`. La caja no tiene color ni borde hasta T12; solo lleva `radius.8`.
+
 **Outcome:**
+
+- Nuevo `lib/ui/building_badge.dart`: `BuildingBadge` (`StatelessWidget`, sin Riverpod) con `name`, `checked` y `onToggle` opcional. Es una fila de alto 44, ajustada al nombre: zona táctil de 44×44 con la caja de 32×32 a 6 del borde superior, inferior e izquierdo, nombre en `bodyStrong` desde `x = 46` y 16 a la derecha. `onToggle` todavía no está conectado (T8).
+- Tests nuevos en `test/ui/building_badge_test.dart` (5): contenido, orden, tamaños de la caja y de la zona táctil más `iOSTapTargetGuideline`, medidas y estilo del nombre. En `test/ui/app_theme_test.dart` se agregó 1 test de valor (`DsSize.s32`).
+- Rojo: `building_badge_test.dart` no cargaba porque faltaba `building_badge.dart`. Verde: 42 tests en los dos archivos.
+- Mutaciones, todas detectadas y revertidas: (a) caja de 44 → fallan 2.3 y medidas; (b) sin la separación de 8 → fallan medidas; (c) badge con el ancho del padre (`MainAxisSize.max`) → fallan medidas; (d) `Icon` agregado → fallan 2.2 contenido y medidas.
+- `flutter analyze`: sin issues. `flutter test`: 392 tests, todos pasan.
 
 ## T8 — `BuildingBadge`: casilla inerte y ancho máximo 240 con "…"
 
@@ -258,7 +309,18 @@ Tests en `test/ui/building_badge_test.dart`, con el mismo armado de T7 (`Materia
 
 **Decision log:**
 
+- 2026-12-11 — Toque: un `GestureDetector` con `behavior: HitTestBehavior.opaque` y `onTap: onToggle` envuelve solo la zona táctil de 44×44 (`BuildingBadge.tapZoneKey`), no todo el badge. Con `onToggle: null` el detector no tiene acción ni nodo de semántica con toque, así que tocar no hace nada.
+- 2026-12-11 — Guía de zona táctil: con una acción real, `iOSTapTargetGuideline` ahora mide el nodo de la zona y pasa con 44×44; no hizo falta agrandarla. Se comprobó que mide de verdad: si la acción se pasa a la caja de 32×32, el test 2.3 falla con "Tappable objects should be at least Size(44.0, 44.0)".
+- 2026-12-11 — Ancho máximo: `static const double maxWidth = 240` en `BuildingBadge`, aplicado con un `ConstrainedBox(maxWidth)` alrededor de la fila; no es un token del DS ni va a `app_theme_test.dart`. El nombre va en un `Flexible` (ajuste suelto), así que un nombre corto conserva su ancho y uno largo recibe lo que queda (178) y se corta con "…".
+- 2026-12-11 — El test 2.5 importa `RenderParagraph` desde `package:flutter/rendering.dart` (`show RenderParagraph`), porque `material_ui` no lo reexporta. En el test 2.4 sin `onToggle` el toque usa `warnIfMissed: false`: sin acción la zona puede no recibir el toque, y lo que se verifica es que no lance ni cambie nada.
+
 **Outcome:**
+
+- `lib/ui/building_badge.dart`: la zona táctil llama a `onToggle` (si no es `null`); constante `BuildingBadge.maxWidth = 240`; el nombre en un `Flexible` con `maxLines: 1`, `softWrap: false` y `overflow: TextOverflow.ellipsis`. Sigue siendo `StatelessWidget`.
+- Tests nuevos en `test/ui/building_badge_test.dart` (3): 2.4 sin `onToggle` (no lanza y nada cambia), 2.4 con `onToggle` (la zona lo llama una vez, el nombre no) y 2.5 (nombre largo: badge de 240×44, nombre de `x = 46` a `x = 224`, `maxLines == 1`, `ellipsis`, `didExceedMaxLines == true`, 20 de alto). Los 5 tests de T7 pasan sin cambios.
+- Rojo: primero no compilaba (faltaba `BuildingBadge.maxWidth`); con la constante agregada fallaban 2.4 con `onToggle` (0 llamadas en lugar de 1) y 2.5 (ancho 398 en lugar de 240). El test 2.4 sin `onToggle` ya pasaba, como resguardo. Verde: 8 tests en el archivo.
+- Mutaciones, todas detectadas y revertidas: (a) ignorar `onToggle` → falla 2.4 con `onToggle`; (b) todo el badge como zona táctil → falla 2.4 con `onToggle` (2 llamadas); (c) sin el ancho máximo → falla 2.5 (398); (d) sin `maxLines`/`softWrap`/`ellipsis` → falla 2.5; extra: acción solo en la caja de 32×32 → falla 2.3 por `iOSTapTargetGuideline`.
+- `flutter analyze`: sin issues. `flutter test`: 395 tests, todos pasan.
 
 ## T9 — `BuildingBadgeLayer`: badge solo con hábito, con su nombre y la casilla inerte
 
@@ -281,7 +343,17 @@ Tests en `test/ui/building_badge_layer_test.dart`, sin montar el juego, con el a
 
 **Decision log:**
 
+- 2026-12-11 — Rojo en dos pasos: primero el test no compilaba (faltaba `building_badge_layer.dart`); después, con un esqueleto que siempre devuelve `SizedBox.shrink()`, fallaron los tres casos con hábito y 2.1 pasó como resguardo.
+- 2026-12-11 — En el test 2.4 el toque usa `warnIfMissed: false`, igual que en T8: con `onToggle: null` la zona táctil no tiene acción y puede no recibir el toque; lo que se verifica es que no lance y que el hábito guardado siga siendo el mismo (`same(h)`).
+- 2026-12-11 — `onToggle: null` se escribe explícito en la capa aunque es el valor por defecto, para dejar a la vista que la casilla es inerte en esta feature; `flutter_lints` no lo marca.
+
 **Outcome:**
+
+- Nuevo `lib/ui/building_badge_layer.dart`: `BuildingBadgeLayer` (`ConsumerWidget`) observa `habitStoreProvider` con `ref.watch`; sin hábito devuelve `SizedBox.shrink()` y con hábito un `BuildingBadge(name: habit.name, checked: false, onToggle: null)`, sin ubicar (la posición es T10). Importa solo `flutter_riverpod`, `material_ui`, `habit_providers.dart` y `building_badge.dart` (verificado con búsqueda).
+- Tests nuevos en `test/ui/building_badge_layer_test.dart` (4): 2.1 sin hábito, 2.2 con hábito guardado, 2.2 al crear y 2.4 casilla inerte.
+- Verde: 4 tests en el archivo.
+- Mutaciones, todas detectadas y revertidas: (a) nombre fijo "Leer 20 minutos" → falla 2.2 al crear; (b) `ref.read` en lugar de `ref.watch` → falla 2.2 al crear; (c) `onToggle` que borra el hábito del store → falla 2.4; (d) badge siempre visible, aun sin hábito → fallan 2.1 y 2.2 al crear.
+- `flutter analyze`: sin issues. `flutter test`: 399 tests, todos pasan.
 
 ## T10 — `BuildingBadgeLayer`: posición sobre la parcela según la cámara
 
@@ -305,7 +377,18 @@ Tests en `test/ui/building_badge_layer_test.dart`, grupo nuevo, con el armado de
 
 **Decision log:**
 
+- 2026-12-11 — Centro de la parcela: se calcula con `MapConfig.plotSize / 2` (no con `+ 1` literal), igual que `BuildingComponent._center` de T5, para que el ancla del badge y el del edificio salgan del mismo cálculo. Eso suma un import que la lista de la descripción no nombra: `lib/game/map_config.dart` (Dart puro, sin Flame).
+- 2026-12-11 — La altura máxima del encuadre es `BuildingBadgeLayer.buildingFrameHeight = 128` (constante pública con nombre en la capa). El ancla de mundo (centro de la parcela − 128) se calcula fuera del `LayoutBuilder`; dentro solo se pasa a pantalla con `worldToScreen` y el centro `constraints.biggest / 2`.
+- 2026-12-11 — Test 3.4: `tester.getSize` mide el tamaño de layout y no ve transformaciones de pintado; con la mutación `Transform.scale(scale: view.zoom)` el test original (solo `getSize`) pasaba. Se agregó al mismo test la comparación del tamaño en pantalla (`getBottomRight − getTopLeft`, que sí pasan por las transformaciones) contra el de layout, para los tres zooms.
+- 2026-12-11 — Rojo: con el badge sin ubicar de T9 fallaron 3.2, 3.3 y 3.5; 3.4 pasó como resguardo (el badge sin ubicar no se escala).
+- 2026-12-11 — Capas: los imports de `building_badge_layer.dart` son `dart:math`, `flutter_riverpod`, `material_ui`, `camera_view_provider.dart`, `habit_providers.dart`, `camera_math.dart`, `iso_projection.dart`, `map_config.dart` y `building_badge.dart`; nada de Flame (verificado con búsqueda).
+
 **Outcome:**
+
+- `lib/ui/building_badge_layer.dart`: con hábito, la capa observa `cameraViewProvider` con `ref.watch`, calcula el ancla `worldToScreen(centro de la parcela − (0, 128), vista, constraints.biggest / 2)` dentro de un `LayoutBuilder` y ubica el `BuildingBadge` en un `Stack` propio (recorte por defecto) con `Positioned(left: ancla.x, top: ancla.y)` y `FractionalTranslation(Offset(-0.5, -1))`. Sin corrección fuera de pantalla. Sin hábito sigue devolviendo `SizedBox.shrink()`.
+- Tests nuevos en `test/ui/building_badge_layer_test.dart`, grupo `position over the plot` (4), pantalla de 400×800 con `devicePixelRatio` 1 y hábito en `Plot(6, 7)`: 3.2 vista inicial `(168, 256)`; 3.3 zoom 2 `(136, 112)` y centro `(-32, 112)` `(200, 400)`; 3.4 mismo tamaño (layout y en pantalla) con zoom 0,5, 1 y 2,5; 3.5 centro `(1000, 1000)`: sin excepciones, en el árbol y en `(-832, -488)`. Los 4 tests de T9 pasan sin cambios.
+- Mutaciones, todas detectadas y revertidas: (a) sin elevar 128 → fallan 3.2, 3.3 y 3.5; (b) esquina de la parcela sin el `+ 1` → fallan 3.2, 3.3 y 3.5; (c) `ref.read` en lugar de `ref.watch` → fallan 3.3 y 3.5; dividir por el zoom → falla 3.3; (d) ancla en la esquina superior izquierda (sin `FractionalTranslation`) → fallan 3.2, 3.3 y 3.5; (e) badge escalado con `Transform.scale(view.zoom)` → fallan 3.3 y 3.4 (3.4 recién con el tamaño en pantalla); ancla recortada a la pantalla → falla 3.5.
+- `flutter analyze`: sin issues. `flutter test`: 403 tests, todos pasan.
 
 ## T11 — `CityApp`: capa del badge entre el juego y `BottomPanel`
 
@@ -331,7 +414,16 @@ Tests en `test/ui/city_app_test.dart`, grupo nuevo `building badge`, con `pumpCi
 
 **Decision log:**
 
+- 2026-12-11 — No hizo falta el diferido con `Future.microtask`: al arrancar con el hábito guardado, la publicación de `onLoad` en `cameraViewProvider` mientras la capa lo observa no lanza (`tester.takeException()` es `null`), igual que en T3. `CityGame` no cambia; todas las publicaciones siguen siendo sincrónicas.
+- 2026-12-11 — Rojo: antes de agregar la capa fallaron 4 de los 5 tests nuevos (1.2 / 2.2, 1.3 / 4.2, 3.3 y orden). 1.1 / 2.1 pasó como resguardo: sin capa tampoco hay badge.
+- 2026-12-11 — La mutación de fondo opaco se aplicó de forma temporal dentro de `BuildingBadgeLayer` (no en `CityApp`), para que no la detecte el test de orden y se vea qué test atrapa la absorción de toques. Con fondo solo cuando hay hábito, la detecta 3.3; los tests previos de toque con hábito ("6.5 / 6.6 / 6.8" y "8.1 / 8.2") esperan que el toque no cambie nada, así que no la distinguen. Con fondo también sin hábito, fallan además "a scene tap goes through while the plot card is shown" y "1.1: confirming the plot opens the form", entre otros.
+
 **Outcome:**
+
+- `lib/ui/city_app.dart`: `const Positioned.fill(child: BuildingBadgeLayer())` entre `RiverpodAwareGameWidget` y el `Align` de `BottomPanel`, import de `building_badge_layer.dart` y comentario de la clase actualizado (el badge flota sobre la escena, debajo del panel, sin fondo). `BuildingBadge`, `BuildingBadgeLayer` y `CityGame` no cambian.
+- Tests nuevos en `test/ui/city_app_test.dart`, grupo `building badge` (5): 1.1 / 2.1 sin hábito; 1.2 / 2.2 flujo completo con toques en `Plot(4, 7)` (edificio en estado 0, badge "Leer" sin marcar, sin "Parcela marcada" ni `Icon`, centro inferior `(200, 272)`); 1.3 / 4.2 arranque con hábito guardado en `Plot(12, 3)` (sin excepciones, edificio y badge en `(200, 272)`); 3.3 arrastre desde `(200, 500)` que mueve el `viewfinder` y el badge lo mismo que la parcela; orden de los hijos del `Stack`. Los tests previos pasan sin cambios.
+- Mutaciones, todas detectadas y revertidas: (a) capa encima de `BottomPanel` → falla el test de orden; (b) sin capa → fallan 1.2 / 2.2, 1.3 / 4.2, 3.3 y orden; (c) fondo opaco en la capa con hábito → falla 3.3; con fondo también sin hábito → fallan además los toques de escena previos.
+- `flutter analyze`: sin issues. `flutter test`: 408 tests, todos pasan.
 
 ## T12 — Estilo de `BuildingBadge`: pill, sombra, casilla vacía y color del nombre
 
@@ -360,7 +452,11 @@ Tests en `test/ui/building_badge_test.dart`, grupo nuevo `style`, con el armado 
 
 **Decision log:**
 
+- 2026-12-11 — Los tokens se leen de `ds_tokens` (`context.ds`, `DsShadow.md`, `DsRadius`, `DsBorderWidth`) en lugar de `AppColors`/`AppShapes` (`context/decisions.md`, 2026-12-10); la pill lleva la `Key` `BuildingBadge.pillKey`. El test de valor de `DsShadow.md` está en `app_theme_test.dart`.
+
 **Outcome:**
+
+Hecha. Pill `surface.overlay` con `shadow.md`, casilla vacía con borde `checkboxBorder` de 2 px y `radius.8`, nombre en `text.default`. Commiteada junto con el padding de la corrección de T13 (mismas líneas de `building_badge.dart`).
 
 ## T13 — Verificación manual en el A55
 
@@ -372,9 +468,9 @@ Tests en `test/ui/building_badge_test.dart`, grupo nuevo `style`, con el armado 
 Tarea sin test automático (design.md, Estrategia de testing, Manual en el A55). Cubre lo que los tests no pueden medir en el dispositivo real: el parecido del dibujo con el lienzo, el estilo del badge, el seguimiento del mapa con gestos reales, los fps y la persistencia entre aperturas reales. Los pasos los hace el usuario; quien ejecuta la tarea los guía de a uno y anota la respuesta.
 
 1. **Arranque limpio (`flutter run` en el Samsung A55).** Si ya hay un hábito guardado de pruebas anteriores, borrar los datos de la app (Ajustes → Aplicaciones → Ciudad de Hábitos → Almacenamiento → Borrar datos). Ver la bienvenida, sin edificio ni badge.
-2. **Crear.** Tocar una parcela válida cerca de árboles → "Construir acá" → escribir un nombre largo (24 caracteres) → "Empezar obra". Aparece el edificio en estado 0 sobre la parcela y el badge encima, con solo la casilla vacía a la izquierda y el nombre cortado con "…" en una línea: sin badge de etapa, sin "Parcela marcada" y sin bandera en el badge (las banderas están solo en las estacas del dibujo).
+2. **Crear.** Tocar una parcela válida cerca de árboles → "Construir acá" → escribir un nombre largo (24 caracteres) → "Empezar obra". Aparece el edificio en estado 0 sobre la parcela y el badge debajo de ella, con solo la casilla vacía a la izquierda y el nombre cortado con "…" en una línea: sin badge de etapa, sin "Parcela marcada" y sin bandera en el badge (las banderas están solo en las estacas del dibujo).
 3. **Dibujo.** Acercar al máximo y comparar el estado 0 con la etapa "Parcela marcada" de `sources/screenshots/Etapas de obra@2x.png`: pasto con franjas, plataforma de 2 px, 4 estacas con banderines, cinta naranja y crema, cartel de obra. Los árboles que quedan delante de la parcela la tapan y los de atrás quedan detrás.
-4. **Badge.** Comparar el badge con "Badge del edificio" de `context/design-system.md`: pill `surface.overlay` con `shadow.md`, casilla vacía de 32×32 con borde y esquinas de `radius.8`, nombre 14/20/700 en `text.default`, alto 44 y ancho máximo 240. Confirmar que no hay badge de etapa. Tocar la casilla: no pasa nada (ni cambia el badge ni el edificio).
+4. **Badge.** Comparar el badge con "Badge del edificio" de `context/design-system.md`: pill `surface.overlay` con `shadow.md`, casilla vacía de 32×32 con borde y esquinas de `radius.8`, nombre 14/20/700 en `text.default`, alto 56 y ancho máximo 240. Confirmar que no hay badge de etapa. Tocar la casilla: no pasa nada (ni cambia el badge ni el edificio).
 5. **Seguir al mapa.** Arrastrar, pellizcar para acercar y alejar: el badge acompaña a la parcela sin retraso visible, con el mismo tamaño en pantalla; al sacar la parcela de la pantalla, el badge sale con ella.
 6. **Fps.** Con `showPerfOverlay = true` en `lib/ui/city_app.dart` (sin commitear) y `flutter run --profile`, arrastrar y hacer zoom unos segundos con el edificio y el badge visibles. Volver `showPerfOverlay` a `false`.
 7. **Reabrir.** Cerrar la app del todo (quitarla de recientes) y abrirla desde el ícono: la escena arranca centrada en la parcela, con el mismo edificio y el mismo badge.
@@ -391,4 +487,8 @@ Tarea sin test automático (design.md, Estrategia de testing, Manual en el A55).
 
 **Decision log:**
 
+- 2026-12-11 — Corrección de la revisión en el A55 (decisión del usuario; `context/decisions.md`, 2026-12-11): el badge tapaba la obra y se veía apretado. (1) Posición: el badge pasa debajo de la parcela; su borde superior, centrado en horizontal, queda 8 px de pantalla debajo de la esquina sur, `worldToScreen(tileToWorld(Point(plot.x + plotSize, plot.y + plotSize)), vista, centro) + (0, 8)` con `FractionalTranslation(Offset(-0.5, 0))`; se borra `BuildingBadgeLayer.buildingFrameHeight`. (2) Medidas: alto `DsSize.s56`; la zona táctil pasa a 56×56 (sigue cumpliendo el mínimo de 44×44) con la caja de 32×32 a `DsSpacing.s12` del borde superior, inferior e izquierdo; la zona ya se extiende `56 − 12 − 32 = 12` a la derecha de la caja, que es toda la separación de `DsSpacing.s12`, así que después de ella se suma `12 − 12 = 0`; el nombre arranca en `x = 56` y termina `DsSpacing.s20` antes del borde derecho (con un nombre largo, de `x = 56` a `x = 220`). Se actualizaron los tests de medidas y 2.3 de `building_badge_test.dart` y los de posición (3.2, 3.3, 3.5) de `building_badge_layer_test.dart`.
+
 **Outcome:**
+
+Hecha el 2026-12-11. La primera revisión en el A55 llevó el badge debajo de la parcela y le dio más aire (ver Decision log). Con la corrección, el usuario confirmó que todo se ve bien en el dispositivo. `flutter analyze` sin issues y 411 tests en verde.

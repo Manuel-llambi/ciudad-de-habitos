@@ -1,6 +1,9 @@
+import 'package:ciudad_de_habitos/domain/building_stage.dart';
+import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/habit_exceptions.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
+import 'package:ciudad_de_habitos/game/building/building_component.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/plot/ghost_plot_component.dart';
@@ -100,5 +103,71 @@ void main() {
 
     expect(decorOf(game), hasLength(45));
     expect(game.camera.viewfinder.position, isVectorCloseTo(0, 256));
+  });
+
+  group('building', () {
+    Iterable<BuildingComponent> buildingsOf(CityGame game) =>
+        game.world.children.whereType<BuildingComponent>();
+
+    void expectOneBuildingOnPlot(CityGame game) {
+      final buildings = buildingsOf(game);
+      expect(buildings, hasLength(1));
+      final building = buildings.single;
+      expect(building.plot, plot);
+      expect(building.stage, BuildingStage.plotMarked);
+      // tileToWorld(13, 4), the middle of the plot's rhombus.
+      expect(building.position, isVectorCloseTo(288, 272));
+    }
+
+    testWidgets('1.1 without a habit there is no building', (tester) async {
+      final game = await pumpGame(tester);
+
+      expect(buildingsOf(game), isEmpty);
+    });
+
+    testWidgets('1.2 creating the habit adds one building on its plot', (
+      tester,
+    ) async {
+      final game = await pumpGame(tester);
+
+      await createHabit(tester);
+      await tester.pump();
+
+      expectOneBuildingOnPlot(game);
+    });
+
+    testWidgets('1.3 a saved habit shows its building on mount', (
+      tester,
+    ) async {
+      final habit = Habit.create(
+        name: 'Leer',
+        reminder: ReminderTime(21, 0),
+        plot: plot,
+        seed: 1,
+      );
+      final game = await pumpCityGame(
+        tester,
+        overrides: [initialHabitProvider.overrideWithValue(habit)],
+      );
+      // A component added to a mounted parent mounts one frame after its
+      // async onLoad completes.
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expectOneBuildingOnPlot(game);
+    });
+
+    testWidgets('7.2 a failed save adds no building', (tester) async {
+      final game = await pumpGame(tester);
+      fake.failNext = true;
+
+      await expectLater(
+        createHabit(tester),
+        throwsA(isA<HabitStorageException>()),
+      );
+      await tester.pump();
+
+      expect(buildingsOf(game), isEmpty);
+    });
   });
 }

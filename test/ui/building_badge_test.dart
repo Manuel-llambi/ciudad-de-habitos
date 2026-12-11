@@ -1,0 +1,217 @@
+import 'package:ciudad_de_habitos/ui/app_colors.dart';
+import 'package:ciudad_de_habitos/ui/app_theme.dart';
+import 'package:ciudad_de_habitos/ui/building_badge.dart';
+import 'package:ds_tokens/ds_tokens.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'test_text_theme.dart';
+
+const _name = 'Leer 20 minutos';
+
+/// Mounts [badge] centered on the screen, with loose constraints so it takes
+/// its own size, and no Scaffold or Material above it.
+Future<void> pumpBadge(WidgetTester tester, BuildingBadge badge) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildAppTheme(textTheme: testTextTheme),
+      home: Center(child: badge),
+    ),
+  );
+}
+
+final _badge = find.byType(BuildingBadge);
+final _pill = find.byKey(BuildingBadge.pillKey);
+final _box = find.byKey(BuildingBadge.checkboxKey);
+final _tapZone = find.byKey(BuildingBadge.tapZoneKey);
+final _nameText = find.descendant(of: _badge, matching: find.text(_name));
+
+void main() {
+  testWidgets('2.2: shows only the name and an empty checkbox, no icon', (
+    tester,
+  ) async {
+    await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+
+    expect(find.text(_name), findsOneWidget);
+    expect(
+      find.descendant(of: _badge, matching: find.byType(Text)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: _badge, matching: find.byType(Icon)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('2.2: the checkbox is to the left of the name', (tester) async {
+    await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+
+    expect(
+      tester.getTopRight(_box).dx,
+      lessThan(tester.getTopLeft(_nameText).dx),
+    );
+  });
+
+  testWidgets('2.3: the checkbox is 32x32 and its tap zone 56x56', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpBadge(
+      tester,
+      BuildingBadge(name: _name, checked: false, onToggle: () {}),
+    );
+
+    expect(tester.getSize(_box), const Size(32, 32));
+    expect(tester.getSize(_tapZone), const Size(56, 56));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    handle.dispose();
+  });
+
+  testWidgets('design: measurements from the top left of the badge', (
+    tester,
+  ) async {
+    await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+
+    final badge = tester.getRect(_badge);
+    final box = tester.getRect(_box);
+    final name = tester.getRect(_nameText);
+
+    expect(badge.height, moreOrLessEquals(56, epsilon: 0.5));
+    expect(box.left - badge.left, moreOrLessEquals(12, epsilon: 0.5));
+    expect(box.top - badge.top, moreOrLessEquals(12, epsilon: 0.5));
+    expect(badge.bottom - box.bottom, moreOrLessEquals(12, epsilon: 0.5));
+    expect(name.left - box.right, moreOrLessEquals(12, epsilon: 0.5));
+    expect(name.left - badge.left, moreOrLessEquals(56, epsilon: 0.5));
+    expect(name.center.dy, moreOrLessEquals(badge.center.dy, epsilon: 0.5));
+    expect(badge.width, moreOrLessEquals(56 + name.width + 20, epsilon: 0.5));
+  });
+
+  testWidgets('design: the name uses bodyStrong (14/20/700)', (tester) async {
+    await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+
+    final style = tester.widget<Text>(_nameText).style!;
+    expect(style.fontSize, 14);
+    expect(style.height, 20 / 14);
+    expect(style.fontWeight, FontWeight.w700);
+  });
+
+  testWidgets('2.4: with onToggle null, tapping the checkbox changes nothing', (
+    tester,
+  ) async {
+    await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+    final badgeBefore = tester.getRect(_badge);
+    final boxBefore = tester.getRect(_box);
+
+    // With no action the zone may not take the hit; the tap must still be safe.
+    await tester.tap(_tapZone, warnIfMissed: false);
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(_name), findsOneWidget);
+    expect(
+      find.descendant(of: _badge, matching: find.byType(Icon)),
+      findsNothing,
+    );
+    expect(tester.getRect(_badge), badgeBefore);
+    expect(tester.getRect(_box), boxBefore);
+  });
+
+  testWidgets('2.4 (support): the tap zone calls onToggle, the name does not', (
+    tester,
+  ) async {
+    var calls = 0;
+    await pumpBadge(
+      tester,
+      BuildingBadge(name: _name, checked: false, onToggle: () => calls++),
+    );
+
+    await tester.tap(_tapZone);
+    await tester.pump();
+    expect(calls, 1);
+
+    await tester.tap(_nameText);
+    await tester.pump();
+    expect(calls, 1);
+  });
+
+  testWidgets('2.5: a long name is cut with an ellipsis at 240 wide', (
+    tester,
+  ) async {
+    const longName = 'WWWWWWWWWWWWWWWWWWWWWWWW';
+    await pumpBadge(
+      tester,
+      const BuildingBadge(name: longName, checked: false),
+    );
+    final longText = find.descendant(of: _badge, matching: find.text(longName));
+
+    final badge = tester.getRect(_badge);
+    final name = tester.getRect(longText);
+    expect(badge.width, moreOrLessEquals(BuildingBadge.maxWidth, epsilon: 0.5));
+    expect(badge.width, moreOrLessEquals(240, epsilon: 0.5));
+    expect(badge.height, moreOrLessEquals(56, epsilon: 0.5));
+    expect(name.left - badge.left, moreOrLessEquals(56, epsilon: 0.5));
+    expect(name.right - badge.left, moreOrLessEquals(220, epsilon: 0.5));
+
+    final text = tester.widget<Text>(longText);
+    expect(text.maxLines, 1);
+    expect(text.overflow, TextOverflow.ellipsis);
+
+    final paragraph = tester.renderObject<RenderParagraph>(longText);
+    expect(paragraph.didExceedMaxLines, isTrue);
+    expect(paragraph.size.height, moreOrLessEquals(20, epsilon: 0.5));
+  });
+
+  group('style', () {
+    /// The decoration of the first DecoratedBox at or below [of].
+    BoxDecoration decorationOf(WidgetTester tester, Finder of) {
+      final box = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: of,
+              matching: find.byType(DecoratedBox),
+              matchRoot: true,
+            )
+            .first,
+      );
+      return box.decoration as BoxDecoration;
+    }
+
+    testWidgets('2.6: the badge is a surface.overlay pill with shadow.md', (
+      tester,
+    ) async {
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+
+      final d = decorationOf(tester, _pill);
+      expect(d.color, DsColors.light.surfaceOverlay);
+      expect(d.borderRadius, BorderRadius.circular(DsRadius.full));
+      expect(d.boxShadow, DsShadow.md);
+      expect(d.border, isNull);
+      expect(tester.getSize(_pill).height, moreOrLessEquals(56, epsilon: 0.5));
+    });
+
+    testWidgets('2.6: the empty checkbox has bg, a 2 px border and radius.8', (
+      tester,
+    ) async {
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+
+      final d = decorationOf(tester, _box);
+      expect(d.color, DsColors.light.bgDefault);
+      expect(d.border, Border.all(color: AppColors.checkboxBorder, width: 2));
+      expect(d.borderRadius, BorderRadius.circular(8));
+      expect(tester.getSize(_box), const Size(32, 32));
+    });
+
+    testWidgets('2.6: the name is text.default and keeps 14/20/700', (
+      tester,
+    ) async {
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+
+      final style = tester.widget<Text>(_nameText).style!;
+      expect(style.color, DsColors.light.textDefault);
+      expect(style.fontSize, 14);
+      expect(style.height, 20 / 14);
+      expect(style.fontWeight, FontWeight.w700);
+    });
+  });
+}

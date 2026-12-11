@@ -1,8 +1,8 @@
 # Spec general: Ciudad de Hábitos
 
-**Última actualización:** 2026-12-08
+**Última actualización:** 2026-12-11
 **Estado:** Aprobado (2026-12-07)
-**Fuentes:** `sources/brief/MVP 1 - Ciudad de Hábitos (Flutter + Flame).md` (principal), `sources/brief/Mecánicas y Especificaciones de la Ciudad de Hábitos.md`, `sources/brief/Guía Técnica para Desarrollar la Ciudad de Hábitos.md`
+**Fuentes:** `sources/brief/MVP 1 - Ciudad de Hábitos (Flutter + Flame).md` (principal), `sources/brief/Mecánicas y Especificaciones de la Ciudad de Hábitos.md`, `sources/brief/Guía Técnica para Desarrollar la Ciudad de Hábitos.md`, `sources/brief/Content System - Ciudad de Habitos.md` (textos de la app)
 
 > Este spec cubre el **MVP 1**. La visión completa del producto (calles, energía, abandono, derrumbe, varios tipos de edificio) está en `sources/brief/` y queda fuera de alcance hasta que se decida el paso siguiente.
 
@@ -86,7 +86,7 @@ Las apps de hábitos usan una racha binaria que vuelve a cero al fallar un día,
 | Selección de parcela y validez | [docs/specs/2026-12-08-plot-selection/](../docs/specs/2026-12-08-plot-selection/) (hecha 2026-12-08) |
 | Formulario y guardado local del hábito | [docs/specs/2026-12-09-habit-form/](../docs/specs/2026-12-09-habit-form/) (hecha 2026-12-10) |
 | Formulario y guardado local del hábito | TODO |
-| Edificio en estado 0 y badge | TODO |
+| Edificio en estado 0 y badge | [docs/specs/2026-12-10-building-state-0/](../docs/specs/2026-12-10-building-state-0/) (hecha 2026-12-11) |
 | Casilla de cumplido, animación de avance y cambio de día | TODO |
 | Detalle del hábito | TODO |
 | Herramientas de prueba (modo desarrollo) | TODO |

@@ -138,6 +138,24 @@ void main() {
     ]);
   });
 
+  test('ds_tokens has the DS tokens of the building badge', () {
+    expect(DsSize.s32, 32);
+    expect(DsShadow.md, const [
+      BoxShadow(
+        color: Color(0x1A181A1C),
+        offset: Offset(0, 4),
+        blurRadius: 8,
+        spreadRadius: -2,
+      ),
+      BoxShadow(
+        color: Color(0x0F181A1C),
+        offset: Offset(0, 2),
+        blurRadius: 4,
+        spreadRadius: -2,
+      ),
+    ]);
+  });
+
   group('buildAppTheme', () {
     test('maps the color scheme to the design tokens', () {
       final scheme = buildAppTheme(textTheme: base).colorScheme;

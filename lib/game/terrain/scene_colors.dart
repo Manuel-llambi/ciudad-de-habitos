@@ -12,6 +12,10 @@ abstract final class SceneColors {
   static const grassDark = Color(0xFFAED493);
   static const grassTuft = Color(0xFF8FC074);
   static const cloud = Color(0xFFFFF8EE);
+  static const lotGrass = Color(0xFFC5E3A6);
+  static const lotGrassStripe = Color(0xFFBBDC9B);
+  static const plotSideLight = Color(0xFFF6E3C3);
+  static const plotSideShadow = Color(0xFFE3C9A0);
 
   // Vegetation, rock and flowers.
   static const treeLight = Color(0xFF7CC672);

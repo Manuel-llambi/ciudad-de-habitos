@@ -1,6 +1,8 @@
+import 'package:ciudad_de_habitos/domain/building_stage.dart';
 import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
+import 'package:ciudad_de_habitos/game/building/building_component.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/map_config.dart';
@@ -9,6 +11,9 @@ import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/game/scatter/plot_clearing.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
 import 'package:ciudad_de_habitos/ui/app_colors.dart';
+import 'package:ciudad_de_habitos/ui/bottom_panel.dart';
+import 'package:ciudad_de_habitos/ui/building_badge.dart';
+import 'package:ciudad_de_habitos/ui/building_badge_layer.dart';
 import 'package:ciudad_de_habitos/ui/city_app.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:ciudad_de_habitos/ui/plot_card.dart';
@@ -346,6 +351,165 @@ void main() {
       await tester.pump();
       expect(containerOf(tester).read(plotSelectionProvider), const NoPlot());
       expect(find.text('Parcela lista'), findsNothing);
+    });
+  });
+
+  group('building badge', () {
+    final savedHabit = Habit.create(
+      name: 'Leer',
+      reminder: ReminderTime(21, 0),
+      plot: const Plot(12, 3),
+      seed: 1,
+    );
+
+    final badge = find.byType(BuildingBadge);
+
+    Iterable<BuildingComponent> buildingsOf(CityGame game) =>
+        game.world.children.whereType<BuildingComponent>();
+
+    /// The middle of the badge's top edge, in screen coordinates.
+    Offset topCenterOf(WidgetTester tester) =>
+        (tester.getTopLeft(badge) + tester.getTopRight(badge)) / 2;
+
+    void expectOffsetClose(Offset actual, Offset expected) {
+      expect(actual.dx, closeTo(expected.dx, 0.5));
+      expect(actual.dy, closeTo(expected.dy, 0.5));
+    }
+
+    /// Creates the habit 'Leer' on the plot at (4, 7) with real taps.
+    Future<void> createWithTaps(WidgetTester tester) async {
+      await tester.tapAt(const Offset(129.6, 352));
+      await tester.pump();
+      await tester.tap(_buttonOf('Construir acá'));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).at(0), 'Leer');
+      await tester.pump();
+      await tester.ensureVisible(_buttonOf('Empezar obra'));
+      await tester.pump();
+      await tester.tap(_buttonOf('Empezar obra'));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('1.1 / 2.1: no habit, no building and no badge', (
+      tester,
+    ) async {
+      final game = await pumpCityApp(tester);
+
+      expect(badge, findsNothing);
+      expect(buildingsOf(game), isEmpty);
+      expect(find.text(_welcome), findsOneWidget);
+    });
+
+    testWidgets('1.2 / 2.2: creating the habit shows building and badge', (
+      tester,
+    ) async {
+      final game = await pumpCityApp(
+        tester,
+        overrides: [
+          habitRepositoryProvider.overrideWithValue(FakeHabitRepository()),
+        ],
+      );
+
+      await createWithTaps(tester);
+
+      final building = buildingsOf(game).single;
+      expect(building.plot, const Plot(4, 7));
+      expect(building.stage, BuildingStage.plotMarked);
+      expect(badge, findsOneWidget);
+      final widget = tester.widget<BuildingBadge>(badge);
+      expect(widget.name, 'Leer');
+      expect(widget.checked, isFalse);
+      expect(
+        find.descendant(of: badge, matching: find.text('Leer')),
+        findsOneWidget,
+      );
+      expect(find.text('Parcela marcada'), findsNothing);
+      expect(
+        find.descendant(of: badge, matching: find.byType(Icon)),
+        findsNothing,
+      );
+      // Centered on the plot at zoom 1: south corner 32 below the center (400),
+      // plus the 8 px gap.
+      expectOffsetClose(topCenterOf(tester), const Offset(200, 440));
+    });
+
+    testWidgets('1.3 / 4.2: a saved habit opens with building and badge', (
+      tester,
+    ) async {
+      final game = await pumpCityApp(
+        tester,
+        overrides: [initialHabitProvider.overrideWithValue(savedHabit)],
+      );
+
+      expect(tester.takeException(), isNull);
+      final building = buildingsOf(game).single;
+      expect(building.plot, const Plot(12, 3));
+      expect(building.stage, BuildingStage.plotMarked);
+      expect(badge, findsOneWidget);
+      expect(tester.widget<BuildingBadge>(badge).name, 'Leer');
+      // Centered on the plot at zoom 1: south corner 32 below the center (400),
+      // plus the 8 px gap.
+      expectOffsetClose(topCenterOf(tester), const Offset(200, 440));
+    });
+
+    testWidgets('3.3: dragging the map moves the badge with the plot', (
+      tester,
+    ) async {
+      final game = await pumpCityApp(
+        tester,
+        overrides: [
+          habitRepositoryProvider.overrideWithValue(FakeHabitRepository()),
+        ],
+      );
+      await createWithTaps(tester);
+
+      final viewfinder = game.camera.viewfinder;
+      final oldCenter = viewfinder.position.clone();
+      final oldBadge = topCenterOf(tester);
+
+      await tester.dragFrom(const Offset(200, 500), const Offset(-100, 0));
+      await tester.pump();
+
+      final newCenter = viewfinder.position.clone();
+      final zoom = viewfinder.zoom;
+      expect(newCenter, isNot(isVectorCloseTo(oldCenter.x, oldCenter.y)));
+      final moved = topCenterOf(tester) - oldBadge;
+      final expected = Offset(
+        (oldCenter.x - newCenter.x) * zoom,
+        (oldCenter.y - newCenter.y) * zoom,
+      );
+      expect(moved.distance, greaterThan(0.5));
+      expectOffsetClose(moved, expected);
+    });
+
+    testWidgets('the badge layer sits between the game and the panel', (
+      tester,
+    ) async {
+      await pumpCityApp(tester);
+
+      final stack = tester.widget<Stack>(
+        find
+            .ancestor(
+              of: find.byType(RiverpodAwareGameWidget<CityGame>),
+              matching: find.byType(Stack),
+            )
+            .first,
+      );
+      expect(stack.children, hasLength(3));
+      expect(stack.children[0], isA<RiverpodAwareGameWidget<CityGame>>());
+      expect(
+        stack.children[1],
+        isA<Positioned>().having(
+          (p) => p.child,
+          'child',
+          isA<BuildingBadgeLayer>(),
+        ),
+      );
+      expect(
+        stack.children[2],
+        isA<Align>().having((a) => a.child, 'child', isA<BottomPanel>()),
+      );
     });
   });
 
