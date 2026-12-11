@@ -36,6 +36,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Pendientes
 
+- Feature de animación: sumar una animación corta de inicio de obra al crear el hábito, para que el estado 0 no aparezca de la nada (pedido del usuario, 2026-12-11).
 - Resolver la pregunta abierta de `context/spec.md` (nombre de la ciudad editable).
 - Completar los `TODO:` de `context/`.
 - Paquete de tokens del DS para Dart (lo arma el usuario), que reemplace los valores escritos a mano en `lib/ui/`.
