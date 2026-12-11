@@ -86,7 +86,7 @@ Las apps de hábitos usan una racha binaria que vuelve a cero al fallar un día,
 | Selección de parcela y validez | [docs/specs/2026-12-08-plot-selection/](../docs/specs/2026-12-08-plot-selection/) (hecha 2026-12-08) |
 | Formulario y guardado local del hábito | [docs/specs/2026-12-09-habit-form/](../docs/specs/2026-12-09-habit-form/) (hecha 2026-12-10) |
 | Formulario y guardado local del hábito | TODO |
-| Edificio en estado 0 y badge | TODO |
+| Edificio en estado 0 y badge | [docs/specs/2026-12-10-building-state-0/](../docs/specs/2026-12-10-building-state-0/) (hecha 2026-12-11) |
 | Casilla de cumplido, animación de avance y cambio de día | TODO |
 | Detalle del hábito | TODO |
 | Herramientas de prueba (modo desarrollo) | TODO |
