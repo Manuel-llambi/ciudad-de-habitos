@@ -14,7 +14,7 @@ El badge del mapa lleva solo la casilla y el nombre, sin badge de etapa (require
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `worldToScreen`: inversa de `screenToWorld` | 3.1, 3.2 (soporte) | [x] Hecha |
-| T2 | `cameraViewProvider`: vista inicial y `set` | 3.3 (soporte) | [ ] Pendiente |
+| T2 | `cameraViewProvider`: vista inicial y `set` | 3.3 (soporte) | [x] Hecha |
 | T3 | `CityGame._apply` publica la vista en `cameraViewProvider` | 3.3, 1.3 (soporte) | [ ] Pendiente |
 | T4 | Tokens de parcela en `SceneColors` y dibujo del estado 0 | 1.4 | [ ] Pendiente |
 | T5 | `BuildingComponent`: anclaje, profundidad y `Picture` grabado una vez | 1.2 (soporte), 1.4 (soporte), 1.5 | [ ] Pendiente |
@@ -92,7 +92,15 @@ Crear `lib/game/camera/camera_view_provider.dart` (carpeta nueva) con `CameraVie
 
 **Decision log:**
 
+- El centro inicial se calcula con `tileToWorld(const Point(MapConfig.size / 2, MapConfig.size / 2))` en lugar de escribir `(0, 256)` fijo, para que siga al tamaño del mapa.
+- La notificación se verifica con un `container.listen` registrado antes de `set`, que guarda cada `next` en una lista; así se comprueba a la vez que hay exactamente una notificación y que trae la misma instancia.
+- Rojo: antes de implementar, el archivo de tests no compilaba (`Undefined name 'cameraViewProvider'`, archivo inexistente).
+- Prueba de los tests con mutaciones (revertidas): devolver el centro `Point(0, 0)` hace fallar el test de la vista inicial; devolver `Point(8, 8)` sin pasar por `tileToWorld`, también; dejar `set` sin efecto hace fallar el test de `set`.
+- Capas: los imports del archivo son solo `dart:math`, `flutter_riverpod`, `camera_math.dart`, `iso_projection.dart` y `map_config.dart`; la búsqueda no encuentra nada de `lib/ui/`, `package:flame` ni `package:flame_riverpod`.
+
 **Outcome:**
+
+Se creó `lib/game/camera/camera_view_provider.dart` con `CameraViewNotifier` (vista inicial en el centro del mapa, `(0, 256)`, con `MapConfig.initialZoom`; `set` reemplaza el estado) y `cameraViewProvider`, con el mismo patrón que `plotSelectionProvider`. Se agregó `test/game/camera/camera_view_provider_test.dart` con 2 tests: la vista inicial y `set` (misma instancia en el provider y una sola notificación con esa instancia). `CityGame` no cambió. `flutter analyze`: sin issues. `flutter test`: 363 tests pasan.
 
 ## T3 — `CityGame._apply` publica la vista en `cameraViewProvider`
 
