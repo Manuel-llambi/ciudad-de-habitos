@@ -1,9 +1,11 @@
 import 'package:ds_tokens/ds_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_colors.dart';
 import 'app_text_styles.dart';
+import 'ds_theme.dart';
 
-/// Badge that floats over the habit's plot: the done checkbox and the habit
+/// Badge that floats below the habit's plot: the done checkbox and the habit
 /// name ("Badge del edificio" in context/design-system.md), with no stage
 /// badge. Presentational: what it shows depends only on its fields.
 class BuildingBadge extends StatelessWidget {
@@ -13,6 +15,9 @@ class BuildingBadge extends StatelessWidget {
     required this.checked,
     this.onToggle,
   });
+
+  /// Key of the pill: the 56 high container, up to [maxWidth] wide.
+  static const pillKey = ValueKey('buildingBadge.pill');
 
   /// Key of the visible checkbox box.
   static const checkboxKey = ValueKey('buildingBadge.checkbox');
@@ -31,62 +36,82 @@ class BuildingBadge extends StatelessWidget {
   final VoidCallback? onToggle;
 
   /// Inset of the box inside its tap zone, on the top, bottom and left.
-  static const double _boxInset = DsSpacing.s6;
+  static const double _boxInset = DsSpacing.s12;
+
+  /// Side of the tap zone, which is also the badge height (context/decisions.md,
+  /// 2026-12-11); above the 44x44 minimum.
+  static const double _tapZone = DsSize.s56;
 
   /// The tap zone already reaches this far right of the box, so only the rest
   /// of the box-to-name gap is added after it.
-  static const double _tapZoneRightOfBox =
-      DsSize.s44 - _boxInset - DsSize.s32;
+  static const double _tapZoneRightOfBox = _tapZone - _boxInset - DsSize.s32;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.ds;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: maxWidth),
-      child: SizedBox(
-        height: DsSize.s44,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Only the tap zone reacts to taps; with a null onToggle it has
-            // no action at all.
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onToggle,
-              child: SizedBox.square(
-                key: tapZoneKey,
-                dimension: DsSize.s44,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: _boxInset),
-                    child: Container(
-                      key: checkboxKey,
-                      width: DsSize.s32,
-                      height: DsSize.s32,
-                      decoration: const BoxDecoration(
-                        borderRadius: BorderRadius.all(
-                          Radius.circular(DsRadius.r8),
+      child: DecoratedBox(
+        key: pillKey,
+        decoration: BoxDecoration(
+          color: colors.surfaceOverlay,
+          borderRadius: const BorderRadius.all(Radius.circular(DsRadius.full)),
+          boxShadow: DsShadow.md,
+        ),
+        child: SizedBox(
+          height: _tapZone,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Only the tap zone reacts to taps; with a null onToggle it has
+              // no action at all.
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onToggle,
+                child: SizedBox.square(
+                  key: tapZoneKey,
+                  dimension: _tapZone,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: _boxInset),
+                      child: Container(
+                        key: checkboxKey,
+                        width: DsSize.s32,
+                        height: DsSize.s32,
+                        // Empty checkbox; the checked one (success.default
+                        // with a check) comes with the checkbox feature.
+                        decoration: BoxDecoration(
+                          color: colors.bgDefault,
+                          border: Border.all(
+                            color: AppColors.checkboxBorder,
+                            width: DsBorderWidth.b2,
+                          ),
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(DsRadius.r8),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: DsSpacing.s8 - _tapZoneRightOfBox),
-            // Loose fit: a short name keeps its own width, a long one gets
-            // what is left up to maxWidth and is cut with an ellipsis.
-            Flexible(
-              child: Text(
-                name,
-                style: AppTextStyles.of(context).bodyStrong,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
+              const SizedBox(width: DsSpacing.s12 - _tapZoneRightOfBox),
+              // Loose fit: a short name keeps its own width, a long one gets
+              // what is left up to maxWidth and is cut with an ellipsis.
+              Flexible(
+                child: Text(
+                  name,
+                  style: AppTextStyles.of(context).bodyStrong
+                      .copyWith(color: colors.textDefault),
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-            const SizedBox(width: DsSpacing.s16),
-          ],
+              const SizedBox(width: DsSpacing.s20),
+            ],
+          ),
         ),
       ),
     );
