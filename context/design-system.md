@@ -1,12 +1,13 @@
 # Design system
 
-**Última actualización:** 2026-12-09
+**Última actualización:** 2026-12-11
 **Origen:** Tokens del DS del proyecto, repositorio `C:/Users/manue/Desktop/Prueba-DS-AI`, carpeta `packages/tokens/tokens/` (DTCG, un archivo por colección), y uso de esos tokens en los componentes de `packages/react/src/`. La escena isométrica sale del lienzo de diseño (artboards "Edificio inaugurado", "Etapas de obra" y "Elementos del terreno"). Lo marcado como **(propuesta)** todavía no está confirmado en `decisions.md`. Desde el 2026-12-09 el DS es la fuente de los tokens de la interfaz (ver `decisions.md`).
 
 ## Voz y tono
 
-- Textos de interfaz en español rioplatense, cercano y breve, como en el brief ("Elegí una parcela para construir tu hábito", "Construir acá", "Cancelar").
-- TODO: confirmar el idioma y el tono definitivos de la interfaz.
+- Los textos de interfaz siguen el Content System, `sources/brief/Content System - Ciudad de Habitos.md` (v1): voz, tono según el momento, vocabulario oficial, puntuación, longitudes, banco de mensajes y checklist antes de publicar un texto.
+- En resumen: español rioplatense con voseo, cercano y breve; botones y títulos en infinitivo y sin punto final ("Construir acá", "Cancelar").
+- TODO: confirmar la variante de español (pendiente abierto en la sección 11 del Content System).
 
 ## Principios
 
@@ -380,6 +381,7 @@ No entra en el MVP 1:
 ## Referencias
 
 - `sources/brief/` (especificación completa y prototipo web descrito ahí).
+- `sources/brief/Content System - Ciudad de Habitos.md`: cómo suenan los textos de la app (complementa este documento, que define cómo se ven).
 - `sources/screenshots/`: capturas del lienzo (`Edificio inaugurado@2x.png`, `Etapas de obra@2x.png`, `Elementos del terreno@2x.png`). TODO: capturas del prototipo web, si se necesitan.
 - Lienzo de diseño con las tres propuestas (edificio inaugurado, etapas de obra y elementos del terreno): https://claude.ai/artifact/Sx1W7xk4oQYZ4WWBekkcG4
 - **Fuente del DS:** repositorio `C:/Users/manue/Desktop/Prueba-DS-AI` (tokens en `packages/tokens/tokens/`, componentes en `packages/react/src/`, ADR 0007 a 0009 sobre tokens). Archivo de Figma `XsHRYuRuzQOj7FaXZ8KbIc`; los reportes de pantalla del skill `screen-design` viven en la página "Reportes de pantallas".

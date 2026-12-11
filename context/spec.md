@@ -1,8 +1,8 @@
 # Spec general: Ciudad de Hábitos
 
-**Última actualización:** 2026-12-08
+**Última actualización:** 2026-12-11
 **Estado:** Aprobado (2026-12-07)
-**Fuentes:** `sources/brief/MVP 1 - Ciudad de Hábitos (Flutter + Flame).md` (principal), `sources/brief/Mecánicas y Especificaciones de la Ciudad de Hábitos.md`, `sources/brief/Guía Técnica para Desarrollar la Ciudad de Hábitos.md`
+**Fuentes:** `sources/brief/MVP 1 - Ciudad de Hábitos (Flutter + Flame).md` (principal), `sources/brief/Mecánicas y Especificaciones de la Ciudad de Hábitos.md`, `sources/brief/Guía Técnica para Desarrollar la Ciudad de Hábitos.md`, `sources/brief/Content System - Ciudad de Habitos.md` (textos de la app)
 
 > Este spec cubre el **MVP 1**. La visión completa del producto (calles, energía, abandono, derrumbe, varios tipos de edificio) está en `sources/brief/` y queda fuera de alcance hasta que se decida el paso siguiente.
 
