@@ -1,6 +1,6 @@
 # Diseño — Casilla de cumplido y cambio de día
 
-**Estado:** Borrador
+**Estado:** Aprobado (2026-12-13)
 **Fecha:** 2026-12-11
 **Requisitos:** ./requirements.md
 
