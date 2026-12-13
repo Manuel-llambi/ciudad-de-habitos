@@ -9,6 +9,7 @@ import 'package:ciudad_de_habitos/ui/app_text_styles.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:ds_tokens/ds_tokens.dart';
+import 'package:ds_ui/ds_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -751,7 +752,7 @@ void main() {
         // Each label sits 6 above its field, 16 below the previous one.
         double gap(Finder above, Finder below) =>
             tester.getRect(below).top - tester.getRect(above).bottom;
-        final name = find.byType(TextField).at(0);
+        final name = find.byType(DsInput);
         final purpose = find.byType(TextField).at(1);
         expect(gap(find.text(labels[0]), name), 6);
         expect(gap(name, find.text(labels[1])), 16);
@@ -763,9 +764,66 @@ void main() {
       testWidgets('2.1: the name field is a DS input 44 high', (tester) async {
         await pumpForm(tester);
 
-        final field = find.byType(TextField).at(0);
+        final field = find.byType(DsInput);
         expect(tester.getSize(field).height, 44);
+        // It fills the form width, like the purpose field.
+        expect(
+          tester.getSize(field).width,
+          tester.getSize(find.byType(TextField).at(1)).width,
+        );
+        BoxDecoration box() =>
+            tester.widget<DecoratedBox>(find.byKey(DsInput.boxKey)).decoration
+                as BoxDecoration;
+        expect(box().color, DsColors.light.bgDefault);
+        expect(box().borderRadius, BorderRadius.circular(12));
+        expect(
+          box().border,
+          Border.all(color: DsColors.light.borderDefault, width: 1),
+        );
         final decoration = textFieldAt(tester, 0).decoration!;
+        expect(decoration.hintStyle?.color, DsColors.light.textSubtle);
+        expect(decoration.hintStyle?.fontSize, 14);
+        expect(decoration.hintStyle?.fontWeight, FontWeight.w400);
+        final text = textFieldAt(tester, 0).style!;
+        expect(text.fontSize, 14);
+        expect(text.height, 20 / 14);
+        expect(text.fontWeight, FontWeight.w400);
+        expect(text.color, DsColors.light.textDefault);
+
+        // Focus turns the border and an inset ring to `border.focus`
+        // without moving the content.
+        final editable = find.descendant(
+          of: field,
+          matching: find.byType(EditableText),
+        );
+        final before = tester.getRect(editable);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        expect(
+          box().border,
+          Border.all(color: DsColors.light.borderFocus, width: 1),
+        );
+        final ring =
+            tester
+                    .widget<DecoratedBox>(find.byKey(DsInput.focusRingKey))
+                    .decoration
+                as ShapeDecoration;
+        expect(
+          (ring.shape as RoundedRectangleBorder).side,
+          BorderSide(color: DsColors.light.borderFocus, width: 1),
+        );
+        expect(tester.getSize(field).height, 44);
+        expect(tester.getRect(editable), before);
+      });
+
+      testWidgets('3.1: the purpose field keeps the input look, 80 high min', (
+        tester,
+      ) async {
+        await pumpForm(tester);
+
+        final purpose = textFieldAt(tester, 1);
+        final decoration = purpose.decoration!;
+        expect(purpose.minLines, 3);
         expect(decoration.filled, isTrue);
         expect(decoration.fillColor, DsColors.light.bgDefault);
         expect(
@@ -786,38 +844,6 @@ void main() {
           ),
         );
         expect(decoration.hintStyle?.color, DsColors.light.textSubtle);
-        expect(decoration.hintStyle?.fontSize, 14);
-        expect(decoration.hintStyle?.fontWeight, FontWeight.w400);
-        final text = textFieldAt(tester, 0).style!;
-        expect(text.fontSize, 14);
-        expect(text.height, 20 / 14);
-        expect(text.fontWeight, FontWeight.w400);
-        expect(text.color, DsColors.light.textDefault);
-
-        // Focus thickens the border without moving the content.
-        final editable = find.descendant(
-          of: field,
-          matching: find.byType(EditableText),
-        );
-        final before = tester.getRect(editable);
-        await tester.tap(field);
-        await tester.pumpAndSettle();
-        expect(tester.getSize(field).height, 44);
-        expect(tester.getRect(editable), before);
-      });
-
-      testWidgets('3.1: the purpose field is the same input, 80 high min', (
-        tester,
-      ) async {
-        await pumpForm(tester);
-
-        final name = textFieldAt(tester, 0).decoration!;
-        final purpose = textFieldAt(tester, 1);
-        final decoration = purpose.decoration!;
-        expect(purpose.minLines, 3);
-        expect(decoration.fillColor, name.fillColor);
-        expect(decoration.enabledBorder, name.enabledBorder);
-        expect(decoration.focusedBorder, name.focusedBorder);
         expect(
           decoration.contentPadding,
           const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

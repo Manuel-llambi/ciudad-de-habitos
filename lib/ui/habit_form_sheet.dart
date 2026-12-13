@@ -123,22 +123,13 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
             Text('Nuevo hábito', style: title),
             _Field(
               label: Text('¿Qué hábito querés construir?', style: label),
-              child: TextField(
+              child: DsInput(
                 controller: _name,
+                hintText: 'Leer 20 minutos',
                 maxLength: Habit.maxNameLength,
-                buildCounter: _noCounter,
-                style: body,
-                decoration: _inputDecoration(
-                  styles,
-                  colors,
-                  hint: 'Leer 20 minutos',
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: DsSpacing.s12,
-                    vertical: DsSpacing.s12,
-                  ),
-                ),
               ),
             ),
+            // Stays hand-built until the DS has a Flutter `DsTextArea`.
             _Field(
               label: Text('¿Para qué?', style: label),
               child: TextField(
@@ -223,9 +214,9 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   }
 }
 
-/// The DS `Input` decoration shared by the two text fields: white fill,
-/// 1 px border that turns into a 2 px focus border without moving the
-/// content, and the hint in the subtle text color.
+/// The DS `Input` decoration of the purpose field: white fill, 1 px border
+/// that turns into a 2 px focus border without moving the content, and the
+/// hint in the subtle text color.
 InputDecoration _inputDecoration(
   AppTextStyles styles,
   DsColors colors, {
