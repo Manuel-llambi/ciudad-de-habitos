@@ -185,9 +185,10 @@ void main() {
       await pumpForm(tester);
 
       expect(find.text('¿Para qué?'), findsOneWidget);
+      expect(find.byType(DsTextArea), findsOneWidget);
       final purpose = textFieldAt(tester, 1);
       expect(purpose.decoration?.hintText, 'Para dormir mejor');
-      expect(purpose.minLines, 3);
+      expect(purpose.maxLines, isNull);
       final editable = tester.widget<EditableText>(
         find.descendant(
           of: find.byType(TextField).at(1),
@@ -283,8 +284,12 @@ void main() {
     testWidgets('3.3: the purpose stops at 90 characters', (tester) async {
       await pumpForm(tester);
 
-      await tester.enterText(find.byType(TextField).at(1), 'a' * 90);
-      await tester.enterText(find.byType(TextField).at(1), '${'a' * 90}b');
+      final purpose = find.descendant(
+        of: find.byType(DsTextArea),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(purpose, 'a' * 90);
+      await tester.enterText(purpose, '${'a' * 90}b');
       await tester.pump();
       expect(fieldText(tester, 1), 'a' * 90);
     });
@@ -753,7 +758,7 @@ void main() {
         double gap(Finder above, Finder below) =>
             tester.getRect(below).top - tester.getRect(above).bottom;
         final name = find.byType(DsInput);
-        final purpose = find.byType(TextField).at(1);
+        final purpose = find.byType(DsTextArea);
         expect(gap(find.text(labels[0]), name), 6);
         expect(gap(name, find.text(labels[1])), 16);
         expect(gap(find.text(labels[1]), purpose), 6);
@@ -769,7 +774,7 @@ void main() {
         // It fills the form width, like the purpose field.
         expect(
           tester.getSize(field).width,
-          tester.getSize(find.byType(TextField).at(1)).width,
+          tester.getSize(find.byType(DsTextArea)).width,
         );
         BoxDecoration box() =>
             tester.widget<DecoratedBox>(find.byKey(DsInput.boxKey)).decoration
@@ -816,42 +821,63 @@ void main() {
         expect(tester.getRect(editable), before);
       });
 
-      testWidgets('3.1: the purpose field keeps the input look, 80 high min', (
+      testWidgets('3.1: the purpose field is a DS text area 80 high', (
         tester,
       ) async {
         await pumpForm(tester);
 
-        final purpose = textFieldAt(tester, 1);
-        final decoration = purpose.decoration!;
-        expect(purpose.minLines, 3);
-        expect(decoration.filled, isTrue);
-        expect(decoration.fillColor, DsColors.light.bgDefault);
+        final field = find.byType(DsTextArea);
+        expect(tester.getSize(field).height, 80);
+        BoxDecoration box() =>
+            tester
+                    .widget<DecoratedBox>(find.byKey(DsTextArea.boxKey))
+                    .decoration
+                as BoxDecoration;
+        expect(box().color, DsColors.light.bgDefault);
+        expect(box().borderRadius, BorderRadius.circular(12));
         expect(
-          decoration.enabledBorder,
-          OutlineInputBorder(
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
-            borderSide: BorderSide(
-              color: DsColors.light.borderDefault,
-              width: 1,
-            ),
-          ),
+          box().border,
+          Border.all(color: DsColors.light.borderDefault, width: 1),
         );
-        expect(
-          decoration.focusedBorder,
-          OutlineInputBorder(
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
-            borderSide: BorderSide(color: DsColors.light.borderFocus, width: 2),
-          ),
-        );
+        final decoration = textFieldAt(tester, 1).decoration!;
         expect(decoration.hintStyle?.color, DsColors.light.textSubtle);
-        expect(
-          decoration.contentPadding,
-          const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        expect(decoration.hintStyle?.fontSize, 14);
+        expect(decoration.hintStyle?.fontWeight, FontWeight.w400);
+
+        // Focus turns the border and an inset ring to `border.focus`
+        // without moving the content or growing the box.
+        final editable = find.descendant(
+          of: field,
+          matching: find.byType(EditableText),
         );
+        final before = tester.getRect(editable);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
         expect(
-          tester.getSize(find.byType(TextField).at(1)).height,
-          greaterThanOrEqualTo(80),
+          box().border,
+          Border.all(color: DsColors.light.borderFocus, width: 1),
         );
+        final ring =
+            tester
+                    .widget<DecoratedBox>(find.byKey(DsTextArea.focusRingKey))
+                    .decoration
+                as ShapeDecoration;
+        expect(
+          (ring.shape as RoundedRectangleBorder).side,
+          BorderSide(color: DsColors.light.borderFocus, width: 1),
+        );
+        expect(tester.getRect(editable), before);
+
+        // At most 90 characters: typing more is cut, and long text
+        // scrolls inside the fixed box instead of growing it.
+        final input = find.descendant(
+          of: field,
+          matching: find.byType(TextField),
+        );
+        await tester.enterText(input, '${'a' * 90}b');
+        await tester.pump();
+        expect(fieldText(tester, 1), 'a' * 90);
+        expect(tester.getSize(field).height, 80);
       });
 
       testWidgets('4.1: the time field has the input frame and icons', (

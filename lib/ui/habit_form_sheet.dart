@@ -129,28 +129,12 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 maxLength: Habit.maxNameLength,
               ),
             ),
-            // Stays hand-built until the DS has a Flutter `DsTextArea`.
             _Field(
               label: Text('¿Para qué?', style: label),
-              child: TextField(
+              child: DsTextArea(
                 controller: _purpose,
-                minLines: 3,
-                maxLines: null,
+                hintText: 'Para dormir mejor',
                 maxLength: Habit.maxPurposeLength,
-                buildCounter: _noCounter,
-                style: body,
-                decoration:
-                    _inputDecoration(
-                      styles,
-                      colors,
-                      hint: 'Para dormir mejor',
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: DsSpacing.s12,
-                        vertical: DsSpacing.s8,
-                      ),
-                    ).copyWith(
-                      constraints: const BoxConstraints(minHeight: DsSize.s80),
-                    ),
               ),
             ),
             _Field(
@@ -213,34 +197,6 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     );
   }
 }
-
-/// The DS `Input` decoration of the purpose field: white fill, 1 px border
-/// that turns into a 2 px focus border without moving the content, and the
-/// hint in the subtle text color.
-InputDecoration _inputDecoration(
-  AppTextStyles styles,
-  DsColors colors, {
-  required String hint,
-  required EdgeInsets padding,
-}) => InputDecoration(
-  hintText: hint,
-  hintStyle: styles.body.copyWith(color: colors.textSubtle),
-  filled: true,
-  fillColor: colors.bgDefault,
-  isDense: true,
-  contentPadding: padding,
-  enabledBorder: OutlineInputBorder(
-    borderRadius: const BorderRadius.all(Radius.circular(DsRadius.r12)),
-    borderSide: BorderSide(
-      color: colors.borderDefault,
-      width: DsBorderWidth.b1,
-    ),
-  ),
-  focusedBorder: OutlineInputBorder(
-    borderRadius: const BorderRadius.all(Radius.circular(DsRadius.r12)),
-    borderSide: BorderSide(color: colors.borderFocus, width: DsBorderWidth.b2),
-  ),
-);
 
 /// A DS `Field`: the label 6 above its input.
 class _Field extends StatelessWidget {
@@ -365,11 +321,3 @@ class _DurationStrip extends StatelessWidget {
     ),
   );
 }
-
-/// Hides the counter Flutter adds with `maxLength`: the form shows none.
-Widget? _noCounter(
-  BuildContext context, {
-  required int currentLength,
-  required bool isFocused,
-  required int? maxLength,
-}) => null;
