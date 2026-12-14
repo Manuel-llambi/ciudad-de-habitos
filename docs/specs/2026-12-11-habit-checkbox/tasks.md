@@ -31,7 +31,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T11 | `ToastMessage` y `toastProvider`: `show` y 4 s visibles | 4.3 | [x] Hecho |
 | T12 | `BuildingBadgeLayer`: aviso de error al fallar el guardado | 4.2, 4.4, 2.4 (resguardo) | [x] Hecho |
 | T13 | `ToastHost`: `DsToast` Danger con el mensaje | 4.2 | [ ] Pendiente |
-| T14 | `CityApp`: refresco de la fecha al volver a primer plano | 3.3 | [ ] Pendiente |
+| T14 | `CityApp`: refresco de la fecha al volver a primer plano | 3.3 | [x] Hecho |
 | T15 | `CityApp`: `ToastHost` en el `Stack` y flujo completo | 1.1, 1.4, 3.1, 4.2, 4.3 | [ ] Pendiente |
 | T16 | Verificación manual en el A55 | 6.1, 6.2 (en el dispositivo: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.6, 4.1, 4.2, 4.3, 5.1, 5.2) | [ ] Pendiente |
 
@@ -512,7 +512,17 @@ Orden TDD: el test de 3.3 da el rojo (hoy `CityApp` no escucha el ciclo de vida 
 
 **Decision log:**
 
+- 2026-12-14 — Rojo con los tests escritos y `CityApp` sin listener: fallaron los tres de 3.3, cada uno con `Expected: CalendarDate:<2020-12-16>`, `Actual: CalendarDate:<2020-12-15>`; el de limpieza ya pasaba (sin listener no hay nada que liberar). Con el `AppLifecycleListener` en `onResume` pasaron los 4 — **Justificación:** confirma que el refresco lo exige un test, como pide el orden TDD.
+- 2026-12-14 — El de limpieza se probó a mano quitando `_lifecycle.dispose()`: falla con `Expected: null`, `Actual: FlutterError:<This widget has been unmounted, so the State no longer has a context ...>` en `tester.takeException()`; se restauró la línea — **Justificación:** confirma que el resguardo detecta un listener sin liberar.
+- 2026-12-14 — `now` es `late DateTime` del grupo y lo fija a 2020-12-15 10:00 un helper local `pumpOnDay(tester)` (en lugar de un `var now` por test) — **Justificación:** los cuatro tests usan el mismo arreglo; el valor se reinicia en cada test y el cierre `() => now` lee siempre el actual.
+- 2026-12-14 — `city_app.dart` importa `flutter_riverpod` además de `flame_riverpod` — **Justificación:** `ConsumerStatefulWidget` y `ConsumerState` vienen de `flutter_riverpod`, igual que en `building_badge_layer.dart`; `flutter analyze` no marca el import como innecesario.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/city_app_test.dart`, grupo `day change on resume` (4 tests: 3.3 al volver en un día nuevo el badge muestra el día nuevo; 3.3 sin volver a `resumed` la fecha no cambia; 3.3 volver solo desde `inactive` también refresca; el listener se libera al desmontar la app).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 455 tests pasan.
+- **Notas:** `CityApp` es `ConsumerStatefulWidget`; el `Stack` sigue con 3 hijos (`ToastHost` es T15). Solo `onResume`, sin `onShow`, `onRestart` ni `onStateChange`.
 
 ## T15 — `CityApp`: `ToastHost` en el `Stack` y flujo completo
 
