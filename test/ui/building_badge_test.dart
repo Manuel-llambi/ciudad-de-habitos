@@ -5,6 +5,7 @@ import 'package:ds_tokens/ds_tokens.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'test_text_theme.dart';
@@ -213,6 +214,58 @@ void main() {
       expect(style.fontSize, 14);
       expect(style.height, 20 / 14);
       expect(style.fontWeight, FontWeight.w700);
+    });
+
+    testWidgets('1.5: the checked checkbox is success.default with a check', (
+      tester,
+    ) async {
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: true));
+
+      final d = decorationOf(tester, _box);
+      expect(d.color, DsColors.light.successDefault);
+      expect(d.border, isNull);
+      expect(d.borderRadius, BorderRadius.circular(8));
+
+      final icons = find.descendant(of: _box, matching: find.byType(Icon));
+      expect(icons, findsOneWidget);
+      final icon = tester.widget<Icon>(icons);
+      expect(icon.icon, LucideIcons.check);
+      expect(icon.size, DsSize.s20);
+      expect(icon.color, DsColors.light.successOn);
+      expect(tester.getCenter(icons), tester.getCenter(_box));
+    });
+
+    testWidgets('1.5: the empty checkbox keeps its look and has no icon', (
+      tester,
+    ) async {
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+
+      expect(
+        find.descendant(of: _badge, matching: find.byType(Icon)),
+        findsNothing,
+      );
+      final d = decorationOf(tester, _box);
+      expect(d.color, DsColors.light.bgDefault);
+      expect(d.border, Border.all(color: AppColors.checkboxBorder, width: 2));
+    });
+
+    testWidgets('design: checking does not move the checkbox or the name', (
+      tester,
+    ) async {
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+      final boxBefore = tester.getRect(_box);
+      final nameBefore = tester.getRect(_nameText);
+
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: true));
+
+      expect(tester.getSize(_box), const Size(32, 32));
+      expect(tester.getSize(_tapZone), const Size(56, 56));
+      expect(tester.getRect(_box), boxBefore);
+      expect(tester.getRect(_nameText), nameBefore);
+      expect(
+        find.descendant(of: _badge, matching: find.byType(Text)),
+        findsOneWidget,
+      );
     });
   });
 

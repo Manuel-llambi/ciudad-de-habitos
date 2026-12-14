@@ -13,7 +13,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 
 **Pendientes previos** (no son ciclos TDD; los resuelve el usuario antes de las tareas que los nombran):
 
-- **P1 — `context/design-system.md` y `context/decisions.md`.** design.md (Interfaz, "Componentes o tokens nuevos propuestos") pide agregar antes de las tareas: el aviso de error (`DsToast` Danger, abajo con margen `spacing.16`, sin cerrar ni acción, 4 s) y la Casilla de cumplido completa (tildada con check Lucide `check` de `size.20` sin borde, "pop" 1 → 1,15 → 1, deshabilitada con `opacity.40`). Hoy `design-system.md` solo define la casilla vacía y la tildada con "pop" sin detalle, y no tiene aviso. Bloquea T6–T8 y T13 (T9 no usa nada de P1).
+- **P1 — `context/design-system.md` y `context/decisions.md`.** design.md (Interfaz, "Componentes o tokens nuevos propuestos") pide agregar antes de las tareas: el aviso de error (`DsToast` Danger, abajo con margen `spacing.16`, sin cerrar ni acción, 4 s) y la Casilla de cumplido completa (tildada con check Lucide `check` de `size.20` sin borde, "pop" 1 → 1,15 → 1, deshabilitada con `opacity.40`). Hoy `design-system.md` solo define la casilla vacía y la tildada con "pop" sin detalle, y no tiene aviso. Bloquea T6–T8 y T13 (T9 no usa nada de P1). **Resuelto (2026-12-14):** fila "Casilla de cumplido" y "Aviso de error" en `context/design-system.md`, y fila 2026-12-14 en `context/decisions.md`.
 - **P2 — `DsToast` en `ds_ui`.** No existe en `Prueba-DS-AI/packages/ui_dart` (hoy solo `DsButton`, `DsInput`, `DsTextArea`); lo construye el usuario (design.md, `DsToast`). Su firma exacta se toma de `ds_ui` cuando exista. Bloquea T13 y T15.
 
 | ID | Tarea | Requisitos | Estado |
@@ -23,7 +23,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T3 | `TodayNotifier.refresh()` | 3.3 | [x] Hecho |
 | T4 | `HabitStore.toggleToday`: tildar y destildar hoy | 1.1, 1.2, 1.3, 2.1, 2.2, 3.6 | [x] Hecho |
 | T5 | `toggleToday`: guardado que falla, vuelta atrás y toques encimados | 4.1, 4.4, 2.4 (soporte) | [x] Hecho |
-| T6 | `BuildingBadge`: casilla tildada | 1.5 | [ ] Pendiente |
+| T6 | `BuildingBadge`: casilla tildada | 1.5 | [x] Hecho |
 | T7 | `BuildingBadge`: "pop" al tildarse | 1.5 | [ ] Pendiente |
 | T8 | `BuildingBadge`: casilla deshabilitada | 2.3, 2.4 (resguardo) | [ ] Pendiente |
 | T9 | `BuildingBadge`: semántica y zona táctil | 5.1, 5.2, 5.3 | [x] Hecho |
@@ -241,7 +241,15 @@ Orden TDD: el test de 1.5 da el rojo (hoy la caja tildada sigue con `bgDefault` 
 
 **Decision log:**
 
+- 2026-12-14 — Rojo: con los tres tests escritos, falló solo el de 1.5 tildada (`Expected: Color(... red: 0.1647, green: 0.4980, blue: 0.2784)` = `successDefault`, `Actual: Color(... 1.0, 1.0, 1.0)` = `bgDefault`); el de la vacía sin cambios y el de layout pasaban (resguardos) — **Justificación:** confirma que la caja tildada todavía se dibujaba como vacía.
+- 2026-12-14 — La caja (`Container` de 32×32) elige color, borde e hijo según `checked`; el `Icon` va como hijo directo, sin `Center`: el `Container` le da restricciones fijas de 32×32 y el `Icon` centra su glifo de 20 adentro — **Justificación:** es lo mínimo que pasa el test de centro; el layout no cambia. `Semantics` y `excludeFromSemantics` de T9 quedan intactos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_test.dart`, grupo `style` (3 tests nuevos: tildada con `successDefault`, sin borde, `radius.8` y un check Lucide de `size.20` en `successOn` centrado; vacía sin ícono, con `bgDefault` y borde de 2; tildar no mueve la caja ni el nombre, caja 32×32, zona 56×56 y un solo `Text`)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 458 tests pasan.
+- **Notas:** `building_badge.dart` importa `lucide_icons_flutter`, igual que `habit_form_sheet.dart`. Sin "pop" (T7) ni atenuado (T8).
 
 ## T7 — `BuildingBadge`: "pop" al tildarse
 
