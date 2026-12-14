@@ -28,7 +28,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T8 | `BuildingBadge`: casilla deshabilitada | 2.3, 2.4 (resguardo) | [ ] Pendiente |
 | T9 | `BuildingBadge`: semántica y zona táctil | 5.1, 5.2, 5.3 | [x] Hecho |
 | T10 | `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday` | 1.1, 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.6 | [x] Hecho |
-| T11 | `ToastMessage` y `toastProvider`: `show` y 4 s visibles | 4.3 | [ ] Pendiente |
+| T11 | `ToastMessage` y `toastProvider`: `show` y 4 s visibles | 4.3 | [x] Hecho |
 | T12 | `BuildingBadgeLayer`: aviso de error al fallar el guardado | 4.2, 4.4, 2.4 (resguardo) | [ ] Pendiente |
 | T13 | `ToastHost`: `DsToast` Danger con el mensaje | 4.2 | [ ] Pendiente |
 | T14 | `CityApp`: refresco de la fecha al volver a primer plano | 3.3 | [ ] Pendiente |
@@ -400,7 +400,15 @@ Orden TDD: el test de 4.3 da el rojo (no existe el archivo). El de reemplazo da 
 
 **Decision log:**
 
+- 2026-12-14 — Rojo en dos pasos: sin el archivo, el test no compiló (`Error when reading 'lib/ui/toast_provider.dart'`, `Method not found: 'ToastMessage'`, `Undefined name 'toastProvider'`). Con `show` sin `_timer?.cancel()` y `build()` sin `ref.onDispose`, pasaron `visibleFor` y 4.3 pero fallaron el de reemplazo (`Expected: an object with length of <1>`, `Which: has length of <2>` en los `Timer` propios) y el de limpieza (`Expected: empty`, quedaba un `FakeTimer`); con las dos líneas pasaron los 4 — **Justificación:** confirma que la cancelación y el `onDispose` los exige un test, como pide el orden TDD.
+- 2026-12-14 — `visibleFor == 4 s` va como test propio (sin `fakeAsync`) — **Justificación:** el criterio de Diseño lo pide explícito; el de 4.3 lo cubre de forma indirecta con 3999 ms + 1 ms.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/toast_provider_test.dart` (archivo nuevo), grupo `toastProvider` (4 tests: `visibleFor` es 4 s; 4.3 se muestra y se esconde a los 4 s; 4.3 un aviso nuevo reemplaza al actual y reinicia el plazo; no queda ningún `Timer` propio tras `dispose`).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 448 tests pasan.
+- **Notas:** `lib/ui/toast_provider.dart` solo importa `dart:async` y `flutter_riverpod` (ni `ds_ui` ni `lib/game/`). Todavía nadie llama a `show`: lo hace T12, y lo dibuja `ToastHost` en T13.
 
 ## T12 — `BuildingBadgeLayer`: aviso de error al fallar el guardado
 
