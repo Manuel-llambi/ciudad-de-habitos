@@ -3,6 +3,7 @@ import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/building_badge.dart';
 import 'package:ds_tokens/ds_tokens.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -212,6 +213,122 @@ void main() {
       expect(style.fontSize, 14);
       expect(style.height, 20 / 14);
       expect(style.fontWeight, FontWeight.w700);
+    });
+  });
+
+  group('semantics', () {
+    const label = 'Cumplir «Leer 20 minutos» hoy';
+
+    testWidgets('5.1: the tap zone has the label, checked and enabled', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpBadge(
+        tester,
+        BuildingBadge(name: _name, checked: false, onToggle: () {}),
+      );
+      expect(
+        tester.getSemantics(_tapZone),
+        isSemantics(
+          label: label,
+          hasCheckedState: true,
+          isChecked: false,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+
+      await pumpBadge(
+        tester,
+        BuildingBadge(name: _name, checked: true, onToggle: () {}),
+      );
+      expect(
+        tester.getSemantics(_tapZone),
+        isSemantics(
+          label: label,
+          hasCheckedState: true,
+          isChecked: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('5.1: a single node has the tap action and the label', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpBadge(
+        tester,
+        BuildingBadge(name: _name, checked: false, onToggle: () {}),
+      );
+
+      final byTap = find.semantics.byAction(SemanticsAction.tap);
+      final byLabel = find.semantics.byLabel(label);
+      expect(byTap, findsOne);
+      expect(byLabel, findsOne);
+      final node = tester.getSemantics(_tapZone);
+      expect(byTap.evaluate().single, same(node));
+      expect(byLabel.evaluate().single, same(node));
+      expect(find.semantics.byLabel(_name), findsOne);
+      handle.dispose();
+    });
+
+    testWidgets('5.1: the screen reader tap and the finger call onToggle', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      var calls = 0;
+      await pumpBadge(
+        tester,
+        BuildingBadge(name: _name, checked: false, onToggle: () => calls++),
+      );
+
+      tester.semantics.tap(find.semantics.byLabel(label));
+      await tester.pump();
+      expect(calls, 1);
+
+      await tester.tap(_tapZone);
+      await tester.pump();
+      expect(calls, 2);
+      handle.dispose();
+    });
+
+    testWidgets('5.2: checked and disabled is not enabled and has no tap', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: true));
+
+      expect(
+        tester.getSemantics(_tapZone),
+        isSemantics(
+          label: label,
+          hasCheckedState: true,
+          isChecked: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      expect(find.semantics.byAction(SemanticsAction.tap), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('5.3: the tap zone is 56x56 checked, enabled or disabled', (
+      tester,
+    ) async {
+      await pumpBadge(
+        tester,
+        BuildingBadge(name: _name, checked: true, onToggle: () {}),
+      );
+      expect(tester.getSize(_tapZone), const Size(56, 56));
+
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: true));
+      expect(tester.getSize(_tapZone), const Size(56, 56));
     });
   });
 }

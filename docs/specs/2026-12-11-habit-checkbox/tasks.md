@@ -26,7 +26,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T6 | `BuildingBadge`: casilla tildada | 1.5 | [ ] Pendiente |
 | T7 | `BuildingBadge`: "pop" al tildarse | 1.5 | [ ] Pendiente |
 | T8 | `BuildingBadge`: casilla deshabilitada | 2.3, 2.4 (resguardo) | [ ] Pendiente |
-| T9 | `BuildingBadge`: semántica y zona táctil | 5.1, 5.2, 5.3 | [ ] Pendiente |
+| T9 | `BuildingBadge`: semántica y zona táctil | 5.1, 5.2, 5.3 | [x] Hecho |
 | T10 | `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday` | 1.1, 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.6 | [ ] Pendiente |
 | T11 | `ToastMessage` y `toastProvider`: `show` y 4 s visibles | 4.3 | [ ] Pendiente |
 | T12 | `BuildingBadgeLayer`: aviso de error al fallar el guardado | 4.2, 4.4, 2.4 (resguardo) | [ ] Pendiente |
@@ -323,7 +323,17 @@ Orden TDD: el test de 5.1 da el rojo (hoy la zona táctil no tiene etiqueta ni e
 
 **Decision log:**
 
+- 2026-12-14 — Se ejecutó antes que T6–T8 (P1 abierto), como permite "Depende de". `checked` ya existía en `BuildingBadge` (se agregó con el badge, sin dibujo de tildada), así que no hubo que sumar nada a la firma; solo se pasa al `Semantics`. T6–T8 deben conservar el `Semantics` — **Justificación:** T9 no usa nada de P1.
+- 2026-12-14 — Rojo en dos pasos: con los tests escritos y sin `Semantics`, fallaron los cuatro de 5.1/5.2 (`Which: label was` sobre un nodo sin etiqueta, `Found 0 SemanticsNodes with label "Cumplir «Leer 20 minutos» hoy"`, `Bad state: No element` en el toque del lector); 5.3 pasó (resguardo). Con `Semantics` pero sin `excludeFromSemantics`, falló el de un solo nodo (`Found 2 SemanticsNodes with action "SemanticsAction.tap"`, es "too many") y el de 5.1 (`getSemantics(_tapZone)` daba el nodo vacío del `GestureDetector`, `label was` vacío); `excludeFromSemantics: true` los pasó — **Justificación:** confirma que cada parte del código la exige un test, como pide el orden TDD.
+- 2026-12-14 — Se usa `isSemantics` en lugar de `containsSemantics` — **Justificación:** en este Flutter `containsSemantics` está deprecado ("Migrate to isSemantics", `deprecated_member_use`) y `flutter analyze` debe quedar sin issues; `isSemantics` tampoco exige en falso lo no nombrado, así que mantiene la intención del criterio.
+- 2026-12-14 — El test importa `SemanticsAction` de `package:flutter/semantics.dart` — **Justificación:** `material_ui` no lo reexporta.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_test.dart`, grupo `semantics` (5 tests: etiqueta, `checked` y `enabled` vacía y tildada; un solo nodo con `tap` y con la etiqueta, y el nombre aparte; toque del lector y del dedo llaman a `onToggle`; tildada y deshabilitada sin `tap`; zona táctil 56×56 tildada habilitada y deshabilitada)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 438 tests pasan.
+- **Notas:** el `Semantics(container: true, ...)` envuelve el `GestureDetector` de la zona táctil, que lleva `excludeFromSemantics: true`; `tapZoneKey` sigue en el `SizedBox` de 56×56 dentro.
 
 ## T10 — `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday`
 
