@@ -1,11 +1,12 @@
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
-import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/plot_card.dart';
 import 'package:ds_tokens/ds_tokens.dart';
+import 'package:ds_ui/ds_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'test_text_theme.dart';
@@ -32,8 +33,8 @@ Future<void> pumpPlotCard(
   await tester.pump();
 }
 
-/// Roles with families, sizes and weights unlike the design ones, so a widget
-/// only matches them by taking the theme role and changing just the color.
+/// Roles with families, sizes and weights unlike the DS ones, so a text only
+/// matches the DS by ignoring the theme roles.
 const oddTextTheme = TextTheme(
   titleMedium: TextStyle(
     fontFamily: 'TitleFont',
@@ -66,51 +67,65 @@ const validBody = 'Tocá otro lugar si querés moverla.';
 const invalidTitle = 'Esa parcela se sale del terreno';
 const invalidBody = 'Tocá un lugar más adentro para construir tu hábito.';
 
-const cardShadow = BoxShadow(
-  color: Color(0x1F8A5A2B),
-  offset: Offset(0, 6),
-  blurRadius: 18,
-);
-
 final Finder anyButton = find.byWidgetPredicate((w) => w is ButtonStyleButton);
 
 Finder buttonWithText(String text) =>
     find.ancestor(of: find.text(text), matching: anyButton);
 
-final Finder circle = find.byWidgetPredicate(
-  (w) =>
-      w is Container &&
-      w.decoration is BoxDecoration &&
-      (w.decoration! as BoxDecoration).shape == BoxShape.circle,
-);
-
-final Finder card = find.byWidgetPredicate(
-  (w) =>
-      w is Container &&
-      w.decoration is BoxDecoration &&
-      (w.decoration! as BoxDecoration).color == AppColors.cream,
-);
-
-Color? circleColor(WidgetTester tester) =>
-    (tester.widget<Container>(circle).decoration! as BoxDecoration).color;
+final Finder toast = find.byType(DsToast);
 
 bool isEnabled(WidgetTester tester, String text) =>
     tester.widget<ButtonStyleButton>(buttonWithText(text)).enabled;
 
+Future<ProviderContainer> pumpWithPlot(
+  WidgetTester tester,
+  Plot? plot, {
+  TextTheme textTheme = testTextTheme,
+}) async {
+  final container = ProviderContainer.test();
+  if (plot != null) {
+    container.read(plotSelectionProvider.notifier).select(plot);
+  }
+  await pumpPlotCard(tester, container, textTheme: textTheme);
+  return container;
+}
+
+/// The DS draws the icon: always `text.default`, `size.24`, in a
+/// `brand.subtle` circle, whatever the state.
+void expectDsIcon(WidgetTester tester, IconData icon) {
+  final theme = IconTheme.of(tester.element(find.byIcon(icon)));
+  expect(theme.color, DsColors.light.textDefault);
+  expect(theme.size, DsSize.s24);
+  final circle =
+      tester.widget<DecoratedBox>(find.byKey(DsToast.iconBoxKey)).decoration
+          as BoxDecoration;
+  expect(circle.color, DsColors.light.brandSubtle);
+  expect(circle.borderRadius, BorderRadius.circular(DsRadius.full));
+}
+
 void main() {
   group('content', () {
+    testWidgets('every state is a neutral DS toast in card appearance', (
+      tester,
+    ) async {
+      for (final plot in const [null, Plot(4, 7), Plot(15, 5)]) {
+        await pumpWithPlot(tester, plot);
+
+        final widget = tester.widget<DsToast>(toast);
+        expect(widget.appearance, DsToastAppearance.card, reason: '$plot');
+        expect(widget.type, DsToastType.neutral, reason: '$plot');
+      }
+    });
+
     testWidgets('NoPlot shows the welcome and reacts to a selection', (
       tester,
     ) async {
-      final container = ProviderContainer.test();
-      await pumpPlotCard(tester, container);
+      final container = await pumpWithPlot(tester, null);
 
       expect(find.text(welcomeTitle), findsOneWidget);
-      final icon = tester.widget<Icon>(find.byIcon(Icons.location_on_outlined));
-      expect(icon.color, AppColors.ink);
-      expect(icon.size, 24);
-      expect(circleColor(tester), AppColors.peach);
-      expect(tester.getSize(circle), const Size(48, 48));
+      expectDsIcon(tester, LucideIcons.mapPin);
+      expect(tester.widget<DsToast>(toast).description, isNull);
+      expect(tester.widget<DsToast>(toast).actions, isEmpty);
       expect(find.text('Cancelar'), findsNothing);
       expect(find.text('Construir acá'), findsNothing);
       expect(anyButton, findsNothing);
@@ -125,13 +140,9 @@ void main() {
     testWidgets('a valid plot shows the ready content and both buttons', (
       tester,
     ) async {
-      final container = ProviderContainer.test();
-      container.read(plotSelectionProvider.notifier).select(const Plot(4, 7));
-      await pumpPlotCard(tester, container);
+      await pumpWithPlot(tester, const Plot(4, 7));
 
-      final icon = tester.widget<Icon>(find.byIcon(Icons.check_rounded));
-      expect(icon.color, AppColors.cream);
-      expect(circleColor(tester), AppColors.green);
+      expectDsIcon(tester, LucideIcons.check);
       expect(find.text(validTitle), findsOneWidget);
       expect(find.text(validBody), findsOneWidget);
       expect(buttonWithText('Cancelar'), findsOneWidget);
@@ -143,18 +154,12 @@ void main() {
     testWidgets('an invalid plot shows the warning and disables building', (
       tester,
     ) async {
-      final container = ProviderContainer.test();
-      container.read(plotSelectionProvider.notifier).select(const Plot(15, 5));
-      await pumpPlotCard(tester, container);
+      await pumpWithPlot(tester, const Plot(15, 5));
 
-      final icon = tester.widget<Icon>(
-        find.byIcon(Icons.priority_high_rounded),
-      );
-      expect(icon.color, AppColors.cream);
-      expect(circleColor(tester), AppColors.coral);
+      expectDsIcon(tester, LucideIcons.triangleAlert);
       expect(find.text(invalidTitle), findsOneWidget);
       expect(find.text(invalidBody), findsOneWidget);
-      expect(find.byIcon(Icons.check_rounded), findsNothing);
+      expect(find.byIcon(LucideIcons.check), findsNothing);
       expect(isEnabled(tester, 'Cancelar'), isTrue);
       expect(isEnabled(tester, 'Construir acá'), isFalse);
     });
@@ -171,38 +176,98 @@ void main() {
       expect(under(find.byType(Text)), findsNothing);
       expect(under(find.byType(Icon)), findsNothing);
       expect(under(anyButton), findsNothing);
-      expect(card, findsNothing);
+      expect(toast, findsNothing);
     });
   });
 
   group('style', () {
-    testWidgets('card box and text styles follow the design system', (
+    testWidgets('the DS draws the card surface and texts', (tester) async {
+      await pumpWithPlot(tester, const Plot(4, 7));
+
+      final surface =
+          tester.widget<DecoratedBox>(find.byKey(DsToast.surfaceKey)).decoration
+              as BoxDecoration;
+      expect(surface.color, DsColors.light.surfaceOverlay);
+      expect(surface.borderRadius, BorderRadius.circular(DsRadius.r24));
+      expect(surface.boxShadow, DsShadow.lg);
+
+      final title = effectiveStyle(tester, validTitle);
+      expect(title.fontFamily, DsFontFamily.sans);
+      expect(title.fontSize, DsFontSize.f16);
+      expect(title.fontWeight, DsFontWeight.f700);
+      expect(title.color, DsColors.light.textDefault);
+      final body = effectiveStyle(tester, validBody);
+      expect(body.fontFamily, DsFontFamily.sans);
+      expect(body.fontSize, DsFontSize.f14);
+      expect(body.fontWeight, DsFontWeight.f400);
+      expect(body.color, DsColors.light.textMuted);
+    });
+
+    testWidgets('the app places the card at the bottom, spacing.16 away', (
       tester,
     ) async {
-      final container = ProviderContainer.test();
-      container.read(plotSelectionProvider.notifier).select(const Plot(4, 7));
-      await pumpPlotCard(tester, container);
+      await pumpWithPlot(tester, const Plot(4, 7));
 
-      final box = tester.widget<Container>(card);
-      expect(box.padding, const EdgeInsets.all(20));
-      expect(box.margin, const EdgeInsets.fromLTRB(16, 0, 16, 16));
-      final decoration = box.decoration! as BoxDecoration;
-      expect(decoration.color, AppColors.cream);
-      expect(decoration.borderRadius, BorderRadius.circular(22));
-      expect(decoration.boxShadow, [cardShadow]);
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final card = tester.getRect(find.byKey(DsToast.surfaceKey));
+      expect(card.left, DsSpacing.s16);
+      expect(card.right, screen.width - DsSpacing.s16);
+      expect(card.bottom, screen.height - DsSpacing.s16);
       expect(
-        find.ancestor(of: card, matching: find.byType(SafeArea)),
+        find.ancestor(of: toast, matching: find.byType(SafeArea)),
         findsOneWidget,
       );
+    });
 
-      final title = tester.widget<Text>(find.text(validTitle)).style!;
-      expect(title.fontSize, 17);
-      expect(title.fontWeight, FontWeight.w800);
-      expect(title.color, AppColors.ink);
-      final body = tester.widget<Text>(find.text(validBody)).style!;
-      expect(body.fontSize, 14);
-      expect(body.fontWeight, FontWeight.w600);
-      expect(body.color, AppColors.inkSoft);
+    testWidgets('the texts ignore the theme roles', (tester) async {
+      await pumpWithPlot(tester, const Plot(15, 5), textTheme: oddTextTheme);
+
+      final title = effectiveStyle(tester, invalidTitle);
+      expect(title.fontFamily, DsFontFamily.sans);
+      expect(title.fontSize, DsFontSize.f16);
+      expect(title.fontWeight, DsFontWeight.f700);
+      final body = effectiveStyle(tester, invalidBody);
+      expect(body.fontFamily, DsFontFamily.sans);
+      expect(body.fontSize, DsFontSize.f14);
+      expect(body.fontWeight, DsFontWeight.f400);
+      for (final text in [invalidTitle, invalidBody, 'Cancelar']) {
+        final decoration = effectiveStyle(tester, text).decoration;
+        expect(
+          decoration == null || decoration == TextDecoration.none,
+          isTrue,
+          reason: 'no fallback underline on "$text", got $decoration',
+        );
+      }
+    });
+
+    testWidgets('a transparent Material wraps only the card', (tester) async {
+      await pumpWithPlot(tester, const Plot(4, 7));
+
+      final materials = tester
+          .widgetList<Material>(
+            find.descendant(
+              of: find.byType(PlotCard),
+              matching: find.byType(Material),
+            ),
+          )
+          .toList();
+      final transparent = materials
+          .where((m) => m.type == MaterialType.transparency)
+          .toList();
+      expect(transparent, hasLength(1));
+      expect(
+        materials.where((m) => m.type != MaterialType.transparency),
+        everyElement(
+          isA<Material>().having((m) => m.type, 'type', MaterialType.button),
+        ),
+      );
+
+      final cardMaterial = find.byWidget(transparent.single);
+      expect(find.ancestor(of: toast, matching: cardMaterial), findsOneWidget);
+      expect(
+        find.ancestor(of: cardMaterial, matching: find.byType(SafeArea)),
+        findsOneWidget,
+      );
     });
   });
 
@@ -223,7 +288,7 @@ void main() {
             )
             .map((o) => o.opacity);
 
-    // Every shadow between the button and the card, the card's excluded.
+    // Every shadow between the button and the screen, the card's included.
     Iterable<BoxShadow> shadowsAbove(WidgetTester tester, Finder button) =>
         tester
             .widgetList<DecoratedBox>(
@@ -233,15 +298,17 @@ void main() {
             .whereType<BoxDecoration>()
             .expand((d) => d.boxShadow ?? const <BoxShadow>[]);
 
-    Future<ProviderContainer> pumpWithPlot(
-      WidgetTester tester,
-      Plot plot,
-    ) async {
-      final container = ProviderContainer.test();
-      container.read(plotSelectionProvider.notifier).select(plot);
-      await pumpPlotCard(tester, container);
-      return container;
-    }
+    testWidgets('the buttons are the actions of the DS card', (tester) async {
+      await pumpWithPlot(tester, const Plot(4, 7));
+
+      expect(tester.widget<DsToast>(toast).actions, hasLength(2));
+      for (final button in [cancelButton(), buildButton()]) {
+        expect(
+          find.ancestor(of: button, matching: find.byKey(DsToast.actionsKey)),
+          findsOneWidget,
+        );
+      }
+    });
 
     for (final plot in const [Plot(4, 7), Plot(15, 5)]) {
       testWidgets('Cancel from $plot goes back to the welcome', (tester) async {
@@ -312,7 +379,8 @@ void main() {
       }
       for (final button in [buildButton(), cancelButton()]) {
         expect(opacitiesAbove(tester, button).where((o) => o < 1), isEmpty);
-        expect(shadowsAbove(tester, button), [cardShadow]);
+        // Only the card's own shadow: the buttons add none.
+        expect(shadowsAbove(tester, button), DsShadow.lg);
       }
     });
 
@@ -324,7 +392,7 @@ void main() {
       expect(build.textStyle!.color, DsColors.light.brandOn);
       expect(build.elevation, 0);
       expect(opacitiesAbove(tester, buildButton()), contains(DsOpacity.o40));
-      expect(shadowsAbove(tester, buildButton()), [cardShadow]);
+      expect(shadowsAbove(tester, buildButton()), DsShadow.lg);
       final cancel = paintedMaterial(tester, cancelButton());
       expect(cancel.color, DsColors.light.brandSubtle);
       expect(cancel.textStyle!.color, DsColors.light.textDefault);
@@ -342,10 +410,10 @@ void main() {
       final cancelSize = tester.getSize(cancelButton());
       final buildSize = tester.getSize(buildButton());
       expect(cancelSize.width, buildSize.width);
-      expect(cancelSize.height, 44);
-      expect(buildSize.height, 44);
+      expect(cancelSize.height, DsSize.s44);
+      expect(buildSize.height, DsSize.s44);
       expect(
-        tester.getTopRight(cancelButton()).dx + 12,
+        tester.getTopRight(cancelButton()).dx + DsSpacing.s12,
         tester.getTopLeft(buildButton()).dx,
       );
       expect(
@@ -353,121 +421,20 @@ void main() {
         tester.getTopLeft(buildButton()).dy,
       );
     });
-  });
 
-  group('theme roles', () {
-    void expectRole(
-      TextStyle style, {
-      required String family,
-      required double size,
-      required FontWeight weight,
-      required Color color,
-    }) {
-      expect(style.fontFamily, family);
-      expect(style.fontSize, size);
-      expect(style.fontWeight, weight);
-      expect(style.color, color);
-      expect(
-        style.decoration == null || style.decoration == TextDecoration.none,
-        isTrue,
-        reason: 'no fallback underline, got ${style.decoration}',
-      );
-    }
+    testWidgets('DsButton labels keep the DS label style', (tester) async {
+      await pumpWithPlot(tester, const Plot(4, 7), textTheme: oddTextTheme);
 
-    void expectTitle(WidgetTester tester, String text) => expectRole(
-      effectiveStyle(tester, text),
-      family: 'TitleFont',
-      size: 30,
-      weight: FontWeight.w300,
-      color: AppColors.ink,
-    );
-
-    void expectBody(WidgetTester tester, String text) => expectRole(
-      effectiveStyle(tester, text),
-      family: 'BodyFont',
-      size: 11,
-      weight: FontWeight.w200,
-      color: AppColors.inkSoft,
-    );
-
-    // DsButton sets its own label style, so the theme labelLarge role does
-    // not reach it: Nunito 16/700.
-    void expectLabel(WidgetTester tester, String text, Color color) =>
-        expectRole(
-          effectiveStyle(tester, text),
-          family: DsFontFamily.sans,
-          size: DsFontSize.f16,
-          weight: DsFontWeight.f700,
-          color: color,
-        );
-
-    Future<void> pumpOdd(WidgetTester tester, Plot? plot) async {
-      final container = ProviderContainer.test();
-      if (plot != null) {
-        container.read(plotSelectionProvider.notifier).select(plot);
+      for (final (text, color) in [
+        ('Cancelar', DsColors.light.textDefault),
+        ('Construir acá', DsColors.light.brandOn),
+      ]) {
+        final style = effectiveStyle(tester, text);
+        expect(style.fontFamily, DsFontFamily.sans);
+        expect(style.fontSize, DsFontSize.f16);
+        expect(style.fontWeight, DsFontWeight.f700);
+        expect(style.color, color);
       }
-      await pumpPlotCard(tester, container, textTheme: oddTextTheme);
-    }
-
-    testWidgets('the welcome title takes the titleMedium role', (tester) async {
-      await pumpOdd(tester, null);
-
-      expectTitle(tester, welcomeTitle);
-    });
-
-    testWidgets('a valid plot takes the roles, buttons the DS label', (
-      tester,
-    ) async {
-      await pumpOdd(tester, const Plot(4, 7));
-
-      expectTitle(tester, validTitle);
-      expectBody(tester, validBody);
-      expectLabel(tester, 'Cancelar', DsColors.light.textDefault);
-      expectLabel(tester, 'Construir acá', DsColors.light.brandOn);
-    });
-
-    testWidgets('an invalid plot takes the roles, disabled label unchanged', (
-      tester,
-    ) async {
-      await pumpOdd(tester, const Plot(15, 5));
-
-      expectTitle(tester, invalidTitle);
-      expectBody(tester, invalidBody);
-      // Disabled, the label keeps its color: the 40 % opacity dims it.
-      expectLabel(tester, 'Construir acá', DsColors.light.brandOn);
-    });
-
-    testWidgets('a transparent Material wraps only the card', (tester) async {
-      final container = ProviderContainer.test();
-      container.read(plotSelectionProvider.notifier).select(const Plot(4, 7));
-      await pumpPlotCard(tester, container);
-
-      final materials = tester
-          .widgetList<Material>(
-            find.descendant(
-              of: find.byType(PlotCard),
-              matching: find.byType(Material),
-            ),
-          )
-          .toList();
-      final transparent = materials
-          .where((m) => m.type == MaterialType.transparency)
-          .toList();
-      expect(transparent, hasLength(1));
-      expect(
-        materials.where((m) => m.type != MaterialType.transparency),
-        everyElement(
-          isA<Material>().having((m) => m.type, 'type', MaterialType.button),
-        ),
-      );
-
-      final cardMaterial = find.byWidget(transparent.single);
-      expect(find.ancestor(of: card, matching: cardMaterial), findsOneWidget);
-      expect(
-        find.ancestor(of: cardMaterial, matching: find.byType(SafeArea)),
-        findsOneWidget,
-      );
-      expect(tester.getSize(cardMaterial), tester.getSize(card));
     });
   });
 }
