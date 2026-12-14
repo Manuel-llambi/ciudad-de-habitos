@@ -18,7 +18,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `timeUntilNextMidnight`: tiempo hasta la próxima medianoche local | 3.1, 3.5 (soporte) | [ ] Pendiente |
+| T1 | `timeUntilNextMidnight`: tiempo hasta la próxima medianoche local | 3.1, 3.5 (soporte) | [x] Hecho |
 | T2 | `clockProvider` y `todayProvider`: fecha inicial y `Timer` a la medianoche | 1.4 (soporte), 3.1, 3.2, 3.4, 3.5 | [ ] Pendiente |
 | T3 | `TodayNotifier.refresh()` | 3.3 | [ ] Pendiente |
 | T4 | `HabitStore.toggleToday`: tildar y destildar hoy | 1.1, 1.2, 1.3, 2.1, 2.2, 3.6 | [ ] Pendiente |
@@ -82,7 +82,15 @@ Crear `lib/game/habit/today_provider.dart` con la función pura `Duration timeUn
 
 **Decision log:**
 
+- 2026-12-14 — El rojo fue de compilación (`Method not found: 'timeUntilNextMidnight'`) y no un stub con valor falso — **Justificación:** la función no existía; la fórmula es una sola línea y el stub no aportaba información.
+- 2026-12-14 — El invariante de 3.5 recorre 2026 con `DateTime(y, m, d + 1, 12)` en lugar de sumar `Duration(days: 1)` — **Justificación:** sumar 24 h fijas correría la hora en los cambios de horario y el test dejaría de mirar las 12:00 locales.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/habit/today_provider_test.dart`, grupo `timeUntilNextMidnight` (3 tests: 23:00 / 00:00 / 23:59:59 del 2026-12-15, fin de mes y año, invariante para cada día de 2026)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 414 tests pasan.
+- **Notas:** `lib/game/habit/today_provider.dart` solo tiene la función pura; `clockProvider` y `todayProvider` llegan en T2.
 
 ## T2 — `clockProvider` y `todayProvider`: fecha inicial y `Timer` a la medianoche
 
