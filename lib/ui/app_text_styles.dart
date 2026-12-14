@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Text styles of the habit form, from the typography of the design system
 /// (context/design-system.md). They live apart from the [TextTheme] roles,
-/// which PlotCard still uses with the earlier values.
+/// which keep the earlier values.
 ///
 /// Each style is built with its own weight, never by changing the weight of a
 /// GoogleFonts style with `copyWith` (that renders a synthetic bold). Widgets
