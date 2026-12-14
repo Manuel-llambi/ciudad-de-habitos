@@ -269,6 +269,103 @@ void main() {
     });
   });
 
+  group('pop', () {
+    /// Visual scale of the box: getTopLeft/getBottomRight include the
+    /// transform, unlike getSize, which gives the layout size.
+    double scaleOfBox(WidgetTester tester) =>
+        (tester.getBottomRight(_box).dx - tester.getTopLeft(_box).dx) / 32;
+
+    BuildingBadge badge({required bool checked}) =>
+        BuildingBadge(name: _name, checked: checked, onToggle: () {});
+
+    testWidgets('1.5: checking pops the box 1 -> 1.15 -> 1 in 200 ms', (
+      tester,
+    ) async {
+      await pumpBadge(tester, badge(checked: false));
+      await pumpBadge(tester, badge(checked: true));
+      expect(scaleOfBox(tester), moreOrLessEquals(1, epsilon: 0.001));
+
+      await tester.pump(const Duration(milliseconds: 50));
+      final quarter = scaleOfBox(tester);
+      expect(quarter, greaterThan(1));
+      expect(quarter, lessThan(1.15));
+
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(scaleOfBox(tester), moreOrLessEquals(1.15, epsilon: 0.01));
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(scaleOfBox(tester), moreOrLessEquals(1, epsilon: 0.001));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('1.5: the box scales from its center', (tester) async {
+      await pumpBadge(tester, badge(checked: false));
+      final centerBefore = tester.getCenter(_box);
+
+      await pumpBadge(tester, badge(checked: true));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(scaleOfBox(tester), moreOrLessEquals(1.15, epsilon: 0.01));
+      expect(tester.getCenter(_box), centerBefore);
+    });
+
+    testWidgets('1.5: no pop when mounted already checked', (tester) async {
+      await pumpBadge(tester, badge(checked: true));
+      expect(scaleOfBox(tester), moreOrLessEquals(1, epsilon: 0.001));
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(scaleOfBox(tester), moreOrLessEquals(1, epsilon: 0.001));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('1.5: no pop when unchecking', (tester) async {
+      await pumpBadge(tester, badge(checked: true));
+      await pumpBadge(tester, badge(checked: false));
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(scaleOfBox(tester), moreOrLessEquals(1, epsilon: 0.001));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('1.5: checking again pops again', (tester) async {
+      await pumpBadge(tester, badge(checked: false));
+      await pumpBadge(tester, badge(checked: true));
+      await tester.pump(const Duration(milliseconds: 200));
+      await pumpBadge(tester, badge(checked: false));
+      await pumpBadge(tester, badge(checked: true));
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(scaleOfBox(tester), moreOrLessEquals(1.15, epsilon: 0.01));
+    });
+
+    testWidgets('design: the pop does not change the layout', (tester) async {
+      await pumpBadge(tester, badge(checked: false));
+      final zoneBefore = tester.getRect(_tapZone);
+      final nameBefore = tester.getRect(_nameText);
+
+      await pumpBadge(tester, badge(checked: true));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(scaleOfBox(tester), moreOrLessEquals(1.15, epsilon: 0.01));
+      expect(tester.getRect(_tapZone), zoneBefore);
+      expect(tester.getRect(_nameText), nameBefore);
+      expect(tester.getSize(_box), const Size(32, 32));
+    });
+
+    testWidgets('design: unmounting mid-pop leaves no exception', (
+      tester,
+    ) async {
+      await pumpBadge(tester, badge(checked: false));
+      await pumpBadge(tester, badge(checked: true));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('semantics', () {
     const label = 'Cumplir «Leer 20 minutos» hoy';
 
