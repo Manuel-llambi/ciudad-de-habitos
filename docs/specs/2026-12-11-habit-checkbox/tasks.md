@@ -13,25 +13,25 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 
 **Pendientes previos** (no son ciclos TDD; los resuelve el usuario antes de las tareas que los nombran):
 
-- **P1 — `context/design-system.md` y `context/decisions.md`.** design.md (Interfaz, "Componentes o tokens nuevos propuestos") pide agregar antes de las tareas: el aviso de error (`DsToast` Danger, abajo con margen `spacing.16`, sin cerrar ni acción, 4 s) y la Casilla de cumplido completa (tildada con check Lucide `check` de `size.20` sin borde, "pop" 1 → 1,15 → 1, deshabilitada con `opacity.40`). Hoy `design-system.md` solo define la casilla vacía y la tildada con "pop" sin detalle, y no tiene aviso. Bloquea T6–T8 y T13 (T9 no usa nada de P1).
+- **P1 — `context/design-system.md` y `context/decisions.md`.** design.md (Interfaz, "Componentes o tokens nuevos propuestos") pide agregar antes de las tareas: el aviso de error (`DsToast` Danger, abajo con margen `spacing.16`, sin cerrar ni acción, 4 s) y la Casilla de cumplido completa (tildada con check Lucide `check` de `size.20` sin borde, "pop" 1 → 1,15 → 1, deshabilitada con `opacity.40`). Hoy `design-system.md` solo define la casilla vacía y la tildada con "pop" sin detalle, y no tiene aviso. Bloquea T6–T8 y T13 (T9 no usa nada de P1). **Resuelto (2026-12-14):** fila "Casilla de cumplido" y "Aviso de error" en `context/design-system.md`, y fila 2026-12-14 en `context/decisions.md`.
 - **P2 — `DsToast` en `ds_ui`.** No existe en `Prueba-DS-AI/packages/ui_dart` (hoy solo `DsButton`, `DsInput`, `DsTextArea`); lo construye el usuario (design.md, `DsToast`). Su firma exacta se toma de `ds_ui` cuando exista. Bloquea T13 y T15.
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `timeUntilNextMidnight`: tiempo hasta la próxima medianoche local | 3.1, 3.5 (soporte) | [ ] Pendiente |
-| T2 | `clockProvider` y `todayProvider`: fecha inicial y `Timer` a la medianoche | 1.4 (soporte), 3.1, 3.2, 3.4, 3.5 | [ ] Pendiente |
-| T3 | `TodayNotifier.refresh()` | 3.3 | [ ] Pendiente |
-| T4 | `HabitStore.toggleToday`: tildar y destildar hoy | 1.1, 1.2, 1.3, 2.1, 2.2, 3.6 | [ ] Pendiente |
-| T5 | `toggleToday`: guardado que falla, vuelta atrás y toques encimados | 4.1, 4.4, 2.4 (soporte) | [ ] Pendiente |
-| T6 | `BuildingBadge`: casilla tildada | 1.5 | [ ] Pendiente |
+| T1 | `timeUntilNextMidnight`: tiempo hasta la próxima medianoche local | 3.1, 3.5 (soporte) | [x] Hecho |
+| T2 | `clockProvider` y `todayProvider`: fecha inicial y `Timer` a la medianoche | 1.4 (soporte), 3.1, 3.2, 3.4, 3.5 | [x] Hecho |
+| T3 | `TodayNotifier.refresh()` | 3.3 | [x] Hecho |
+| T4 | `HabitStore.toggleToday`: tildar y destildar hoy | 1.1, 1.2, 1.3, 2.1, 2.2, 3.6 | [x] Hecho |
+| T5 | `toggleToday`: guardado que falla, vuelta atrás y toques encimados | 4.1, 4.4, 2.4 (soporte) | [x] Hecho |
+| T6 | `BuildingBadge`: casilla tildada | 1.5 | [x] Hecho |
 | T7 | `BuildingBadge`: "pop" al tildarse | 1.5 | [ ] Pendiente |
 | T8 | `BuildingBadge`: casilla deshabilitada | 2.3, 2.4 (resguardo) | [ ] Pendiente |
-| T9 | `BuildingBadge`: semántica y zona táctil | 5.1, 5.2, 5.3 | [ ] Pendiente |
-| T10 | `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday` | 1.1, 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.6 | [ ] Pendiente |
-| T11 | `ToastMessage` y `toastProvider`: `show` y 4 s visibles | 4.3 | [ ] Pendiente |
-| T12 | `BuildingBadgeLayer`: aviso de error al fallar el guardado | 4.2, 4.4, 2.4 (resguardo) | [ ] Pendiente |
+| T9 | `BuildingBadge`: semántica y zona táctil | 5.1, 5.2, 5.3 | [x] Hecho |
+| T10 | `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday` | 1.1, 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.6 | [x] Hecho |
+| T11 | `ToastMessage` y `toastProvider`: `show` y 4 s visibles | 4.3 | [x] Hecho |
+| T12 | `BuildingBadgeLayer`: aviso de error al fallar el guardado | 4.2, 4.4, 2.4 (resguardo) | [x] Hecho |
 | T13 | `ToastHost`: `DsToast` Danger con el mensaje | 4.2 | [ ] Pendiente |
-| T14 | `CityApp`: refresco de la fecha al volver a primer plano | 3.3 | [ ] Pendiente |
+| T14 | `CityApp`: refresco de la fecha al volver a primer plano | 3.3 | [x] Hecho |
 | T15 | `CityApp`: `ToastHost` en el `Stack` y flujo completo | 1.1, 1.4, 3.1, 4.2, 4.3 | [ ] Pendiente |
 | T16 | Verificación manual en el A55 | 6.1, 6.2 (en el dispositivo: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.6, 4.1, 4.2, 4.3, 5.1, 5.2) | [ ] Pendiente |
 
@@ -82,7 +82,15 @@ Crear `lib/game/habit/today_provider.dart` con la función pura `Duration timeUn
 
 **Decision log:**
 
+- 2026-12-14 — El rojo fue de compilación (`Method not found: 'timeUntilNextMidnight'`) y no un stub con valor falso — **Justificación:** la función no existía; la fórmula es una sola línea y el stub no aportaba información.
+- 2026-12-14 — El invariante de 3.5 recorre 2026 con `DateTime(y, m, d + 1, 12)` en lugar de sumar `Duration(days: 1)` — **Justificación:** sumar 24 h fijas correría la hora en los cambios de horario y el test dejaría de mirar las 12:00 locales.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/habit/today_provider_test.dart`, grupo `timeUntilNextMidnight` (3 tests: 23:00 / 00:00 / 23:59:59 del 2026-12-15, fin de mes y año, invariante para cada día de 2026)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 414 tests pasan.
+- **Notas:** `lib/game/habit/today_provider.dart` solo tiene la función pura; `clockProvider` y `todayProvider` llegan en T2.
 
 ## T2 — `clockProvider` y `todayProvider`: fecha inicial y `Timer` a la medianoche
 
@@ -105,7 +113,16 @@ En `lib/game/habit/today_provider.dart`, agregar `clockProvider = Provider<DateT
 
 **Decision log:**
 
+- 2026-12-14 — El rojo fue de compilación (`Undefined name 'todayProvider'` / `'clockProvider'`) y no un stub — **Justificación:** los providers no existían; igual que en T1, un stub no aportaba información.
+- 2026-12-14 — El `Timer` vigente se guarda en el campo `_timer` y `ref.onDispose` cancela `_timer` (no una variable local de `build()`) — **Justificación:** tras cada reprogramado el vigente es otro; así el `onDispose` ya cancela el correcto y T3 lo reutiliza.
+- 2026-12-14 — La limpieza se prueba con un test por caso (sin reprogramar y tras la primera medianoche) y se confirmó a mano que ambos fallan si se quita el `ref.onDispose` — **Justificación:** el criterio pide que la limpieza falle sin `onDispose` también después de reprogramar.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/habit/today_provider_test.dart`, grupo `todayProvider` (6 tests: fecha inicial del reloj, 23:59:59 sin cambio, medianoche y siguiente medianoche, `Timer` temprano con `lag`, limpieza al desechar y limpieza tras reprogramar)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 420 tests pasan.
+- **Notas:** `fake_async: ^1.3.3` agregado a `dev_dependencies`. `today_provider.dart` solo importa `dart:async`, `flutter_riverpod` y `domain/calendar_date.dart` (nada de `lib/ui/` ni Flame). `refresh()` llega en T3.
 
 ## T3 — `TodayNotifier.refresh()`
 
@@ -126,7 +143,16 @@ Agregar `void refresh()` a `TodayNotifier` (design.md, `clockProvider` y `todayP
 
 **Decision log:**
 
+- 2026-12-14 — Rojo en dos pasos: primero de compilación (`The method 'refresh' isn't defined for the type 'TodayNotifier'`) y después, con un `refresh() {}` vacío, de comportamiento (`Expected: CalendarDate:<2020-12-16> Actual: <2020-12-15>`, `Expected: Duration:<23:00:00> Actual: <14:00:00>`, `Expected: [2020-12-16] Actual: []`); el de misma fecha pasó con el stub, como corresponde a un resguardo — **Justificación:** a diferencia de T1/T2, el stub vacío sí aportaba información: confirma que los tests miran el comportamiento y no solo la existencia del método.
+- 2026-12-14 — El grupo `refresh` tiene su propio `start` (10:00) y su propio helper `startProvider` en lugar de parametrizar el de `todayProvider` — **Justificación:** el criterio pide que los tests de T2 pasen sin cambios.
+- 2026-12-14 — Se confirmó a mano que, sin `_timer?.cancel()` en `refresh()`, fallan el test de reprogramado (dos `Timer` propios) y el de limpieza (queda uno tras `dispose`) — **Justificación:** el criterio pide que el conteo detecte el `Timer` viejo sin cancelar.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/habit/today_provider_test.dart`, grupo `refresh` (4 tests: publica la fecha nueva del reloj, cancela el `Timer` viejo y programa uno de 23 h que cambia al 17, misma fecha sin notificar ni reprogramar (`same`), limpieza al desechar tras un `refresh()`)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 424 tests pasan.
+- **Notas:** `refresh()` reutiliza `_scheduleFrom` y el campo `_timer` de T2; el `ref.onDispose` de `build()` no cambió. Quien lo llama al volver a primer plano llega en T14.
 
 ## T4 — `HabitStore.toggleToday`: tildar y destildar hoy
 
@@ -152,7 +178,16 @@ Tests en `test/game/habit/habit_providers_test.dart`, grupo `toggleToday`. `toda
 
 **Decision log:**
 
+- 2026-12-14 — Rojo en dos pasos, como en T3: primero de compilación (`The method 'toggleToday' isn't defined for the type 'HabitStore'`) y después, con un `toggleToday() async {}` vacío, de comportamiento (1.1: `Expected: true Actual: <false>`; 1.2: `Expected: Set:[2020-12-14] Actual: Set:[2020-12-14, 2020-12-15]`; 2.1: `Expected: <7> Actual: <6>`; 3.6: `Expected: Set:[2020-12-14, 2020-12-15] Actual: Set:[2020-12-14]`); el de sin hábito pasó con el stub, como corresponde a un resguardo — **Justificación:** confirma que los tests miran el comportamiento y no solo la existencia del método.
+- 2026-12-14 — El reloj mutable `now` se declara en el grupo `toggleToday` y se reinicia en un `setUp` propio del grupo; el `setUp` de arriba no cambia — **Justificación:** el caso 3.6 mueve `now` y los demás tests deben arrancar siempre en 2020-12-15 10:00.
+- 2026-12-14 — 1.1 y 1.3 (tildar) van en un mismo test, y 2.1 y 2.2 en otro sobre el mismo contenedor — **Justificación:** el criterio de 1.3 es "al terminar ese guardado" y el de 2.2 es "sobre ese mismo contenedor".
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/habit/habit_providers_test.dart`, grupo `toggleToday` (5 tests: tilda y publica antes del guardado, destilda sin tocar días anteriores, del día 6 al 7 y de vuelta al 6 el mismo día, usa `todayProvider` leído en cada llamada, sin hábito no hace nada)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 429 tests pasan.
+- **Notas:** `habit_providers.dart` importa `today_provider.dart` (ambos en `lib/game/habit/`). No se captura ningún error: el manejo de `HabitStorageException` llega en T5.
 
 ## T5 — `toggleToday`: guardado que falla, vuelta atrás y toques encimados
 
@@ -177,7 +212,15 @@ Orden TDD: el test de 4.1 da el rojo (sin `catch` el estado se queda en `after`)
 
 **Decision log:**
 
+- 2026-12-14 — Rojo en dos pasos, siguiendo el orden de la descripción: con los cuatro tests escritos, fallaron solo los dos de 4.1 (`Expected: same instance as <Instance of 'Habit'>`: sin `catch` el estado quedaba en `after`); 4.4 y 2.4 pasaban. Con la restauración incondicional (`state = before; rethrow;`) pasaron los de 4.1 y falló 4.4 en `expect(habit, same(afterSecond))` (`Expected: same instance as <Instance of 'Habit'>`: el error tardío del primer toque pisaba el segundo). Lo pasó `if (identical(state, after)) state = before;` — **Justificación:** cada paso mínimo deja ver qué test exige qué parte del código; 2.4 quedó como resguardo, como pide el criterio.
+- 2026-12-14 — `habit_providers.dart` importa `domain/habit_exceptions.dart` para `on HabitStorageException` — **Justificación:** la excepción no llegaba por `habit.dart` ni `habit_repository.dart`.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/habit/habit_providers_test.dart`, grupo `toggleToday` (4 tests nuevos: falla al tildar y restaura, falla al destildar y restaura, un error tardío no deshace un toque más nuevo (`same(afterSecond)`), hábito completado otro día lanza `HabitAlreadyCompletedException` sin tocar el estado ni guardar)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 433 tests pasan.
+- **Notas:** el `try` envuelve solo el `await save(after)` y captura solo `HabitStorageException`; `complete`/`uncomplete` quedan fuera. `FakeHabitRepository` sin cambios. El aviso al usuario llega en T12.
 
 ## T6 — `BuildingBadge`: casilla tildada
 
@@ -198,7 +241,15 @@ Orden TDD: el test de 1.5 da el rojo (hoy la caja tildada sigue con `bgDefault` 
 
 **Decision log:**
 
+- 2026-12-14 — Rojo: con los tres tests escritos, falló solo el de 1.5 tildada (`Expected: Color(... red: 0.1647, green: 0.4980, blue: 0.2784)` = `successDefault`, `Actual: Color(... 1.0, 1.0, 1.0)` = `bgDefault`); el de la vacía sin cambios y el de layout pasaban (resguardos) — **Justificación:** confirma que la caja tildada todavía se dibujaba como vacía.
+- 2026-12-14 — La caja (`Container` de 32×32) elige color, borde e hijo según `checked`; el `Icon` va como hijo directo, sin `Center`: el `Container` le da restricciones fijas de 32×32 y el `Icon` centra su glifo de 20 adentro — **Justificación:** es lo mínimo que pasa el test de centro; el layout no cambia. `Semantics` y `excludeFromSemantics` de T9 quedan intactos.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_test.dart`, grupo `style` (3 tests nuevos: tildada con `successDefault`, sin borde, `radius.8` y un check Lucide de `size.20` en `successOn` centrado; vacía sin ícono, con `bgDefault` y borde de 2; tildar no mueve la caja ni el nombre, caja 32×32, zona 56×56 y un solo `Text`)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 458 tests pasan.
+- **Notas:** `building_badge.dart` importa `lucide_icons_flutter`, igual que `habit_form_sheet.dart`. Sin "pop" (T7) ni atenuado (T8).
 
 ## T7 — `BuildingBadge`: "pop" al tildarse
 
@@ -280,7 +331,17 @@ Orden TDD: el test de 5.1 da el rojo (hoy la zona táctil no tiene etiqueta ni e
 
 **Decision log:**
 
+- 2026-12-14 — Se ejecutó antes que T6–T8 (P1 abierto), como permite "Depende de". `checked` ya existía en `BuildingBadge` (se agregó con el badge, sin dibujo de tildada), así que no hubo que sumar nada a la firma; solo se pasa al `Semantics`. T6–T8 deben conservar el `Semantics` — **Justificación:** T9 no usa nada de P1.
+- 2026-12-14 — Rojo en dos pasos: con los tests escritos y sin `Semantics`, fallaron los cuatro de 5.1/5.2 (`Which: label was` sobre un nodo sin etiqueta, `Found 0 SemanticsNodes with label "Cumplir «Leer 20 minutos» hoy"`, `Bad state: No element` en el toque del lector); 5.3 pasó (resguardo). Con `Semantics` pero sin `excludeFromSemantics`, falló el de un solo nodo (`Found 2 SemanticsNodes with action "SemanticsAction.tap"`, es "too many") y el de 5.1 (`getSemantics(_tapZone)` daba el nodo vacío del `GestureDetector`, `label was` vacío); `excludeFromSemantics: true` los pasó — **Justificación:** confirma que cada parte del código la exige un test, como pide el orden TDD.
+- 2026-12-14 — Se usa `isSemantics` en lugar de `containsSemantics` — **Justificación:** en este Flutter `containsSemantics` está deprecado ("Migrate to isSemantics", `deprecated_member_use`) y `flutter analyze` debe quedar sin issues; `isSemantics` tampoco exige en falso lo no nombrado, así que mantiene la intención del criterio.
+- 2026-12-14 — El test importa `SemanticsAction` de `package:flutter/semantics.dart` — **Justificación:** `material_ui` no lo reexporta.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_test.dart`, grupo `semantics` (5 tests: etiqueta, `checked` y `enabled` vacía y tildada; un solo nodo con `tap` y con la etiqueta, y el nombre aparte; toque del lector y del dedo llaman a `onToggle`; tildada y deshabilitada sin `tap`; zona táctil 56×56 tildada habilitada y deshabilitada)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 438 tests pasan.
+- **Notas:** el `Semantics(container: true, ...)` envuelve el `GestureDetector` de la zona táctil, que lleva `excludeFromSemantics: true`; `tapZoneKey` sigue en el `SizedBox` de 56×56 dentro.
 
 ## T10 — `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday`
 
@@ -311,7 +372,17 @@ Orden TDD: el test de 1.1 da el rojo (hoy `onToggle` es `null`). El de la carrer
 
 **Decision log:**
 
+- 2026-12-14 — Rojo en dos pasos: con los tests escritos y la capa inerte, fallaron los 8 del grupo `checkbox` (1.1 `Expected: not null, Actual: <null>` en `onToggle`; 1.2, 1.4, 2.1/2.2, 2.3, 2.4 y 3.1/3.6 `Expected: true, Actual: <false>` en `checked`; el de la medianoche, `Null check operator used on a null value` en `onToggle!`). Con la capa conectada pero `_toggle` sin `try`, solo falló el de la medianoche (`The following HabitAlreadyCompletedException was thrown running a test`); el `on HabitAlreadyCompletedException` lo pasó — **Justificación:** confirma que la captura la exige un test, como pide el orden TDD.
+- 2026-12-14 — Los hábitos del grupo `checkbox` van en `Plot(6, 7)` — **Justificación:** con la superficie de test por defecto (800×600) la zona táctil queda en pantalla y `tester.tap` no necesita `warnIfMissed: false` salvo en el toque a la casilla deshabilitada (2.4), que no tiene `onTap`.
+- 2026-12-14 — `_toggle` es un método de la clase que recibe el `WidgetRef` y el badge recibe `() => _toggle(ref)` — **Justificación:** `BuildingBadgeLayer` es `ConsumerWidget` (sin `State`), así que `ref` solo llega por parámetro; `onToggle` es `VoidCallback?` y el `Future` se descarta (sus errores de guardado quedan para T12).
+- 2026-12-14 — Se borró el helper `savedHabit()` del test — **Justificación:** solo lo usaban los dos tests de la casilla inerte que esta tarea borra.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_layer_test.dart`, grupo `checkbox` (8 tests: 1.1 toque tildado antes del guardado; 1.2 destildar; 1.4 monta tildada y habilitada; 2.1/2.2 el séptimo día de hoy se deshace; 2.3 completado otro día, tildada y deshabilitada; 2.4 toque sin efecto; 2.4 toque que cruza la medianoche; 3.1/3.6 a la medianoche se vacía y tilda el día nuevo). Se borraron "2.2: a saved habit shows one badge…" y "2.4: the checkbox is inert…".
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 444 tests pasan.
+- **Notas:** la fecha sale solo de `todayProvider` (la capa no lee `clockProvider`). Hasta T12, un guardado que falla vuelve la casilla atrás (T5) y deja un error asíncrono sin manejar en el log.
 
 ## T11 — `ToastMessage` y `toastProvider`: `show` y 4 s visibles
 
@@ -337,7 +408,15 @@ Orden TDD: el test de 4.3 da el rojo (no existe el archivo). El de reemplazo da 
 
 **Decision log:**
 
+- 2026-12-14 — Rojo en dos pasos: sin el archivo, el test no compiló (`Error when reading 'lib/ui/toast_provider.dart'`, `Method not found: 'ToastMessage'`, `Undefined name 'toastProvider'`). Con `show` sin `_timer?.cancel()` y `build()` sin `ref.onDispose`, pasaron `visibleFor` y 4.3 pero fallaron el de reemplazo (`Expected: an object with length of <1>`, `Which: has length of <2>` en los `Timer` propios) y el de limpieza (`Expected: empty`, quedaba un `FakeTimer`); con las dos líneas pasaron los 4 — **Justificación:** confirma que la cancelación y el `onDispose` los exige un test, como pide el orden TDD.
+- 2026-12-14 — `visibleFor == 4 s` va como test propio (sin `fakeAsync`) — **Justificación:** el criterio de Diseño lo pide explícito; el de 4.3 lo cubre de forma indirecta con 3999 ms + 1 ms.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/toast_provider_test.dart` (archivo nuevo), grupo `toastProvider` (4 tests: `visibleFor` es 4 s; 4.3 se muestra y se esconde a los 4 s; 4.3 un aviso nuevo reemplaza al actual y reinicia el plazo; no queda ningún `Timer` propio tras `dispose`).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 448 tests pasan.
+- **Notas:** `lib/ui/toast_provider.dart` solo importa `dart:async` y `flutter_riverpod` (ni `ds_ui` ni `lib/game/`). Todavía nadie llama a `show`: lo hace T12, y lo dibuja `ToastHost` en T13.
 
 ## T12 — `BuildingBadgeLayer`: aviso de error al fallar el guardado
 
@@ -363,7 +442,16 @@ Orden TDD: el test de 4.2 da el rojo (sin la rama, `toastProvider` sigue `null` 
 
 **Decision log:**
 
+- 2026-12-14 — Rojo con los tests escritos y `_toggle` sin la rama: fallaron 4.2 y 4.4, cada uno con `The following HabitStorageException was thrown running a test` (el error relanzado por `toggleToday` escapó de `_toggle`) y `Expected: not null, Actual: <null>` en `container.read(toastProvider)`; el de 2.4 (sin aviso) ya pasaba. Con la rama `on HabitStorageException` que llama a `show` pasaron los 3 — **Justificación:** confirma que la rama la exige un test, como pide el orden TDD; 4.4 también da rojo sin la rama porque el primer guardado falla igual.
+- 2026-12-14 — Los helpers del grupo `checkbox` (`now`, `repo`, `container`, `badge`, `habitWith`, `december`, `pumpWith`, `passToNextDay`, `tapZone`) subieron al nivel de `main()`, sin cambios — **Justificación:** el grupo `save error` usa "el mismo helper de contenedor de T10"; subirlos evita duplicarlos y los tests de `checkbox` siguen idénticos.
+- 2026-12-14 — El `ToastMessage` va como `const` en la llamada a `show`, sin constante con nombre — **Justificación:** es lo que dice la descripción de la tarea y hoy hay un solo uso.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_layer_test.dart`, grupo `save error` (3 tests: 4.2 un guardado que falla vuelve la casilla atrás y publica el aviso de 7.9; 4.4 un error tardío del primer toque deja lo del segundo y publica el aviso, y el segundo guardado termina; 2.4 un toque que cruza la medianoche no publica aviso).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 451 tests pasan.
+- **Notas:** `building_badge_layer.dart` importa `toast_provider.dart` y no `ds_ui` ni `toast_host.dart`; sin `catch` general. Desaparece el error asíncrono sin manejar que dejaba T10 al fallar el guardado. El aviso todavía no se dibuja: lo hace `ToastHost` en T13.
 
 ## T13 — `ToastHost`: `DsToast` Danger con el mensaje
 
@@ -432,7 +520,17 @@ Orden TDD: el test de 3.3 da el rojo (hoy `CityApp` no escucha el ciclo de vida 
 
 **Decision log:**
 
+- 2026-12-14 — Rojo con los tests escritos y `CityApp` sin listener: fallaron los tres de 3.3, cada uno con `Expected: CalendarDate:<2020-12-16>`, `Actual: CalendarDate:<2020-12-15>`; el de limpieza ya pasaba (sin listener no hay nada que liberar). Con el `AppLifecycleListener` en `onResume` pasaron los 4 — **Justificación:** confirma que el refresco lo exige un test, como pide el orden TDD.
+- 2026-12-14 — El de limpieza se probó a mano quitando `_lifecycle.dispose()`: falla con `Expected: null`, `Actual: FlutterError:<This widget has been unmounted, so the State no longer has a context ...>` en `tester.takeException()`; se restauró la línea — **Justificación:** confirma que el resguardo detecta un listener sin liberar.
+- 2026-12-14 — `now` es `late DateTime` del grupo y lo fija a 2020-12-15 10:00 un helper local `pumpOnDay(tester)` (en lugar de un `var now` por test) — **Justificación:** los cuatro tests usan el mismo arreglo; el valor se reinicia en cada test y el cierre `() => now` lee siempre el actual.
+- 2026-12-14 — `city_app.dart` importa `flutter_riverpod` además de `flame_riverpod` — **Justificación:** `ConsumerStatefulWidget` y `ConsumerState` vienen de `flutter_riverpod`, igual que en `building_badge_layer.dart`; `flutter analyze` no marca el import como innecesario.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/city_app_test.dart`, grupo `day change on resume` (4 tests: 3.3 al volver en un día nuevo el badge muestra el día nuevo; 3.3 sin volver a `resumed` la fecha no cambia; 3.3 volver solo desde `inactive` también refresca; el listener se libera al desmontar la app).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 455 tests pasan.
+- **Notas:** `CityApp` es `ConsumerStatefulWidget`; el `Stack` sigue con 3 hijos (`ToastHost` es T15). Solo `onResume`, sin `onShow`, `onRestart` ni `onStateChange`.
 
 ## T15 — `CityApp`: `ToastHost` en el `Stack` y flujo completo
 

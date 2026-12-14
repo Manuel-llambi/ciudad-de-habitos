@@ -1,4 +1,5 @@
 import 'package:ds_tokens/ds_tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
@@ -64,32 +65,54 @@ class BuildingBadge extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               // Only the tap zone reacts to taps; with a null onToggle it has
-              // no action at all.
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              // no action at all. The finger goes through the GestureDetector
+              // and the screen reader through Semantics.onTap; the detector is
+              // excluded from semantics so there is a single node with tap.
+              Semantics(
+                container: true,
+                checked: checked,
+                enabled: onToggle != null,
+                label: 'Cumplir «$name» hoy',
                 onTap: onToggle,
-                child: SizedBox.square(
-                  key: tapZoneKey,
-                  dimension: _tapZone,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: _boxInset),
-                      child: Container(
-                        key: checkboxKey,
-                        width: DsSize.s32,
-                        height: DsSize.s32,
-                        // Empty checkbox; the checked one (success.default
-                        // with a check) comes with the checkbox feature.
-                        decoration: BoxDecoration(
-                          color: colors.bgDefault,
-                          border: Border.all(
-                            color: AppColors.checkboxBorder,
-                            width: DsBorderWidth.b2,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTap: onToggle,
+                  child: SizedBox.square(
+                    key: tapZoneKey,
+                    dimension: _tapZone,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: _boxInset),
+                        child: Container(
+                          key: checkboxKey,
+                          width: DsSize.s32,
+                          height: DsSize.s32,
+                          // Checked: success.default with a centered check and
+                          // no border. Empty: bg.default with a 2 px border.
+                          // Only the look changes; the layout stays the same.
+                          decoration: BoxDecoration(
+                            color: checked
+                                ? colors.successDefault
+                                : colors.bgDefault,
+                            border: checked
+                                ? null
+                                : Border.all(
+                                    color: AppColors.checkboxBorder,
+                                    width: DsBorderWidth.b2,
+                                  ),
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(DsRadius.r8),
+                            ),
                           ),
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(DsRadius.r8),
-                          ),
+                          child: checked
+                              ? Icon(
+                                  LucideIcons.check,
+                                  size: DsSize.s20,
+                                  color: colors.successOn,
+                                )
+                              : null,
                         ),
                       ),
                     ),

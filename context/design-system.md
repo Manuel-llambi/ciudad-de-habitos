@@ -1,6 +1,6 @@
 # Design system
 
-**Última actualización:** 2026-12-11
+**Última actualización:** 2026-12-14
 **Origen:** Tokens del DS del proyecto, repositorio `C:/Users/manue/Desktop/Prueba-DS-AI`, carpeta `packages/tokens/tokens/` (DTCG, un archivo por colección), y uso de esos tokens en los componentes de `packages/react/src/`. La escena isométrica sale del lienzo de diseño (artboards "Edificio inaugurado", "Etapas de obra" y "Elementos del terreno"). Lo marcado como **(propuesta)** todavía no está confirmado en `decisions.md`. Desde el 2026-12-09 el DS es la fuente de los tokens de la interfaz (ver `decisions.md`).
 
 ## Voz y tono
@@ -21,99 +21,36 @@
 
 ## Color
 
-El DS tiene dos niveles (ADR 0008 del DS): **primitivos** (rampas de 12 pasos, de 50 a 1100) y **semánticos** (roles que referencian a un primitivo). La interfaz usa siempre el rol semántico; el primitivo solo se usa donde el DS no tiene rol (ver "Fuera del DS"). En el MVP solo se usa el tema claro; el DS también define el oscuro.
+El DS tiene dos niveles (ADR 0008 del DS): **primitivos** (rampas de 12 pasos, de 50 a 1100) y **semánticos** (roles que referencian a un primitivo). Los valores viven en el DS (ver "Tokens en Flutter") y acá no se copian: este documento solo anota qué rol usa la app y para qué. La interfaz usa siempre el rol semántico; el primitivo solo se usa donde el DS no tiene rol (ver "Fuera del DS"). En el MVP solo se usa el tema claro; el DS también define el oscuro.
 
-### Primitivos
+### Roles que usa la app (tema claro)
 
-| Rampa | 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 1000 | 1100 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `primary` (naranja) | `#FFF5EE` | `#FFE8DA` | `#FED4BA` | `#FEBE94` | `#FEA161` | `#FF8A2B` | `#D67016` | `#B65B01` | `#8F4706` | `#683101` | `#4A2100` | `#2F1100` |
-| `secondary` (verde copa) | `#EBFDE9` | `#DDF5DB` | `#C8E9C5` | `#B0DBAD` | `#94CB91` | `#73B96F` | `#5FAE5C` | `#468944` | `#336D31` | `#1F4F1E` | `#0F380E` | `#022202` |
-| `tertiary` (agua) | `#ECF9FE` | `#DDF1F7` | `#C6E4ED` | `#ADD6E3` | `#8EC5D6` | `#7BAEBD` | `#6997A6` | `#567F8B` | `#40646F` | `#294750` | `#18323A` | `#081E24` |
-| `red` | `#FFF4F2` | `#FFE7E2` | `#FFD2C9` | `#FEBBAD` | `#F99F8E` | `#EE816E` | `#E1614C` | `#D6452F` | `#A42E1C` | `#791A0C` | `#590A01` | `#3A0100` |
-| `yellow` | `#FFF6E3` | `#FFEBC1` | `#FED988` | `#FFC83D` | `#E5B22E` | `#CC9D1E` | `#B38808` | `#967101` | `#765903` | `#543F03` | `#3C2B00` | `#241900` |
-| `green` | `#EBFCEE` | `#DEF3E2` | `#CBE6D0` | `#B6D8BD` | `#9DC7A6` | `#7FB38C` | `#62A072` | `#2A7F47` | `#216E3C` | `#114F28` | `#053819` | `#00220B` |
-| `neutral` (cálido) | `#FFF8EE` | `#FFF1DD` | `#EADFCB` | `#CFC5B8` | `#C6B8A8` | `#B5AA9C` | `#9C8A72` | `#7A6F63` | `#6B5E50` | `#48413A` | `#2B2520` | `#1A1511` |
-| `pine` | `#EAFCF2` | `#DCF3E6` | `#C8E7D6` | `#B1D9C3` | `#95C8AD` | `#74B594` | `#4C9F78` | `#3E8866` | `#2B6C4E` | `#184E36` | `#083724` | `#002113` |
-| `cherry` | `#FFF4EF` | `#FFE8DB` | `#FED4BD` | `#FFB48A` | `#EFA880` | `#D5936E` | `#BB7F5D` | `#9E694B` | `#7F5137` | `#5E3821` | `#442411` | `#2D1203` |
-| `brick` | `#FFF4F0` | `#FFE7DD` | `#FDD4C2` | `#F4C1AA` | `#E9AA8D` | `#DC8F6B` | `#C8693A` | `#B35C30` | `#8F4620` | `#6A2F0F` | `#4D1D03` | `#320E00` |
-| `soil` | `#FFF5E9` | `#F9EAD9` | `#EFDBC2` | `#E4C9A9` | `#D6B48A` | `#C9A06C` | `#AC8859` | `#917147` | `#745834` | `#543E20` | `#3C2A10` | `#261703` |
-| `wood` | `#FFF5EE` | `#F9E9E0` | `#EDDACE` | `#E0C8BA` | `#D1B4A3` | `#BF9D88` | `#AD866D` | `#986C50` | `#8A5A3B` | `#5C3922` | `#412614` | `#291508` |
-| `steel` | `#F4F7FA` | `#E9EDF1` | `#D9DFE4` | `#C7CFD5` | `#B2BCC4` | `#9AA7B1` | `#85919A` | `#6F7981` | `#565F66` | `#3C4349` | `#292F33` | `#161B1F` |
-
-Más `color.white` (`#FFFFFF`) y `color.black` (`#000000`).
-
-### Semánticos (tema claro)
-
-| Rol | Primitivo | Hex | Uso en la app |
-|---|---|---|---|
-| `color.bg.default` | `white` | `#FFFFFF` | Fondo de inputs y casillas |
-| `color.bg.subtle` | `neutral.50` | `#FFF8EE` | Fondos suaves |
-| `color.bg.muted` | `neutral.100` | `#FFF1DD` | Fondo del mapa (lo que queda fuera del terreno), inputs deshabilitados |
-| `color.bg.inverse` | `neutral.1000` | `#2B2520` | |
-| `color.bg.backdrop` | (crudo) | `#181A1C` al 50 % (`#80181A1C`) | Velo detrás de un modal o de la ventana inferior; el alfa ya va en el color |
-| `color.surface.default` | `white` | `#FFFFFF` | |
-| `color.surface.raised` | `white` | `#FFFFFF` | |
-| `color.surface.overlay` | `neutral.50` | `#FFF8EE` | Tarjetas y ventanas inferiores que flotan sobre el mapa |
-| `color.text.default` | `neutral.1100` | `#1A1511` | Texto principal |
-| `color.text.muted` | `neutral.800` | `#6B5E50` | Texto secundario |
-| `color.text.subtle` | `neutral.700` | `#7A6F63` | Placeholders, íconos de apoyo |
-| `color.text.disabled` | `neutral.400` | `#C6B8A8` | Texto deshabilitado |
-| `color.text.inverse` | `white` | `#FFFFFF` | |
-| `color.text.link` | `primary.700` | `#B65B01` | Enlaces |
-| `color.border.default` | `neutral.200` | `#EADFCB` | Borde de inputs y botones de contorno |
-| `color.border.subtle` | `neutral.100` | `#FFF1DD` | Borde de ventanas inferiores |
-| `color.border.strong` | `neutral.500` | `#B5AA9C` | Hover de inputs |
-| `color.border.focus` | `primary.600` | `#D67016` | Anillo de foco |
-| `color.brand.default` | `primary.500` | `#FF8A2B` | Botón principal, barra de progreso, acentos |
-| `color.brand.hover` | `primary.400` | `#FEA161` | |
-| `color.brand.active` | `primary.300` | `#FEBE94` | |
-| `color.brand.subtle` | `primary.100` | `#FFE8DA` | Botón secundario, badge de etapa, círculo de bienvenida |
-| `color.brand.subtle-hover` | `primary.200` | `#FED4BA` | |
-| `color.brand.on` | `neutral.1000` | `#2B2520` | Texto e íconos sobre `brand.default` |
-| `color.brand.text` | `primary.700` | `#B65B01` | Texto en naranja sobre fondo claro |
-| `color.brand.border` | `primary.300` | `#FEBE94` | |
-| `color.brand-secondary.default` | `secondary.100` | `#DDF5DB` | (sin uso en el MVP) |
-| `color.brand-secondary.hover` | `secondary.200` | `#C8E9C5` | |
-| `color.brand-secondary.active` | `secondary.300` | `#B0DBAD` | |
-| `color.brand-secondary.subtle` | `secondary.50` | `#EBFDE9` | |
-| `color.brand-secondary.on` | `secondary.1000` | `#0F380E` | |
-| `color.brand-secondary.text` | `secondary.800` | `#336D31` | |
-| `color.brand-secondary.border` | `secondary.300` | `#B0DBAD` | |
-| `color.success.default` | `green.700` | `#2A7F47` | Hábito cumplido, parcela válida |
-| `color.success.hover` | `green.800` | `#216E3C` | |
-| `color.success.subtle` | `green.50` | `#EBFCEE` | |
-| `color.success.on` | `white` | `#FFFFFF` | Check y texto sobre `success.default` |
-| `color.success.text` | `green.800` | `#216E3C` | |
-| `color.success.border` | `green.300` | `#B6D8BD` | |
-| `color.danger.default` | `red.700` | `#D6452F` | Parcela inválida, alerta fuerte |
-| `color.danger.hover` | `red.800` | `#A42E1C` | |
-| `color.danger.subtle` | `red.50` | `#FFF4F2` | |
-| `color.danger.on` | `white` | `#FFFFFF` | Íconos sobre `danger.default` |
-| `color.danger.text` | `red.800` | `#A42E1C` | Texto de error |
-| `color.danger.border` | `red.300` | `#FEBBAD` | |
-| `color.warning.default` | `yellow.400` | `#E5B22E` | (post-MVP) abandono leve |
-| `color.warning.hover` | `yellow.500` | `#CC9D1E` | |
-| `color.warning.subtle` | `yellow.50` | `#FFF6E3` | |
-| `color.warning.on` | `neutral.1100` | `#1A1511` | |
-| `color.warning.text` | `yellow.800` | `#765903` | |
-| `color.warning.border` | `yellow.300` | `#FFC83D` | |
-
-### Equivalencias con los tokens anteriores
-
-| Antes | Ahora |
+| Rol | Uso en la app |
 |---|---|
-| `orange` | `color.brand.default` |
-| `ink` | `color.text.default` para texto; `color.brand.on` sobre naranja |
-| `inkSoft` | `color.text.muted` |
-| `peach` (`#FFE3C7`) | `color.brand.subtle` (`#FFE8DA`) en la interfaz; en la pared del edificio sigue `#FFE3C7` (ver Escena) |
-| `cream` | `color.surface.overlay` |
-| `green` | `color.success.default` (el check pasa de `cream` a `color.success.on`, blanco) |
-| `coral` | `color.danger.default` |
-| `checkboxBorder` | `color.neutral.600` (ver "Fuera del DS") |
-| `progressTrack` (`#F5E6D2`) | `color.neutral.200` (ver "Fuera del DS") |
-| `yellow` (post-MVP) | `color.warning.default` |
-| `gray` (post-MVP) | `color.neutral.300` |
+| `color.bg.default` | Fondo de inputs y casillas |
+| `color.bg.subtle` | Fondos suaves |
+| `color.bg.muted` | Fondo del mapa (lo que queda fuera del terreno), inputs deshabilitados |
+| `color.bg.backdrop` | Velo detrás de un modal o de la ventana inferior; el alfa ya va en el color |
+| `color.surface.overlay` | Tarjetas y ventanas inferiores que flotan sobre el mapa |
+| `color.text.default` | Texto principal |
+| `color.text.muted` | Texto secundario |
+| `color.text.subtle` | Placeholders, íconos de apoyo |
+| `color.text.disabled` | Texto deshabilitado |
+| `color.text.link` | Enlaces |
+| `color.border.default` | Borde de inputs y botones de contorno |
+| `color.border.subtle` | Borde de ventanas inferiores |
+| `color.border.strong` | Hover de inputs |
+| `color.border.focus` | Anillo de foco |
+| `color.brand.default` | Botón principal, barra de progreso, acentos |
+| `color.brand.subtle` | Botón secundario, badge de etapa, círculo de bienvenida |
+| `color.brand.on` | Texto e íconos sobre `brand.default` |
+| `color.brand.text` | Texto en naranja sobre fondo claro |
+| `color.success.default` | Hábito cumplido, parcela válida |
+| `color.success.on` | Check y texto sobre `success.default` |
+| `color.danger.default` | Parcela inválida, alerta fuerte |
+| `color.danger.on` | Íconos sobre `danger.default` |
+| `color.danger.text` | Texto de error |
+| `color.warning.default` | (post-MVP) abandono leve |
 
 ### Escena: fondo y suelo
 
@@ -202,10 +139,8 @@ Contrastes calculados con la fórmula de WCAG 2.
 
 ## Tipografía
 
-- Familias: `font-family.sans` = **Nunito** (con `sans-serif` de respaldo). `font-family.mono` = Roboto Mono (sin uso en el MVP).
-- Tamaños (`font-size`): 12, 14, 16, 18, 20, 24, 30, 36, 48, 60.
-- Pesos (`font-weight`): 400, 500, 600, 700. **No hay 800**: títulos y botones van en 700.
-- Alturas de línea (`line-height`, en px): 16, 20, 24, 28, 32, 36, 44, 56, 72.
+- Familia: `font-family.sans` = **Nunito** (con `sans-serif` de respaldo). Tamaños, pesos y alturas de línea: las escalas del DS.
+- El DS no tiene peso 800: títulos y botones van en 700.
 
 | Rol | Tamaño / alto de línea / peso | Color | Referencia en el DS |
 |---|---|---|---|
@@ -222,37 +157,29 @@ Contrastes calculados con la fórmula de WCAG 2.
 
 ## Espaciado y tamaños
 
-- `spacing` (gaps y padding): 0, 2, 4, 6, 8, 10, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96.
-- `size` (íconos, controles, avatares): 4, 6, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64, 80, 96, 128.
-- `border-width`: 0, 1, 2, 4.
-- `opacity`: 0, 0,05, 0,1, 0,2, 0,4, 0,6, 0,8, 1.
+- Escalas de `spacing`, `size`, `border-width`, `opacity` y `duration`: las del DS.
 - Zona táctil mínima: `size.44` (por ejemplo la casilla sobre el edificio en el mapa).
-- `duration` (animaciones): 0, 100, 150, 200, 300, 500 ms.
 - `z-index` y `breakpoint` existen en el DS pero no aplican a Flutter en el MVP. `panel-width` (360 / 400 / 560) tampoco: en el teléfono las ventanas ocupan todo el ancho.
 
 ### Radios
 
-| Token | Valor | Uso |
-|---|---|---|
-| `radius.8` | 8 | Casilla de cumplido (`Checkbox`) |
-| `radius.12` | 12 | Inputs (`Input`) |
-| `radius.24` | 24 | Tarjetas, modales (`Dialog`), esquinas superiores de la ventana inferior (`Drawer`) |
-| `radius.full` | 9999 | Botones (todos son pill en el DS), badges, chips, barra de progreso |
-
-También existen 0, 2, 4, 6 y 16, sin uso en el MVP.
+| Token | Uso |
+|---|---|
+| `radius.8` | Casilla de cumplido (`Checkbox`) |
+| `radius.12` | Inputs (`Input`) |
+| `radius.24` | Tarjetas, modales (`Dialog`), esquinas superiores de la ventana inferior (`Drawer`) |
+| `radius.full` | Botones (todos son pill en el DS), badges, chips, barra de progreso |
 
 ### Sombras
 
-Sombras de elevación del DS, en color `#181A1C` (gris oscuro). En Flutter son listas de `BoxShadow`.
+Sombras de elevación del DS (en Flutter, `DsShadow`).
 
-| Token | Valor | Uso |
-|---|---|---|
-| `shadow.xs` | `0 1px 2px 0 rgba(24,26,28,0.06)` | |
-| `shadow.sm` | `0 1px 3px 0 rgba(24,26,28,0.10)`, `0 1px 2px -1px rgba(24,26,28,0.08)` | Botón flotante sobre el mapa (post-MVP) |
-| `shadow.md` | `0 4px 8px -2px rgba(24,26,28,0.10)`, `0 2px 4px -2px rgba(24,26,28,0.06)` | Badge del edificio |
-| `shadow.lg` | `0 12px 16px -4px rgba(24,26,28,0.10)`, `0 4px 6px -2px rgba(24,26,28,0.05)` | Tarjetas sobre el mapa |
-| `shadow.xl` | `0 20px 24px -4px rgba(24,26,28,0.12)`, `0 8px 8px -4px rgba(24,26,28,0.04)` | Ventana inferior y modales (`Drawer`, `Dialog`) |
-| `shadow.2xl` | `0 24px 48px -12px rgba(24,26,28,0.22)` | |
+| Token | Uso |
+|---|---|
+| `shadow.sm` | Botón flotante sobre el mapa (post-MVP) |
+| `shadow.md` | Badge del edificio |
+| `shadow.lg` | Tarjetas sobre el mapa |
+| `shadow.xl` | Ventana inferior y modales (`Drawer`, `Dialog`) |
 
 Los botones no llevan sombra (el `Button` del DS no la tiene).
 
@@ -327,7 +254,7 @@ Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del 
 
 ## Tokens en Flutter
 
-- Fuente de verdad: `Prueba-DS-AI/packages/tokens/tokens/*.tokens.json`, que el DS compila al paquete Dart `ds_tokens`; si el DS cambia, se actualiza primero este archivo y después el código.
+- Fuente de verdad: `Prueba-DS-AI/packages/tokens/tokens/*.tokens.json`, que el DS compila al paquete Dart `ds_tokens`. Si el DS cambia un valor, este archivo no se toca; solo se actualiza (antes que el código) si cambia un rol o un componente que la app usa.
 - Dos niveles, igual que el DS: primitivos (rampas) y roles semánticos que los referencian. Los widgets usan solo roles. Van en `lib/ui/`; los tokens de la escena, en `lib/game/`, sin imports cruzados (la escena y la interfaz se comunican por estado de Riverpod).
 - `ThemeData` / `ColorScheme` (**propuesta**): `primary` = `brand.default`, `onPrimary` = `brand.on`, `primaryContainer` = `brand.subtle`, `onPrimaryContainer` = `text.default`, `secondary` = `brand-secondary.default`, `onSecondary` = `brand-secondary.on`, `surface` = `surface.overlay`, `onSurface` = `text.default`, `onSurfaceVariant` = `text.muted`, `outline` = `border.default`, `outlineVariant` = `border.subtle`, `error` = `danger.default`, `onError` = `danger.on`. `success` y `warning` van como tokens propios, fuera del `ColorScheme`.
 - `TextTheme`: Nunito con los roles de la tabla de Tipografía (un `GoogleFonts.nunito(fontWeight: …)` por peso, ver `decisions.md`).
@@ -335,8 +262,6 @@ Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del 
 - Constantes de `spacing`, `size`, `radius`, `border-width`, `opacity`, `duration` y `shadow` con los nombres que genera `ds_tokens` (por ejemplo `DsRadius.r12`, `DsSpacing.s16`, `DsShadow.lg`).
 - Paquete `ds_tokens` (desde 2026-12-10, ver `decisions.md`): la app consume los tokens del DS desde `Prueba-DS-AI/packages/tokens_dart` como dependencia por ruta (`path: ../Prueba-DS-AI/packages/tokens_dart` en `pubspec.yaml`), en lugar de copiarlos a mano. El paquete se genera desde los mismos `*.tokens.json`; nunca se edita desde la app.
   - Roles semánticos de color: `DsColors.light`, registrado en `buildAppTheme` como extensión del tema y leído con `context.ds` (`lib/ui/ds_theme.dart`), por ejemplo `context.ds.surfaceOverlay`.
-  - Medidas con nombre del DS: constantes estáticas del paquete, `DsRadius` (`r8`, `r12`, `r24`, `full`), `DsBorderWidth` (`b1`, `b2`), `DsSpacing` (`s6`…`s24`), `DsSize` (`s4`…`s80`), `DsOpacity` (`o40`) y `DsShadow` (`xl`). Son `const`.
-  - Quedan propios de la app, sin nombre del DS (asignarlos a un rol es decisión del usuario): en `AppColors`, `orange`, `ink`, `peach`, `cream`, `coral`, `checkboxBorder` y `progressTrack` (los usa el `ColorScheme`); en `AppShapes`, `radiusButton` y `touchTarget` (`progressTrack` y `radiusButton` ya no los usa ningún widget desde que los botones de parcela pasaron a `DsButton`). `inkSoft`, `green` y `radiusCard` se borraron el 2026-12-14: solo los usaba la tarjeta de parcela, que pasó a `DsToast`. Los estilos de texto del formulario siguen en `AppTextStyles` (extensión del tema), sin tocar los roles del `TextTheme`. Los colores de la escena siguen en `lib/game/`.
 
 ### Adopción de ds_ui
 
@@ -351,6 +276,7 @@ Dónde usa la app cada widget del DS. Es la fuente que lee el DS cuando mergea u
 | Tarjeta de parcela | `lib/ui/plot_card.dart` | Toast | DsToast | conectado (2026-12-14) |
 | Ventana inferior del formulario de hábito | `lib/ui/habit_form_sheet.dart` | `Drawer` | — | pendiente |
 | Barra de progreso (detalle del hábito) | todavía no existe | `Meter` | — | pendiente |
+| Aviso de error al guardar la casilla | `lib/ui/toast_host.dart` (todavía no existe) | `Toast` | `DsToast` | pendiente |
 
 ## Inventario de componentes
 
@@ -358,12 +284,13 @@ Dónde usa la app cada widget del DS. Es la fuente que lee el DS cuando mergea u
 |---|---|---|
 | Tarjeta de parcela | Tarjeta inferior que guía la elección de parcela; cambia de contenido según el estado (bienvenida, parcela lista, parcela inválida) y desaparece al confirmar. Reemplaza al cartel de bienvenida y a los botones sueltos | `DsToast` de `ds_ui` (desde 2026-12-14), `Toast` del DS, apariencia `card`, tipo Neutral en todos los estados. El estilo lo define el DS (superficie, padding, radio, sombra, separaciones, círculo del ícono en `brand.subtle`, color del ícono, título y texto); la app no lo redefine. La app decide el ícono Lucide de cada estado, los textos y la ubicación: abajo, con margen `spacing.16` a los lados y abajo. Bienvenida: ícono `map-pin`, "Elegí una parcela para construir tu hábito". Válida: ícono `check`, "Parcela lista" / "Tocá otro lugar si querés moverla.". Inválida: ícono `triangle-alert`, "Esa parcela se sale del terreno" / "Tocá un lugar más adentro para construir tu hábito.". El estado no cambia el color del círculo: el significado lo llevan el ícono y el texto. Ver `sources/screenshots/Primera vista del terreno@2x.png`, `Parcela válida@2x.png` y `Parcela inválida@2x.png` |
 | Parcela fantasma | 2×2 tiles, verde o roja según validez | Relleno `success.default` o `danger.default` con `opacity.40`, borde `border-width.2` del mismo color y, en el centro, círculo de `size.24` del mismo color con check o cruz `success.on` / `danger.on` (trazo 3 px, puntas redondeadas): no depende solo del color. En la escena se usan los tokens `plotValid` y `plotInvalid` (copias de `green.700` y `red.700`). No usar el borde punteado naranja: ese es el marcador de parcela libre (**propuesta**) |
-| Botones de parcela | "Cancelar" y "Construir acá", en las acciones (`actions`) del `DsToast` de la tarjeta de parcela | `DsButton` de `ds_ui`, `Button` del DS, tamaño `lg`: pill (`radius.full`), alto `size.44`, padding horizontal `spacing.20`, texto 16/700, sin sombra. Dos del mismo ancho, separados `spacing.12`, en la segunda fila que arma el `DsToast` card. "Cancelar" (izquierda): variante secundaria, `brand.subtle` con texto `text.default`. "Construir acá" (derecha): variante principal, `brand.default` con texto `brand.on`. Deshabilitado: todo el botón con `opacity.40` (lo aplica `DsButton`) |
-| Formulario de hábito | Ventana inferior: nombre (24), para qué (90), hora de recordatorio, duración fija de 7 días | Velo `bg.backdrop` sobre el mapa (solo pinta, no bloquea toques). `Drawer` del DS desde abajo: `surface.overlay`, borde `border-width.1` `border.subtle`, `radius.24` arriba, `shadow.xl`, padding `spacing.12` arriba y `spacing.24` a los lados y abajo, separación `spacing.16` entre bloques; grab handle de 40×4 (ver "Fuera del DS"); título 20/28/700 `text.default`. Campos con `Field`: etiqueta 14/20/700 `text.default`, `spacing.6` entre etiqueta e `Input`, `spacing.16` entre campos. Nombre: `DsInput` de `ds_ui` (desde 2026-12-13), alto `size.44`, padding horizontal `spacing.12`, `radius.12`, fondo `bg.default`, borde `border-width.1` `border.default`, foco en `border.focus` (borde y anillo interior de `border-width.1`, sin mover el contenido), hover con puntero en `border.strong`, texto 14/20/400 `text.default`, ejemplo en `text.subtle`, sin contador. Para qué: `DsTextArea` de `ds_ui` (desde 2026-12-13), alto fijo `size.80` que no crece (el texto que no entra se desplaza dentro de la caja), ancho completo, padding `spacing.8` vertical y `spacing.12` horizontal, `radius.12`, fondo `bg.default`, borde `border-width.1` `border.default`, foco en `border.focus` (borde y anillo interior de `border-width.1`, sin mover el contenido), hover con puntero en `border.strong`, texto 14/20/400 `text.default`, ejemplo en `text.subtle`, sin contador. Campo de hora: marco del `Input`, campana y reloj de `size.16` en `text.subtle`, `spacing.8` entre ícono y texto. Franja de duración: ver "Fuera del DS", calendario de `size.20` en `brand.default`, "Duración: **7 días**" 14/20 con "7 días" en 700. Error al guardar: estilo `Field.Error` del DS, fila con `spacing.6`, ícono `circle-x` de `size.16` y texto 12/16/400, los dos en `danger.text`, arriba de los botones. Botones: `DsButton` de `ds_ui`, `Button` `lg` (alto `size.44`, padding horizontal `spacing.20`, pill, sin sombra, texto 16/24/700), dos del mismo ancho separados `spacing.12`; "Volver" Outline (`bg.default`, borde `border-width.1` `border.default`, texto `text.default`) y "Empezar obra" Primary (`brand.default`, texto `brand.on`). Deshabilitado: todo el botón con `opacity.40`, sin colores propios (lo aplica `DsButton`) |
+| Botones de parcela | "Cancelar" y "Construir acá", dentro de la tarjeta de parcela | `DsButton` (`Button` del DS) tamaño `lg`, dos del mismo ancho separados `spacing.12`. "Cancelar" (izquierda): variante Secondary. "Construir acá" (derecha): variante Primary. Forma, alto, texto y deshabilitado los define el DS |
+| Formulario de hábito | Ventana inferior: nombre (24), para qué (90), hora de recordatorio, duración fija de 7 días | Velo `bg.backdrop` sobre el mapa (solo pinta, no bloquea toques). `Drawer` del DS desde abajo (todavía sin widget en `ds_ui`, ver "Adopción de ds_ui"), padding `spacing.12` arriba y `spacing.24` a los lados y abajo, `spacing.16` entre bloques; grab handle (ver "Fuera del DS"). Campos con `Field` del DS, `spacing.16` entre campos. Nombre: `DsInput` (`Input` del DS), máximo 24, sin contador. Para qué: `DsTextArea` (`TextArea` del DS), máximo 90, sin contador. Campo de hora: marco del `Input` del DS, campana y reloj de `size.16` en `text.subtle`, `spacing.8` entre ícono y texto. Franja de duración: ver "Fuera del DS", calendario de `size.20` en `brand.default`, "Duración: **7 días**" con "7 días" en 700. Error al guardar: `Field.Error` del DS, arriba de los botones. Botones: `DsButton` `lg`, dos del mismo ancho separados `spacing.12`; "Volver" Outline y "Empezar obra" Primary |
 | Badge del edificio | Casilla de cumplido + nombre, flota debajo de la parcela | Pill `surface.overlay` con `shadow.md`; su borde superior, centrado en horizontal, queda 8 px de pantalla debajo de la esquina sur (inferior) de la parcela, con cualquier zoom; alto `size.56` (la zona táctil de la casilla, de 56×56); casilla de `size.32` (`radius.8`) con `spacing.12` de aire arriba, abajo y a la izquierda (dentro de la zona táctil); `spacing.12` entre casilla y nombre; `spacing.20` a la derecha; nombre 14/20/700 en una línea, cortado con "…"; ancho según el nombre, máximo 240; sin badge de etapa (decisiones del usuario, 2026-12-10 y 2026-12-11) |
-| Casilla de cumplido | Marca el día | Vacía: borde `border-width.2` `neutral.600` sobre `bg.default`; tildada: fondo `success.default` con check `success.on` y animación breve ("pop", `duration.200`) |
+| Casilla de cumplido | Marca el día | Caja de `size.32` con `radius.8`. Vacía: borde `border-width.2` `neutral.600` sobre `bg.default`. Tildada: fondo `success.default`, sin borde, check Lucide `check` de `size.20` en `success.on`, centrado. Al pasar de vacía a tildada, "pop": escala 1 → 1,15 → 1 en `duration.200` (pico a la mitad), centrada en la caja y sin mover el layout; sin "pop" al montar ni al destildar. Deshabilitada (hábito completado otro día): la caja con `opacity.40`, el nombre sin atenuar; el toque no hace nada |
+| Aviso de error | Avisa que no se pudo guardar el día | `DsToast` (`Toast` del DS), tipo Danger, sin botón de cerrar ni acción; el estilo lo define el DS. Abajo, centrado, dentro del área segura, con margen `spacing.16`; se va solo a los 4 s; uno por vez (uno nuevo reemplaza al anterior). No bloquea los gestos del mapa. Texto: banco de mensajes 7.9 |
 | Badge de etapa | Nombre del estado del edificio | Pill `brand.subtle`, ícono de `size.16` en trazo `text.default`, texto 12/700. Estado 0 "Parcela marcada": ícono Lucide `flag` |
-| Barra de progreso | Días cumplidos sobre 7 | Como el `Meter` del DS: continua (no por pasos), alto `size.8`, `radius.full`, relleno `brand.default` sobre `neutral.200`, sin borde, porcentaje al lado (14/700) |
+| Barra de progreso | Días cumplidos sobre 7 | `Meter` del DS (continuo, no por pasos), relleno `brand.default` sobre `neutral.200` (ver "Fuera del DS"), porcentaje al lado (14/700) |
 | Detalle del hábito | Panel inferior: nombre, motivo, hora, barra de 7 días, estado actual | Igual que el formulario (`Drawer`); si el hábito está cumplido hoy, el borde pasa a `success.default` |
 | Título del mapa | Nombre de la ciudad y la fecha actual | Arriba a la izquierda, sobre tarjeta `surface.overlay` con opacidad 0,92 para asegurar contraste; nombre 24/700, fecha 14/400 `text.muted` |
 | Panel de pruebas | Solo en desarrollo | Sin estilo de producto (componentes por defecto del tema) |
@@ -401,4 +328,3 @@ No entra en el MVP 1:
 - `sources/screenshots/`: capturas del lienzo (`Edificio inaugurado@2x.png`, `Etapas de obra@2x.png`, `Elementos del terreno@2x.png`). TODO: capturas del prototipo web, si se necesitan.
 - Lienzo de diseño con las tres propuestas (edificio inaugurado, etapas de obra y elementos del terreno): https://claude.ai/artifact/Sx1W7xk4oQYZ4WWBekkcG4
 - **Fuente del DS:** repositorio `C:/Users/manue/Desktop/Prueba-DS-AI` (tokens en `packages/tokens/tokens/`, componentes en `packages/react/src/`, ADR 0007 a 0009 sobre tokens). Archivo de Figma `XsHRYuRuzQOj7FaXZ8KbIc`; los reportes de pantalla del skill `screen-design` viven en la página "Reportes de pantallas".
-- Design System anterior en Claude (proyecto "App de habitos"): `Design System - Ciudad de Habitos.md`. Reemplazado por el DS el 2026-12-09.

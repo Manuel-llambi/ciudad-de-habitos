@@ -1,10 +1,12 @@
 import 'package:ciudad_de_habitos/domain/building_stage.dart';
+import 'package:ciudad_de_habitos/domain/calendar_date.dart';
 import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/building/building_component.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
+import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
 import 'package:ciudad_de_habitos/game/map_config.dart';
 import 'package:ciudad_de_habitos/game/plot/ghost_plot_component.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
@@ -511,6 +513,126 @@ void main() {
         stack.children[2],
         isA<Align>().having((a) => a.child, 'child', isA<BottomPanel>()),
       );
+    });
+  });
+
+  group('day change on resume', () {
+    final habit = Habit.restore(
+      name: 'Leer',
+      purpose: '',
+      reminder: ReminderTime(21, 0),
+      plot: const Plot(12, 3),
+      seed: 1,
+      completedDates: {CalendarDate(2020, 12, 15)},
+    );
+    late DateTime now;
+
+    BuildingBadge badgeOf(WidgetTester tester) =>
+        tester.widget<BuildingBadge>(find.byType(BuildingBadge));
+
+    /// Mounts the app on 2020-12-15 10:00 with [habit] done today.
+    Future<void> pumpOnDay(WidgetTester tester) async {
+      now = DateTime(2020, 12, 15, 10);
+      await pumpCityApp(
+        tester,
+        overrides: [
+          clockProvider.overrideWithValue(() => now),
+          initialHabitProvider.overrideWithValue(habit),
+        ],
+      );
+    }
+
+    // Valid transitions only: AppLifecycleListener asserts the order
+    // resumed <-> inactive <-> hidden <-> paused. Frames stop while hidden
+    // or paused, so pump only after coming back to resumed.
+    void toBackground(WidgetTester tester) {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+    }
+
+    void toForeground(WidgetTester tester) {
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+    }
+
+    testWidgets('3.3: coming back on a new day refreshes the badge', (
+      tester,
+    ) async {
+      await pumpOnDay(tester);
+      expect(badgeOf(tester).checked, isTrue);
+      expect(badgeOf(tester).onToggle, isNotNull);
+
+      now = DateTime(2020, 12, 16, 1);
+      toBackground(tester);
+      toForeground(tester);
+      await tester.pump();
+
+      expect(
+        containerOf(tester).read(todayProvider),
+        CalendarDate(2020, 12, 16),
+      );
+      expect(badgeOf(tester).checked, isFalse);
+      expect(badgeOf(tester).onToggle, isNotNull);
+    });
+
+    testWidgets('3.3: the date does not change until the app comes back', (
+      tester,
+    ) async {
+      await pumpOnDay(tester);
+
+      now = DateTime(2020, 12, 16, 1);
+      toBackground(tester);
+      expect(
+        containerOf(tester).read(todayProvider),
+        CalendarDate(2020, 12, 15),
+      );
+
+      toForeground(tester);
+      await tester.pump();
+      expect(
+        containerOf(tester).read(todayProvider),
+        CalendarDate(2020, 12, 16),
+      );
+    });
+
+    testWidgets('3.3: coming back from inactive only also refreshes', (
+      tester,
+    ) async {
+      await pumpOnDay(tester);
+
+      now = DateTime(2020, 12, 16, 1);
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      expect(
+        containerOf(tester).read(todayProvider),
+        CalendarDate(2020, 12, 16),
+      );
+      expect(badgeOf(tester).checked, isFalse);
+    });
+
+    testWidgets('the listener is released when the app is disposed', (
+      tester,
+    ) async {
+      await pumpOnDay(tester);
+
+      await tester.pumpWidget(const SizedBox());
+      toBackground(tester);
+      toForeground(tester);
+
+      expect(tester.takeException(), isNull);
     });
   });
 
