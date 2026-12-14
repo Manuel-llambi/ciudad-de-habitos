@@ -6,6 +6,7 @@ import '../../domain/habit.dart';
 import '../../domain/habit_repository.dart';
 import '../../domain/plot.dart';
 import '../../domain/reminder_time.dart';
+import 'today_provider.dart';
 
 /// Where the habit is saved. Overridden in main with the real repository.
 final habitRepositoryProvider = Provider<HabitRepository>(
@@ -43,6 +44,19 @@ class HabitStore extends Notifier<Habit?> {
     );
     await ref.read(habitRepositoryProvider).save(habit);
     state = habit;
+  }
+
+  /// Completes today, or undoes it if it is already completed. Publishes the
+  /// new habit at once, then saves. Does nothing without a habit.
+  Future<void> toggleToday() async {
+    final before = state;
+    if (before == null) return;
+    final today = ref.read(todayProvider);
+    final after = before.isCompletedOn(today)
+        ? before.uncomplete(today)
+        : before.complete(today);
+    state = after;
+    await ref.read(habitRepositoryProvider).save(after);
   }
 }
 

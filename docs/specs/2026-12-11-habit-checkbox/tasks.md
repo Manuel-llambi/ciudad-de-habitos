@@ -21,7 +21,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T1 | `timeUntilNextMidnight`: tiempo hasta la próxima medianoche local | 3.1, 3.5 (soporte) | [x] Hecho |
 | T2 | `clockProvider` y `todayProvider`: fecha inicial y `Timer` a la medianoche | 1.4 (soporte), 3.1, 3.2, 3.4, 3.5 | [x] Hecho |
 | T3 | `TodayNotifier.refresh()` | 3.3 | [x] Hecho |
-| T4 | `HabitStore.toggleToday`: tildar y destildar hoy | 1.1, 1.2, 1.3, 2.1, 2.2, 3.6 | [ ] Pendiente |
+| T4 | `HabitStore.toggleToday`: tildar y destildar hoy | 1.1, 1.2, 1.3, 2.1, 2.2, 3.6 | [x] Hecho |
 | T5 | `toggleToday`: guardado que falla, vuelta atrás y toques encimados | 4.1, 4.4, 2.4 (soporte) | [ ] Pendiente |
 | T6 | `BuildingBadge`: casilla tildada | 1.5 | [ ] Pendiente |
 | T7 | `BuildingBadge`: "pop" al tildarse | 1.5 | [ ] Pendiente |
@@ -178,7 +178,16 @@ Tests en `test/game/habit/habit_providers_test.dart`, grupo `toggleToday`. `toda
 
 **Decision log:**
 
+- 2026-12-14 — Rojo en dos pasos, como en T3: primero de compilación (`The method 'toggleToday' isn't defined for the type 'HabitStore'`) y después, con un `toggleToday() async {}` vacío, de comportamiento (1.1: `Expected: true Actual: <false>`; 1.2: `Expected: Set:[2020-12-14] Actual: Set:[2020-12-14, 2020-12-15]`; 2.1: `Expected: <7> Actual: <6>`; 3.6: `Expected: Set:[2020-12-14, 2020-12-15] Actual: Set:[2020-12-14]`); el de sin hábito pasó con el stub, como corresponde a un resguardo — **Justificación:** confirma que los tests miran el comportamiento y no solo la existencia del método.
+- 2026-12-14 — El reloj mutable `now` se declara en el grupo `toggleToday` y se reinicia en un `setUp` propio del grupo; el `setUp` de arriba no cambia — **Justificación:** el caso 3.6 mueve `now` y los demás tests deben arrancar siempre en 2020-12-15 10:00.
+- 2026-12-14 — 1.1 y 1.3 (tildar) van en un mismo test, y 2.1 y 2.2 en otro sobre el mismo contenedor — **Justificación:** el criterio de 1.3 es "al terminar ese guardado" y el de 2.2 es "sobre ese mismo contenedor".
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/habit/habit_providers_test.dart`, grupo `toggleToday` (5 tests: tilda y publica antes del guardado, destilda sin tocar días anteriores, del día 6 al 7 y de vuelta al 6 el mismo día, usa `todayProvider` leído en cada llamada, sin hábito no hace nada)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 429 tests pasan.
+- **Notas:** `habit_providers.dart` importa `today_provider.dart` (ambos en `lib/game/habit/`). No se captura ningún error: el manejo de `HabitStorageException` llega en T5.
 
 ## T5 — `toggleToday`: guardado que falla, vuelta atrás y toques encimados
 
