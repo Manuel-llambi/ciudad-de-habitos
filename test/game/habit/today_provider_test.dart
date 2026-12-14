@@ -1,4 +1,7 @@
+import 'package:ciudad_de_habitos/domain/calendar_date.dart';
 import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -36,6 +39,118 @@ void main() {
           reason: 'from $day',
         );
       }
+    });
+  });
+
+  group('todayProvider', () {
+    // A fixed past instant that can never match the real date, two seconds
+    // before midnight, in December (far from usual daylight saving changes).
+    final start = DateTime(2020, 12, 15, 23, 59, 58);
+    final dec15 = CalendarDate.fromLocal(DateTime(2020, 12, 15));
+    final dec16 = CalendarDate.fromLocal(DateTime(2020, 12, 16));
+    final dec17 = CalendarDate.fromLocal(DateTime(2020, 12, 17));
+
+    // Riverpod 3's scheduler uses Timer(Duration.zero, ...); the midnight
+    // Timer never lasts zero, so only longer timers count as our own.
+    Iterable<FakeTimer> ownTimers(FakeAsync async) =>
+        async.pendingTimers.where((t) => t.duration > Duration.zero);
+
+    // Container and first read happen inside the fakeAsync callback so the
+    // Timer is fake. The clock follows fake time minus an adjustable lag.
+    ({ProviderContainer container, List<CalendarDate> notified})
+        startProvider(FakeAsync async, Duration Function() lag) {
+      final container = ProviderContainer.test(
+        overrides: [
+          clockProvider
+              .overrideWithValue(() => start.add(async.elapsed - lag())),
+        ],
+      );
+      final notified = <CalendarDate>[];
+      container.listen(todayProvider, (_, next) => notified.add(next));
+      return (container: container, notified: notified);
+    }
+
+    test('starts with the date read from the clock', () {
+      fakeAsync((async) {
+        final (:container, :notified) =
+            startProvider(async, () => Duration.zero);
+
+        expect(container.read(todayProvider), dec15);
+        expect(notified, isEmpty);
+      });
+    });
+
+    test('keeps the date one second before midnight', () {
+      fakeAsync((async) {
+        final (:container, :notified) =
+            startProvider(async, () => Duration.zero);
+
+        async.elapse(const Duration(seconds: 1));
+
+        expect(container.read(todayProvider), dec15);
+        expect(notified, isEmpty);
+      });
+    });
+
+    test('changes the date at midnight and again at the next one', () {
+      fakeAsync((async) {
+        final (:container, :notified) =
+            startProvider(async, () => Duration.zero);
+
+        async.elapse(const Duration(seconds: 2));
+        expect(container.read(todayProvider), dec16);
+        expect(notified, [dec16]);
+
+        async.elapse(const Duration(hours: 24));
+        expect(container.read(todayProvider), dec17);
+        expect(notified, [dec16, dec17]);
+      });
+    });
+
+    test('an early Timer keeps the date and schedules the next one', () {
+      fakeAsync((async) {
+        var lag = Duration.zero;
+        final (:container, :notified) = startProvider(async, () => lag);
+        expect(container.read(todayProvider), dec15);
+
+        // The Timer is already scheduled for 2 s; the clock now lags 1 s,
+        // so when it fires the clock still says 23:59:59.
+        lag = const Duration(seconds: 1);
+        async.elapse(const Duration(seconds: 2));
+        expect(container.read(todayProvider), dec15);
+        expect(notified, isEmpty);
+        expect(ownTimers(async), hasLength(1));
+
+        async.elapse(const Duration(seconds: 1));
+        expect(container.read(todayProvider), dec16);
+        expect(notified, [dec16]);
+      });
+    });
+
+    test('leaves no own Timer pending after dispose', () {
+      fakeAsync((async) {
+        final (:container, notified: _) =
+            startProvider(async, () => Duration.zero);
+        expect(ownTimers(async), hasLength(1));
+
+        container.dispose();
+
+        expect(ownTimers(async), isEmpty);
+      });
+    });
+
+    test('leaves no own Timer pending after dispose once rescheduled', () {
+      fakeAsync((async) {
+        final (:container, :notified) =
+            startProvider(async, () => Duration.zero);
+        async.elapse(const Duration(seconds: 2));
+        expect(notified, [dec16]);
+        expect(ownTimers(async), hasLength(1));
+
+        container.dispose();
+
+        expect(ownTimers(async), isEmpty);
+      });
     });
   });
 }

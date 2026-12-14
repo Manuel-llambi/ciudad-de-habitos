@@ -19,7 +19,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `timeUntilNextMidnight`: tiempo hasta la próxima medianoche local | 3.1, 3.5 (soporte) | [x] Hecho |
-| T2 | `clockProvider` y `todayProvider`: fecha inicial y `Timer` a la medianoche | 1.4 (soporte), 3.1, 3.2, 3.4, 3.5 | [ ] Pendiente |
+| T2 | `clockProvider` y `todayProvider`: fecha inicial y `Timer` a la medianoche | 1.4 (soporte), 3.1, 3.2, 3.4, 3.5 | [x] Hecho |
 | T3 | `TodayNotifier.refresh()` | 3.3 | [ ] Pendiente |
 | T4 | `HabitStore.toggleToday`: tildar y destildar hoy | 1.1, 1.2, 1.3, 2.1, 2.2, 3.6 | [ ] Pendiente |
 | T5 | `toggleToday`: guardado que falla, vuelta atrás y toques encimados | 4.1, 4.4, 2.4 (soporte) | [ ] Pendiente |
@@ -113,7 +113,16 @@ En `lib/game/habit/today_provider.dart`, agregar `clockProvider = Provider<DateT
 
 **Decision log:**
 
+- 2026-12-14 — El rojo fue de compilación (`Undefined name 'todayProvider'` / `'clockProvider'`) y no un stub — **Justificación:** los providers no existían; igual que en T1, un stub no aportaba información.
+- 2026-12-14 — El `Timer` vigente se guarda en el campo `_timer` y `ref.onDispose` cancela `_timer` (no una variable local de `build()`) — **Justificación:** tras cada reprogramado el vigente es otro; así el `onDispose` ya cancela el correcto y T3 lo reutiliza.
+- 2026-12-14 — La limpieza se prueba con un test por caso (sin reprogramar y tras la primera medianoche) y se confirmó a mano que ambos fallan si se quita el `ref.onDispose` — **Justificación:** el criterio pide que la limpieza falle sin `onDispose` también después de reprogramar.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/habit/today_provider_test.dart`, grupo `todayProvider` (6 tests: fecha inicial del reloj, 23:59:59 sin cambio, medianoche y siguiente medianoche, `Timer` temprano con `lag`, limpieza al desechar y limpieza tras reprogramar)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 420 tests pasan.
+- **Notas:** `fake_async: ^1.3.3` agregado a `dev_dependencies`. `today_provider.dart` solo importa `dart:async`, `flutter_riverpod` y `domain/calendar_date.dart` (nada de `lib/ui/` ni Flame). `refresh()` llega en T3.
 
 ## T3 — `TodayNotifier.refresh()`
 
