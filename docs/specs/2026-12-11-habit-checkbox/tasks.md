@@ -20,7 +20,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 |----|-------|------------|--------|
 | T1 | `timeUntilNextMidnight`: tiempo hasta la próxima medianoche local | 3.1, 3.5 (soporte) | [x] Hecho |
 | T2 | `clockProvider` y `todayProvider`: fecha inicial y `Timer` a la medianoche | 1.4 (soporte), 3.1, 3.2, 3.4, 3.5 | [x] Hecho |
-| T3 | `TodayNotifier.refresh()` | 3.3 | [ ] Pendiente |
+| T3 | `TodayNotifier.refresh()` | 3.3 | [x] Hecho |
 | T4 | `HabitStore.toggleToday`: tildar y destildar hoy | 1.1, 1.2, 1.3, 2.1, 2.2, 3.6 | [ ] Pendiente |
 | T5 | `toggleToday`: guardado que falla, vuelta atrás y toques encimados | 4.1, 4.4, 2.4 (soporte) | [ ] Pendiente |
 | T6 | `BuildingBadge`: casilla tildada | 1.5 | [ ] Pendiente |
@@ -143,7 +143,16 @@ Agregar `void refresh()` a `TodayNotifier` (design.md, `clockProvider` y `todayP
 
 **Decision log:**
 
+- 2026-12-14 — Rojo en dos pasos: primero de compilación (`The method 'refresh' isn't defined for the type 'TodayNotifier'`) y después, con un `refresh() {}` vacío, de comportamiento (`Expected: CalendarDate:<2020-12-16> Actual: <2020-12-15>`, `Expected: Duration:<23:00:00> Actual: <14:00:00>`, `Expected: [2020-12-16] Actual: []`); el de misma fecha pasó con el stub, como corresponde a un resguardo — **Justificación:** a diferencia de T1/T2, el stub vacío sí aportaba información: confirma que los tests miran el comportamiento y no solo la existencia del método.
+- 2026-12-14 — El grupo `refresh` tiene su propio `start` (10:00) y su propio helper `startProvider` en lugar de parametrizar el de `todayProvider` — **Justificación:** el criterio pide que los tests de T2 pasen sin cambios.
+- 2026-12-14 — Se confirmó a mano que, sin `_timer?.cancel()` en `refresh()`, fallan el test de reprogramado (dos `Timer` propios) y el de limpieza (queda uno tras `dispose`) — **Justificación:** el criterio pide que el conteo detecte el `Timer` viejo sin cancelar.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/habit/today_provider_test.dart`, grupo `refresh` (4 tests: publica la fecha nueva del reloj, cancela el `Timer` viejo y programa uno de 23 h que cambia al 17, misma fecha sin notificar ni reprogramar (`same`), limpieza al desechar tras un `refresh()`)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 424 tests pasan.
+- **Notas:** `refresh()` reutiliza `_scheduleFrom` y el campo `_timer` de T2; el `ref.onDispose` de `build()` no cambió. Quien lo llama al volver a primer plano llega en T14.
 
 ## T4 — `HabitStore.toggleToday`: tildar y destildar hoy
 

@@ -153,4 +153,98 @@ void main() {
       });
     });
   });
+
+  group('refresh', () {
+    // Same arrangement as todayProvider, but at 10:00 so the midnight Timer
+    // is 14 h away. A negative lag moves the clock ahead without running the
+    // Timer, like an app asleep in the background.
+    final start = DateTime(2020, 12, 15, 10);
+    final dec15 = CalendarDate.fromLocal(DateTime(2020, 12, 15));
+    final dec16 = CalendarDate.fromLocal(DateTime(2020, 12, 16));
+    final dec17 = CalendarDate.fromLocal(DateTime(2020, 12, 17));
+
+    Iterable<FakeTimer> ownTimers(FakeAsync async) =>
+        async.pendingTimers.where((t) => t.duration > Duration.zero);
+
+    ({ProviderContainer container, List<CalendarDate> notified})
+        startProvider(FakeAsync async, Duration Function() lag) {
+      final container = ProviderContainer.test(
+        overrides: [
+          clockProvider
+              .overrideWithValue(() => start.add(async.elapsed - lag())),
+        ],
+      );
+      final notified = <CalendarDate>[];
+      container.listen(todayProvider, (_, next) => notified.add(next));
+      return (container: container, notified: notified);
+    }
+
+    test('publishes the new date read from the clock', () {
+      fakeAsync((async) {
+        var lag = Duration.zero;
+        final (:container, :notified) = startProvider(async, () => lag);
+
+        lag = -const Duration(hours: 15); // clock: 2020-12-16 01:00
+        expect(container.read(todayProvider), dec15);
+
+        container.read(todayProvider.notifier).refresh();
+
+        expect(container.read(todayProvider), dec16);
+        expect(notified, [dec16]);
+      });
+    });
+
+    test('cancels the old Timer and schedules one from the clock read', () {
+      fakeAsync((async) {
+        var lag = Duration.zero;
+        final (:container, :notified) = startProvider(async, () => lag);
+
+        lag = -const Duration(hours: 15); // clock: 2020-12-16 01:00
+        container.read(todayProvider.notifier).refresh();
+
+        expect(ownTimers(async), hasLength(1));
+        expect(ownTimers(async).single.duration, const Duration(hours: 23));
+
+        // The old Timer's instant; the clock says 2020-12-16 15:00.
+        async.elapse(const Duration(hours: 14));
+        expect(container.read(todayProvider), dec16);
+        expect(notified, [dec16]);
+
+        // The clock reaches 2020-12-17 00:00.
+        async.elapse(const Duration(hours: 9));
+        expect(container.read(todayProvider), dec17);
+        expect(notified, [dec16, dec17]);
+      });
+    });
+
+    test('does nothing when the date is the same', () {
+      fakeAsync((async) {
+        var lag = Duration.zero;
+        final (:container, :notified) = startProvider(async, () => lag);
+        final timerBefore = ownTimers(async).single;
+
+        lag = -const Duration(hours: 3); // clock: 2020-12-15 13:00
+        container.read(todayProvider.notifier).refresh();
+
+        expect(container.read(todayProvider), dec15);
+        expect(notified, isEmpty);
+        expect(ownTimers(async).single, same(timerBefore));
+      });
+    });
+
+    test('leaves no own Timer pending after dispose once refreshed', () {
+      fakeAsync((async) {
+        var lag = Duration.zero;
+        final (:container, :notified) = startProvider(async, () => lag);
+
+        lag = -const Duration(hours: 15);
+        container.read(todayProvider.notifier).refresh();
+        expect(notified, [dec16]);
+
+        container.dispose();
+
+        expect(ownTimers(async), isEmpty);
+      });
+    });
+  });
 }
