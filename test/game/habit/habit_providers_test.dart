@@ -206,6 +206,81 @@ void main() {
       expect(fake.saveCount, 0);
       expect(c.read(habitStoreProvider), isNull);
     });
+
+    test('4.1 a failed tick rethrows and restores the state', () async {
+      final c = containerWith(habitWith({today.addDays(-1)}));
+      final before = c.read(habitStoreProvider);
+      fake.failNext = true;
+
+      await expectLater(toggle(c), throwsA(isA<HabitStorageException>()));
+
+      final habit = c.read(habitStoreProvider);
+      expect(habit, same(before));
+      expect(habit!.isCompletedOn(today), isFalse);
+      expect(fake.saved, isNull);
+      expect(fake.saveCount, 1);
+    });
+
+    test('4.1 a failed untick rethrows and restores the state', () async {
+      final c = containerWith(habitWith({today.addDays(-1), today}));
+      final before = c.read(habitStoreProvider);
+      fake.failNext = true;
+
+      await expectLater(toggle(c), throwsA(isA<HabitStorageException>()));
+
+      final habit = c.read(habitStoreProvider);
+      expect(habit, same(before));
+      expect(habit!.isCompletedOn(today), isTrue);
+    });
+
+    test('4.4 a late failure does not undo a newer tap', () async {
+      final c = containerWith(habitWith({today.addDays(-1)}));
+      final before = c.read(habitStoreProvider);
+
+      final first = fake.pending = Completer<void>();
+      final firstTap = toggle(c);
+      expect(c.read(habitStoreProvider)!.isCompletedOn(today), isTrue);
+      expect(fake.saveCount, 1);
+
+      final second = fake.pending = Completer<void>();
+      final secondTap = toggle(c);
+      final afterSecond = c.read(habitStoreProvider);
+      expect(afterSecond!.isCompletedOn(today), isFalse);
+      expect(afterSecond, isNot(same(before)));
+
+      final firstFails = expectLater(
+        firstTap,
+        throwsA(isA<HabitStorageException>()),
+      );
+      first.completeError(const HabitStorageException('late'));
+      await firstFails;
+
+      final habit = c.read(habitStoreProvider);
+      expect(habit, same(afterSecond));
+      expect(habit, isNot(same(before)));
+      expect(habit!.isCompletedOn(today), isFalse);
+
+      second.complete();
+      await secondTap;
+      expect(fake.saved, same(afterSecond));
+      expect(fake.saveCount, 2);
+    });
+
+    test('2.4 a habit completed on another day throws and changes '
+        'nothing', () async {
+      final c = containerWith(
+        habitWith({for (var i = 1; i <= 7; i++) today.addDays(-i)}),
+      );
+      final before = c.read(habitStoreProvider);
+
+      await expectLater(
+        toggle(c),
+        throwsA(isA<HabitAlreadyCompletedException>()),
+      );
+
+      expect(c.read(habitStoreProvider), same(before));
+      expect(fake.saveCount, 0);
+    });
   });
 
   test('the default seed is in [0, 2^31)', () {

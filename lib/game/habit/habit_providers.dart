@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/habit.dart';
+import '../../domain/habit_exceptions.dart';
 import '../../domain/habit_repository.dart';
 import '../../domain/plot.dart';
 import '../../domain/reminder_time.dart';
@@ -47,7 +48,10 @@ class HabitStore extends Notifier<Habit?> {
   }
 
   /// Completes today, or undoes it if it is already completed. Publishes the
-  /// new habit at once, then saves. Does nothing without a habit.
+  /// new habit at once, then saves. Does nothing without a habit. On
+  /// [HabitStorageException] restores the previous habit, unless a newer
+  /// toggle already replaced it, and rethrows. [HabitAlreadyCompletedException]
+  /// propagates without touching the state.
   Future<void> toggleToday() async {
     final before = state;
     if (before == null) return;
@@ -56,7 +60,13 @@ class HabitStore extends Notifier<Habit?> {
         ? before.uncomplete(today)
         : before.complete(today);
     state = after;
-    await ref.read(habitRepositoryProvider).save(after);
+    try {
+      await ref.read(habitRepositoryProvider).save(after);
+    } on HabitStorageException {
+      // A newer tap may have replaced the state; only undo our own change.
+      if (identical(state, after)) state = before;
+      rethrow;
+    }
   }
 }
 

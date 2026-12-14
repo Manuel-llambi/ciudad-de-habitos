@@ -22,7 +22,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T2 | `clockProvider` y `todayProvider`: fecha inicial y `Timer` a la medianoche | 1.4 (soporte), 3.1, 3.2, 3.4, 3.5 | [x] Hecho |
 | T3 | `TodayNotifier.refresh()` | 3.3 | [x] Hecho |
 | T4 | `HabitStore.toggleToday`: tildar y destildar hoy | 1.1, 1.2, 1.3, 2.1, 2.2, 3.6 | [x] Hecho |
-| T5 | `toggleToday`: guardado que falla, vuelta atrás y toques encimados | 4.1, 4.4, 2.4 (soporte) | [ ] Pendiente |
+| T5 | `toggleToday`: guardado que falla, vuelta atrás y toques encimados | 4.1, 4.4, 2.4 (soporte) | [x] Hecho |
 | T6 | `BuildingBadge`: casilla tildada | 1.5 | [ ] Pendiente |
 | T7 | `BuildingBadge`: "pop" al tildarse | 1.5 | [ ] Pendiente |
 | T8 | `BuildingBadge`: casilla deshabilitada | 2.3, 2.4 (resguardo) | [ ] Pendiente |
@@ -212,7 +212,15 @@ Orden TDD: el test de 4.1 da el rojo (sin `catch` el estado se queda en `after`)
 
 **Decision log:**
 
+- 2026-12-14 — Rojo en dos pasos, siguiendo el orden de la descripción: con los cuatro tests escritos, fallaron solo los dos de 4.1 (`Expected: same instance as <Instance of 'Habit'>`: sin `catch` el estado quedaba en `after`); 4.4 y 2.4 pasaban. Con la restauración incondicional (`state = before; rethrow;`) pasaron los de 4.1 y falló 4.4 en `expect(habit, same(afterSecond))` (`Expected: same instance as <Instance of 'Habit'>`: el error tardío del primer toque pisaba el segundo). Lo pasó `if (identical(state, after)) state = before;` — **Justificación:** cada paso mínimo deja ver qué test exige qué parte del código; 2.4 quedó como resguardo, como pide el criterio.
+- 2026-12-14 — `habit_providers.dart` importa `domain/habit_exceptions.dart` para `on HabitStorageException` — **Justificación:** la excepción no llegaba por `habit.dart` ni `habit_repository.dart`.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/game/habit/habit_providers_test.dart`, grupo `toggleToday` (4 tests nuevos: falla al tildar y restaura, falla al destildar y restaura, un error tardío no deshace un toque más nuevo (`same(afterSecond)`), hábito completado otro día lanza `HabitAlreadyCompletedException` sin tocar el estado ni guardar)
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 433 tests pasan.
+- **Notas:** el `try` envuelve solo el `await save(after)` y captura solo `HabitStorageException`; `complete`/`uncomplete` quedan fuera. `FakeHabitRepository` sin cambios. El aviso al usuario llega en T12.
 
 ## T6 — `BuildingBadge`: casilla tildada
 
