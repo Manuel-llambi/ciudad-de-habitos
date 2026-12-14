@@ -27,7 +27,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T7 | `BuildingBadge`: "pop" al tildarse | 1.5 | [ ] Pendiente |
 | T8 | `BuildingBadge`: casilla deshabilitada | 2.3, 2.4 (resguardo) | [ ] Pendiente |
 | T9 | `BuildingBadge`: semántica y zona táctil | 5.1, 5.2, 5.3 | [x] Hecho |
-| T10 | `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday` | 1.1, 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.6 | [ ] Pendiente |
+| T10 | `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday` | 1.1, 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.6 | [x] Hecho |
 | T11 | `ToastMessage` y `toastProvider`: `show` y 4 s visibles | 4.3 | [ ] Pendiente |
 | T12 | `BuildingBadgeLayer`: aviso de error al fallar el guardado | 4.2, 4.4, 2.4 (resguardo) | [ ] Pendiente |
 | T13 | `ToastHost`: `DsToast` Danger con el mensaje | 4.2 | [ ] Pendiente |
@@ -364,7 +364,17 @@ Orden TDD: el test de 1.1 da el rojo (hoy `onToggle` es `null`). El de la carrer
 
 **Decision log:**
 
+- 2026-12-14 — Rojo en dos pasos: con los tests escritos y la capa inerte, fallaron los 8 del grupo `checkbox` (1.1 `Expected: not null, Actual: <null>` en `onToggle`; 1.2, 1.4, 2.1/2.2, 2.3, 2.4 y 3.1/3.6 `Expected: true, Actual: <false>` en `checked`; el de la medianoche, `Null check operator used on a null value` en `onToggle!`). Con la capa conectada pero `_toggle` sin `try`, solo falló el de la medianoche (`The following HabitAlreadyCompletedException was thrown running a test`); el `on HabitAlreadyCompletedException` lo pasó — **Justificación:** confirma que la captura la exige un test, como pide el orden TDD.
+- 2026-12-14 — Los hábitos del grupo `checkbox` van en `Plot(6, 7)` — **Justificación:** con la superficie de test por defecto (800×600) la zona táctil queda en pantalla y `tester.tap` no necesita `warnIfMissed: false` salvo en el toque a la casilla deshabilitada (2.4), que no tiene `onTap`.
+- 2026-12-14 — `_toggle` es un método de la clase que recibe el `WidgetRef` y el badge recibe `() => _toggle(ref)` — **Justificación:** `BuildingBadgeLayer` es `ConsumerWidget` (sin `State`), así que `ref` solo llega por parámetro; `onToggle` es `VoidCallback?` y el `Future` se descarta (sus errores de guardado quedan para T12).
+- 2026-12-14 — Se borró el helper `savedHabit()` del test — **Justificación:** solo lo usaban los dos tests de la casilla inerte que esta tarea borra.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_layer_test.dart`, grupo `checkbox` (8 tests: 1.1 toque tildado antes del guardado; 1.2 destildar; 1.4 monta tildada y habilitada; 2.1/2.2 el séptimo día de hoy se deshace; 2.3 completado otro día, tildada y deshabilitada; 2.4 toque sin efecto; 2.4 toque que cruza la medianoche; 3.1/3.6 a la medianoche se vacía y tilda el día nuevo). Se borraron "2.2: a saved habit shows one badge…" y "2.4: the checkbox is inert…".
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 444 tests pasan.
+- **Notas:** la fecha sale solo de `todayProvider` (la capa no lee `clockProvider`). Hasta T12, un guardado que falla vuelve la casilla atrás (T5) y deja un error asíncrono sin manejar en el log.
 
 ## T11 — `ToastMessage` y `toastProvider`: `show` y 4 s visibles
 
