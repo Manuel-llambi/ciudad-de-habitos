@@ -1,6 +1,6 @@
 # Decisiones permanentes
 
-**Última actualización:** 2026-12-11
+**Última actualización:** 2026-12-14
 
 | Fecha | Decisión | Motivo | Estado |
 |---|---|---|---|
@@ -38,6 +38,7 @@
 | 2026-12-11 | Los botones de la tarjeta de parcela ("Cancelar" Secondary y "Construir acá" Primary, `lg`) pasan a `DsButton`; se borran el `ButtonStyle` propio (`peach` / `orange`, alto 48, radio 14), la sombra naranja y el deshabilitado `progressTrack` / `inkSoft` | Mismo componente de botón que el formulario | Vigente |
 | 2026-12-13 | El campo de nombre del formulario de hábito pasa a `DsInput` de `ds_ui` (`hintText`, `maxLength` 24, sin contador); se borra su `TextField` hecho a mano. Toma los valores del `Input` del DS: alto `size.44` (el DS subió el `Input` a `size.44` el 2026-12-13, así que el campo sigue cumpliendo la regla DR5), foco con borde de 1 px más anillo interior de 1 px en `border.focus` (reemplaza el borde de 2 px), hover en `border.strong` con puntero. El campo "¿Para qué?" sigue hecho a mano (`TextField` + `_inputDecoration`) hasta que exista `DsTextArea` en Flutter | Un solo componente de input compartido con el DS | Vigente; el campo "¿Para qué?" pasa a `DsTextArea` (ver la fila siguiente) |
 | 2026-12-13 | El campo "¿Para qué?" del formulario de hábito pasa a `DsTextArea` de `ds_ui` (`hintText`, `maxLength` 90, sin contador); se borran su `TextField` hecho a mano, `_inputDecoration` y `_noCounter`. Toma los valores del `TextArea` del DS: alto fijo `size.80` que no crece con el texto (el texto que no entra se desplaza dentro de la caja; reemplaza el alto mínimo de 3 líneas que crecía), padding `spacing.8` vertical y `spacing.12` horizontal, foco con borde de 1 px más anillo interior de 1 px en `border.focus` (reemplaza el borde de 2 px), hover en `border.strong` con puntero. Cumple la regla DR5 de zona táctil mínima porque 80 ≥ 44 | Un solo componente de área de texto compartido con el DS | Vigente |
+| 2026-12-14 | La tarjeta de parcela pasa a `DsToast` de `ds_ui` (`Toast` del DS), apariencia `card`, tipo Neutral en todos los estados, tal como lo dibuja el DS: la especificación de la app se ajusta al DS y no al revés. Toma del DS la superficie, el padding, el radio, la sombra, las separaciones, el círculo del ícono (siempre `brand.subtle`), el color neutro del ícono y el título 16/700 (reemplaza 18/700). La app sigue eligiendo el ícono Lucide de cada estado (`map-pin` en la bienvenida, `check` en la parcela válida, `triangle-alert` en la inválida; reemplazan los íconos de Material), los textos y la ubicación abajo con margen `spacing.16`. "Cancelar" y "Construir acá" (`DsButton`) pasan a las acciones del `DsToast`. Cambio visible: los estados válido e inválido ya no cambian el color del círculo (antes `success.default` / `danger.default` con ícono `success.on` / `danger.on`); el significado lo llevan el ícono y el texto. Se borran `AppColors.inkSoft`, `AppColors.green` y `AppShapes.radiusCard`, que solo usaba la tarjeta | Un solo componente de aviso compartido con el DS; decisión del usuario | Vigente |
 
 ## No se delega a la IA
 
