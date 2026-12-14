@@ -11,6 +11,7 @@ import '../game/iso/camera_math.dart';
 import '../game/iso/iso_projection.dart';
 import '../game/map_config.dart';
 import 'building_badge.dart';
+import 'toast_provider.dart';
 
 /// Shows the habit's [BuildingBadge] once there is a habit, and nothing
 /// before. The badge floats below the plot, so the building growing upward
@@ -18,7 +19,8 @@ import 'building_badge.dart';
 /// pixels below the plot's south corner, at a fixed screen size.
 /// The checkbox state is derived from the habit and today, never stored:
 /// checked when today is completed or the habit is finished, and disabled
-/// once the habit was finished on another day. A tap toggles today.
+/// once the habit was finished on another day. A tap toggles today; a failed
+/// save shows the error toast.
 class BuildingBadgeLayer extends ConsumerWidget {
   const BuildingBadgeLayer({super.key});
 
@@ -32,6 +34,17 @@ class BuildingBadgeLayer extends ConsumerWidget {
       await ref.read(habitStoreProvider.notifier).toggleToday();
     } on HabitAlreadyCompletedException {
       // A tap that crossed midnight on a finished habit: nothing to do.
+    } on HabitStorageException {
+      // toggleToday already rolled the box back; tell the user
+      // (Content System, 7.9, "Error al guardar").
+      ref
+          .read(toastProvider.notifier)
+          .show(
+            const ToastMessage(
+              title: 'No pudimos guardar los cambios.',
+              description: 'Probá de nuevo en un rato.',
+            ),
+          );
     }
   }
 

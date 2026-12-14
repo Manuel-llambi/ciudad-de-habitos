@@ -29,7 +29,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T9 | `BuildingBadge`: semántica y zona táctil | 5.1, 5.2, 5.3 | [x] Hecho |
 | T10 | `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday` | 1.1, 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.6 | [x] Hecho |
 | T11 | `ToastMessage` y `toastProvider`: `show` y 4 s visibles | 4.3 | [x] Hecho |
-| T12 | `BuildingBadgeLayer`: aviso de error al fallar el guardado | 4.2, 4.4, 2.4 (resguardo) | [ ] Pendiente |
+| T12 | `BuildingBadgeLayer`: aviso de error al fallar el guardado | 4.2, 4.4, 2.4 (resguardo) | [x] Hecho |
 | T13 | `ToastHost`: `DsToast` Danger con el mensaje | 4.2 | [ ] Pendiente |
 | T14 | `CityApp`: refresco de la fecha al volver a primer plano | 3.3 | [ ] Pendiente |
 | T15 | `CityApp`: `ToastHost` en el `Stack` y flujo completo | 1.1, 1.4, 3.1, 4.2, 4.3 | [ ] Pendiente |
@@ -434,7 +434,16 @@ Orden TDD: el test de 4.2 da el rojo (sin la rama, `toastProvider` sigue `null` 
 
 **Decision log:**
 
+- 2026-12-14 — Rojo con los tests escritos y `_toggle` sin la rama: fallaron 4.2 y 4.4, cada uno con `The following HabitStorageException was thrown running a test` (el error relanzado por `toggleToday` escapó de `_toggle`) y `Expected: not null, Actual: <null>` en `container.read(toastProvider)`; el de 2.4 (sin aviso) ya pasaba. Con la rama `on HabitStorageException` que llama a `show` pasaron los 3 — **Justificación:** confirma que la rama la exige un test, como pide el orden TDD; 4.4 también da rojo sin la rama porque el primer guardado falla igual.
+- 2026-12-14 — Los helpers del grupo `checkbox` (`now`, `repo`, `container`, `badge`, `habitWith`, `december`, `pumpWith`, `passToNextDay`, `tapZone`) subieron al nivel de `main()`, sin cambios — **Justificación:** el grupo `save error` usa "el mismo helper de contenedor de T10"; subirlos evita duplicarlos y los tests de `checkbox` siguen idénticos.
+- 2026-12-14 — El `ToastMessage` va como `const` en la llamada a `show`, sin constante con nombre — **Justificación:** es lo que dice la descripción de la tarea y hoy hay un solo uso.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_layer_test.dart`, grupo `save error` (3 tests: 4.2 un guardado que falla vuelve la casilla atrás y publica el aviso de 7.9; 4.4 un error tardío del primer toque deja lo del segundo y publica el aviso, y el segundo guardado termina; 2.4 un toque que cruza la medianoche no publica aviso).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 451 tests pasan.
+- **Notas:** `building_badge_layer.dart` importa `toast_provider.dart` y no `ds_ui` ni `toast_host.dart`; sin `catch` general. Desaparece el error asíncrono sin manejar que dejaba T10 al fallar el guardado. El aviso todavía no se dibuja: lo hace `ToastHost` en T13.
 
 ## T13 — `ToastHost`: `DsToast` Danger con el mensaje
 

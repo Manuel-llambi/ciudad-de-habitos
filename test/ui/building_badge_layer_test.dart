@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:ciudad_de_habitos/domain/calendar_date.dart';
 import 'package:ciudad_de_habitos/domain/habit.dart';
+import 'package:ciudad_de_habitos/domain/habit_exceptions.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/camera/camera_view_provider.dart';
@@ -12,6 +13,7 @@ import 'package:ciudad_de_habitos/game/iso/camera_math.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/building_badge.dart';
 import 'package:ciudad_de_habitos/ui/building_badge_layer.dart';
+import 'package:ciudad_de_habitos/ui/toast_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,50 +72,51 @@ void main() {
     );
   });
 
-  group('checkbox', () {
-    // Today is 2020-12-15 until the test moves `now`.
-    late DateTime now;
-    late FakeHabitRepository repo;
-    late ProviderContainer container;
+  // Shared by the `checkbox` and `save error` groups.
+  // Today is 2020-12-15 until the test moves `now`.
+  late DateTime now;
+  late FakeHabitRepository repo;
+  late ProviderContainer container;
 
-    final badgeFinder = find.byType(BuildingBadge);
-    final tapZone = find.byKey(BuildingBadge.tapZoneKey);
+  final badgeFinder = find.byType(BuildingBadge);
+  final tapZone = find.byKey(BuildingBadge.tapZoneKey);
 
-    BuildingBadge badge(WidgetTester tester) =>
-        tester.widget<BuildingBadge>(badgeFinder);
+  BuildingBadge badge(WidgetTester tester) =>
+      tester.widget<BuildingBadge>(badgeFinder);
 
-    Habit habitWith(Set<CalendarDate> dates) => Habit.restore(
-      name: 'Leer 20 minutos',
-      purpose: '',
-      reminder: ReminderTime(21, 0),
-      plot: const Plot(6, 7),
-      seed: 1,
-      completedDates: dates,
+  Habit habitWith(Set<CalendarDate> dates) => Habit.restore(
+    name: 'Leer 20 minutos',
+    purpose: '',
+    reminder: ReminderTime(21, 0),
+    plot: const Plot(6, 7),
+    seed: 1,
+    completedDates: dates,
+  );
+
+  /// Days 2020-12-[from] to 2020-12-[to], both included.
+  Set<CalendarDate> december(int from, int to) => {
+    for (var d = from; d <= to; d++) CalendarDate(2020, 12, d),
+  };
+
+  Future<void> pumpWith(WidgetTester tester, Habit habit) async {
+    now = DateTime(2020, 12, 15, 10);
+    repo = FakeHabitRepository();
+    container = ProviderContainer.test(
+      overrides: [
+        habitRepositoryProvider.overrideWithValue(repo),
+        initialHabitProvider.overrideWithValue(habit),
+        clockProvider.overrideWithValue(() => now),
+      ],
     );
+    await pumpLayer(tester, container);
+  }
 
-    /// Days 2020-12-[from] to 2020-12-[to], both included.
-    Set<CalendarDate> december(int from, int to) => {
-      for (var d = from; d <= to; d++) CalendarDate(2020, 12, d),
-    };
+  Future<void> passToNextDay(WidgetTester tester) async {
+    now = DateTime(2020, 12, 16);
+    await tester.pump(const Duration(hours: 14));
+  }
 
-    Future<void> pumpWith(WidgetTester tester, Habit habit) async {
-      now = DateTime(2020, 12, 15, 10);
-      repo = FakeHabitRepository();
-      container = ProviderContainer.test(
-        overrides: [
-          habitRepositoryProvider.overrideWithValue(repo),
-          initialHabitProvider.overrideWithValue(habit),
-          clockProvider.overrideWithValue(() => now),
-        ],
-      );
-      await pumpLayer(tester, container);
-    }
-
-    Future<void> passToNextDay(WidgetTester tester) async {
-      now = DateTime(2020, 12, 16);
-      await tester.pump(const Duration(hours: 14));
-    }
-
+  group('checkbox', () {
     testWidgets('1.1: tapping shows it checked before the save finishes', (
       tester,
     ) async {
@@ -250,6 +253,84 @@ void main() {
         );
       },
     );
+  });
+
+  group('save error', () {
+    void expectSaveErrorToast() {
+      final toast = container.read(toastProvider);
+      expect(toast, isNotNull);
+      expect(toast!.title, 'No pudimos guardar los cambios.');
+      expect(toast.description, 'Probá de nuevo en un rato.');
+    }
+
+    testWidgets('4.2: a failed save rolls back and shows the error toast', (
+      tester,
+    ) async {
+      await pumpWith(tester, habitWith(december(14, 14)));
+      final before = container.read(habitStoreProvider);
+      repo.failNext = true;
+      expect(container.read(toastProvider), isNull);
+
+      await tester.tap(tapZone);
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(badge(tester).checked, isFalse);
+      expect(badge(tester).onToggle, isNotNull);
+      expect(container.read(habitStoreProvider), same(before));
+      expectSaveErrorToast();
+    });
+
+    testWidgets('4.4: a late failure keeps the newer tap and shows the toast', (
+      tester,
+    ) async {
+      await pumpWith(tester, habitWith(december(14, 14)));
+      final before = container.read(habitStoreProvider);
+      final first = repo.pending = Completer<void>();
+      await tester.tap(tapZone);
+      await tester.pump();
+      expect(badge(tester).checked, isTrue);
+
+      // A new Completer: save copies `pending` on entry, so sharing one would
+      // make the second save fail too.
+      final second = repo.pending = Completer<void>();
+      await tester.tap(tapZone);
+      await tester.pump();
+      final afterSecond = container.read(habitStoreProvider);
+
+      first.completeError(const HabitStorageException('late'));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(container.read(habitStoreProvider), same(afterSecond));
+      expect(container.read(habitStoreProvider), isNot(same(before)));
+      expect(badge(tester).checked, isFalse);
+      expect(badge(tester).onToggle, isNotNull);
+      expectSaveErrorToast();
+
+      second.complete();
+      await tester.pump();
+
+      expect(repo.saved, same(afterSecond));
+      expect(repo.saveCount, 2);
+    });
+
+    testWidgets('2.4: a tap that crosses midnight shows no toast', (
+      tester,
+    ) async {
+      final h = habitWith(december(9, 15));
+      await pumpWith(tester, h);
+      final onToggle = badge(tester).onToggle!;
+
+      await passToNextDay(tester);
+      onToggle();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(container.read(toastProvider), isNull);
+      expect(container.read(habitStoreProvider), same(h));
+      expect(repo.saveCount, 0);
+    });
   });
 
   group('position below the plot', () {
