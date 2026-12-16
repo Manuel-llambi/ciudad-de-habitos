@@ -33,7 +33,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T13 | `ToastHost`: `DsToast` Danger con el mensaje | 4.2 | [x] Hecho |
 | T14 | `CityApp`: refresco de la fecha al volver a primer plano | 3.3 | [x] Hecho |
 | T15 | `CityApp`: `ToastHost` en el `Stack` y flujo completo | 1.1, 1.4, 3.1, 4.2, 4.3 | [x] Hecho |
-| T16 | Verificación manual en el A55 | 6.1, 6.2 (en el dispositivo: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.6, 4.1, 4.2, 4.3, 5.1, 5.2) | [ ] Pendiente |
+| T16 | Verificación manual en el A55 | 6.1, 6.2 (en el dispositivo: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.6, 4.1, 4.2, 4.3, 5.1, 5.2) | [x] Hecho |
 | T17 | `ToastHost`: textos del aviso sin subrayado de respaldo | 4.2 | [x] Hecho |
 
 ### Cobertura de requisitos
@@ -642,7 +642,15 @@ Ajustes del A55 que se usan (One UI): fecha y hora en Ajustes → Administració
 
 **Decision log:**
 
+- 2026-12-16 — Pasos 1 a 8: el usuario los confirmó en el A55 sin observaciones (arranque, tildar con "pop" y sin "pop" al destildar, fluidez, reabrir, TalkBack, medianoche con la app abierta, en segundo plano y con la pantalla apagada, hábito completado y atenuado) — **Justificación:** criterios 1.1, 1.4, 1.5, 2.1–2.4, 3.1–3.3, 3.6, 5.1, 5.2, 6.1 y 6.2 cumplidos en el dispositivo.
+- 2026-12-16 — Paso 9: el aviso cumple ubicación, toques, un solo aviso y 4 s en los dos modos de la barra, pero el título y la descripción se veían con el subrayado amarillo de respaldo — **Justificación:** se abrió T17, que lo corrige; el usuario confirmó el arreglo en el A55.
+- 2026-12-16 — Paso 10: antes de borrar los datos se guardó el hábito real del usuario ("leer", parcela (9, 8), días 2026-12-14 y 2026-12-16); al final se instaló la versión debug y se restauró el archivo de preferencias con `run-as` — **Justificación:** el usuario pidió recuperar el hábito con sus días; recrearlo a mano los habría perdido.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Verificación:** pasos 1 a 9 confirmados por el usuario en el A55; `flutter analyze` sin issues y `flutter test` 479 tests pasan; el `throw` temporal del paso 9 se deshizo (`git status` sin cambios en `lib/`, `test/` ni `android/`).
+- **Notas:** el subrayado del aviso (T17) es el único hallazgo. Los ajustes del A55 los restaura el usuario.
 
 ## T17 — `ToastHost`: textos del aviso sin subrayado de respaldo
 
