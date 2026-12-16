@@ -30,7 +30,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T10 | `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday` | 1.1, 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.6 | [x] Hecho |
 | T11 | `ToastMessage` y `toastProvider`: `show` y 4 s visibles | 4.3 | [x] Hecho |
 | T12 | `BuildingBadgeLayer`: aviso de error al fallar el guardado | 4.2, 4.4, 2.4 (resguardo) | [x] Hecho |
-| T13 | `ToastHost`: `DsToast` Danger con el mensaje | 4.2 | [ ] Pendiente |
+| T13 | `ToastHost`: `DsToast` Danger con el mensaje | 4.2 | [x] Hecho |
 | T14 | `CityApp`: refresco de la fecha al volver a primer plano | 3.3 | [x] Hecho |
 | T15 | `CityApp`: `ToastHost` en el `Stack` y flujo completo | 1.1, 1.4, 3.1, 4.2, 4.3 | [ ] Pendiente |
 | T16 | Verificación manual en el A55 | 6.1, 6.2 (en el dispositivo: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.6, 4.1, 4.2, 4.3, 5.1, 5.2) | [ ] Pendiente |
@@ -514,7 +514,17 @@ Orden TDD: el test de 4.2 da el rojo (no existe `toast_host.dart`). Los de ubica
 
 **Decision log:**
 
+- 2026-12-16 — Firma real de `DsToast` distinta del supuesto: no tiene `action` ni `onClose`, sino `actions` (lista, vacía por defecto); suma `appearance` (`defaultAppearance` o `card`), y el ícono lo elige la app (`icon`) y `DsToast` lo colorea según `type` — **Justificación:** el criterio de 4.2 se adapta a `actions` vacía; se usa la apariencia por defecto (las medidas de design.md, título 14/20/600, padding `spacing.16` e ícono `size.20`, son las de esa apariencia, no las de `card`), y `ToastHost` pasa `Icon(LucideIcons.circleX)`, el ícono que nombra design.md. Es el único dato de estilo que pone la app, porque el DS lo deja en manos de quien lo usa. La intención de los criterios no cambia.
+- 2026-12-16 — Rojo: con un `ToastHost` vacío (`SizedBox.shrink()`), fallaron los 4 tests que buscan el `DsToast`; el de los toques pasaba (resguardo) — **Justificación:** un rojo por los asserts y no por compilación.
+- 2026-12-16 — "Único archivo que usa `DsToast`": ya no se cumple, porque desde el 2026-12-14 la tarjeta de parcela también es `DsToast` (`plot_card.dart`, `decisions.md`). `toast_host.dart` sigue siendo el único que lo usa para el aviso de error y no importa nada de `lib/game/` — **Justificación:** el criterio se escribió antes de esa decisión.
+- 2026-12-16 — Mutación: `SafeArea` reemplazado por un `KeyedSubtree` → falla solo el test de ubicación — **Justificación:** el criterio de ubicación detecta la falta del área segura.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/toast_host_test.dart` (archivo nuevo), grupo `ToastHost` (5 tests: `DsToast` Danger con el mensaje, el ícono `circleX` y sin acciones; abajo y centrado dentro del área segura con margen `spacing.16`; nada sin mensaje ni a los 4 s; un aviso por vez; los toques por encima del aviso llegan al fondo, con y sin mensaje).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 475 tests pasan.
+- **Notas:** `ToastHost` todavía no está en `CityApp`; lo suma T15.
 
 ## T14 — `CityApp`: refresco de la fecha al volver a primer plano
 
