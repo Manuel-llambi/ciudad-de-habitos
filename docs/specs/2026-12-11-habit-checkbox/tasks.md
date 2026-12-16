@@ -24,7 +24,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T4 | `HabitStore.toggleToday`: tildar y destildar hoy | 1.1, 1.2, 1.3, 2.1, 2.2, 3.6 | [x] Hecho |
 | T5 | `toggleToday`: guardado que falla, vuelta atrás y toques encimados | 4.1, 4.4, 2.4 (soporte) | [x] Hecho |
 | T6 | `BuildingBadge`: casilla tildada | 1.5 | [x] Hecho |
-| T7 | `BuildingBadge`: "pop" al tildarse | 1.5 | [ ] Pendiente |
+| T7 | `BuildingBadge`: "pop" al tildarse | 1.5 | [x] Hecho |
 | T8 | `BuildingBadge`: casilla deshabilitada | 2.3, 2.4 (resguardo) | [ ] Pendiente |
 | T9 | `BuildingBadge`: semántica y zona táctil | 5.1, 5.2, 5.3 | [x] Hecho |
 | T10 | `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday` | 1.1, 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.6 | [x] Hecho |
@@ -277,7 +277,17 @@ Orden TDD: el test del "pop" da el rojo (hoy el badge no tiene animación y la e
 
 **Decision log:**
 
+- 2026-12-14 — Rojo: los tests del grupo `pop` entraron a `main` en `177d537` (PR #12) sin la implementación — **Justificación:** el paso rojo quedó hecho; la implementación se completa el 2026-12-16.
+- 2026-12-16 — Curvas: `Curves.easeOut` en la subida (1 → 1,15) y `Curves.easeInOut` en la vuelta (1,15 → 1) — **Justificación:** el DS no tiene tokens de easing; así la subida llega al pico en reposo y la vuelta sale de ahí y se asienta en 1 sin saltos de velocidad. Cada tramo termina en su valor final.
+- 2026-12-16 — Ajuste de dos tests: `pumpBadge` usa un tema armado una sola vez (`_theme`), y "checking pops the box" hace `pump(1 ms)` antes de `hasRunningAnimations` — **Justificación:** `AppTextStyles` no tiene `==`, así que un tema nuevo en cada `pumpBadge` dispara la transición de `AnimatedTheme` (200 ms) y "no pop when unchecking" fallaba incluso sin animación. Además, un `AnimationController` se da por terminado recién cuando el tiempo supera su duración (`>`), o sea en el cuadro siguiente a los 200 ms. La intención de los criterios no cambia. Aprobado por el usuario.
+- 2026-12-16 — Mutaciones: `forward()` sin `from: 0` → falla 1 test del grupo (el de "otra vez"); "pop" al montar ya tildada (`initState`) → fallan 2 — **Justificación:** los resguardos detectan las dos implementaciones de más.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_test.dart`, grupo `pop` (escala 1 → 1,15 → 1 en 200 ms, centro fijo, sin "pop" al montar ni al destildar, "pop" otra vez, layout sin cambios, desmontar a mitad sin excepciones).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 465 tests pasan.
+- **Notas:** `BuildingBadge` pasa a `StatefulWidget` con firma y constructor `const` sin cambios; el `ScaleTransition` envuelve solo la caja. Pendiente fuera de esta tarea: darle `==` a `AppTextStyles` evitaría la transición de tema al reconstruir con un tema equivalente.
 
 ## T8 — `BuildingBadge`: casilla deshabilitada
 

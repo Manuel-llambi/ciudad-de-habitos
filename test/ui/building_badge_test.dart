@@ -12,12 +12,16 @@ import 'test_text_theme.dart';
 
 const _name = 'Leer 20 minutos';
 
+/// Built once so re-pumping keeps an equal theme: `AppTextStyles` has no `==`,
+/// so a new theme per pump would start a theme transition between pumps.
+final _theme = buildAppTheme(textTheme: testTextTheme);
+
 /// Mounts [badge] centered on the screen, with loose constraints so it takes
 /// its own size, and no Scaffold or Material above it.
 Future<void> pumpBadge(WidgetTester tester, BuildingBadge badge) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: buildAppTheme(textTheme: testTextTheme),
+      theme: _theme,
       home: Center(child: badge),
     ),
   );
@@ -295,6 +299,9 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 100));
       expect(scaleOfBox(tester), moreOrLessEquals(1, epsilon: 0.001));
+      // A controller reports done only once elapsed time exceeds its duration,
+      // so it stops on the frame after the 200 ms mark.
+      await tester.pump(const Duration(milliseconds: 1));
       expect(tester.hasRunningAnimations, isFalse);
     });
 
