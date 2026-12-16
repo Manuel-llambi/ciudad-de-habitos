@@ -32,7 +32,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T12 | `BuildingBadgeLayer`: aviso de error al fallar el guardado | 4.2, 4.4, 2.4 (resguardo) | [x] Hecho |
 | T13 | `ToastHost`: `DsToast` Danger con el mensaje | 4.2 | [x] Hecho |
 | T14 | `CityApp`: refresco de la fecha al volver a primer plano | 3.3 | [x] Hecho |
-| T15 | `CityApp`: `ToastHost` en el `Stack` y flujo completo | 1.1, 1.4, 3.1, 4.2, 4.3 | [ ] Pendiente |
+| T15 | `CityApp`: `ToastHost` en el `Stack` y flujo completo | 1.1, 1.4, 3.1, 4.2, 4.3 | [x] Hecho |
 | T16 | Verificación manual en el A55 | 6.1, 6.2 (en el dispositivo: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.6, 4.1, 4.2, 4.3, 5.1, 5.2) | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -589,7 +589,15 @@ Orden TDD: el rojo lo da el test del `Stack` actualizado (hoy tiene 3 hijos) y e
 
 **Decision log:**
 
+- 2026-12-16 — Rojo: fallaron el test del `Stack` (`Expected: an object with length of <4>`, había 3 hijos) y el de 4.2/4.3 (ningún `DsToast`); los de 1.1/3.1 y 1.4 pasaban (resguardos de integración) — **Justificación:** coincide con el orden TDD previsto.
+- 2026-12-16 — Un helper del grupo, `pumpWith(tester, at:, habit:)`, arma los overrides (`clockProvider`, `habitRepositoryProvider` con un `FakeHabitRepository` nuevo por test en `setUp`, `initialHabitProvider`) — **Justificación:** los tres tests montan la app igual y solo cambian la hora y el hábito.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/city_app_test.dart`: test del orden del `Stack` actualizado (4 hijos, `ToastHost` arriba) y grupo nuevo `checkbox flow` (3 tests: guardado que falla con el aviso durante 4 s y el toque siguiente que sí guarda; tildar hoy y la medianoche que libera la casilla sin borrar el día anterior; reabrir con hoy tildado sin guardar).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 478 tests pasan.
+- **Notas:** el "pop" y el aviso en la app real quedan para T16.
 
 ## T16 — Verificación manual en el A55
 
