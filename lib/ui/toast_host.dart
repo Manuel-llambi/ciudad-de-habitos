@@ -29,11 +29,17 @@ class ToastHost extends ConsumerWidget {
         ),
         child: Align(
           alignment: Alignment.bottomCenter,
-          child: DsToast(
-            type: DsToastType.danger,
-            icon: const Icon(LucideIcons.circleX),
-            title: message.title,
-            description: message.description,
+          // A transparent Material around the toast only gives its texts a
+          // DefaultTextStyle (no fallback underline) without painting or
+          // absorbing taps elsewhere.
+          child: Material(
+            type: MaterialType.transparency,
+            child: DsToast(
+              type: DsToastType.danger,
+              icon: const Icon(LucideIcons.circleX),
+              title: message.title,
+              description: message.description,
+            ),
           ),
         ),
       ),

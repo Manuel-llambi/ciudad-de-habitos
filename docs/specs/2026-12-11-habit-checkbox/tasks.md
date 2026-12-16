@@ -34,6 +34,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T14 | `CityApp`: refresco de la fecha al volver a primer plano | 3.3 | [x] Hecho |
 | T15 | `CityApp`: `ToastHost` en el `Stack` y flujo completo | 1.1, 1.4, 3.1, 4.2, 4.3 | [x] Hecho |
 | T16 | Verificación manual en el A55 | 6.1, 6.2 (en el dispositivo: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.6, 4.1, 4.2, 4.3, 5.1, 5.2) | [ ] Pendiente |
+| T17 | `ToastHost`: textos del aviso sin subrayado de respaldo | 4.2 | [x] Hecho |
 
 ### Cobertura de requisitos
 
@@ -642,3 +643,28 @@ Ajustes del A55 que se usan (One UI): fecha y hora en Ajustes → Administració
 **Decision log:**
 
 **Outcome:**
+
+## T17 — `ToastHost`: textos del aviso sin subrayado de respaldo
+
+**Requisitos:** 4.2
+**Depende de:** T13, T16 (paso 9, donde apareció)
+
+**Descripción:**
+
+En el paso 9 de T16, el título y la descripción del aviso se veían con el subrayado amarillo doble de respaldo de Flutter: `ToastHost` cuelga del `Stack` de `CityApp` sin ningún `Material` encima, así que los `Text` de `DsToast` no tienen `DefaultTextStyle`. Como en la tarjeta de parcela (`plot_card.dart`), un `Material` de tipo `transparency` envuelve solo el `DsToast` (dentro del `Align`), sin pintar nada ni atrapar toques fuera del aviso.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 4.2 — con el mensaje publicado, el estilo efectivo del título y de la descripción no tiene subrayado (`decoration` nula o `TextDecoration.none`). Falla sin el `Material`.
+- Diseño — el test de toques por encima del aviso (T13) sigue pasando; `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+- 2026-12-16 — Rojo: el test nuevo falló con `got TextDecoration.underline` en el título — **Justificación:** reproduce lo que el usuario vio en el A55.
+- 2026-12-16 — `Material(type: MaterialType.transparency)` solo alrededor del `DsToast`, no del `SafeArea` ni del `Align` — **Justificación:** el `Align` ocupa toda la pantalla; envolver solo el aviso evita cualquier efecto sobre los toques a la escena.
+
+**Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/toast_host_test.dart`, test nuevo "4.2: the texts have no fallback underline".
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 479 tests pasan. El usuario confirmó en el A55 que los textos se ven sin subrayado.

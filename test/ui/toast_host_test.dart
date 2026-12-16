@@ -77,6 +77,32 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('4.2: the texts have no fallback underline', (tester) async {
+      final container = ProviderContainer.test();
+      await pumpHost(tester, container);
+
+      show(container, _error);
+      await tester.pump();
+
+      for (final text in [_error.title, _error.description]) {
+        final decoration = tester
+            .widget<RichText>(
+              find.descendant(
+                of: find.text(text),
+                matching: find.byType(RichText),
+              ),
+            )
+            .text
+            .style
+            ?.decoration;
+        expect(
+          decoration == null || decoration == TextDecoration.none,
+          isTrue,
+          reason: 'no fallback underline on "$text", got $decoration',
+        );
+      }
+    });
+
     testWidgets('4.2: sits at the bottom center inside the safe area', (
       tester,
     ) async {
