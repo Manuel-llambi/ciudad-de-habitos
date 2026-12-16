@@ -141,38 +141,43 @@ class _BuildingBadgeState extends State<BuildingBadge>
                         padding: const EdgeInsets.only(
                           left: BuildingBadge._boxInset,
                         ),
-                        // The pop scales only the box, from its center; a
-                        // transform, so the layout does not move.
-                        child: ScaleTransition(
-                          scale: _scale,
-                          child: Container(
-                            key: BuildingBadge.checkboxKey,
-                            width: DsSize.s32,
-                            height: DsSize.s32,
-                            // Checked: success.default with a centered check and
-                            // no border. Empty: bg.default with a 2 px border.
-                            // Only the look changes; the layout stays the same.
-                            decoration: BoxDecoration(
-                              color: checked
-                                  ? colors.successDefault
-                                  : colors.bgDefault,
-                              border: checked
-                                  ? null
-                                  : Border.all(
-                                      color: AppColors.checkboxBorder,
-                                      width: DsBorderWidth.b2,
-                                    ),
-                              borderRadius: const BorderRadius.all(
-                                Radius.circular(DsRadius.r8),
+                        // Disabled (onToggle null) dims only the box, checked
+                        // or not; no transition and no layout change.
+                        child: Opacity(
+                          opacity: widget.onToggle == null ? DsOpacity.o40 : 1,
+                          // The pop scales only the box, from its center; a
+                          // transform, so the layout does not move.
+                          child: ScaleTransition(
+                            scale: _scale,
+                            child: Container(
+                              key: BuildingBadge.checkboxKey,
+                              width: DsSize.s32,
+                              height: DsSize.s32,
+                              // Checked: success.default with a centered check and
+                              // no border. Empty: bg.default with a 2 px border.
+                              // Only the look changes; the layout stays the same.
+                              decoration: BoxDecoration(
+                                color: checked
+                                    ? colors.successDefault
+                                    : colors.bgDefault,
+                                border: checked
+                                    ? null
+                                    : Border.all(
+                                        color: AppColors.checkboxBorder,
+                                        width: DsBorderWidth.b2,
+                                      ),
+                                borderRadius: const BorderRadius.all(
+                                  Radius.circular(DsRadius.r8),
+                                ),
                               ),
+                              child: checked
+                                  ? Icon(
+                                      LucideIcons.check,
+                                      size: DsSize.s20,
+                                      color: colors.successOn,
+                                    )
+                                  : null,
                             ),
-                            child: checked
-                                ? Icon(
-                                    LucideIcons.check,
-                                    size: DsSize.s20,
-                                    color: colors.successOn,
-                                  )
-                                : null,
                           ),
                         ),
                       ),

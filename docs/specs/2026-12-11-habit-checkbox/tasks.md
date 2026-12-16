@@ -25,7 +25,7 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T5 | `toggleToday`: guardado que falla, vuelta atrás y toques encimados | 4.1, 4.4, 2.4 (soporte) | [x] Hecho |
 | T6 | `BuildingBadge`: casilla tildada | 1.5 | [x] Hecho |
 | T7 | `BuildingBadge`: "pop" al tildarse | 1.5 | [x] Hecho |
-| T8 | `BuildingBadge`: casilla deshabilitada | 2.3, 2.4 (resguardo) | [ ] Pendiente |
+| T8 | `BuildingBadge`: casilla deshabilitada | 2.3, 2.4 (resguardo) | [x] Hecho |
 | T9 | `BuildingBadge`: semántica y zona táctil | 5.1, 5.2, 5.3 | [x] Hecho |
 | T10 | `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday` | 1.1, 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.6 | [x] Hecho |
 | T11 | `ToastMessage` y `toastProvider`: `show` y 4 s visibles | 4.3 | [x] Hecho |
@@ -315,7 +315,16 @@ Orden TDD: el test de 2.3 da el rojo (hoy no hay ningún `Opacity` en el badge).
 
 **Decision log:**
 
+- 2026-12-16 — Rojo: con los 5 tests del grupo `disabled`, fallaron los 3 que piden `[DsOpacity.o40]` (`Expected: [0.4]`, `Actual: []`); el del nombre y la zona táctil y el de layout pasaban (resguardos) — **Justificación:** confirma que el badge todavía no tenía ningún `Opacity`.
+- 2026-12-16 — `Opacity` por fuera del `ScaleTransition`, con `widget.onToggle == null ? DsOpacity.o40 : 1` (con `onToggle` no nulo queda un `Opacity` de 1, que el criterio permite) — **Justificación:** un solo árbol en los dos estados, así el `State` y el `ScaleTransition` no se reconstruyen al cambiar `onToggle`.
+- 2026-12-16 — Mutación: opacidad según `onToggle == null && checked` → falla 1 test (el de "una sola señal") — **Justificación:** el resguardo detecta que la opacidad dependa de `checked`.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_test.dart`, grupo `disabled` (5 tests: tildada y deshabilitada con `opacity.40`; solo la caja atenuada; la opacidad depende solo de `onToggle`; tocar una deshabilitada no cambia nada ni hace "pop"; el layout no cambia).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 470 tests pasan.
+- **Notas:** el aspecto deshabilitado es de la casilla hecha a mano; se reemplaza junto con ella por la casilla de `ds_ui` cuando exista (`decisions.md`, 2026-12-14).
 
 ## T9 — `BuildingBadge`: semántica y zona táctil
 
