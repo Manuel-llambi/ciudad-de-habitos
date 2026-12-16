@@ -1,10 +1,10 @@
 # Progreso
 
-**Última actualización:** 2026-12-14
+**Última actualización:** 2026-12-16
 
 ## Estado actual
 
-Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Dominio puro en `lib/domain/`. Escena en `lib/game/`: matemática de cámara (`iso/`), terreno (`scatter/`, `terrain/`), y selección de parcela en `plot/` (`plotAt`, `isPlotValid`, `PlotSelection` de Riverpod con `NoPlot`/`ChoosingPlot`/`ConfirmedPlot`, `GhostPlotComponent`). `CityGame` usa `flame_riverpod` (`RiverpodGameMixin`) y `TapDetector` (deprecado, con `ignore`) junto a `ScaleDetector`. Interfaz en `lib/ui/`: `AppColors`, `AppShapes`, `buildAppTheme` (Nunito vía `google_fonts`, un estilo por peso en `titleMedium`/`bodyMedium`/`labelLarge`), `PlotCard` y `CityApp`. 223 tests, `flutter analyze` sin problemas. Verificado a mano en el A55 (debug y release). Feature "Formulario y guardado local del hábito" (`docs/specs/2026-12-09-habit-form/`): T1–T20 y T23 hechas (codec JSON y `SharedPrefsHabitRepository` en `lib/data/`, providers y `HabitStore` en `lib/game/habit/`, `HabitSiteComponent`, `HabitFormSheet` y `BottomPanel` en `lib/ui/`, `main` carga el hábito antes de `runApp`). Estilo del formulario (T21, T24–T28) hecho con los valores del DS escritos a mano en `lib/ui/` (A0–A7). 354 tests, `flutter analyze` sin problemas. Feature completa: T22 verificada en el A55. Feature "Edificio en estado 0 y badge" (`docs/specs/2026-12-10-building-state-0/`) completa: `worldToScreen` y `cameraViewProvider` (la escena publica la vista de cámara), `BuildingComponent` en estado 0 dentro de `HabitSiteComponent`, y `BuildingBadge`/`BuildingBadgeLayer` en `lib/ui/` (badge debajo de la parcela, tokens de `ds_tokens`). 411 tests, `flutter analyze` sin problemas.
+Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Dominio puro en `lib/domain/`. Escena en `lib/game/`: matemática de cámara (`iso/`), terreno (`scatter/`, `terrain/`), y selección de parcela en `plot/` (`plotAt`, `isPlotValid`, `PlotSelection` de Riverpod con `NoPlot`/`ChoosingPlot`/`ConfirmedPlot`, `GhostPlotComponent`). `CityGame` usa `flame_riverpod` (`RiverpodGameMixin`) y `TapDetector` (deprecado, con `ignore`) junto a `ScaleDetector`. Interfaz en `lib/ui/`: `AppColors`, `AppShapes`, `buildAppTheme` (Nunito vía `google_fonts`, un estilo por peso en `titleMedium`/`bodyMedium`/`labelLarge`), `PlotCard` y `CityApp`. 223 tests, `flutter analyze` sin problemas. Verificado a mano en el A55 (debug y release). Feature "Formulario y guardado local del hábito" (`docs/specs/2026-12-09-habit-form/`): T1–T20 y T23 hechas (codec JSON y `SharedPrefsHabitRepository` en `lib/data/`, providers y `HabitStore` en `lib/game/habit/`, `HabitSiteComponent`, `HabitFormSheet` y `BottomPanel` en `lib/ui/`, `main` carga el hábito antes de `runApp`). Estilo del formulario (T21, T24–T28) hecho con los valores del DS escritos a mano en `lib/ui/` (A0–A7). 354 tests, `flutter analyze` sin problemas. Feature completa: T22 verificada en el A55. Feature "Edificio en estado 0 y badge" (`docs/specs/2026-12-10-building-state-0/`) completa: `worldToScreen` y `cameraViewProvider` (la escena publica la vista de cámara), `BuildingComponent` en estado 0 dentro de `HabitSiteComponent`, y `BuildingBadge`/`BuildingBadgeLayer` en `lib/ui/` (badge debajo de la parcela, tokens de `ds_tokens`). 411 tests, `flutter analyze` sin problemas. Feature "Casilla de cumplido y cambio de día" (`docs/specs/2026-12-11-habit-checkbox/`) completa (T1–T17): `todayProvider` con `Timer` a la medianoche y refresco al volver a primer plano, `HabitStore.toggleToday`, casilla tildada, "pop" y deshabilitada en `BuildingBadge` (hecha a mano, a reemplazar por la de `ds_ui`), y aviso de error con `toastProvider` + `ToastHost` (`DsToast` Danger). 479 tests, `flutter analyze` sin problemas; verificada en el A55.
 
 ## Hecho recientemente
 
@@ -21,6 +21,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-10: habit-form: estilo T21, T24–T28 hecho; T27 y T28 entraron a `main` por el PR #1.
 - 2026-12-10: feature "Formulario y guardado local del hábito" completa (T1–T28, `docs/specs/2026-12-09-habit-form/`). T22: el usuario aprobó los 7 pasos en el A55.
 - 2026-12-11: feature "Edificio en estado 0 y badge" completa (T1–T13, `docs/specs/2026-12-10-building-state-0/`). La revisión en el A55 llevó el badge debajo de la parcela y le dio más aire (alto 56; `decisions.md`, 2026-12-11).
+- 2026-12-16: feature "Casilla de cumplido y cambio de día" completa (T1–T17, `docs/specs/2026-12-11-habit-checkbox/`). Los tests del "pop" (T7) habían entrado a `main` sin implementación (PR #12); se completó y se ajustaron dos tests (tema armado una vez, 1 ms extra). T13 adaptó la firma real de `DsToast` (`actions`, `appearance`, ícono elegido por la app). T16 en el A55 abrió T17 (subrayado de respaldo en el aviso).
 
 ## Decisiones tácticas
 
@@ -45,9 +46,12 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - Migrar los tokens propios de la app a roles del DS: `AppColors` (`lib/ui/app_theme.dart`, que arma el `ColorScheme`; `lib/ui/plot_card.dart`; `lib/ui/building_badge.dart`), `AppShapes` (`plot_card.dart`) y `AppTextStyles`. `context/design-system.md` ya no los documenta (2026-12-14); la tabla de equivalencias de cada token con su rol del DS está en el historial de ese archivo, en el commit anterior a `ebdff1a`.
 - Reemplazar la casilla de cumplido hecha a mano en `BuildingBadge` por la casilla de `ds_ui` cuando el usuario la construya (todos los componentes salen del DS; ver `decisions.md` 2026-12-14). Ajustar los tests del "pop" a la API que tenga.
 
+- `AppTextStyles` sin `==`: un tema nuevo con valores iguales dispara la transición de `AnimatedTheme` (ver Decision log de T7 de habit-checkbox).
+- Hacer push de la rama `feat/habit-checkbox-t7-t8` y abrir el PR a `main`.
+
 ## Próximo paso al retomar
 
-Siguiente feature de la Fase 4: "Casilla de cumplido, animación de avance y cambio de día" (empezar con `brainstorming`). Antes, confirmar las decisiones pendientes en `decisions.md` que dependen del DS (barra de progreso, colores de los badges de estado). Seguir explicando cada test en lenguaje simple durante el TDD.
+Siguiente feature de la Fase 4: "Estados 1 a 7 del edificio y animación de avance" (empezar con `brainstorming`). Antes, confirmar las decisiones pendientes en `decisions.md` que dependen del DS (barra de progreso, colores de los badges de estado). Seguir explicando cada test en lenguaje simple durante el TDD.
 
 ## Bloqueos
 

@@ -24,16 +24,17 @@ Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa
 | T4 | `HabitStore.toggleToday`: tildar y destildar hoy | 1.1, 1.2, 1.3, 2.1, 2.2, 3.6 | [x] Hecho |
 | T5 | `toggleToday`: guardado que falla, vuelta atrás y toques encimados | 4.1, 4.4, 2.4 (soporte) | [x] Hecho |
 | T6 | `BuildingBadge`: casilla tildada | 1.5 | [x] Hecho |
-| T7 | `BuildingBadge`: "pop" al tildarse | 1.5 | [ ] Pendiente |
-| T8 | `BuildingBadge`: casilla deshabilitada | 2.3, 2.4 (resguardo) | [ ] Pendiente |
+| T7 | `BuildingBadge`: "pop" al tildarse | 1.5 | [x] Hecho |
+| T8 | `BuildingBadge`: casilla deshabilitada | 2.3, 2.4 (resguardo) | [x] Hecho |
 | T9 | `BuildingBadge`: semántica y zona táctil | 5.1, 5.2, 5.3 | [x] Hecho |
 | T10 | `BuildingBadgeLayer`: estado de la casilla desde hábito + hoy y toque a `toggleToday` | 1.1, 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.6 | [x] Hecho |
 | T11 | `ToastMessage` y `toastProvider`: `show` y 4 s visibles | 4.3 | [x] Hecho |
 | T12 | `BuildingBadgeLayer`: aviso de error al fallar el guardado | 4.2, 4.4, 2.4 (resguardo) | [x] Hecho |
-| T13 | `ToastHost`: `DsToast` Danger con el mensaje | 4.2 | [ ] Pendiente |
+| T13 | `ToastHost`: `DsToast` Danger con el mensaje | 4.2 | [x] Hecho |
 | T14 | `CityApp`: refresco de la fecha al volver a primer plano | 3.3 | [x] Hecho |
-| T15 | `CityApp`: `ToastHost` en el `Stack` y flujo completo | 1.1, 1.4, 3.1, 4.2, 4.3 | [ ] Pendiente |
-| T16 | Verificación manual en el A55 | 6.1, 6.2 (en el dispositivo: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.6, 4.1, 4.2, 4.3, 5.1, 5.2) | [ ] Pendiente |
+| T15 | `CityApp`: `ToastHost` en el `Stack` y flujo completo | 1.1, 1.4, 3.1, 4.2, 4.3 | [x] Hecho |
+| T16 | Verificación manual en el A55 | 6.1, 6.2 (en el dispositivo: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.6, 4.1, 4.2, 4.3, 5.1, 5.2) | [x] Hecho |
+| T17 | `ToastHost`: textos del aviso sin subrayado de respaldo | 4.2 | [x] Hecho |
 
 ### Cobertura de requisitos
 
@@ -277,7 +278,17 @@ Orden TDD: el test del "pop" da el rojo (hoy el badge no tiene animación y la e
 
 **Decision log:**
 
+- 2026-12-14 — Rojo: los tests del grupo `pop` entraron a `main` en `177d537` (PR #12) sin la implementación — **Justificación:** el paso rojo quedó hecho; la implementación se completa el 2026-12-16.
+- 2026-12-16 — Curvas: `Curves.easeOut` en la subida (1 → 1,15) y `Curves.easeInOut` en la vuelta (1,15 → 1) — **Justificación:** el DS no tiene tokens de easing; así la subida llega al pico en reposo y la vuelta sale de ahí y se asienta en 1 sin saltos de velocidad. Cada tramo termina en su valor final.
+- 2026-12-16 — Ajuste de dos tests: `pumpBadge` usa un tema armado una sola vez (`_theme`), y "checking pops the box" hace `pump(1 ms)` antes de `hasRunningAnimations` — **Justificación:** `AppTextStyles` no tiene `==`, así que un tema nuevo en cada `pumpBadge` dispara la transición de `AnimatedTheme` (200 ms) y "no pop when unchecking" fallaba incluso sin animación. Además, un `AnimationController` se da por terminado recién cuando el tiempo supera su duración (`>`), o sea en el cuadro siguiente a los 200 ms. La intención de los criterios no cambia. Aprobado por el usuario.
+- 2026-12-16 — Mutaciones: `forward()` sin `from: 0` → falla 1 test del grupo (el de "otra vez"); "pop" al montar ya tildada (`initState`) → fallan 2 — **Justificación:** los resguardos detectan las dos implementaciones de más.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_test.dart`, grupo `pop` (escala 1 → 1,15 → 1 en 200 ms, centro fijo, sin "pop" al montar ni al destildar, "pop" otra vez, layout sin cambios, desmontar a mitad sin excepciones).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 465 tests pasan.
+- **Notas:** `BuildingBadge` pasa a `StatefulWidget` con firma y constructor `const` sin cambios; el `ScaleTransition` envuelve solo la caja. Pendiente fuera de esta tarea: darle `==` a `AppTextStyles` evitaría la transición de tema al reconstruir con un tema equivalente.
 
 ## T8 — `BuildingBadge`: casilla deshabilitada
 
@@ -305,7 +316,16 @@ Orden TDD: el test de 2.3 da el rojo (hoy no hay ningún `Opacity` en el badge).
 
 **Decision log:**
 
+- 2026-12-16 — Rojo: con los 5 tests del grupo `disabled`, fallaron los 3 que piden `[DsOpacity.o40]` (`Expected: [0.4]`, `Actual: []`); el del nombre y la zona táctil y el de layout pasaban (resguardos) — **Justificación:** confirma que el badge todavía no tenía ningún `Opacity`.
+- 2026-12-16 — `Opacity` por fuera del `ScaleTransition`, con `widget.onToggle == null ? DsOpacity.o40 : 1` (con `onToggle` no nulo queda un `Opacity` de 1, que el criterio permite) — **Justificación:** un solo árbol en los dos estados, así el `State` y el `ScaleTransition` no se reconstruyen al cambiar `onToggle`.
+- 2026-12-16 — Mutación: opacidad según `onToggle == null && checked` → falla 1 test (el de "una sola señal") — **Justificación:** el resguardo detecta que la opacidad dependa de `checked`.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/building_badge_test.dart`, grupo `disabled` (5 tests: tildada y deshabilitada con `opacity.40`; solo la caja atenuada; la opacidad depende solo de `onToggle`; tocar una deshabilitada no cambia nada ni hace "pop"; el layout no cambia).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 470 tests pasan.
+- **Notas:** el aspecto deshabilitado es de la casilla hecha a mano; se reemplaza junto con ella por la casilla de `ds_ui` cuando exista (`decisions.md`, 2026-12-14).
 
 ## T9 — `BuildingBadge`: semántica y zona táctil
 
@@ -495,7 +515,17 @@ Orden TDD: el test de 4.2 da el rojo (no existe `toast_host.dart`). Los de ubica
 
 **Decision log:**
 
+- 2026-12-16 — Firma real de `DsToast` distinta del supuesto: no tiene `action` ni `onClose`, sino `actions` (lista, vacía por defecto); suma `appearance` (`defaultAppearance` o `card`), y el ícono lo elige la app (`icon`) y `DsToast` lo colorea según `type` — **Justificación:** el criterio de 4.2 se adapta a `actions` vacía; se usa la apariencia por defecto (las medidas de design.md, título 14/20/600, padding `spacing.16` e ícono `size.20`, son las de esa apariencia, no las de `card`), y `ToastHost` pasa `Icon(LucideIcons.circleX)`, el ícono que nombra design.md. Es el único dato de estilo que pone la app, porque el DS lo deja en manos de quien lo usa. La intención de los criterios no cambia.
+- 2026-12-16 — Rojo: con un `ToastHost` vacío (`SizedBox.shrink()`), fallaron los 4 tests que buscan el `DsToast`; el de los toques pasaba (resguardo) — **Justificación:** un rojo por los asserts y no por compilación.
+- 2026-12-16 — "Único archivo que usa `DsToast`": ya no se cumple, porque desde el 2026-12-14 la tarjeta de parcela también es `DsToast` (`plot_card.dart`, `decisions.md`). `toast_host.dart` sigue siendo el único que lo usa para el aviso de error y no importa nada de `lib/game/` — **Justificación:** el criterio se escribió antes de esa decisión.
+- 2026-12-16 — Mutación: `SafeArea` reemplazado por un `KeyedSubtree` → falla solo el test de ubicación — **Justificación:** el criterio de ubicación detecta la falta del área segura.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/toast_host_test.dart` (archivo nuevo), grupo `ToastHost` (5 tests: `DsToast` Danger con el mensaje, el ícono `circleX` y sin acciones; abajo y centrado dentro del área segura con margen `spacing.16`; nada sin mensaje ni a los 4 s; un aviso por vez; los toques por encima del aviso llegan al fondo, con y sin mensaje).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 475 tests pasan.
+- **Notas:** `ToastHost` todavía no está en `CityApp`; lo suma T15.
 
 ## T14 — `CityApp`: refresco de la fecha al volver a primer plano
 
@@ -560,7 +590,15 @@ Orden TDD: el rojo lo da el test del `Stack` actualizado (hoy tiene 3 hijos) y e
 
 **Decision log:**
 
+- 2026-12-16 — Rojo: fallaron el test del `Stack` (`Expected: an object with length of <4>`, había 3 hijos) y el de 4.2/4.3 (ningún `DsToast`); los de 1.1/3.1 y 1.4 pasaban (resguardos de integración) — **Justificación:** coincide con el orden TDD previsto.
+- 2026-12-16 — Un helper del grupo, `pumpWith(tester, at:, habit:)`, arma los overrides (`clockProvider`, `habitRepositoryProvider` con un `FakeHabitRepository` nuevo por test en `setUp`, `initialHabitProvider`) — **Justificación:** los tres tests montan la app igual y solo cambian la hora y el hábito.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/city_app_test.dart`: test del orden del `Stack` actualizado (4 hijos, `ToastHost` arriba) y grupo nuevo `checkbox flow` (3 tests: guardado que falla con el aviso durante 4 s y el toque siguiente que sí guarda; tildar hoy y la medianoche que libera la casilla sin borrar el día anterior; reabrir con hoy tildado sin guardar).
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 478 tests pasan.
+- **Notas:** el "pop" y el aviso en la app real quedan para T16.
 
 ## T16 — Verificación manual en el A55
 
@@ -604,4 +642,37 @@ Ajustes del A55 que se usan (One UI): fecha y hora en Ajustes → Administració
 
 **Decision log:**
 
+- 2026-12-16 — Pasos 1 a 8: el usuario los confirmó en el A55 sin observaciones (arranque, tildar con "pop" y sin "pop" al destildar, fluidez, reabrir, TalkBack, medianoche con la app abierta, en segundo plano y con la pantalla apagada, hábito completado y atenuado) — **Justificación:** criterios 1.1, 1.4, 1.5, 2.1–2.4, 3.1–3.3, 3.6, 5.1, 5.2, 6.1 y 6.2 cumplidos en el dispositivo.
+- 2026-12-16 — Paso 9: el aviso cumple ubicación, toques, un solo aviso y 4 s en los dos modos de la barra, pero el título y la descripción se veían con el subrayado amarillo de respaldo — **Justificación:** se abrió T17, que lo corrige; el usuario confirmó el arreglo en el A55.
+- 2026-12-16 — Paso 10: antes de borrar los datos se guardó el hábito real del usuario ("leer", parcela (9, 8), días 2026-12-14 y 2026-12-16); al final se instaló la versión debug y se restauró el archivo de preferencias con `run-as` — **Justificación:** el usuario pidió recuperar el hábito con sus días; recrearlo a mano los habría perdido.
+
 **Outcome:**
+
+- **Estado:** Hecho
+- **Verificación:** pasos 1 a 9 confirmados por el usuario en el A55; `flutter analyze` sin issues y `flutter test` 479 tests pasan; el `throw` temporal del paso 9 se deshizo (`git status` sin cambios en `lib/`, `test/` ni `android/`).
+- **Notas:** el subrayado del aviso (T17) es el único hallazgo. Los ajustes del A55 los restaura el usuario.
+
+## T17 — `ToastHost`: textos del aviso sin subrayado de respaldo
+
+**Requisitos:** 4.2
+**Depende de:** T13, T16 (paso 9, donde apareció)
+
+**Descripción:**
+
+En el paso 9 de T16, el título y la descripción del aviso se veían con el subrayado amarillo doble de respaldo de Flutter: `ToastHost` cuelga del `Stack` de `CityApp` sin ningún `Material` encima, así que los `Text` de `DsToast` no tienen `DefaultTextStyle`. Como en la tarjeta de parcela (`plot_card.dart`), un `Material` de tipo `transparency` envuelve solo el `DsToast` (dentro del `Align`), sin pintar nada ni atrapar toques fuera del aviso.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 4.2 — con el mensaje publicado, el estilo efectivo del título y de la descripción no tiene subrayado (`decoration` nula o `TextDecoration.none`). Falla sin el `Material`.
+- Diseño — el test de toques por encima del aviso (T13) sigue pasando; `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+- 2026-12-16 — Rojo: el test nuevo falló con `got TextDecoration.underline` en el título — **Justificación:** reproduce lo que el usuario vio en el A55.
+- 2026-12-16 — `Material(type: MaterialType.transparency)` solo alrededor del `DsToast`, no del `SafeArea` ni del `Align` — **Justificación:** el `Align` ocupa toda la pantalla; envolver solo el aviso evita cualquier efecto sobre los toques a la escena.
+
+**Outcome:**
+
+- **Estado:** Hecho
+- **Tests:** `test/ui/toast_host_test.dart`, test nuevo "4.2: the texts have no fallback underline".
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 479 tests pasan. El usuario confirmó en el A55 que los textos se ven sin subrayado.

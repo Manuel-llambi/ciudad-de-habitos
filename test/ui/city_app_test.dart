@@ -19,6 +19,9 @@ import 'package:ciudad_de_habitos/ui/building_badge_layer.dart';
 import 'package:ciudad_de_habitos/ui/city_app.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:ciudad_de_habitos/ui/plot_card.dart';
+import 'package:ciudad_de_habitos/ui/toast_host.dart';
+import 'package:ciudad_de_habitos/ui/toast_provider.dart';
+import 'package:ds_ui/ds_ui.dart';
 import 'package:flame/game.dart';
 import 'package:flame_riverpod/flame_riverpod.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -486,34 +489,36 @@ void main() {
       expectOffsetClose(moved, expected);
     });
 
-    testWidgets('the badge layer sits between the game and the panel', (
-      tester,
-    ) async {
-      await pumpCityApp(tester);
+    testWidgets(
+      'the badge layer sits between the game and the panel, the toast on top',
+      (tester) async {
+        await pumpCityApp(tester);
 
-      final stack = tester.widget<Stack>(
-        find
-            .ancestor(
-              of: find.byType(RiverpodAwareGameWidget<CityGame>),
-              matching: find.byType(Stack),
-            )
-            .first,
-      );
-      expect(stack.children, hasLength(3));
-      expect(stack.children[0], isA<RiverpodAwareGameWidget<CityGame>>());
-      expect(
-        stack.children[1],
-        isA<Positioned>().having(
-          (p) => p.child,
-          'child',
-          isA<BuildingBadgeLayer>(),
-        ),
-      );
-      expect(
-        stack.children[2],
-        isA<Align>().having((a) => a.child, 'child', isA<BottomPanel>()),
-      );
-    });
+        final stack = tester.widget<Stack>(
+          find
+              .ancestor(
+                of: find.byType(RiverpodAwareGameWidget<CityGame>),
+                matching: find.byType(Stack),
+              )
+              .first,
+        );
+        expect(stack.children, hasLength(4));
+        expect(stack.children[0], isA<RiverpodAwareGameWidget<CityGame>>());
+        expect(
+          stack.children[1],
+          isA<Positioned>().having(
+            (p) => p.child,
+            'child',
+            isA<BuildingBadgeLayer>(),
+          ),
+        );
+        expect(
+          stack.children[2],
+          isA<Align>().having((a) => a.child, 'child', isA<BottomPanel>()),
+        );
+        expect(stack.children[3], isA<ToastHost>());
+      },
+    );
   });
 
   group('day change on resume', () {
@@ -725,6 +730,141 @@ void main() {
       expect(find.text('21:00'), findsNothing);
       expect(find.textContaining('PM'), findsNothing);
       expect(find.textContaining('AM'), findsNothing);
+    });
+  });
+
+  group('checkbox flow', () {
+    const errorTitle = 'No pudimos guardar los cambios.';
+    const errorDescription = 'Probá de nuevo en un rato.';
+    final tapZone = find.byKey(BuildingBadge.tapZoneKey);
+    final toast = find.byType(DsToast);
+    late DateTime now;
+    late FakeHabitRepository repo;
+
+    Habit habitWith(Set<CalendarDate> done) => Habit.restore(
+      name: 'Leer',
+      purpose: '',
+      reminder: ReminderTime(21, 0),
+      plot: const Plot(12, 3),
+      seed: 1,
+      completedDates: done,
+    );
+
+    BuildingBadge badgeOf(WidgetTester tester) =>
+        tester.widget<BuildingBadge>(find.byType(BuildingBadge));
+
+    Habit storeOf(WidgetTester tester) =>
+        containerOf(tester).read(habitStoreProvider)!;
+
+    /// Mounts the app at [at] with [habit] loaded, as main does, and taps
+    /// going to [repo] instead of the real storage.
+    Future<void> pumpWith(
+      WidgetTester tester, {
+      required DateTime at,
+      required Habit? habit,
+    }) async {
+      now = at;
+      await pumpCityApp(
+        tester,
+        overrides: [
+          clockProvider.overrideWithValue(() => now),
+          habitRepositoryProvider.overrideWithValue(repo),
+          initialHabitProvider.overrideWithValue(habit),
+        ],
+      );
+    }
+
+    setUp(() => repo = FakeHabitRepository());
+
+    testWidgets('4.2 / 4.3: a failed save shows the error toast for 4 s', (
+      tester,
+    ) async {
+      repo.failNext = true;
+      await pumpWith(
+        tester,
+        at: DateTime(2020, 12, 15, 10),
+        habit: habitWith({CalendarDate(2020, 12, 14)}),
+      );
+      expect(toast, findsNothing);
+
+      await tester.tap(tapZone);
+      await tester.pump();
+
+      expect(badgeOf(tester).checked, isFalse);
+      expect(badgeOf(tester).onToggle, isNotNull);
+      expect(
+        storeOf(tester).completedDates,
+        isNot(contains(CalendarDate(2020, 12, 15))),
+      );
+      expect(toast, findsOneWidget);
+      expect(find.text(errorTitle), findsOneWidget);
+      expect(find.text(errorDescription), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pump(
+        ToastNotifier.visibleFor - const Duration(milliseconds: 1),
+      );
+      expect(toast, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(toast, findsNothing);
+      expect(find.text(errorTitle), findsNothing);
+      expect(find.text(errorDescription), findsNothing);
+
+      await tester.tap(tapZone);
+      await tester.pump();
+      expect(badgeOf(tester).checked, isTrue);
+      expect(toast, findsNothing);
+    });
+
+    testWidgets('1.1 / 3.1: checking today, then midnight frees the box', (
+      tester,
+    ) async {
+      await pumpWith(
+        tester,
+        at: DateTime(2020, 12, 15, 23, 59, 59),
+        habit: habitWith({}),
+      );
+      expect(badgeOf(tester).checked, isFalse);
+      expect(badgeOf(tester).onToggle, isNotNull);
+
+      await tester.tap(tapZone);
+      await tester.pump();
+      expect(badgeOf(tester).checked, isTrue);
+      expect(
+        storeOf(tester).completedDates,
+        contains(CalendarDate(2020, 12, 15)),
+      );
+      await tester.pump();
+      expect(repo.saved, same(storeOf(tester)));
+
+      now = DateTime(2020, 12, 16);
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(
+        containerOf(tester).read(todayProvider),
+        CalendarDate(2020, 12, 16),
+      );
+      expect(badgeOf(tester).checked, isFalse);
+      expect(badgeOf(tester).onToggle, isNotNull);
+      expect(
+        storeOf(tester).completedDates,
+        contains(CalendarDate(2020, 12, 15)),
+      );
+    });
+
+    testWidgets('1.4: reopening keeps today checked without saving', (
+      tester,
+    ) async {
+      repo.saved = habitWith({CalendarDate(2020, 12, 15)});
+      await pumpWith(
+        tester,
+        at: DateTime(2020, 12, 15, 10),
+        habit: repo.load(),
+      );
+
+      expect(badgeOf(tester).checked, isTrue);
+      expect(badgeOf(tester).onToggle, isNotNull);
+      expect(repo.saveCount, 0);
     });
   });
 }

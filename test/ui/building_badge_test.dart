@@ -12,12 +12,16 @@ import 'test_text_theme.dart';
 
 const _name = 'Leer 20 minutos';
 
+/// Built once so re-pumping keeps an equal theme: `AppTextStyles` has no `==`,
+/// so a new theme per pump would start a theme transition between pumps.
+final _theme = buildAppTheme(textTheme: testTextTheme);
+
 /// Mounts [badge] centered on the screen, with loose constraints so it takes
 /// its own size, and no Scaffold or Material above it.
 Future<void> pumpBadge(WidgetTester tester, BuildingBadge badge) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: buildAppTheme(textTheme: testTextTheme),
+      theme: _theme,
       home: Center(child: badge),
     ),
   );
@@ -295,6 +299,9 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 100));
       expect(scaleOfBox(tester), moreOrLessEquals(1, epsilon: 0.001));
+      // A controller reports done only once elapsed time exceeds its duration,
+      // so it stops on the frame after the 200 ms mark.
+      await tester.pump(const Duration(milliseconds: 1));
       expect(tester.hasRunningAnimations, isFalse);
     });
 
@@ -363,6 +370,106 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('disabled', () {
+    /// Values of the Opacity widgets above [finder] inside the badge, so the
+    /// ones MaterialApp might add are not counted.
+    List<double> opacitiesAbove(WidgetTester tester, Finder finder) => tester
+        .widgetList<Opacity>(
+          find.descendant(
+            of: _badge,
+            matching: find.ancestor(of: finder, matching: find.byType(Opacity)),
+          ),
+        )
+        .map((o) => o.opacity)
+        .toList();
+
+    void expectCheckedBox(WidgetTester tester) {
+      final d =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .descendant(
+                          of: _box,
+                          matching: find.byType(DecoratedBox),
+                          matchRoot: true,
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(d.color, DsColors.light.successDefault);
+      expect(
+        find.descendant(of: _box, matching: find.byIcon(LucideIcons.check)),
+        findsOneWidget,
+      );
+    }
+
+    testWidgets('2.3: disabled and checked dims the box with opacity.40', (
+      tester,
+    ) async {
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: true));
+
+      expect(opacitiesAbove(tester, _box), [DsOpacity.o40]);
+      expectCheckedBox(tester);
+    });
+
+    testWidgets('2.3: only the box is dimmed, not the name or the tap zone', (
+      tester,
+    ) async {
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: true));
+
+      expect(opacitiesAbove(tester, _nameText).where((o) => o != 1), isEmpty);
+      expect(opacitiesAbove(tester, _tapZone).where((o) => o != 1), isEmpty);
+    });
+
+    testWidgets('2.3: the dimming depends only on onToggle, not on checked', (
+      tester,
+    ) async {
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: false));
+      expect(opacitiesAbove(tester, _box), [DsOpacity.o40]);
+
+      for (final checked in [true, false]) {
+        await pumpBadge(
+          tester,
+          BuildingBadge(name: _name, checked: checked, onToggle: () {}),
+        );
+        expect(opacitiesAbove(tester, _box).where((o) => o != 1), isEmpty);
+      }
+    });
+
+    testWidgets(
+      '2.4: tapping a disabled box changes nothing and does not pop',
+      (tester) async {
+        await pumpBadge(
+          tester,
+          const BuildingBadge(name: _name, checked: true),
+        );
+        final rectBefore = tester.getRect(_box);
+
+        await tester.tap(_tapZone, warnIfMissed: false);
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expectCheckedBox(tester);
+        expect(opacitiesAbove(tester, _box), [DsOpacity.o40]);
+        expect(tester.getRect(_box), rectBefore);
+        expect(tester.hasRunningAnimations, isFalse);
+      },
+    );
+
+    testWidgets('design: dimming does not change the layout', (tester) async {
+      await pumpBadge(tester, const BuildingBadge(name: _name, checked: true));
+      final rects = [_box, _tapZone, _nameText].map(tester.getRect).toList();
+
+      await pumpBadge(
+        tester,
+        BuildingBadge(name: _name, checked: true, onToggle: () {}),
+      );
+
+      expect([_box, _tapZone, _nameText].map(tester.getRect).toList(), rects);
     });
   });
 
