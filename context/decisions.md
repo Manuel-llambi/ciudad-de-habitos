@@ -47,6 +47,7 @@
 | 2026-12-17 | Ajustes al planificar `building-stages`: la pluma de la grúa gira solo cuando el estado nuevo tiene grúa (en el paso 5→6 la grúa se va debajo del polvo); la secuencia de inauguración dura hasta que termina el confeti (2,8 s); cabios de madera en `soil` / `soilDark` y farola con poste `#2B231D`, globo `yellow.300` y halo `#FFD45E` al 40 % | El planner encontró que el giro no se veía en el paso 5→6, que el confeti se cortaba a 1,9 s y que faltaban dos materiales; decisión del usuario | Vigente |
 | 2026-12-17 | Con "reducir movimiento", la inauguración dura 1,65 s: el confeti reducido arranca a 0,15 s y cae 1,5 s, y la secuencia sigue montada hasta que termina, como en la versión completa. Los demás pasos reducidos siguen en 0,3 s | Los 0,3 s cortaban el confeti a la mitad; decisión del usuario | Vigente |
 | 2026-12-17 | Altura máxima del encuadre del edificio: 136 px sobre el centro del rombo de la parcela (antes 128) | Con la huella corrida hacia atrás y la platea, pared 80 + techo 25 + bandera 21 llegan a unos 131–135 px; se mantienen las proporciones del lienzo y solo cambia el límite; decisión del usuario | Vigente |
+| 2026-12-17 | El camión de la secuencia siempre llega y se va por el lado derecho de la parcela; si la parcela está pegada al borde del mapa, su recorrido puede quedar fuera del terreno. Se acepta como limitación del MVP 1 | Una sola parcela elegida por la persona de prueba, pocos casos de borde y el camión está menos de 2 s en pantalla; decisión del usuario | Vigente |
 
 ## No se delega a la IA
 
