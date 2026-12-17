@@ -1,6 +1,6 @@
 # Tareas — Estados 1 a 7 del edificio y animación de avance
 
-**Estado:** Borrador
+**Estado:** Aprobado (2026-12-17)
 **Fecha:** 2026-12-17
 **Requisitos:** ./requirements.md
 **Diseño:** ./design.md
@@ -40,22 +40,22 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T12 | Estado 7: `paintInaugurated` | 1.1, 1.3 | [ ] Pendiente |
 | T13 | `BuildingComponent` contenedor: `StagePictureComponent` y `showStage` | 1.1, 1.3, 1.5, 2.3 (soporte), 5.2 (soporte) | [ ] Pendiente |
 | T14 | `BuildingComponent.setBounce`: escala desde la base | 2.1, 2.5 (soporte) | [ ] Pendiente |
-| T15 | `CraneComponent`: grúa en los estados 3 a 5 y `setBoomAngle` | 6.3, 6.4 (soporte), 1.3 | [ ] Pendiente |
-| T16 | `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b | 6.1, 6.2, 6.5 | [ ] Pendiente |
+| T15 | `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa | 6.3, 6.4 (soporte), 1.3 | [ ] Pendiente |
+| T16 | `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b | 6.1, 6.2, 6.5, 1.3 (soporte) | [ ] Pendiente |
 | T17 | `reduceMotionProvider` y obreros quietos en la pose a | 8.2 | [ ] Pendiente |
 | T18 | `TruckComponent`: camión desde la derecha, por el pasto | 2.6, 2.1 (soporte: caja) | [ ] Pendiente |
-| T19 | `DustCloudComponent`: polvo con semilla que tapa el alto mayor | 2.4 | [ ] Pendiente |
-| T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5, 8.3 (soporte) | [ ] Pendiente |
+| T19 | `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa | 2.4, 6.3 (soporte), 2.1 (soporte: inicio junto a las ruedas) | [ ] Pendiente |
+| T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
 | T21 | `ConstructionSequence`: avance completo | 2.1, 2.2, 2.3, 2.5, 6.3 (soporte), 6.4, 7.3 (soporte), 9.2 (soporte) | [ ] Pendiente |
 | T22 | `ConstructionSequence`: corrección sin camión | 4.1, 4.2, 4.3 | [ ] Pendiente |
-| T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5 | [ ] Pendiente |
+| T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5, 2.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
 | T24 | `ConstructionSequence.finishNow` | 7.1, 7.3 | [ ] Pendiente |
-| T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.2 | [ ] Pendiente |
-| T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3 | [ ] Pendiente |
-| T27 | `HabitSiteComponent`: toques encimados, guardado fallido y confeti repetido | 3.2, 7.1, 7.2, 7.3, 7.4 | [ ] Pendiente |
+| T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.1, 7.2, 3.2 / 7.3 / 7.4 (regresión) | [ ] Pendiente |
+| T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3, 3.4 (soporte) | [ ] Pendiente |
+| T27 | Eliminada: fusionada en T25 (sus casos no tenían fase roja propia) | — | Eliminada |
 | T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" | 8.1, 8.3, 3.5 (reducida) | [ ] Pendiente |
-| T29 | `ReduceMotionSync` en `CityApp` | 8.1, 8.2 (soporte) | [ ] Pendiente |
-| T30 | Verificación manual en el A55 | 9.1, 9.2 (en el dispositivo: 1.1, 1.2, 2.1–2.6, 3.1–3.3, 4.1, 5.1, 6.1–6.4, 7.1, 7.4, 8.1–8.3) | [ ] Pendiente |
+| T29 | `ReduceMotionSync` en `CityApp` | 8.1, 8.2, 8.3 (soporte) | [ ] Pendiente |
+| T30 | Verificación manual en el A55 | 9.1, 9.2 (en el dispositivo: 1.1, 1.2, 2.1–2.6, 3.1–3.3, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3) | [ ] Pendiente |
 
 ### Cobertura de requisitos
 
@@ -63,38 +63,38 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 |----------|-------|
 | 1.1 | T5–T12 (cada estado con su dibujo), T13 (`showStage` dibuja el estado pedido), T30 (los 8 estados en el teléfono) |
 | 1.2 | T25 (hábito guardado: edificio en su estado, sin secuencia, camión, polvo ni confeti), T30 |
-| 1.3 | T5–T12 (`stageTopHeight <= 128` y todo el dibujo dentro del encuadre, anclado en el centro del rombo), T13 (misma posición para cualquier estado), T15 (la grúa tampoco supera 128) |
-| 1.4 | T1 (mismo estado → `null`), T25 (un hábito nuevo con los mismos días no crea secuencia ni cambia el edificio) |
+| 1.3 | T5–T12 (`stageTopHeight <= 136` y todo el dibujo dentro del encuadre, anclado en el centro del rombo), T13 (misma posición para cualquier estado), T15 (la grúa tampoco supera 136), T16 (soporte: los obreros tampoco) |
+| 1.4 | T1 (mismo estado → `null`), T25 (un hábito nuevo con los mismos días no crea secuencia ni cambia el edificio, tampoco con una secuencia en curso, que sigue sin cortarse) |
 | 1.5 | T13 (la prioridad del contenedor no cambia con el estado; árbol delante y detrás) |
-| 2.1 | T1, T2, T14, T18 (soporte: caja), T21, T25, T30 |
-| 2.2 | T2 (`stageSwapped` falso antes de 1,1 s), T21 (el edificio sigue en N a 1,09 s) |
-| 2.3 | T2, T13 (soporte), T21 (N+1 desde 1,11 s) |
-| 2.4 | T19 (la nube del pico cubre la parcela y `max(stageTopHeight(from), stageTopHeight(to))`), T30 |
-| 2.5 | T2 (`done` a 1,9 s, escala 1), T14, T21 (sin camión ni polvo y escala 1 al terminar) |
+| 2.1 | T1, T2, T14, T18 (soporte: caja), T19 (soporte: polvo junto a las ruedas), T21, T25, T30 |
+| 2.2 | T2 (`stageSwapped` falso antes de 1,1 s), T21 (el edificio sigue en N a 1,09 s), T30 |
+| 2.3 | T2, T13 (soporte), T21 (N+1 desde 1,11 s), T30 |
+| 2.4 | T19 (`dustCoverHeight` es el `max` calculado de los dos altos y el pico cubre la parcela y ese alto en cada par de la secuencia), T30 |
+| 2.5 | T2 (`done` a 1,9 s, escala 1), T14, T21 (sin camión ni polvo y escala 1 al terminar), T23 (en la inauguración camión y polvo se van a 1,9 s aunque la secuencia siga), T30 |
 | 2.6 | T18 (entra y sale por la derecha, fuera del rombo de la parcela), T30 |
-| 3.1 | T2 (`confettiStarted` desde 1,3 s solo en `inauguration`), T20, T23, T30 |
-| 3.2 | T27 (7 → 6 → 7 el mismo día: confeti de nuevo), T30 |
+| 3.1 | T2 (`confettiStarted` desde 1,3 s solo en `inauguration`), T20 (soporte: colores de Confeti y caída desde arriba del edificio), T23, T30 |
+| 3.2 | T25 (regresión: 7 → 6 → 7 el mismo día, confeti de nuevo), T30 |
 | 3.3 | T25 (hábito guardado con 7 días: sin confeti), T30 |
-| 3.4 | T1 (solo `roofAndGlass → inaugurated` es `inauguration`), T2 (`confettiStarted` siempre falso en `advance` y `start`), T4 (soporte: tampoco con `reduced`), T23 |
-| 3.5 | T2 (`done` de la inauguración a 2,8 s), T4 (soporte: `done` de la inauguración reducida a 1,65 s), T20 (se quita a los 1,5 s), T23 (la secuencia sigue montada hasta 2,8 s y después se quita), T28 (con `reduced`, montada hasta 1,65 s) |
-| 4.1 | T1, T3, T22, T25, T30 |
-| 4.2 | T3 (`truckProgress` siempre `null`, sin confeti), T22 |
-| 4.3 | T3 (`done` a 0,6 s), T22 |
+| 3.4 | T1 (solo `roofAndGlass → inaugurated` es `inauguration`), T2 (`confettiStarted` siempre falso en `advance` y `start`), T4 (soporte: tampoco con `reduced`), T23, T26 (soporte: el inicio en la escena) |
+| 3.5 | T2 (`done` de la inauguración a 2,8 s), T4 (soporte: `done` de la inauguración reducida a 1,65 s), T20 (se quita a los 1,5 s), T23 (la secuencia y el confeti siguen montados hasta 2,8 s y después se quitan; con `reduced`, hasta 1,65 s), T28 (con `reduced` desde el provider, montada hasta 1,65 s) |
+| 4.1 | T1, T3, T22 (en la escena: cambio a 0,3 s y rebote después), T25, T30 |
+| 4.2 | T3 (`truckProgress` siempre `null`, sin confeti), T22 (nunca se crea un `TruckComponent` ni un `ConfettiComponent`), T30 |
+| 4.3 | T3 (`done` a 0,6 s), T22 (a 0,6 s no queda polvo ni secuencia y el edificio está en N−1) |
 | 5.1 | T1 (`null → plotMarked` es `start`), T26, T30 |
-| 5.2 | T2 (soporte: mismo cuadro que el avance), T13 (soporte: contenedor sin estado no dibuja), T26 |
-| 5.3 | T2, T26 |
+| 5.2 | T2 (soporte: mismo cuadro que el avance), T13 (soporte: contenedor sin estado no dibuja), T26, T30 |
+| 5.3 | T2, T26, T30 |
 | 6.1 | T16, T30 |
-| 6.2 | T16 |
-| 6.3 | T15, T21 (soporte: en 5→6 la grúa se va con el cambio, debajo del polvo), T30 |
+| 6.2 | T16, T30 |
+| 6.3 | T15, T19 (soporte: el pico tapa la grúa cuando `from` o `to` la tienen), T21 (soporte: en 5→6 la grúa se va con el cambio, debajo del polvo), T30 |
 | 6.4 | T2 (soporte: `boomAngle` en 1,3–1,9 s), T15 (soporte: `setBoomAngle` rota la pluma; sin grúa no hace nada), T21 (la pluma gira en 2→3 y 3→4; en 5→6 la grúa ya no está cuando llega el giro), T30 |
 | 6.5 | T16 (posiciones iguales en ambas poses y a lo largo del tiempo) |
-| 7.1 | T24, T27 |
-| 7.2 | T25 (salto: `showStage` directo), T27 |
-| 7.3 | T21 (soporte: la secuencia quita sus piezas), T24, T27 (como máximo un camión y una nube) |
-| 7.4 | T1 (soporte), T27, T30 |
+| 7.1 | T24, T25 (en la escena: destildar a 0,5 s termina el avance al instante y arranca la corrección, sin camión), T30 |
+| 7.2 | T25 (saltos hacia arriba y abajo con `showStage` directo, también con una secuencia en curso; toque encimado, tres toques seguidos y guardado fallido terminan en `habit.stage`) |
+| 7.3 | T21 (soporte: la secuencia quita sus piezas), T24, T25 (regresión: tres toques seguidos, como máximo un camión, una nube y una secuencia en cada paso), T30 |
+| 7.4 | T1 (soporte), T25 (regresión: guardado que falla antes del primer `update` y con el avance en curso), T30 |
 | 8.1 | T4, T28, T29 (soporte), T30 |
 | 8.2 | T17, T29 (soporte), T30 |
-| 8.3 | T4 (soporte: confeti reducido desde 0,15 s), T20 (soporte: 12 piezas), T28, T30 |
+| 8.3 | T4 (soporte: confeti reducido desde 0,15 s), T20 (soporte: 12 piezas), T23 (soporte: `reduced` agrega el confeti de 12 piezas), T28, T29 (soporte), T30 |
 | 9.1 | T30 |
 | 9.2 | T21 (soporte: el tiempo de la secuencia sale solo de `dt`), T30 |
 
@@ -129,7 +129,7 @@ Crear `lib/game/building/stage_transition.dart` (Dart puro, sin imports de Flame
 
 **Descripción:**
 
-Crear `lib/game/building/sequence_timeline.dart` (Dart puro) con `enum SequenceStyle { full, reduced }`, `enum DustPhase { none, rising, peak, fading }`, la clase inmutable `SequenceFrame` con los campos de design.md (`truckProgress`, `truckBedTilt`, `dustPhase`, `dustSpread`, `dustOpacity`, `stageSwapped`, `bounceY`, `bounceX`, `boomAngle`, `confettiStarted`, `done`) e igualdad por valor (`operator ==` y `hashCode` sobre todos los campos; los criterios "el cuadro es el mismo" de T2–T4 comparan cuadros con `==`), `Duration sequenceLength(StageTransition kind, SequenceStyle style)` y `SequenceFrame sequenceFrame(StageTransition kind, SequenceStyle style, double t)` (`t` en segundos). Esta tarea implementa solo `style: full` para `advance`, `start` e `inauguration`, que comparten la línea de tiempo de 1,9 s de "Secuencias de cambio de estado" (`context/design-system.md`): 0–0,5 s el camión llega (`truckProgress` 0 → 1); 0,5–0,9 s frena, levanta la caja (`truckBedTilt` 0 → 18) y nace el polvo (`rising`, opacidad 0,95); 0,9–1,3 s `peak` (opacidad 0,94), con `stageSwapped` desde 1,1 s; 1,3–1,9 s `fading` (opacidad 0,32 → 0), rebote (`bounceY` hasta 1,05 y `bounceX` hasta 1,012, volviendo a 1), `boomAngle` 0 → 12 → 0 y el camión se va (`truckProgress` 1 → 0); desde 1,9 s todo queda en reposo (`truckProgress == null`, `dustPhase == none`, escalas 1, pluma 0) y `done` es verdadero en `advance` y `start`. `confettiStarted` es verdadero desde 1,3 s solo en `inauguration`, que dura 2,8 s (design.md, `sequenceFrame`: 1,3 s + 1,5 s de confeti): entre 1,9 s y 2,8 s el cuadro está en reposo con `confettiStarted` verdadero y `done` falso, y `done` llega a 2,8 s. `boomAngle` no depende de los estados: la pluma gira solo si hay grúa al llegar el giro, y eso lo resuelve el edificio (en `upperFloors → roofAndGlass` la grúa se va con `showStage` a 1,1 s, antes del giro; T15/T21). Para `correction`, `jump` y `reduced` la función puede lanzar `UnimplementedError` hasta T3/T4. Tests en `test/game/building/sequence_timeline_test.dart`, grupo `full advance`.
+Crear `lib/game/building/sequence_timeline.dart` (Dart puro) con `enum SequenceStyle { full, reduced }`, `enum DustPhase { none, rising, peak, fading }`, la clase inmutable `SequenceFrame` con los campos de design.md (`truckProgress`, `truckBedTilt`, `dustPhase`, `dustSpread`, `dustOpacity`, `stageSwapped`, `bounceY`, `bounceX`, `boomAngle`, `confettiStarted`, `done`) e igualdad por valor (`operator ==` y `hashCode` sobre todos los campos; los criterios "el cuadro es el mismo" de T2–T4 comparan cuadros con `==`), `Duration sequenceLength(StageTransition kind, SequenceStyle style)` y `SequenceFrame sequenceFrame(StageTransition kind, SequenceStyle style, double t)` (`t` en segundos). Esta tarea implementa solo `style: full` para `advance`, `start` e `inauguration`, que comparten la línea de tiempo de 1,9 s de "Secuencias de cambio de estado" (`context/design-system.md`): 0–0,5 s el camión llega (`truckProgress` 0 → 1); 0,5–0,9 s frena, levanta la caja (`truckBedTilt` 0 → 18) y nace el polvo (`rising`, opacidad 0,95); 0,9–1,3 s `peak` (opacidad 0,94), con `stageSwapped` desde 1,1 s; 1,3–1,9 s `fading` (opacidad 0,32 → 0), rebote (`bounceY` hasta 1,05 y `bounceX` hasta 1,012, volviendo a 1), `boomAngle` 0 → 12 → 0 y el camión se va (`truckProgress` 1 → 0); desde 1,9 s todo queda en reposo (`truckProgress == null`, `dustPhase == none`, escalas 1, pluma 0) y `done` es verdadero en `advance` y `start`. `confettiStarted` es verdadero desde 1,3 s solo en `inauguration`, que dura 2,8 s (design.md, `sequenceFrame`: 1,3 s + 1,5 s de confeti): entre 1,9 s y 2,8 s el cuadro está en reposo con `confettiStarted` verdadero y `done` falso, y `done` llega a 2,8 s. `boomAngle` no depende de los estados: la línea de tiempo siempre da el giro y el filtro queda fuera de esta función: `ConstructionSequence` pasa `boomAngle` tal cual (T21) y `setBoomAngle` no hace nada sin grúa (T15); como el cambio de estado (1,1 s) llega antes del giro, en `upperFloors → roofAndGlass` la grúa ya se fue con `showStage` cuando empieza a girar. Para `correction`, `jump` y `reduced` la función puede lanzar `UnimplementedError` hasta T3/T4. Tests en `test/game/building/sequence_timeline_test.dart`, grupo `full advance`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
@@ -157,12 +157,13 @@ Crear `lib/game/building/sequence_timeline.dart` (Dart puro) con `enum SequenceS
 
 **Descripción:**
 
-Completar `sequenceFrame` y `sequenceLength` para `correction` con `style: full` (design.md, `sequenceFrame`; design-system, "Secuencias de cambio de estado", fila Corrección): 0,6 s sin camión; el polvo nace en 0 s y crece hasta el pico (`rising` → `peak`), `stageSwapped` desde 0,3 s (dentro del pico), y después el polvo se disipa (`fading`) mientras el edificio rebota con las mismas escalas máximas que el avance (alto ×1,05, ancho ×1,012); sin giro de pluma (la fila Corrección no lo nombra y el giro es solo del avance, design.md); `done` a 0,6 s y reposo desde ahí. Los límites de cada tramo dentro de los 0,6 s y las curvas los elige la implementación y quedan en el Decision log. Definir también `jump` (no se anima: `sequenceLength(jump, full) == Duration.zero` y cuadro en reposo con `stageSwapped` y `done` verdaderos desde `t = 0`), así la función queda total para `full` y ya no lanza `UnimplementedError` (T2) para ningún tipo con ese estilo. Tests en `test/game/building/sequence_timeline_test.dart`, grupos `full correction` y `full jump`.
+Completar `sequenceFrame` y `sequenceLength` para `correction` con `style: full` (design.md, `sequenceFrame`; design-system, "Secuencias de cambio de estado", fila Corrección): 0,6 s sin camión. La corrección no usa `rising` (en `DustCloudComponent` son los círculos junto a las ruedas del camión estacionado, T19, y acá no hay camión; mismo criterio que el fundido reducido de T4): el polvo nace en 0 s ya como `peak` y "crece hasta el pico" con `dustSpread` creciente dentro de `peak` hasta el cambio de estado a 0,3 s (`stageSwapped` desde 0,3 s, debajo de la nube que tapa la parcela); después de 0,3 s el polvo se disipa (`fading`) mientras el edificio rebota con las mismas escalas máximas que el avance (alto ×1,05, ancho ×1,012); sin giro de pluma (la fila Corrección no lo nombra y el giro es solo del avance, design.md); `done` a 0,6 s y reposo desde ahí. Las curvas de `dustSpread`, `dustOpacity` y del rebote las elige la implementación y quedan en el Decision log. Definir también `jump` (no se anima: `sequenceLength(jump, full) == Duration.zero` y cuadro en reposo con `stageSwapped` y `done` verdaderos desde `t = 0`), así la función queda total para `full` y ya no lanza `UnimplementedError` (T2) para ningún tipo con ese estilo. Tests en `test/game/building/sequence_timeline_test.dart`, grupos `full correction` y `full jump`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
 - 4.1 (largo y cambio) — `sequenceLength(correction, full) == 600 ms`; `stageSwapped` falso a 0 s y 0,29 s y verdadero a 0,31 s, 0,45 s y 0,6 s; a 0,3 s `dustPhase == peak`.
-- 4.1 (polvo) — muestreando cada 10 ms en [0; 0,6): `dustPhase` nunca es `none`, recorre `rising`, `peak` y `fading` en ese orden sin volver atrás; `dustOpacity` está en [0; 0,95] y `dustSpread` en [0; 1].
+- 4.1 (polvo) — muestreando cada 10 ms en [0; 0,6) (con `t = i / 100`, así 0,3 s es exacto): `dustPhase` nunca es `none` ni `rising`; es `peak` en [0; 0,3] y `fading` en (0,3; 0,6); `dustOpacity` está en [0; 0,95] y su máximo es mayor a 0; `dustSpread` está en [0; 1].
+- 4.1 (crece hasta el pico) — en [0; 0,3] `dustSpread` no baja y su valor a 0,3 s es mayor que a 0 s.
 - 4.1 (rebote al disiparse) — muestreando cada 10 ms: `bounceX == bounceY == 1` en todo cuadro con `dustPhase` distinto de `fading`; el máximo de `bounceY` es 1,05 (±0,001) y el de `bounceX` 1,012 (±0,001), ambos en cuadros `fading` posteriores a 0,3 s.
 - 4.1 / 4.2 — `boomAngle == 0` y `truckBedTilt == 0` en todo cuadro muestreado.
 - 4.2 — `truckProgress` es `null` y `confettiStarted` falso en todo cuadro muestreado cada 10 ms de 0 a 1 s.
@@ -210,8 +211,8 @@ Mover `paintPlotMarked` y `plotMarkedStakes` (con sus constantes y helpers priva
 **Criterios de aceptación (trazados desde requirements.md):**
 
 - 1.1 — `paintStage(spy, plotMarked)` registra exactamente la misma secuencia de llamadas (método, color y bounds, en el mismo orden) que `paintPlotMarked(spy)` sobre otro `SpyCanvas`.
-- 1.3 (altura) — `stageTopHeight(plotMarked)` es igual al alto real del dibujo según la definición de arriba (calculado en el test desde los bounds, no copiado como constante) y es `<= 128`.
-- 1.3 (anclaje y encuadre) — el test movido "stays inside the framing box" (x en [−64, 64], `top >= −128`, `bottom <= 34`) sigue pasando sin cambios, ahora contra `paintPlotMarked` en `stages/`.
+- 1.3 (altura) — `stageTopHeight(plotMarked)` es igual al alto real del dibujo según la definición de arriba (calculado en el test desde los bounds, no copiado como constante) y es `<= 136`.
+- 1.3 (anclaje y encuadre) — el test movido "stays inside the framing box" (x en [−64, 64], `top >= −128`, `bottom <= 34`) sigue pasando sin cambios, ahora contra `paintPlotMarked` en `stages/` (su `−128` es más estricto que el encuadre de 136 px y el estado 0 lo cumple; el límite de 136 lo fija el criterio de altura de arriba).
 - Sin regresiones — todos los tests movidos de `building_painters_test.dart` pasan sin cambiar expectativas; `building_painters.dart` y `building_painters_test.dart` ya no existen y `rg building_painters lib test` no encuentra nada; los tests de `building_component_test.dart` (posición en el centro del rombo, `depth`, `picture` grabada una vez y liberada al quitar) pasan sin cambios.
 - Diseño — `flutter analyze` sin issues; los tests previos pasan.
 
@@ -244,7 +245,7 @@ Tokens nuevos en `SceneColors`: `soil` `#E6CDA4`, `soilStripe` `#DEC297`, `soilD
 - 1.1 (cerco) — `paintFence` usa solo `cream`, `fenceShadow`, `orange` y `fenceCapShadow`; rodea el lote por los cuatro lados: la unión de sus bounds llega a `x <= −56` y a `x >= 56`, el mayor `bottom` es `>= 24` (lados delanteros) y alguna llamada tiene `bottom <= −16` (lados traseros); todas sus llamadas quedan con `x` en [−64, 64]. `paintExcavation` incluye la secuencia de llamadas de `paintFence` y la dibuja después del pozo.
 - 1.1 (`Picture`) — `paintExcavation` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` de `paintExcavation` tienen los mismos bounds que las de `paintPlotMarked`; `paint_plot_marked_test.dart` sigue pasando sin cambiar expectativas tras extraer `paintPlotPlatform` y `paintStripedLot`.
-- 1.3 (encuadre y altura) — todos los bounds de `paintExcavation` quedan con `x` en [−64, 64], `top >= −128` y `bottom <= 34`; `stageTopHeight(excavation)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test) y es `<= 128`; `stageTopHeight(plotMarked)` no cambia.
+- 1.3 (encuadre y altura) — todos los bounds de `paintExcavation` quedan con `x` en [−64, 64], `top >= −136` y `bottom <= 34`; `stageTopHeight(excavation)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test) y es `<= 136`; `stageTopHeight(plotMarked)` no cambia.
 - Diseño (tokens) — cada token nuevo de `SceneColors` vale el hex de design-system listado arriba (test con literales, como `ground_layer_test.dart`).
 - Diseño — fill only (ningún `Paint` con `style == stroke`); `flutter analyze` sin issues; los tests previos pasan.
 
@@ -262,7 +263,7 @@ Tokens nuevos en `SceneColors`: `soil` `#E6CDA4`, `soilStripe` `#DEC297`, `soilD
 Crear `lib/game/building/stages/paint_foundations.dart` con `void paintFoundations(Canvas canvas)`, el estado 2 "Cimientos" de "Estados del edificio" (design-system): platea de hormigón con hierros de armadura y cerco, sobre la parcela de tierra, con origen en el centro del rombo, como en `sources/screenshots/Etapas de obra@2x.png` (el pozo del estado 1 ya no se ve: la platea lo tapa). Orden de dibujo: `paintPlotPlatform`, `paintStripedLot(canvas, SceneColors.soil, SceneColors.soilStripe)`, platea, hierros y `paintFence` (las tres piezas de `stage_shapes.dart` que define T6, reutilizadas sin copiar código). Sin obreros (T16).
 
 - **Huella del edificio** (la reutilizan T8–T12): en `stage_shapes.dart`, constantes `footprintMin = 0.2` y `footprintMax = 1.5` en las coordenadas `(u, v)` de `tile` (parcela de 0 a 2 por eje): 1,3 × 1,3 tiles con 0,2 tile de margen atrás y 0,5 adelante en ambos ejes ("Base y altura"). En pantalla sus esquinas son `tile(0.2, 0.2) = (0, −25,6)` (atrás), `tile(1.5, 0.2) = (41,6, −4,8)` (derecha), `tile(1.5, 1.5) = (0, 16)` (adelante) y `tile(0.2, 1.5) = (−41,6, −4,8)` (izquierda).
-- **Platea:** prisma bajo apoyado en el suelo sobre la huella, con la cara de arriba en el tono medio (`concrete`), la cara izquierda en luz (`concreteLight`) y la derecha en sombra (`concreteShadow`) (design-system, materiales: luz a la izquierda, sombra a la derecha). El espesor lo elige la implementación y queda en el Decision log.
+- **Platea:** prisma bajo apoyado en el suelo sobre la huella, con la cara de arriba en el tono medio (`concrete`), la cara izquierda en luz (`concreteLight`) y la derecha en sombra (`concreteShadow`) (design-system, materiales: luz a la izquierda, sombra a la derecha). El espesor `s` lo elige la implementación y queda en el Decision log, con `s <= 5,2` px: T9–T12 apilan todo sobre la platea, y la bandera de T12 (tope a 130,8 + s px sobre el centro del rombo si se apoya en el centro de la cumbrera) solo entra en los 136 px del encuadre con ese espesor.
 - **Hierros:** varillas verticales en `rebar` que salen de la cara de arriba de la platea (cantidad, reparto y alto en el Decision log).
 
 Tokens nuevos en `SceneColors`: `concreteLight` `#E9DFD0`, `concrete` `#D3C9BA`, `concreteShadow` `#B9AF9F` (material Hormigón; T9 los reutiliza para la losa) y `rebar` `#B65A2A` (material Armadura). Conectar `foundations` en `paintStage` y `stageTopHeight` (los estados 3 a 7 siguen lanzando `UnimplementedError`). Tests en `test/game/building/stages/paint_foundations_test.dart` y, para las constantes de la huella, en `test/game/building/stages/stage_shapes_test.dart`, con el `SpyCanvas` compartido de T5.
@@ -277,7 +278,7 @@ Tokens nuevos en `SceneColors`: `concreteLight` `#E9DFD0`, `concrete` `#D3C9BA`,
 - 1.1 (cerco) — `paintFoundations` incluye la secuencia de llamadas de `paintFence` y es lo último que dibuja (después de los hierros).
 - 1.1 (`Picture`) — `paintFoundations` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
-- 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −128` y `bottom <= 34`; `stageTopHeight(foundations)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test) y es `<= 128`; `stageTopHeight(plotMarked)` y `stageTopHeight(excavation)` no cambian.
+- 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −136` y `bottom <= 34`; `stageTopHeight(foundations)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test) y es `<= 136`; `stageTopHeight(plotMarked)` y `stageTopHeight(excavation)` no cambian.
 - Diseño (tokens) — `concreteLight`, `concrete`, `concreteShadow` y `rebar` valen los hex listados arriba (test con literales, como `ground_layer_test.dart`).
 - Diseño — fill only (ningún `Paint` con `style == stroke`); `flutter analyze` sin issues; los tests previos pasan.
 
@@ -308,7 +309,7 @@ Tokens nuevos en `SceneColors` (mismo esquema de nombres que Hormigón): `steelL
 - 1.1 (cerco) — `paintStructure` incluye la secuencia de llamadas de `paintFence` y es lo último que dibuja.
 - 1.1 (`Picture`) — `paintStructure` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
-- 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −128` y `bottom <= 34`; `stageTopHeight(structure)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test), es `<= 128` y es mayor que `stageTopHeight(foundations)`; los altos de los estados 0 a 2 no cambian.
+- 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −136` y `bottom <= 34`; `stageTopHeight(structure)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test), es `<= 136` y es mayor que `stageTopHeight(foundations)`; los altos de los estados 0 a 2 no cambian.
 - Sin regresiones — si se extrajo `paintFoundationSlab`, `paint_foundations_test.dart` sigue pasando sin cambiar expectativas.
 - Diseño (tokens) — `steelLight`, `steel` y `steelShadow` valen los hex listados arriba (test con literales, como `ground_layer_test.dart`).
 - Diseño — fill only (ningún `Paint` con `style == stroke`); `flutter analyze` sin issues; los tests previos pasan.
@@ -353,7 +354,7 @@ En los criterios, `s` es el espesor de la platea, calculado en el test como `16 
 - 1.1 (piezas por pisos) — `paintWalls(spy, 5)` da paredes con `top` −4,8 − s − 80 y al menos 4 líneas de piso por tono; `paintOpenWindows(spy, 5)` da al menos 5 ventanas por tono; `paintScaffold(spy, 5)` al menos 5 tablones (lo que reutiliza T10).
 - 1.1 (`Picture`) — `paintLowerFloors` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
-- 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −128` y `bottom <= 34`; `stageTopHeight(lowerFloors)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test), es `<= 128` y es mayor que `stageTopHeight(structure)`; los altos de los estados 0 a 3 no cambian.
+- 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −136` y `bottom <= 34`; `stageTopHeight(lowerFloors)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test), es `<= 136` y es mayor que `stageTopHeight(structure)`; los altos de los estados 0 a 3 no cambian.
 - Diseño (tokens) — los diez tokens nuevos valen los hex listados arriba (test con literales, como `ground_layer_test.dart`).
 - Diseño — fill only (ningún `Paint` con `style == stroke`); `flutter analyze` sin issues; los tests previos pasan.
 
@@ -370,7 +371,7 @@ En los criterios, `s` es el espesor de la platea, calculado en el test como `16 
 
 Crear `lib/game/building/stages/paint_upper_floors.dart` con `void paintUpperFloors(Canvas canvas)`, el estado 5 "Pisos altos" de "Estados del edificio" (design-system: "Cinco pisos, mismos elementos de obra"): cinco pisos (80 px de pared, "Base y altura") con ventanas sin vidrio, losa con columnas encima, andamios y cerco, sobre la parcela de tierra y la platea, con origen en el centro del rombo, como la etapa "Quinto piso" de `sources/screenshots/Etapas de obra@2x.png`. Mismo orden de dibujo que T9: `paintPlotPlatform`, `paintStripedLot(canvas, SceneColors.soil, SceneColors.soilStripe)`, `paintFoundationSlab(canvas)`, `paintWalls(canvas, 5)`, `paintOpenWindows(canvas, 5)`, losa `paintFoundationSlab(canvas, lift: s + 80)`, columnas sobre la losa, `paintScaffold(canvas, 5)` y `paintFence`. Sin grúa (T15) ni obreros (T16).
 
-Sin duplicar código de pisos: la secuencia de T9 desde las paredes hasta el andamio se extrae a `stage_shapes.dart` como `paintFloorsInProgress(Canvas, int floors)` (paredes, ventanas, losa con `lift: s + floors × 16`, columnas y andamio de `floors` pisos), y `paintLowerFloors` pasa a llamarla con 3 sin cambiar su salida; `paintUpperFloors` la llama con 5. Las columnas son el mismo dibujo y la misma grilla que T9 (Decision log de T9), solo trasladadas: si con ese alto de columna el estado 5 pasara de 128 px, se acortan las columnas en ambos estados y se anota en el Decision log (las expectativas de T9 admiten hasta 20 px). Sin tokens nuevos: todo reutiliza los de T6–T9. Conectar `upperFloors` en `paintStage` y `stageTopHeight` (los estados 6 y 7 siguen lanzando `UnimplementedError`). Tests en `test/game/building/stages/paint_upper_floors_test.dart` con el `SpyCanvas` compartido de T5.
+Sin duplicar código de pisos: la secuencia de T9 desde las paredes hasta el andamio se extrae a `stage_shapes.dart` como `paintFloorsInProgress(Canvas, int floors)` (paredes, ventanas, losa con `lift: s + floors × 16`, columnas y andamio de `floors` pisos), y `paintLowerFloors` pasa a llamarla con 3 sin cambiar su salida; `paintUpperFloors` la llama con 5. Las columnas son el mismo dibujo y la misma grilla que T9 (Decision log de T9), solo trasladadas: si con ese alto de columna el estado 5 pasara de 136 px, se acortan las columnas en ambos estados y se anota en el Decision log (las expectativas de T9 admiten hasta 20 px). Sin tokens nuevos: todo reutiliza los de T6–T9. Conectar `upperFloors` en `paintStage` y `stageTopHeight` (los estados 6 y 7 siguen lanzando `UnimplementedError`). Tests en `test/game/building/stages/paint_upper_floors_test.dart` con el `SpyCanvas` compartido de T5.
 
 En los criterios, `s` es el espesor de la platea, calculado en el test como en T9 (`16 − bottom` de la primera llamada en `concrete`).
 
@@ -387,7 +388,7 @@ En los criterios, `s` es el espesor de la platea, calculado en el test como en T
 - 1.1 (cerco) — `paintUpperFloors` incluye la secuencia de llamadas de `paintFence` y es lo último que dibuja.
 - 1.1 (`Picture`) — `paintUpperFloors` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
-- 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −128` y `bottom <= 34`; `stageTopHeight(upperFloors)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test), es `<= 128` y es mayor que `stageTopHeight(lowerFloors)`; los altos de los estados 0 a 4 no cambian.
+- 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −136` y `bottom <= 34`; `stageTopHeight(upperFloors)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test), es `<= 136` y es mayor que `stageTopHeight(lowerFloors)`; los altos de los estados 0 a 4 no cambian.
 - Sin regresiones — tras extraer `paintFloorsInProgress`, `paint_lower_floors_test.dart` y `stage_shapes_test.dart` pasan sin cambiar expectativas (si hubo que acortar las columnas, sigue dentro del límite de 20 px que fija T9).
 - Diseño — fill only (ningún `Paint` con `style == stroke`); `flutter analyze` sin issues; los tests previos pasan.
 
@@ -402,13 +403,33 @@ En los criterios, `s` es el espesor de la platea, calculado en el test como en T
 
 **Descripción:**
 
-Crear `lib/game/building/stages/paint_roof_and_glass.dart`: cinco pisos con vidrios colocados (material Vidrio `#8EC5D6` / `#7BB0C2`, marco `neutral.50` / `#F6E6CF`, reflejo `#C9E7EF`), techo a dos aguas armado a medias (+25 px sobre la pared, cumbrera paralela al eje x; cabios de madera del material Cabios de madera — luz `#E6CDA4` (`soil`), sombra `#C9A06C` (`soilDark`), ya agregados a `SceneColors` en T6 — y tejas del material Techo hasta la mitad), andamios y cerco. Agregar Vidrio y Techo a `SceneColors` (los cabios reutilizan `soil` / `soilDark`, sin tokens nuevos). Conectar en `paintStage` y `stageTopHeight`. Tests en `test/game/building/stages/paint_roof_and_glass_test.dart`.
+Crear `lib/game/building/stages/paint_roof_and_glass.dart` con `void paintRoofAndGlass(Canvas canvas)`, el estado 6 "Techo y vidrios" de "Estados del edificio" (design-system): cinco pisos con vidrios colocados, techo a dos aguas armado a medias (cabios de madera y tejas hasta la mitad), andamios y cerco, sobre la parcela de tierra y la platea, con origen en el centro del rombo, como la etapa "Techado" de `sources/screenshots/Etapas de obra@2x.png`. Sin losa arriba ni columnas de acero (el techo apoya directo sobre el borde de arriba de la pared), sin grúa (T15) ni obreros (T16). Orden de dibujo: `paintPlotPlatform`, `paintStripedLot(canvas, SceneColors.soil, SceneColors.soilStripe)`, `paintFoundationSlab(canvas)`, `paintWalls(canvas, 5)`, `paintGlassWindows(canvas, 5)`, hastial, faldón delantero (cabios y después tejas), `paintScaffold(canvas, 5)` y `paintFence`. Las piezas de T6–T9 se reutilizan sin copiar código.
+
+- **`paintGlassWindows(Canvas, int floors)`** (nueva en `stage_shapes.dart`; la reutiliza T12): reemplaza a `paintOpenWindows` sobre las mismas paredes. Cada ventana es un marco que ocupa exactamente el hueco de la ventana sin vidrio correspondiente (`cream` en la cara izquierda, `glassFrameShadow` en la derecha), el vidrio dentro del marco (`glassLight` en la izquierda, `glassShadow` en la derecha) y un reflejo `glassReflection` dentro del vidrio. Sin duplicar geometría: `paintOpenWindows` y `paintGlassWindows` leen la misma lista de huecos (un helper privado de `stage_shapes.dart`, extraído sin cambiar la salida de `paintOpenWindows`). El margen del marco y la forma del reflejo en el Decision log.
+- **Techo a dos aguas** ("Base y altura": +25 px sobre la pared, cumbrera paralela al eje x, es decir a `u` de `tile`). Con `s` el espesor de la platea y la pared terminando a s + 80 px sobre el suelo, la cumbrera va de `tile(0.2, 0.85)` a `tile(1.5, 0.85)` (el centro de la huella en `v`) elevada s + 105: en pantalla (−20,8; −120,2 − s) atrás y (20,8; −99,4 − s) adelante. Se ven dos piezas, sin alero (nada sobresale de la huella):
+  - **Hastial** (cara derecha, `u = 1.5`): triángulo en `wallShadow` con vértices (0; −64 − s), (41,6; −84,8 − s) y (20,8; −99,4 − s).
+  - **Faldón delantero** (`v` de 0,85 a 1,5): cuadrilátero con vértices (−41,6; −84,8 − s), (0; −64 − s), (20,8; −99,4 − s) y (−20,8; −120,2 − s). Los cabios ocupan el faldón entero, del alero a la cumbrera (vigas en `soil` sobre el fondo en `soilDark`; cantidad y ancho en el Decision log). Las tejas (`orange`, con hileras `roofTileRow`) cubren solo la mitad de abajo, del alero hasta la mitad de la altura del techo (s + 92,5 px, en `v = 1.175`): en pantalla, el borde de arriba de las tejas va de (−31,2; −102,5 − s) a (10,4; −81,7 − s). El faldón trasero queda oculto y no se dibuja.
+
+Tokens nuevos en `SceneColors`: Vidrio — `glassLight` `#8EC5D6` (`tertiary.400`), `glassShadow` `#7BB0C2`, `glassFrameShadow` `#F6E6CF` y `glassReflection` `#C9E7EF` (el marco luz, `neutral.50`, reutiliza `SceneColors.cream`); Techo, el material completo en un solo lugar (T12 lo usa entero) — `roofShadow` `#D9701A` y `roofEdge` `#C8630F` como alias de `fenceCapShadow` y `scaffoldPlankShadow` (`static const roofShadow = fenceCapShadow;`, mismo valor, sin repetir el literal), `roofTileRow` `#E9741A` al 45 % (`Color(0x73E9741A)`) y `roofRidge` `#E2691A` (la luz, `primary.500`, reutiliza `SceneColors.orange`). Cabios de madera: sin tokens nuevos, reutilizan `soil` `#E6CDA4` y `soilDark` `#C9A06C` de T6. Conectar `roofAndGlass` en `paintStage` y `stageTopHeight` (el estado 7 sigue lanzando `UnimplementedError`). Tests en `test/game/building/stages/paint_roof_and_glass_test.dart` y, para `paintGlassWindows`, en `test/game/building/stages/stage_shapes_test.dart`, con el `SpyCanvas` compartido de T5.
+
+En los criterios, `s` es el espesor de la platea, calculado en el test como en T9 (`16 − bottom` de la primera llamada en `concrete`). "Llamadas del techo" son las que van entre la última de `paintGlassWindows` y la primera de `paintScaffold`, salvo el hastial.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 1.1 — usa Vidrio (con marco y reflejo), Techo y los cabios en `soil` / `soilDark`; ningún color de Ventana sin vidrio; el techo cubre solo parte de su superficie (tejas hasta la mitad); graba su `Picture` sin errores.
-- 1.3 — bounds dentro del encuadre; `stageTopHeight(roofAndGlass)` coincide con el alto real (80 + hasta 25 px de techo) y es `<= 128`.
-- Diseño — fill only; `flutter analyze` sin issues; los tests previos pasan.
+- 1.1 (despacho) — `paintStage(spy, roofAndGlass)` registra exactamente la misma secuencia de llamadas (método, color y bounds) que `paintRoofAndGlass(spy)` sobre otro `SpyCanvas`.
+- 1.1 (paleta) — todas las llamadas usan solo `plotSideLight`, `plotSideShadow`, `soil`, `soilStripe`, `soilDark`, `concreteLight`, `concrete`, `concreteShadow`, `wallLight`, `wallShadow`, `wallLineLight`, `wallLineShadow`, `plinthLight`, `plinthShadow`, `cream`, `glassFrameShadow`, `glassLight`, `glassShadow`, `glassReflection`, `orange`, `roofTileRow`, `scaffoldPlankShadow`, `scaffoldPole`, `fenceShadow` y `fenceCapShadow`: sin pasto, pozo, hierros, acero ni Ventana sin vidrio (`#5A4638`, `#4A382C`), y ningún color de la Grúa (`#FFD45E`, `#FFC83D`, `#E0A820`, `#8A7F73`, `#554C43`), comprobados como literales.
+- 1.1 (lote, platea y paredes) — hay una llamada en `soil` con bounds (−64, −32, 64, 32); las llamadas en `concreteLight` / `concrete` / `concreteShadow` son exactamente la subsecuencia de hormigón de `paintFoundations` (sin losa arriba); `paintRoofAndGlass` incluye la secuencia de llamadas de `paintWalls(canvas, 5)` después de la platea.
+- 1.1 (vidrios) — `paintRoofAndGlass` incluye la secuencia de `paintGlassWindows(canvas, 5)` justo después de la de `paintWalls`. En `stage_shapes_test.dart`: las llamadas de `paintGlassWindows(spy, 5)` en `cream` tienen, en el mismo orden, los mismos bounds que las de `paintOpenWindows(spy2, 5)` en `windowOpenLight`, y las de `glassFrameShadow` los de `windowOpenShadow` (±0,01); cada llamada en `glassLight` / `glassShadow` queda dentro de los bounds de un marco de su cara, y hay al menos una llamada en `glassReflection`, dentro de los bounds de un vidrio. `paint_lower_floors_test.dart`, `paint_upper_floors_test.dart` y los tests de `paintOpenWindows` pasan sin cambiar expectativas.
+- 1.1 (hastial) — después de `paintGlassWindows` hay una llamada en `wallShadow` con bounds `left` 0, `right` 41,6, `top` −99,4 − s y `bottom` −64 − s (±0,01).
+- 1.1 (faldón y cumbrera) — la unión de los bounds de las llamadas del techo tiene `left` −41,6, `right` 20,8, `top` −120,2 − s y `bottom` −64 − s (±0,01) (la cumbrera a +25 px sobre la pared, sin alero).
+- 1.1 (cabios) — entre las llamadas del techo hay al menos una en `soilDark` y al menos 3 en `soil`, todas dibujadas antes de la primera teja; la unión de sus bounds tiene `top` −120,2 − s (±0,01) (los cabios llegan a la cumbrera).
+- 1.1 (tejas hasta la mitad) — entre las llamadas del techo hay al menos una en `orange` y al menos una en `roofTileRow`; la unión de sus bounds tiene `left` −41,6 y `bottom` −64 − s (arrancan en el alero) y ninguna tiene `top` menor que −102,5 − s (±0,01) (no pasan de la mitad); no hay llamadas en `roofRidge` (sin cumbrera terminada).
+- 1.1 (andamio y cerco) — `paintRoofAndGlass` incluye la secuencia de `paintScaffold(canvas, 5)` después del techo y la de `paintFence` como lo último que dibuja.
+- 1.1 (`Picture`) — `paintRoofAndGlass` grabado con `PictureRecorder` produce una `Picture` sin errores.
+- 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
+- 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −136` y `bottom <= 34`; el menor `top` de todo el dibujo es −120,2 − s (±0,01) (lo más alto es la punta trasera de la cumbrera; andamio y cerco quedan por debajo); `stageTopHeight(roofAndGlass)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test) y es `<= 136`; los altos de los estados 0 a 5 no cambian.
+- Diseño (tokens) — `glassLight`, `glassShadow`, `glassFrameShadow`, `glassReflection`, `roofShadow`, `roofEdge`, `roofTileRow` (alfa 0x73) y `roofRidge` valen los hex listados arriba (test con literales, como `ground_layer_test.dart`).
+- Diseño — fill only (ningún `Paint` con `style == stroke`); `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -421,14 +442,46 @@ Crear `lib/game/building/stages/paint_roof_and_glass.dart`: cinco pisos con vidr
 
 **Descripción:**
 
-Crear `lib/game/building/stages/paint_inaugurated.dart`: edificio terminado de 5 pisos con vidrios, techo completo (tejas, cumbrera `#E2691A`, cantos `#C8630F`), puerta (`#4A3326`, marco `neutral.50`, vidrio `tertiary.400`, picaporte `yellow.300`), toldo a 4 rayas, chimenea (+8 px sobre la cumbrera, material Chimenea) y bandera (+21 px sobre la cumbrera: `primary.500`, mástil `neutral.1000`, estrella `neutral.50`); parcela con pasto (`lotGrass` y franjas), canteros con flores (colores de Flores), setos (tonos de copa) y farolas (material Farola: poste `#2B231D`, globo `yellow.300` / `#FFC83D` y halo `#FFD45E` al 40 % alrededor del globo, como relleno con alfa, sin contorno). Sin obreros, grúa, andamios ni cerco. Agregar Chimenea, Puerta, Toldo, Bandera y Farola a `SceneColors`. Con este caso `paintStage` y `stageTopHeight` quedan totales (sin `UnimplementedError`). Referencia: `sources/screenshots/Edificio inaugurado@2x.png`. Tests en `test/game/building/stages/paint_inaugurated_test.dart`.
+Crear `lib/game/building/stages/paint_inaugurated.dart` con `void paintInaugurated(Canvas canvas)`, el estado 7 "Inaugurado" de "Estados del edificio" (design-system): edificio terminado de 5 pisos con vidrios, techo completo, puerta, toldo, chimenea y bandera; parcela con pasto, canteros con flores, setos y farolas, con origen en el centro del rombo, como en `sources/screenshots/Edificio inaugurado@2x.png` (sin las calles ni los autos de la referencia: fuera de alcance). Sin cerco, andamio, grúa (T15) ni obreros (T16); el confeti es `ConfettiComponent` (T20), no va en la `Picture`. Orden de dibujo: `paintPlotPlatform`, `paintStripedLot(canvas, SceneColors.lotGrass, SceneColors.lotGrassStripe)`, `paintFoundationSlab(canvas)` (la platea queda como base del edificio, así las paredes apoyan igual que en los estados 4 a 6), `paintWalls(canvas, 5)`, `paintGlassWindows(canvas, 5)`, puerta, toldo, hastial, faldón delantero completo, chimenea, bandera y, al final, el jardín (canteros, setos y farolas). Las piezas de T6–T11 se reutilizan sin copiar código: si el hastial y los vértices del faldón quedaron privados en `paint_roof_and_glass.dart`, se extraen a `stage_shapes.dart` sin cambiar la salida de `paintRoofAndGlass`.
+
+Con `s` el espesor de la platea (como en T9) y la geometría del techo de T11 (cumbrera de (−20,8; −120,2 − s) atrás a (20,8; −99,4 − s) adelante, es decir `y = −109,8 − s + 0,5·x`):
+
+- **Puerta** (material Puerta): en la planta baja de la cara izquierda (luz), apoyada en el borde de abajo de la pared, de como mucho un piso (16 px) de alto: hoja `door` `#4A3326`, marco `cream` (`neutral.50`) que la contiene, vidrio `glassLight` (`tertiary.400`) y picaporte `yellow` (`yellow.300`), ambos dentro de la hoja. Ninguna ventana se superpone con la puerta: si la puerta ocupa el hueco de una ventana de planta baja, `paintGlassWindows` gana un parámetro opcional para omitir esa ventana que, sin usar, no cambia su salida. Posición y medidas en el Decision log.
+- **Toldo** (material Toldo, 4 rayas): sobre la puerta, cara a la vista con 4 rayas alternadas `orange` / `cream` y canto en sombra (`awningOrangeShadow` / `awningCreamShadow`). Medidas en el Decision log.
+- **Hastial:** el mismo triángulo `wallShadow` de T11 (pared terminada, no cambia).
+- **Faldón delantero completo** (material Techo, los cinco tokens de T11): el cuadrilátero de T11 entero cubierto de tejas `orange` (del alero a la cumbrera, no hasta la mitad), con hileras `roofTileRow`, la cumbrera en `roofRidge` a lo largo del borde de arriba, y los cantos en `roofEdge` y `roofShadow` (reparto entre canto del hastial y canto del alero en el Decision log). Sin cabios a la vista (`soil` / `soilDark` no aparecen en el techo) y sin alero: el techo no sobresale de la huella.
+- **Chimenea** (material Chimenea): prisma centrado sobre un punto de la cumbrera, con caras `chimneyLight` / `chimneyShadow`, tapa `chimneyCap` 8 px por encima de la cumbrera ("Base y altura") y remate `cream` sobre la tapa. Punto de la cumbrera (en la referencia, hacia atrás), sección y alto del remate en el Decision log, dentro de los 136 px.
+- **Bandera** (material Bandera): mástil `flagPole` (`neutral.1000`) vertical apoyado en un punto de la cumbrera, paño `orange` y estrella `cream` dentro del paño; el tope del mástil (lo más alto de la bandera) queda 21 px sobre ese punto. El mástil va del centro de la cumbrera hacia adelante (x de su centro `>= 0`): en el centro (`tile(0.85, 0.85)`) el tope queda en −(130,8 + s), y en la punta trasera quedaría en −(141,2 + s), fuera de los 136 px. Se elige el punto más centrado que entre en 136 con el `s` de T7 (Decision log).
+- **Jardín**, dibujado después del edificio y siempre en el margen delantero de la parcela (para que el edificio nunca lo tape): el punto donde cada pieza toca el suelo, en coordenadas `(u, v)` de `tile` (en el test, `u = ((y + 32)/16 + x/32)/2` y `v = ((y + 32)/16 − x/32)/2`), cumple `u >= 1.5` o `v >= 1.5`, con `u` y `v` en [0, 2].
+  - **Canteros con flores:** tierra en `soilDark` (la tierra de T6; la DS no define otro material para el cantero) con flores en los colores de Flores: `orange` (`primary.500`), `yellow` (`yellow.300`), `coral` (`red.700`) y `cream` (`neutral.50`). Cantidad y reparto en el Decision log.
+  - **Setos:** con los tonos de copa `treeLight` / `tree` / `treeShadow`, de círculos solapados como los arbustos del terreno.
+  - **Farolas** (material Farola), al menos dos: poste `lampPost` `#2B231D`, globo `yellow` (`yellow.300`) arriba del poste y halo `lampHalo` (`#FFD45E` al 40 %, relleno con alfa, sin contorno) alrededor del globo, dibujado antes que el globo. Alto y ubicación en el Decision log, dentro del encuadre.
+
+Tokens nuevos en `SceneColors`: Chimenea — `chimneyLight` `#C8693A` (`brick.600`), `chimneyShadow` `#A85430`, `chimneyCap` `#8E4527` (el remate `neutral.50` reutiliza `cream`); Puerta — `door` `#4A3326`; Toldo — `awningOrangeShadow` `#D9701A` y `awningCreamShadow` `#EBD9BE` como alias de `fenceCapShadow` y `fenceShadow` (mismo valor, sin repetir el literal; la luz reutiliza `orange` y `cream`); Bandera — `flagPole` `#2B2520` (`neutral.1000`, el mismo `ink` de la interfaz; paño `orange`, estrella `cream`); Farola — `lampPost` `#2B231D` y `lampHalo` `Color(0x66FFD45E)` (el globo reutiliza `yellow`). Flores, setos y pasto reutilizan tokens existentes (`orange`, `yellow`, `coral`, `cream`, `treeLight`, `tree`, `treeShadow`, `lotGrass`, `lotGrassStripe`). Conectar `inaugurated` en `paintStage` y `stageTopHeight`: con este caso quedan totales y no queda ningún `UnimplementedError` en `lib/game/building/stages/`. Tests en `test/game/building/stages/paint_inaugurated_test.dart` y en `paint_stage_test.dart` (el recorrido de los 8 estados), con el `SpyCanvas` compartido de T5.
+
+En los criterios, `s` es el espesor de la platea, calculado en el test como en T9 (`16 − bottom` de la primera llamada en `concrete`). "Llamadas del techo" son las que van entre la del hastial y la primera de la chimenea.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 1.1 — usa Pared, Vidrio, Techo, Chimenea, Puerta, Toldo, Bandera, Farola (poste, globo y halo con opacidad 0,4) y `lotGrass`; no usa Andamio, Cerco, Ventana sin vidrio ni `soil`; graba su `Picture` sin errores.
-- 1.3 — bounds dentro del encuadre; `stageTopHeight(inaugurated)` coincide con el alto real (pared 80 + techo 25 + bandera 21 = 126 px, con la tolerancia que fije el Decision log) y es `<= 128`.
-- 1.1 / 1.3 (los 8) — `paintStage` y `stageTopHeight` no lanzan para ningún valor de `BuildingStage`, y `stageTopHeight(stage) <= 128` para todos (test que recorre `BuildingStage.values`).
-- Diseño — fill only; `flutter analyze` sin issues; los tests previos pasan.
+- 1.1 (despacho) — `paintStage(spy, inaugurated)` registra exactamente la misma secuencia de llamadas (método, color y bounds) que `paintInaugurated(spy)` sobre otro `SpyCanvas`.
+- 1.1 (paleta) — todas las llamadas usan solo `plotSideLight`, `plotSideShadow`, `lotGrass`, `lotGrassStripe`, `concreteLight`, `concrete`, `concreteShadow`, `wallLight`, `wallShadow`, `wallLineLight`, `wallLineShadow`, `plinthLight`, `plinthShadow`, `cream`, `glassFrameShadow`, `glassLight`, `glassShadow`, `glassReflection`, `door`, `yellow`, `orange`, `awningOrangeShadow`, `awningCreamShadow`, `roofTileRow`, `roofRidge`, `roofEdge`, `roofShadow`, `chimneyLight`, `chimneyShadow`, `chimneyCap`, `flagPole`, `soilDark`, `coral`, `treeLight`, `tree`, `treeShadow`, `lampPost` y `lampHalo`: sin tierra en el lote (`soil`, `soilStripe`), pozo, hierros, acero, Ventana sin vidrio (`#5A4638`, `#4A382C`), poste de andamio (`scaffoldPole`) ni colores propios de la Grúa (`#FFD45E` opaco, `#E0A820`, `#8A7F73`, `#554C43`), comprobados como literales.
+- 1.1 (sin obra) — la secuencia de llamadas de `paintFence` y la de `paintScaffold(canvas, 5)` no aparecen como subsecuencia contigua en `paintInaugurated` (los colores de Cerco y Andamio coinciden con los de Toldo y Techo, así que se comprueba por secuencia y no por color).
+- 1.1 (lote, platea y paredes) — hay una llamada en `lotGrass` con bounds (−64, −32, 64, 32) y al menos una en `lotGrassStripe`; las llamadas en `concreteLight` / `concrete` / `concreteShadow` son exactamente la subsecuencia de hormigón de `paintFoundations`; `paintInaugurated` incluye la secuencia de `paintWalls(canvas, 5)` después de la platea.
+- 1.1 (vidrios) — después de las paredes va la secuencia de `paintGlassWindows(canvas, 5)` (o la de la variante que omite la ventana de la puerta; sin el parámetro, `paintGlassWindows` registra lo mismo que antes y `stage_shapes_test.dart` y `paint_roof_and_glass_test.dart` pasan sin cambiar expectativas).
+- 1.1 (puerta) — hay una llamada en `door`, después de las ventanas, con bounds dentro de los de la llamada en `wallLight` y alto (`bottom − top`) `<= 16 + 0,5 × ancho` (un piso más la inclinación de la cara); su `bottom` es 16 − s + 0,5 × `right` (±0,01) (apoya en el borde de abajo de la cara izquierda); hay una llamada en `cream` cuyos bounds contienen los de la puerta (marco), y una en `glassLight` y una en `yellow` dentro de los bounds de la puerta; ningún marco ni vidrio de `paintGlassWindows` se superpone con los bounds de la puerta.
+- 1.1 (toldo) — después de la puerta hay exactamente 4 llamadas seguidas que alternan `orange` y `cream` (las rayas) y al menos una en `awningOrangeShadow` o `awningCreamShadow`; la unión de los bounds del toldo cubre el rango en x de la puerta y su `top` es menor que el `top` de la puerta.
+- 1.1 (hastial) — después del toldo hay una llamada en `wallShadow` con bounds `left` 0, `right` 41,6, `top` −99,4 − s y `bottom` −64 − s (±0,01), igual que en `paintRoofAndGlass`.
+- 1.1 (techo completo) — la unión de los bounds de las llamadas del techo tiene `left` −41,6, `top` −120,2 − s y `bottom` −64 − s (±0,01) y `right <= 41,6`; la unión de las llamadas en `orange` del techo tiene `left` −41,6, `top` −120,2 − s y `bottom` −64 − s (±0,01) (tejas del alero a la cumbrera); hay al menos 3 en `roofTileRow`, todas después de la primera en `orange`; la unión de las llamadas en `roofRidge` tiene `left` −20,8, `right` 20,8 y `top` −120,2 − s (±0,01) (la cumbrera entera); hay al menos una en `roofEdge` y una en `roofShadow`; no hay llamadas en `soil` ni `soilDark` entre las del techo (sin cabios).
+- 1.1 (chimenea) — después del techo hay al menos una llamada en cada uno de `chimneyLight`, `chimneyShadow` y `chimneyCap` y una en `cream` (remate); la unión de sus bounds queda con `x` en [−41,6; 41,6]; la llamada en `chimneyCap` (cara de arriba) tiene su centro en (`cx`, −109,8 − s + 0,5·`cx` − 8) (±0,5) con `cx` en [−20,8; 20,8] (la chimenea está centrada sobre un punto de la cumbrera y su tapa queda 8 px más arriba), y la llamada en `cream` (remate) va después de la tapa y dentro de sus bounds en x.
+- 1.1 (bandera) — después de la chimenea hay una llamada en `flagPole` (mástil) con centro en x `cx >= 0` (±0,01), `bottom` −109,8 − s + 0,5·`cx` (±0,5) (apoya en la cumbrera) y `top` igual a ese `bottom` − 21 (±0,5); hay una llamada en `orange` (paño) y una en `cream` (estrella) dentro del paño; el paño sale del mástil hacia la derecha (`left` del paño igual al `right` del mástil, ±0,5) y su `top >=` el `top` del mástil.
+- 1.1 (jardín) — todas las llamadas posteriores a la bandera son del jardín, usan solo `soilDark`, `orange`, `yellow`, `coral`, `cream`, `treeLight`, `tree`, `treeShadow`, `lampPost` y `lampHalo`, y el pie (centro en x, `bottom`) de cada llamada en `soilDark`, `treeShadow` y `lampPost` (las que tocan el suelo) cumple `u >= 1.5` o `v >= 1.5`, con `u` y `v` en [0, 2] (fórmulas de la Descripción); hay al menos una llamada en `soilDark` (cantero) y llamadas de flores en al menos 3 de los 4 colores de Flores, cada una dentro de los bounds de alguna llamada en `soilDark`; hay al menos una llamada en cada uno de `treeLight`, `tree` y `treeShadow` (setos).
+- 1.1 (farolas) — hay al menos 2 llamadas en `lampHalo`, cada una con alfa 0x66, dibujada justo antes de una llamada en `yellow` (globo) cuyos bounds quedan dentro de los del halo y con el mismo centro (±0,5); por cada globo hay una llamada en `lampPost` (poste) con el mismo centro en x (±0,5), `top` `<=` el centro en y del globo (el poste llega al globo) y dibujada antes que el halo.
+- 1.1 (`Picture`) — `paintInaugurated` grabado con `PictureRecorder` produce una `Picture` sin errores.
+- 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
+- 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −136` y `bottom <= 34`; `stageTopHeight(inaugurated)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test), es `<= 136` y es mayor que `stageTopHeight(roofAndGlass)` (la bandera supera la punta trasera de la cumbrera); los altos de los estados 0 a 6 no cambian.
+- 1.1 / 1.3 (los 8) — en `paint_stage_test.dart`, un test que recorre `BuildingStage.values`: `paintStage` y `stageTopHeight` no lanzan para ningún valor y `stageTopHeight(stage) <= 136` para todos; `rg UnimplementedError lib/game/building/stages` no encuentra nada.
+- Diseño (tokens) — `chimneyLight`, `chimneyShadow`, `chimneyCap`, `door`, `awningOrangeShadow`, `awningCreamShadow`, `flagPole`, `lampPost` y `lampHalo` (alfa 0x66) valen los hex listados arriba (test con literales, como `ground_layer_test.dart`).
+- Diseño — fill only (ningún `Paint` con `style == stroke`); `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -441,17 +494,22 @@ Crear `lib/game/building/stages/paint_inaugurated.dart`: edificio terminado de 5
 
 **Descripción:**
 
-Convertir `BuildingComponent` en contenedor (design.md, `BuildingComponent` (modificado)): constructor `BuildingComponent({required Plot plot, BuildingStage? stage})`, getter `stage` (nullable) y `void showStage(BuildingStage? stage)`. Ya no dibuja: agrega un hijo `StagePictureComponent` (`lib/game/building/stage_picture_component.dart`) que guarda en un mapa la `Picture` de cada estado (grabada con `paintStage` la primera vez que se muestra) y dibuja la del estado actual; con `stage == null` no dibuja nada. `onRemove` libera todas las `Picture` del mapa. La posición y la prioridad del contenedor no cambian. En esta tarea no hay grúa ni obreros (T15, T16). Actualizar `test/game/building/building_component_test.dart` (el `picture` pasa al hijo).
+Convertir `BuildingComponent` en contenedor (design.md, `BuildingComponent` (modificado)): constructor `BuildingComponent({required Plot plot, BuildingStage? stage})`, getter `stage` (nullable) y `void showStage(BuildingStage? stage)`. Ya no dibuja ni graba nada (se quitan su `render`, su `onLoad` con `paintStage(canvas, plotMarked)` de T5, su `picture` y su `onRemove`): su único hijo en esta tarea es un `StagePictureComponent` (`lib/game/building/stage_picture_component.dart`), creado en el constructor con el estado inicial y agregado en `onLoad`, así `stage` y `showStage` funcionan también antes de montar. `stage` y `showStage` delegan en el hijo, que es la única fuente del estado actual. El hijo queda en `position` (0, 0) del contenedor, así su origen es el centro del rombo (el anclaje de los painters, T5); se expone como `@visibleForTesting StagePictureComponent get stagePicture` (lo usan T14–T16).
+
+`StagePictureComponent({BuildingStage? stage, StagePainter painter = paintStage})`, con `typedef StagePainter = void Function(Canvas, BuildingStage)` (el `painter` inyectable es la costura de los tests; en la escena siempre es `paintStage`): getter `stage`, `void show(BuildingStage? stage)` y un mapa `BuildingStage → Picture`. En `render`, si `stage != null` y el mapa no tiene su `Picture`, la graba con `painter` (una sola vez por estado; nunca para un estado que no llegó a dibujarse) y dibuja la del estado actual con `drawPicture`; con `stage == null` no hace ninguna llamada al canvas. `onRemove` libera (`dispose`) todas las `Picture` del mapa y lo vacía; para los tests expone `@visibleForTesting Map<BuildingStage, Picture> get pictures` (vista no modificable). En esta tarea no hay grúa ni obreros (T15, T16).
+
+Tests en `test/game/building/stage_picture_component_test.dart` (nuevo, con un `painter` espía que registra los estados pedidos y un `SpyCanvas` que guarda las `Picture` de `drawPicture`, como el de `building_component_test.dart`) y en `test/game/building/building_component_test.dart`, donde los tres tests de `picture` ("draws nothing before loading", "records its picture once…", "disposes its picture on remove") se reemplazan por los de abajo; los de posición y profundidad se mantienen (el de posición pasa a comprobar también `stage` nullable).
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 1.1 — con `stage: structure`, el hijo dibuja la `Picture` de `structure` (comparada contra los bounds o un spy de `paintStage`); `showStage(lowerFloors)` cambia la `Picture` dibujada en el siguiente `render`.
-- 1.1 (caché) — mostrar `structure`, luego `lowerFloors`, luego `structure` otra vez reutiliza la primera `Picture` de `structure` (`identical`); cada estado se graba una sola vez.
-- 1.3 — `position` es la misma (centro del rombo) con cualquier estado y tras `showStage`.
-- 1.5 — `priority` es `depthPriority` del centro de la parcela para todos los estados y no cambia con `showStage`; se mantienen los tests de árbol delante y detrás.
-- 5.2 (soporte) — con `stage: null` el contenedor no dibuja nada; `showStage(plotMarked)` hace que dibuje el estado 0.
-- Diseño (memoria) — al quitar el componente, las `Picture` del mapa quedan liberadas (el mapa queda vacío) y `render` no dibuja.
-- Sin regresiones — `HabitSiteComponent` sigue creando el edificio con el estado del hábito; `flutter analyze` sin issues; los tests previos pasan.
+- 1.1 (`StagePictureComponent`) — con `stage: structure` y el `painter` espía, el primer `render` llama al painter exactamente una vez, con `structure`, y hace un `drawPicture` con la `Picture` de `pictures[structure]` (`identical`); tras `show(lowerFloors)` el siguiente `render` llama al painter con `lowerFloors` y dibuja `pictures[lowerFloors]`, distinta de la de `structure`. Antes del primer `render` el painter no se llamó.
+- 1.1 (caché) — renderizar `structure`, `lowerFloors` y `structure` otra vez (tres `render` cada uno) llama al painter una sola vez por estado (dos llamadas en total) y el tercer tramo dibuja la misma `Picture` (`identical`) que el primero; `show(upperFloors)` seguido de `show(roofAndGlass)` sin `render` en el medio no graba `upperFloors`.
+- 1.1 (contenedor) — `BuildingComponent(stage: structure)` tiene `stage == structure` y `stagePicture.stage == structure` antes de montar; `showStage(lowerFloors)` cambia ambos a `lowerFloors`; tras montarlo en un `FlameGame` (`game.ensureAdd`), su único hijo es el `stagePicture`, con `position` (0, 0); con el `paintStage` real, renderizar los 8 valores de `BuildingStage` con `showStage` no lanza.
+- 1.3 — `position` del contenedor es (−32, 240) (el centro del rombo de `Plot(6, 7)`, como el test existente) con `stage: null`, con `stage: inaugurated` y después de `showStage` a cada estado.
+- 1.5 — `priority` es 15000 (`depthPriority` del centro de la parcela) con cualquier estado inicial y no cambia tras `showStage`; el test existente de árbol delante (`(8, 8)`) y detrás (`(6, 7)`) sigue pasando.
+- 5.2 (soporte) — con `stage: null` (contenedor y hijo) `render` no hace ninguna llamada al canvas y el painter nunca se llama; `showStage(plotMarked)` hace que el siguiente `render` grabe y dibuje el estado 0; `showStage(null)` vuelve a no dibujar nada.
+- Diseño (memoria) — tras renderizar `structure` y `lowerFloors`, quitar el componente (`onRemove`) deja ambas `Picture` con `debugDisposed` verdadero y `pictures` vacío.
+- Sin regresiones — `HabitSiteComponent` sigue sin cambios y crea el edificio con `stage: habit.stage`; los tests de `habit_site_component_test.dart` (`building.stage == plotMarked` tras crear) y `city_app_test.dart` pasan sin cambiar expectativas; `rg "\.picture\b" test/game/building/building_component_test.dart` no encuentra nada; `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -464,34 +522,52 @@ Convertir `BuildingComponent` en contenedor (design.md, `BuildingComponent` (mod
 
 **Descripción:**
 
-Agregar `void setBounce(double x, double y)` a `BuildingComponent`: escala el `StagePictureComponent` (no la grúa ni los obreros) con ancla en la base de la parcela (y = 0 del centro del rombo), así el rebote crece hacia arriba sin despegar el edificio del suelo (design-system, "Avance": alto ×1,05, ancho ×1,012, desde la base). Tests en `test/game/building/building_component_test.dart`, grupo `bounce`.
+Agregar `void setBounce(double x, double y)` a `BuildingComponent` (design.md, `BuildingComponent` (modificado): "scale of the stage picture, from the base"): asigna `stagePicture.scale = Vector2(x, y)` y nada más. El contenedor no se escala: así la grúa y los obreros, que serán hermanos del `stagePicture` (T15, T16), quedan fuera del rebote sin código extra. El pivote de la escala es el origen del `stagePicture` (`position` (0, 0) y ancla `topLeft`, T13), es decir el centro del rombo de la parcela, el mismo anclaje de todos los estados (1.3): todo lo que está por encima crece hacia arriba y el centro del rombo no se mueve (design-system, "Secuencias de cambio de estado", Avance: alto ×1,05, ancho ×1,012, desde la base). La escala vive en el `stagePicture`, que `showStage` no reemplaza (T13: un solo hijo que cambia de estado con `show`), así un cambio de estado no la pisa; volverla a 1 es tarea de quien la puso (`ConstructionSequence` al terminar o en `finishNow`, T21 y T24). Tests en `test/game/building/building_component_test.dart`, grupo `bounce`, con el edificio montado en un `FlameGame` (`game.ensureAdd`) en `Plot(6, 7)` (posición (−32, 240), como los tests existentes) y usando `stagePicture` (T13) y `absolutePositionOf` para pasar puntos del dibujo a coordenadas del mundo.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 2.1 — tras `setBounce(1.012, 1.05)`, la escala del hijo de la `Picture` es (1,012; 1,05) y un punto de la base (0, 0) queda en el mismo lugar del mundo que sin rebote; un punto a 100 px sobre la base queda a 105 px.
-- 2.5 (soporte) — `setBounce(1, 1)` devuelve la escala exacta a 1.
-- Diseño — la escala no se aplica a los otros hijos (cuando existan, T15 y T16 lo vuelven a comprobar); `flutter analyze` sin issues; los tests previos pasan.
+- 2.1 (escala) — tras `setBounce(1.012, 1.05)`, `stagePicture.scale` es (1,012; 1,05).
+- 2.1 (desde la base) — con `setBounce(1.012, 1.05)`: `stagePicture.absolutePositionOf(Vector2(0, 0))` es (−32, 240), igual que sin rebote (el centro del rombo no se mueve); `absolutePositionOf(Vector2(0, −100))` es (−32, 135) (100 px sobre la base pasan a 105) y `absolutePositionOf(Vector2(50, −100))` es (18,6; 135) (el ancho crece ×1,012) (±0,001).
+- 2.1 (solo la `Picture`) — tras `setBounce(1.012, 1.05)`, el contenedor sigue con `scale` (1, 1), `position` (−32, 240) y `priority` 15000.
+- 2.1 (sobrevive al cambio de estado) — con `stage: structure`, `setBounce(1.012, 1.05)` y después `showStage(lowerFloors)`: `stagePicture` es el mismo objeto (`identical`) y su `scale` sigue siendo (1,012; 1,05) (en la corrección el rebote llega después del cambio, T3; en el avance también, T2).
+- 2.5 (soporte) — `setBounce(1, 1)` después de `setBounce(1.012, 1.05)` deja `stagePicture.scale` exactamente en (1, 1) (`==`, sin tolerancia) y `absolutePositionOf(Vector2(0, −100))` vuelve a (−32, 140).
+- Diseño — `flutter analyze` sin issues; los tests previos pasan (los de T13 sin cambiar expectativas).
 
 **Decision log:**
 
 **Outcome:**
 
-## T15 — `CraneComponent`: grúa en los estados 3 a 5 y `setBoomAngle`
+## T15 — `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa
 
-**Requisitos:** 6.3, 6.4 (soporte: la pluma rota), 1.3 (la grúa también entra en el encuadre)
+**Requisitos:** 6.3, 6.4 (soporte: la pluma rota alrededor de la torre; el giro en la secuencia lo verifica T21), 1.3 (la grúa también entra en el encuadre de 136 px, "Base y altura")
 **Depende de:** T14
 
 **Descripción:**
 
-Crear `lib/game/building/crane_component.dart`: dibuja la grúa con el material Grúa (`#FFD45E` / `#FFC83D` / `#E0A820`, contrapeso `#8A7F73` / `#554C43`), atrás a la derecha de la obra como en `sources/screenshots/Etapas de obra@2x.png`, con la torre y la pluma como piezas separadas para que la pluma rote alrededor de la torre (design.md, `CraneComponent`). Agregar Grúa a `SceneColors`. En `BuildingComponent`: la grúa es el primer hijo (detrás de la `Picture`), visible solo en `structure`, `lowerFloors` y `upperFloors`; `showStage` la agrega o la quita; `setBoomAngle(double degrees)` la reenvía (sin grúa no hace nada). Tests en `test/game/building/crane_component_test.dart` y en `building_component_test.dart`.
+Crear `lib/game/building/crane_component.dart` con la grúa del material Grúa, atrás a la derecha de la obra como en `sources/screenshots/Etapas de obra@2x.png` (torre vertical con la pluma arriba, que sale hacia la izquierda por encima de la obra, y la contrapluma con el contrapeso hacia la derecha) (design.md, `CraneComponent`; design-system, "Elementos de obra animados", Grúa). Formas simples con los tonos del material, sin arte final. Todas las coordenadas tienen origen en el centro del rombo de la parcela (el anclaje de los painters, T5) y `y` hacia abajo positiva:
+
+- **Painters puros** (testeables con el `SpyCanvas` de T5): `void paintCraneTower(Canvas canvas)` dibuja la torre (cara izquierda `craneLight`, cara derecha `craneShadow`, frente o tapa en `crane`) apoyada en el suelo; `void paintCraneJib(Canvas canvas)` dibuja pluma, contrapluma y contrapeso (`counterweightLight` / `counterweightShadow`) con origen en el pivote; `const Offset craneJibPivot` es el pivote (arriba de la torre), en coordenadas del rombo. Gancho y cable son opcionales y, si se dibujan, usan solo colores del material Grúa (el lienzo los muestra en un tono oscuro que la DS no define).
+- **Ubicación:** el pie de la torre (centro en x, `bottom` de su dibujo) queda dentro del rombo de la parcela, en el margen trasero de la huella (`v < footprintMin`, T7) y a la derecha de la esquina derecha de la huella (x > 41,6), así las paredes de los estados 4 y 5 no tapan la torre. Punto exacto (por ejemplo `tile(1.6, 0.1)` = (48; −4,8)), alto de la torre, largo de pluma y contrapluma, y sentido del giro (con `angle` de Flame positivo, horario, una pluma hacia la izquierda sube la punta) quedan en el Decision log, elegidos para que la grúa entre en el encuadre a 0° y a 12°. Como la grúa va detrás de la `Picture`, en `upperFloors` las columnas pueden tapar parte de la pluma; se acepta (placeholder).
+- **Componente:** `CraneComponent extends PositionComponent`, en `position` (0, 0) del contenedor; dibuja la torre en su `render` y tiene un hijo `@visibleForTesting PositionComponent get jib` en `position` `craneJibPivot` que dibuja `paintCraneJib`. `void setBoomAngle(double degrees)` asigna `jib.angle = degrees × π / 180` y nada más; la torre no rota.
+
+En `BuildingComponent` (T13/T14), `void setBoomAngle(double degrees)` (design.md): la grúa es hija del contenedor, hermana del `stagePicture` y dibujada antes que él (prioridad menor, por ejemplo −1, porque se agrega después que el `stagePicture`); está solo en `structure`, `lowerFloors` y `upperFloors`. `showStage` la agrega al entrar a esos estados, la quita al salir y, entre dos estados con grúa, conserva la misma instancia (sin reinicio visible en 3→4 y 4→5); el constructor la crea si el estado inicial la tiene y `onLoad` la agrega, igual que el `stagePicture`. `setBoomAngle` la reenvía; sin grúa no hace nada. Se expone `@visibleForTesting CraneComponent? get crane`. `setBounce` (T14) sigue escalando solo el `stagePicture`. La regla de qué estados tienen grúa vive en una función pura `bool stageHasCrane(BuildingStage? stage)` en `crane_component.dart` (la usan `showStage` y la nube de polvo de T19), y el mismo archivo expone `const Rect craneExtent`: un rectángulo en coordenadas del rombo que contiene la grúa entera a 0° y a 12°, para que la nube de T19 la tape en el pico (valores en el Decision log).
+
+Tokens nuevos en `SceneColors` (material Grúa entero con nombre, como Techo en T11): `craneLight` `#FFD45E`, `crane` `#FFC83D` como alias de `yellow` (`static const crane = yellow;`, mismo valor `yellow.300`, sin repetir el literal), `craneShadow` `#E0A820`, `counterweightLight` `#8A7F73` y `counterweightShadow` `#554C43`. Tests en `test/game/building/crane_component_test.dart` (painters con el `SpyCanvas` compartido de T5 y componente montado en un `FlameGame`) y en `building_component_test.dart`, grupo `crane`, con el edificio montado (`game.ensureAdd`) y `game.update(0)` después de cada `showStage` para que se apliquen las altas y bajas de hijos.
+
+En los criterios, "bounds de la pluma a α°" son las cuatro esquinas de cada bounds de `paintCraneJib` rotadas α° (en el sentido del `angle` de Flame) alrededor del origen y trasladadas por `craneJibPivot`, calculadas en el test; "bounds de la grúa a α°" son los de `paintCraneTower` más los de la pluma a α°. Las fórmulas de `(u, v)` son las de T12.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 6.3 — para cada valor de `BuildingStage`, tras `showStage` hay exactamente una `CraneComponent` hija si el estado es `structure`, `lowerFloors` o `upperFloors`, y ninguna en los otros cinco (incluido `null`).
-- 6.4 (soporte) — `setBoomAngle(12)` rota la pluma 12° alrededor de su pivote en la torre; la torre no rota; `setBoomAngle(0)` la devuelve a 0. Sin grúa, `setBoomAngle` no lanza.
-- 1.3 — los bounds del dibujo de la grúa, con la pluma a 0° y a 12°, quedan dentro de los 128 px sobre la base de la parcela.
-- Orden — la grúa se dibuja antes que el `StagePictureComponent` (orden de hijos o prioridad) y `setBounce` no la escala.
-- Diseño — fill only; `flutter analyze` sin issues; los tests previos pasan.
+- 6.3 (estados) — con el edificio montado, para cada valor de `BuildingStage` y `null`, tras `showStage` y `game.update(0)` hay exactamente una `CraneComponent` entre los hijos del contenedor y `crane` no es `null` si el estado es `structure`, `lowerFloors` o `upperFloors`; en los otros cinco y con `null` no hay ninguna y `crane` es `null`. Lo mismo al montar un `BuildingComponent(stage: lowerFloors)` (grúa desde el inicio) y uno con `stage: roofAndGlass` (sin grúa).
+- 6.3 (misma grúa) — `showStage(structure)`, `setBoomAngle(12)` y después `showStage(lowerFloors)` y `showStage(upperFloors)`: `crane` es el mismo objeto (`identical`) en los tres y `jib.angle` sigue en 12° (la secuencia la devuelve a 0, T21); `showStage(roofAndGlass)` la quita y un `showStage(upperFloors)` posterior crea una nueva con `jib.angle == 0`.
+- 6.4 (soporte: giro) — tras `setBoomAngle(12)`, `crane.jib.angle` es 12 × π / 180 (±1e−9), `crane.angle` es 0 (la torre no rota) y `jib.absolutePositionOf(Vector2.zero())` es igual que con la pluma a 0° (rota alrededor del pivote); `setBoomAngle(0)` deja `jib.angle == 0` exactamente. `BuildingComponent.setBoomAngle(12)` hace lo mismo sobre su `crane`; sin grúa (`plotMarked`, `roofAndGlass`, `null`) no lanza y no agrega hijos.
+- 6.3 (ubicación) — el pie de la torre (centro en x y `bottom` de la unión de los bounds de `paintCraneTower`) cumple `insideDiamond`, tiene x > 41,6 y `v < 0.2`; `craneJibPivot` está en la punta de la torre: su x dentro del rango en x de la torre y su y entre el `top` de la torre − 0,01 y ese `top` + 8.
+- 1.3 (encuadre) — los bounds de la grúa a 0° y a 12° quedan con `top >= −136`, `bottom <= 34` y x en [−64, 64].
+- 6.3 (regla y extensión, soporte de T19) — `stageHasCrane` es verdadero para `structure`, `lowerFloors` y `upperFloors` y falso para los otros cinco estados y `null`; `craneExtent` contiene (`rectContains`, ±0,01) cada bounds de la grúa a 0° y a 12° y queda con `top >= −136`, `bottom <= 34` y x en [−64, 64].
+- Orden y rebote — con `structure`, en los hijos del contenedor ordenados como los recorre Flame, la grúa va antes que el `stagePicture`; tras `setBounce(1.012, 1.05)`, `crane.scale` es (1, 1) y `crane.absolutePositionOf(Vector2(0, −100))` no cambia.
+- Diseño (paleta) — `paintCraneTower` y `paintCraneJib` usan solo `craneLight`, `crane`, `craneShadow`, `counterweightLight` y `counterweightShadow`, con al menos una llamada en `craneLight` y una en `craneShadow` en la torre y al menos una en `counterweightLight` o `counterweightShadow` en la pluma; ningún `Paint` con `style == stroke` (fill only).
+- Diseño (tokens) — `craneLight`, `crane`, `craneShadow`, `counterweightLight` y `counterweightShadow` valen los hex listados arriba (test con literales, como `ground_layer_test.dart`) y `SceneColors.crane == SceneColors.yellow`.
+- Sin regresiones — los tests de T13 y T14 pasan sin cambiar expectativas salvo el de T13 "su único hijo es el `stagePicture`", que pasa a comprobarse con un estado sin grúa; `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -499,21 +575,47 @@ Crear `lib/game/building/crane_component.dart`: dibuja la grúa con el material 
 
 ## T16 — `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b
 
-**Requisitos:** 6.1, 6.2, 6.5
-**Depende de:** T14
+**Requisitos:** 6.1, 6.2, 6.5, 1.3 (soporte: los obreros también entran en el encuadre)
+**Depende de:** T15 (orden de hijos del contenedor y tokens de Grúa que reutiliza el casco)
 
 **Descripción:**
 
-Crear `lib/game/building/workers_component.dart` con la función pura `WorkerPose workerPoseAt(double seconds)` (`a` en [0; 0,5), `b` en [0,5; 1), en bucle) y `WorkersComponent`: dos obreros en posiciones fijas delante de la obra, sobre la parcela; pose a de 9×12 px, pose b de 12×18 px (brazo arriba con martillo) con 1 px de salto (design-system, "Elementos de obra animados"; materiales Obrero: casco, chaleco con franja, piel, pantalón, ojos y martillo). Cuenta su propio tiempo en `update(dt)`. Agregar los materiales Obrero a `SceneColors`. En `BuildingComponent`: los obreros son el último hijo (delante de la `Picture`), presentes de `plotMarked` a `roofAndGlass`; `showStage` los agrega o los quita; `setBounce` no los escala. Tests en `test/game/building/workers_component_test.dart` y `building_component_test.dart`.
+Crear `lib/game/building/workers_component.dart` con los obreros del material Obrero (design.md, `CraneComponent`, `WorkersComponent`; design-system, "Elementos de obra animados", Obrero: figura de 9×12 px con casco, chaleco con franja, piel y pantalón; pose b de 12×18 px, mismo cuerpo con el brazo arriba y martillo, con 1 px de salto; alternan cada 0,5 s y no caminan). Formas simples con los tonos del material, sin arte final. Coordenadas con origen en el centro del rombo de la parcela (el anclaje de los painters, T5) e `y` hacia abajo positiva; las fórmulas de `(u, v)` son las de T12.
+
+- **Pose pura:** `enum WorkerPose { a, b }` y `WorkerPose workerPoseAt(double seconds)`: `a` si `seconds % 1 < 0.5`, si no `b` (en bucle).
+- **Painter puro** (testeable con el `SpyCanvas` de T5, que no registra `translate`, por eso recibe el pie): `void paintWorker(Canvas canvas, Offset feet, WorkerPose pose)`. `feet` es el centro del borde de abajo de la figura en la pose a. Pose a: dibujo de 9 × 12 px con `bottom` en `feet.dy`, centrado en `feet.dx`. Pose b: dibujo de 12 × 18 px (el brazo y el martillo agregan alto y ancho hacia un costado) con todo el dibujo subido 1 px (`bottom` en `feet.dy − 1`); el cuerpo (casco, chaleco, piel de la cara y pantalón) es el de la pose a trasladado (0, −1). Casco en `workerHelmetLight` / `workerHelmet` / `workerHelmetShadow`, chaleco en `orange` / `workerVestShadow` con franja `cream`, piel en `workerSkinLight` / `workerSkinShadow`, pantalón en `workerPants` / `workerPantsShadow`, ojos (y en la pose b el martillo) en `workerInk`. Reparto exacto de piezas y lado del brazo en el Decision log.
+- **Ubicación:** `const List<Offset> workerFeet` con dos pies fijos en el margen delantero de la parcela, delante de la huella del edificio (cada pie cumple `u >= 1.5` o `v >= 1.5`, con `u` y `v` en [0, 2], como el jardín de T12), separados para que las dos figuras en pose b no se superpongan. Puntos exactos en el Decision log (por ejemplo, uno a cada lado del frente). Que en el estado 0 queden cerca de las estacas o el cartel se acepta (placeholder; los obreros siempre van delante de la `Picture`).
+- **Componente:** `WorkersComponent extends PositionComponent`, en `position` (0, 0) del contenedor. Suma `dt` a su tiempo propio en `update(dt)`, expone `WorkerPose get pose => workerPoseAt(tiempo)` y en `render` llama `paintWorker(canvas, feet, pose)` para cada pie de `workerFeet` (dibujo directo: son unas pocas formas por frame). No lee `reduceMotionProvider` (T17).
+
+En `BuildingComponent` (T13–T15): los obreros son hijos del contenedor, hermanos del `stagePicture` y de la grúa, con prioridad mayor que la del `stagePicture` (por ejemplo 1, contra el 0 del `stagePicture` y el −1 de la grúa), así se dibujan delante de la obra. Están de `plotMarked` a `roofAndGlass`: `showStage` los agrega al entrar a esos estados, los quita al pasar a `inaugurated` o `null` y, entre dos estados con obreros, conserva la misma instancia (el bucle no se reinicia en cada avance); el constructor los crea si el estado inicial los tiene y `onLoad` los agrega, igual que la grúa. Se expone `@visibleForTesting WorkersComponent? get workers`. `setBounce` (T14) sigue escalando solo el `stagePicture`.
+
+Tokens nuevos en `SceneColors` (material Obrero entero con nombre, sin repetir ningún literal; la luz del chaleco y la franja reutilizan `orange` y `cream`, como Techo y Toldo en T11–T12):
+
+- Casco: `workerHelmetLight = craneLight` (`#FFD45E`), `workerHelmet = crane` (`#FFC83D`, `yellow.300`) y `workerHelmetShadow = craneShadow` (`#E0A820`), alias de T15.
+- Chaleco: `workerVestShadow = fenceCapShadow` (`#D9701A`, T6).
+- Piel: `workerSkinLight` `#F0B98D` y `workerSkinShadow` `#D99A6C` (nuevos).
+- Pantalón: `workerPants = scaffoldPole` (`#7A6F63`, `neutral.700`, T9) y `workerPantsShadow` `#5E554B` (nuevo; las ruedas del camión de T18 lo reutilizan como alias).
+- Ojos y martillo: `workerInk = lampPost` (`#2B231D`, T12).
+
+Se eligen alias con nombre de material en vez de renombrar `scaffoldPole` a un token genérico: así T9 y sus tests no cambian, y cada material sigue leyéndose por su nombre (mismo criterio que `roofShadow = fenceCapShadow` en T11). Tests en `test/game/building/workers_component_test.dart` (pose, painter con el `SpyCanvas` compartido de T5 y componente montado en un `FlameGame`) y en `building_component_test.dart`, grupo `workers`, con el edificio montado (`game.ensureAdd`) y `game.update(0)` después de cada `showStage`.
+
+En los criterios, "la figura" de un pie es la unión de los bounds de las llamadas de `paintWorker` para ese pie y esa pose.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 6.1 — `workerPoseAt` da `a` en 0, 0,49, 1,0 y 1,49; `b` en 0,5, 0,99 y 1,5. El componente, con `update(0.5)` sucesivos, alterna lo que dibuja entre pose a y pose b (los bounds de la pose b son más altos).
-- 6.1 / 6.2 — tras `showStage`, hay exactamente un `WorkersComponent` hijo de `plotMarked` a `roofAndGlass` y ninguno en `inaugurated` ni con `null`.
-- 6.1 (ubicación) — los dos obreros quedan dentro del rombo de la parcela y en su mitad delantera (delante de la huella del edificio).
-- 6.5 — las posiciones de los obreros (pie de cada figura) son las mismas en pose a, en pose b y después de 10 s de `update`.
-- Orden — los obreros se dibujan después del `StagePictureComponent`.
-- Diseño — fill only; `flutter analyze` sin issues; los tests previos pasan.
+- 6.1 (pose pura) — `workerPoseAt` da `a` en 0, 0,49, 1,0, 1,49 y 10,0; `b` en 0,5, 0,99, 1,5 y 10,5.
+- 6.1 (pose a) — `paintWorker(spy, feet, a)` con `feet` (10, 20): la figura mide 9 × 12 (±0,01), su `bottom` es 20 y su centro en x es 10 (±0,01); hay al menos una llamada en un tono de casco, una en `orange` o `workerVestShadow`, una en `cream` (franja), una en `workerSkinLight` o `workerSkinShadow`, una en `workerPants` o `workerPantsShadow` y una en `workerInk` (ojos).
+- 6.1 (pose b) — `paintWorker(spy, feet, b)` con el mismo `feet`: la figura mide 12 × 18 (±0,01) y su `bottom` es 19 (1 px de salto); las llamadas de la pose b en tonos de casco y de pantalón son, en el mismo orden, las de la pose a con cada bounds trasladado (0, −1) (±0,01) (mismo cuerpo); hay al menos una llamada en `workerInk` cuyo `top` es menor que el `top` del casco (el martillo arriba).
+- 6.1 (componente) — montado en un `FlameGame`, `pose` es `a` al inicio; tras `update(0.5)` es `b` y la figura de cada pie, renderizada con el `SpyCanvas`, mide 18 de alto; tras otro `update(0.5)` vuelve a `a` y mide 12.
+- 6.1 / 6.2 (estados) — con el edificio montado, para cada valor de `BuildingStage` y `null`, tras `showStage` y `game.update(0)` hay exactamente un `WorkersComponent` entre los hijos del contenedor y `workers` no es `null` de `plotMarked` a `roofAndGlass`; en `inaugurated` y con `null` no hay ninguno y `workers` es `null`. Lo mismo al montar un `BuildingComponent(stage: excavation)` (con obreros desde el inicio) y uno con `stage: inaugurated` (sin obreros).
+- 6.1 (mismo bucle) — con `BuildingComponent(stage: structure)` montado, `game.update(0.3)`, `showStage(lowerFloors)` y `game.update(0.3)`: `workers` es el mismo objeto (`identical`) y su `pose` es `b` (0,6 s acumulados, sin reinicio); `showStage(inaugurated)` lo quita y un `showStage(roofAndGlass)` posterior crea uno nuevo con `pose` `a`.
+- 6.1 (ubicación) — `workerFeet` tiene 2 pies; cada uno cumple `u >= 1.5` o `v >= 1.5`, con `u` y `v` en [0, 2] (delante de la huella, dentro del rombo); las figuras en pose b de los dos pies no se superponen.
+- 6.5 — tras 10 s de `update` (en pasos de 0,1), `workers.position` sigue en (0, 0), `workerFeet` es el mismo, y el centro en x del pantalón de cada figura es igual en pose a y en pose b (±0,01): el salto es solo vertical, de 1 px, y nadie camina.
+- 1.3 (encuadre) — las figuras en ambas poses, en los dos pies, quedan con x en [−64, 64], `top >= −136` y `bottom <= 34`.
+- Orden y rebote — con `structure`, en los hijos del contenedor ordenados como los recorre Flame, el orden es grúa, `stagePicture`, obreros; con `plotMarked`, `stagePicture` y después obreros. Tras `setBounce(1.012, 1.05)`, `workers.scale` es (1, 1) y `workers.absolutePositionOf(Vector2(0, −100))` no cambia.
+- Diseño (paleta) — `paintWorker` en ambas poses usa solo `workerHelmetLight`, `workerHelmet`, `workerHelmetShadow`, `orange`, `workerVestShadow`, `cream`, `workerSkinLight`, `workerSkinShadow`, `workerPants`, `workerPantsShadow` y `workerInk`; ningún `Paint` con `style == stroke` (fill only).
+- Diseño (tokens) — los nueve tokens valen los hex listados arriba (test con literales, como `ground_layer_test.dart`); `workerHelmetLight == craneLight`, `workerHelmet == crane`, `workerHelmetShadow == craneShadow`, `workerVestShadow == fenceCapShadow`, `workerPants == scaffoldPole` y `workerInk == lampPost`; en `lib/game/terrain/scene_colors.dart`, `rg -c` de cada literal `0xFFFFD45E`, `0xFFFFC83D`, `0xFFE0A820`, `0xFFD9701A`, `0xFF7A6F63` y `0xFF2B231D` da 1 (sin duplicar literales).
+- Sin regresiones — los tests de T13–T15 pasan sin cambiar expectativas salvo el de T13 "su único hijo es el `stagePicture`" (en T15 pasó a un estado sin grúa), que pasa a comprobarse con `inaugurated`, el único estado sin grúa ni obreros; `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -522,17 +624,28 @@ Crear `lib/game/building/workers_component.dart` con la función pura `WorkerPos
 ## T17 — `reduceMotionProvider` y obreros quietos en la pose a
 
 **Requisitos:** 8.2
-**Depende de:** T16
+**Depende de:** T16 (`WorkersComponent`, su `pose` y el manejo de obreros en `showStage`)
 
 **Descripción:**
 
-Crear `lib/game/motion/reduce_motion_provider.dart` con `ReduceMotion extends Notifier<bool>` (`false` por defecto, `void set(bool value)`) y `reduceMotionProvider = NotifierProvider<ReduceMotion, bool>(ReduceMotion.new)` (design.md, `reduceMotionProvider`). `WorkersComponent` escucha el provider (vía `RiverpodComponentMixin` o recibiendo el valor desde el contenedor; la forma queda en el Decision log): con `true` queda en la pose a sin importar el tiempo; al volver a `false`, retoma la alternancia. Tests en `test/game/motion/reduce_motion_provider_test.dart` (`ProviderContainer.test()`) y en `test/game/building/workers_component_test.dart` (con `pumpCityGame` y un hábito guardado, o el mecanismo que elija la implementación).
+Crear `lib/game/motion/reduce_motion_provider.dart` con `ReduceMotion extends Notifier<bool>` (`build` devuelve `false`, `void set(bool value) => state = value`) y `reduceMotionProvider = NotifierProvider<ReduceMotion, bool>(ReduceMotion.new)` (design.md, `reduceMotionProvider`), con el mismo patrón que `cameraViewProvider`.
+
+El valor llega a los obreros **por parámetro, no por `RiverpodComponentMixin`**: ese mixin hace `findGame()! as RiverpodGameMixin` en `onMount` (`flame_riverpod` 5.5.5, `consumer.dart:85`), así que un `WorkersComponent` o `BuildingComponent` con el mixin no se podría montar en el `FlameGame` simple que usan los tests de T13–T16. La cadena es:
+
+- **`WorkersComponent`:** campo `bool reduceMotion` (por defecto `false`). `pose` pasa a ser `reduceMotion ? WorkerPose.a : workerPoseAt(tiempo)`; `render` ya dibuja con `pose` (T16), así que no cambia. El tiempo propio se sigue sumando aunque `reduceMotion` sea `true`: al volver a `false`, la pose es la que corresponde al tiempo acumulado (no se reinicia el bucle). Sigue sin leer providers.
+- **`BuildingComponent`:** campo `bool reduceMotion` (por defecto `false`) con setter que lo guarda y lo copia al `workers` actual si hay; `showStage`, el constructor y cualquier otro punto que cree un `WorkersComponent` (T16) le pasan el valor guardado, así un obrero creado después (por ejemplo, `null → plotMarked` en T26, o `inaugurated → roofAndGlass`) nace con el valor vigente.
+- **`HabitSiteComponent`** (ya tiene `RiverpodComponentMixin`): guarda en un campo privado el `BuildingComponent` que agrega (`_addBuilding`, que T25 y T26 reutilizan), le pone `reduceMotion = ref.read(reduceMotionProvider)` al crearlo, y registra en `onMount`, antes de `super.onMount()` (como el `listen` existente), `addToGameWidgetBuild(() => ref.listen(reduceMotionProvider, (_, value) => _building?.reduceMotion = value))`.
+
+Tests en `test/game/motion/reduce_motion_provider_test.dart` (`ProviderContainer.test()`), en `test/game/building/workers_component_test.dart` y `building_component_test.dart` (grupo `reduce motion`, con `FlameGame` simple y `game.update`, como T16), y en `test/game/plot/habit_site_component_test.dart` (grupo `reduce motion`, con `pumpCityGame`, `initialHabitProvider.overrideWithValue` con un hábito guardado de 3 días y `containerOf(tester).read(reduceMotionProvider.notifier).set(...)`; para el caso "ya activo al montar", un override de `reduceMotionProvider` que arranca en `true`, forma exacta en el Decision log).
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- Diseño — `reduceMotionProvider` vale `false` al crearse; `set(true)` lo cambia y notifica una vez.
-- 8.2 — con el provider en `true`, los obreros dibujan la pose a en 0,5 s, 1,5 s y 10 s de `update`; con `false`, alternan como en T16.
-- Diseño (capas) — `lib/game/motion/` no importa nada de `lib/ui/`; `flutter analyze` sin issues; los tests previos pasan.
+- Diseño (provider) — `reduceMotionProvider` vale `false` al crearse; `set(true)` lo cambia a `true` y notifica exactamente una vez a un `container.listen`; un segundo `set(true)` no vuelve a notificar.
+- 8.2 (obreros) — un `WorkersComponent` montado con `reduceMotion = true` tiene `pose == a` tras `update` acumulados de 0,5 s, 1,5 s y 10,5 s, y la figura de cada pie renderizada con el `SpyCanvas` mide 12 de alto (pose a) en esos tres momentos; con `reduceMotion = false` sigue alternando como en T16 (`b` a 0,5 s).
+- 8.2 (retoma) — con `reduceMotion = true` y `update(0.5)`, `pose` es `a`; al poner `reduceMotion = false` (sin más `update`), `pose` es `b` (0,5 s acumulados, el bucle no se reinició); y al volver a `true`, `a` otra vez.
+- 8.2 (contenedor) — con `BuildingComponent(stage: structure)` montado, `reduceMotion = true` deja `workers!.reduceMotion` en `true`; `showStage(inaugurated)` y después `showStage(roofAndGlass)` crean un obrero nuevo que nace con `reduceMotion == true`; lo mismo para `BuildingComponent()` sin estado con `reduceMotion = true` y luego `showStage(plotMarked)`. Con `reduceMotion = false` en el contenedor, el obrero nuevo nace en `false`.
+- 8.2 (escena) — con `pumpCityGame` y un hábito guardado de 3 días: `set(true)`, `tester.pump()` y `game.update(0.5)` → los obreros del edificio están en la pose a; `set(false)`, `tester.pump()` → `workers!.reduceMotion` es `false` y vuelven a alternar (la `pose` antes y después de un `game.update(0.5)` adicional es distinta). Con el provider en `true` desde antes de montar, el edificio del hábito guardado nace con `reduceMotion == true` y sus obreros quedan en la pose a tras `game.update(0.5)`.
+- Diseño (capas) — `lib/game/motion/` no importa nada de `lib/ui/`; `WorkersComponent` y `BuildingComponent` no importan `flame_riverpod` ni `reduce_motion_provider.dart`; `flutter analyze` sin issues; los tests previos pasan (incluidos los de T13–T16 sin cambiar expectativas, porque `reduceMotion` arranca en `false`).
 
 **Decision log:**
 
@@ -541,38 +654,76 @@ Crear `lib/game/motion/reduce_motion_provider.dart` con `ReduceMotion extends No
 ## T18 — `TruckComponent`: camión desde la derecha, por el pasto
 
 **Requisitos:** 2.6, 2.1 (soporte: la caja que se levanta)
-**Depende de:** ninguno (recibe números; no usa `sequence_timeline.dart`)
+**Depende de:** T5 (`SpyCanvas` compartido y `tile`), T8 (`steelLight` / `steel` / `steelShadow`), T11 (`glassLight` / `glassShadow`), T16 (`workerPants` / `workerPantsShadow`; `fenceCapShadow` llega con T6, antes). No usa `sequence_timeline.dart`: recibe números.
 
 **Descripción:**
 
-Crear `lib/game/building/truck_component.dart`: dibuja el camión volcador (huella de 1 × 0,5 tile, unos 48 × 38 px; materiales Camión: cabina con ventanas de Vidrio, caja, ruedas con llanta) según `truckProgress` (0 = fuera de la parcela por la derecha, 1 = estacionado junto a ella) y `truckBedTilt` (la caja gira hasta 18°) (design.md, `TruckComponent`). Recorre una recta fija calculada desde la parcela: el punto de frenado está junto al lado derecho del rombo, fuera de él, sobre el pasto. Interfaz: `TruckComponent({required Plot plot})` y `void apply(double progress, double bedTilt)`. Agregar los materiales Camión a `SceneColors`. Tests en `test/game/building/truck_component_test.dart`.
+Crear `lib/game/building/truck_component.dart` con el camión volcador (design.md, `TruckComponent`; design-system, "Elementos de obra animados", Camión volcador: huella de 1 × 0,5 tile, unos 48 × 38 px, cabina, caja y ruedas; lámina `sources/screenshots/Elementos de obra animados@2x.png`, donde el camión va con la cabina hacia abajo a la izquierda y la caja detrás). Formas simples con los tonos del material, sin arte final. Mismo patrón que la grúa de T15 (painters puros + componente con un hijo que rota):
+
+- **Recorrido puro:** coordenadas `(u, v)` de `tile` relativas a la parcela (de 0 a 2 por eje, como T7–T16). `const Offset truckStartUV` (`progress` 0) y `const Offset truckParkedUV` (`progress` 1) son el centro de la huella; `Offset truckUVAt(double progress)` interpola en línea recta entre ambos (`progress` en [0, 1]; la curva de aceleración no vive acá sino en `sequenceFrame`, T2). La huella mide 0,5 tile en `u` y 1 tile en `v` (el largo va a lo largo del recorrido): el camión anda por una recta de `u` constante, a la derecha del lado delantero-derecho del rombo (`u = 2`), sobre el pasto, sin camino. Valores de partida, los de la lámina: `truckParkedUV = (2.3, 0.55)` y `truckStartUV = (2.3, −0.9)`; los definitivos quedan en el Decision log y deben cumplir los criterios de abajo. Limitación aceptada (requirements 2.6; `decisions.md` 2026-12-17): en parcelas pegadas al borde del mapa el recorrido puede salir del terreno; no se corrige acá (los criterios solo exigen quedar dentro del mapa con `Plot(7, 7)`). Llega avanzando (de `v` menor a mayor) y se va marcha atrás por la misma recta: la secuencia baja `progress` de 1 a 0 (T2), así que la salida usa la misma función.
+- **Painters puros** (testeables con el `SpyCanvas` de T5), con origen en el centro de la huella en el suelo e `y` hacia abajo positiva: `void paintTruckBody(Canvas canvas)` dibuja ruedas con llanta, chasis y cabina con ventanas; `void paintTruckBed(Canvas canvas)` dibuja la caja con origen en la bisagra; `const Offset truckBedHinge` es la bisagra (el extremo trasero de la caja, el más lejano a la cabina), en coordenadas de la huella. Sombra de contacto opcional; si se dibuja, con `SceneColors.contactShadow`.
+- **Componente:** `TruckComponent extends PositionComponent` con la interfaz de design.md: `TruckComponent({required Plot plot})` y `void apply(double progress, double bedTilt)`. `position` = centro del rombo de la parcela en el mundo (el mismo que `BuildingComponent`) + la proyección de `truckUVAt(progress)` (`x = (u − v) × 32`, `y = (u + v) × 16 − 32`, relativo al centro del rombo); nace con `apply(0, 0)`. Dibuja `paintTruckBody` en su `render` y tiene un hijo `@visibleForTesting PositionComponent get bed` en `position` `truckBedHinge` que dibuja `paintTruckBed`; `apply` asigna `bed.angle` = `bedTilt` × π / 180 con el signo que levanta el extremo delantero de la caja (el de la cabina), elegido en el Decision log. La cabina no rota. No fija su prioridad ni lee providers: la prioridad (`building.priority + 1`) y el alta/baja los pone `ConstructionSequence` (T21).
+
+Tokens nuevos en `SceneColors`, todos alias con nombre del material Camión (sin ningún literal nuevo, como Obrero en T16):
+
+- Cabina: `truckCab = orange` (`#FF8A2B`, `primary.500`) y `truckCabShadow = fenceCapShadow` (`#D9701A`, T6); ventanas `truckGlass = glassLight` (`#8EC5D6`) y `truckGlassShadow = glassShadow` (`#7BB0C2`) (T11).
+- Caja (mismo material que el Acero, T8): `truckBedLight = steelLight` (`#B7C2CA`), `truckBed = steel` (`#9AA7B1`) y `truckBedShadow = steelShadow` (`#7F8E9A`).
+- Ruedas: `truckWheel = workerPants` (`#7A6F63`, `neutral.700`) y `truckWheelShadow = workerPantsShadow` (`#5E554B`) (T16); llanta `truckRim = cream` (`#FFF8EE`, `neutral.50`).
+
+Tests en `test/game/building/truck_component_test.dart`: recorrido y painters con el `SpyCanvas` compartido de T5; componente montado en un `FlameGame` con `game.ensureAdd`, con `Plot(7, 7)`.
+
+En los criterios, "huella a `progress` p" son las 4 esquinas `(u, v)` del rectángulo de 0,5 × 1 tile centrado en `truckUVAt(p)`; "el rombo" es `u` y `v` en [0, 2]; "bounds de la caja a α°" son las 4 esquinas de cada bounds de `paintTruckBed` rotadas α° (en el sentido del `angle` de Flame) alrededor del origen y trasladadas por `truckBedHinge`, calculadas en el test, como la pluma de T15.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 2.6 — con `progress` 0 la huella del camión queda fuera del rombo de la parcela, a su derecha (x del mundo mayor que la esquina derecha del rombo); con `progress` 1 queda junto a la parcela por su lado derecho, sin pisar el rombo; para `progress` intermedios la posición está sobre la recta entre ambos y avanza en forma monótona.
-- 2.6 (salida) — el mismo `progress` da la misma posición a la ida y a la vuelta (se va por donde vino).
-- 2.1 (caja) — `apply(1, 18)` rota la caja 18° respecto de la cabina; `apply(1, 0)` la deja en 0.
-- Diseño — fill only; usa los colores del material Camión; `flutter analyze` sin issues; los tests previos pasan.
+- 2.6 (llegada desde la derecha) — la huella a `progress` 0 queda entera fuera del rombo (cada esquina con `u > 2` o `v < 0`) y entera a la derecha de su esquina derecha: la `x` proyectada de cada esquina es mayor que 64.
+- 2.6 (frenado junto a la parcela) — la huella a `progress` 1 no pisa el rombo (cada esquina con `u >= 2`), está pegada a él (el menor `u` de la huella es como mucho 2,25) y su `v` queda dentro de [0, 2] (junto al lado derecho, no pasado de la esquina delantera).
+- 2.6 (recta, sobre el pasto) — muestreando `progress` cada 0,05: `truckUVAt` tiene la misma `u` en todas las muestras, su `v` crece en forma estrictamente monótona, ninguna huella pisa el rombo, y con `Plot(7, 7)` todas las huellas quedan dentro del mapa (`plot.x + u` y `plot.y + v` de cada esquina en [0, 16]).
+- 2.6 (componente y salida) — montado con `Plot(7, 7)`: tras `apply(p, 0)` con p en 0, 0,5 y 1, `position` es el centro del rombo de la parcela (`tileToWorld(Point(8, 8))`) más la proyección de `truckUVAt(p)` (±1e−9); `apply(0.4, 0)` después de `apply(1, 18)` da la misma `position` que `apply(0.4, 0)` desde el inicio (se va por donde vino). Recién creado, la `position` es la de `progress` 0.
+- 2.1 (caja) — tras `apply(1, 18)`, `bed.angle` es 18 × π / 180 en valor absoluto (±1e−9) y `angle` del componente es 0 (la cabina no rota); `apply(1, 0)` deja `bed.angle == 0` exactamente. Con los bounds de la caja a 18°, la esquina más lejana a la bisagra queda más arriba (`y` menor) que la misma esquina a 0° (sube el extremo de la cabina) y la bisagra no se mueve.
+- Diseño (tamaño) — la unión de los bounds de `paintTruckBody` y de la caja a 0° mide de 44 a 52 de ancho y de 34 a 42 de alto ("unos 48 × 38 px").
+- Diseño (paleta) — `paintTruckBody` usa solo `truckCab`, `truckCabShadow`, `truckGlass`, `truckGlassShadow`, `truckWheel`, `truckWheelShadow`, `truckRim` y, si hay sombra de contacto, `contactShadow`, con al menos una llamada en cada uno de `truckCab`, `truckCabShadow`, `truckGlass` o `truckGlassShadow`, `truckWheel` o `truckWheelShadow`, y `truckRim`; `paintTruckBed` usa solo `truckBedLight`, `truckBed` y `truckBedShadow`, con al menos una llamada en `truckBedLight` y una en `truckBedShadow`; ningún `Paint` con `style == stroke` (fill only).
+- Diseño (tokens) — `truckCab == orange`, `truckCabShadow == fenceCapShadow`, `truckGlass == glassLight`, `truckGlassShadow == glassShadow`, `truckBedLight == steelLight`, `truckBed == steel`, `truckBedShadow == steelShadow`, `truckWheel == workerPants`, `truckWheelShadow == workerPantsShadow` y `truckRim == cream`, y valen los hex listados arriba (test con literales, como `ground_layer_test.dart`); en `lib/game/terrain/scene_colors.dart`, `rg -c` de cada literal `0xFFFF8A2B`, `0xFFD9701A`, `0xFF8EC5D6`, `0xFF7BB0C2`, `0xFFB7C2CA`, `0xFF9AA7B1`, `0xFF7F8E9A`, `0xFF7A6F63` y `0xFF5E554B` da 1 (sin duplicar literales).
+- Sin regresiones — `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
 **Outcome:**
 
-## T19 — `DustCloudComponent`: polvo con semilla que tapa el alto mayor
+## T19 — `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa
 
-**Requisitos:** 2.4
-**Depende de:** T2, T12
+**Requisitos:** 2.4, 6.3 (soporte: en el pico la nube también tapa la grúa, así en 5 → 6 se va debajo del polvo y en 2 → 3 aparece debajo), 2.1 (soporte: el polvo nace junto a las ruedas del camión estacionado)
+**Depende de:** T2 (`DustPhase`), T12 (`stageTopHeight` total), T15 (`stageHasCrane`, `craneExtent`), T18 (`truckParkedUV` y la huella del camión; `soil`, `soilStripe` y `fenceShadow` llegan con T6, antes)
 
 **Descripción:**
 
-Crear `lib/game/building/dust_cloud_component.dart`: círculos de los cuatro tonos del material Polvo (`#FFF8EE`, `#EBD9BE`, `#DEC297`, `#E6CDA4`), sin contorno, con posiciones y tamaños sacados de `SeededRandom` con semilla fija (design.md, `DustCloudComponent`; design-system, "Nube de polvo"). Interfaz: `DustCloudComponent({required Plot plot, required double coverHeight})` y `void apply(DustPhase phase, double spread, double opacity)`. `rising`: 4 a 6 círculos de Ø 11–19 px junto a las ruedas del camión estacionado; `peak`: círculos de Ø 60–68 px en filas apiladas que tapan la parcela y suben hasta `coverHeight`; `fading`: Ø 70–78 px, sube unos 9 px; `none`: no dibuja. Quien la crea pasa `coverHeight = max(stageTopHeight(from), stageTopHeight(to))` (con `from == null` cuenta 0). Agregar Polvo a `SceneColors`. Tests en `test/game/building/dust_cloud_component_test.dart`.
+Crear `lib/game/building/dust_cloud_component.dart` con la nube de polvo (design.md, `DustCloudComponent`; design-system, "Nube de polvo"): círculos de los cuatro tonos del material Polvo, sin contorno, con posiciones, tamaños y tonos sacados de `SeededRandom` con semilla fija. Coordenadas con origen en el centro del rombo de la parcela (el anclaje de los painters, T5) e `y` hacia abajo positiva; las fórmulas de `(u, v)` son las de T12.
+
+- **Qué tapa (puro):** `double dustCoverHeight(BuildingStage? from, BuildingStage to)` = `max(stageTopHeight(from), stageTopHeight(to))`, con `from == null` contando 0 (sin suponer qué estado es más alto: `upperFloors` puede superar a `roofAndGlass` por las columnas); `bool dustCoversCrane(BuildingStage? from, BuildingStage to)` = `stageHasCrane(from) || stageHasCrane(to)` (T15).
+- **Círculos (puro):** `class DustCircle { Offset center; double radius; Color color; }` (inmutable, igualdad por valor) y `List<DustCircle> dustCircles(DustPhase phase, double spread, {required double coverHeight, required bool coverCrane})`:
+  - `rising`: 4 a 6 círculos de Ø 11–19 px junto a las ruedas del camión estacionado (huella de T18 a `progress` 1, centrada en `truckParkedUV`); `spread` puede hacerlos crecer dentro de ese rango.
+  - `peak`: círculos de Ø 60–68 px en filas apiladas desde el suelo que tapan la **zona a cubrir** (definida en los criterios): la parcela, todo el alto `coverHeight` y, con `coverCrane`, `craneExtent`.
+  - `fading`: los mismos círculos del pico (mismo orden y tono), con Ø 70–78 px y el centro subiendo unos 9 px a medida que `spread` va de 0 a 1.
+  - `none`: lista vacía.
+  Semilla, reparto de filas y curvas de crecimiento y subida en el Decision log.
+- **Componente:** `DustCloudComponent({required Plot plot, required BuildingStage? from, required BuildingStage to})` calcula `coverHeight` y `coverCrane` con las funciones de arriba (expuestos como `@visibleForTesting`); `position` = centro del rombo de la parcela en el mundo (el mismo que `BuildingComponent` y `TruckComponent`); nace en `none`. `void apply(DustPhase phase, double spread, double opacity)` guarda el cuadro; `render` dibuja con `drawCircle` cada círculo de `dustCircles` en su tono con alfa `opacity`; con `none` u `opacity == 0` no dibuja. No fija su prioridad ni lee providers: la prioridad (`building.priority + 2`) y el alta/baja los pone `ConstructionSequence` (T21).
+
+Tokens nuevos en `SceneColors`, todos alias con nombre del material Polvo (sin ningún literal nuevo): luz `dustLight = cream` (`#FFF8EE`, `neutral.50`) y `dustLightAlt = fenceShadow` (`#EBD9BE`, T6); sombra `dustShadow = soilStripe` (`#DEC297`) y `dustShadowAlt = soil` (`#E6CDA4`) (T6). Tests en `test/game/building/dust_cloud_component_test.dart`: funciones puras y componente montado en un `FlameGame` con `game.ensureAdd`, con `Plot(7, 7)`, renderizado con el `SpyCanvas` compartido de T5 (si todavía no registra `drawCircle`, se le agrega con bounds `Rect.fromCircle`, sin cambiar lo que ya registra).
+
+En los criterios, "zona a cubrir" con `coverHeight` H y `coverCrane` c son: los puntos de una grilla cada 8 px con x en [−64, 64] e y en [−H, 32] (más la fila y = −H exacta) que cumplen `insideDiamond` o tienen y <= 0 (la parcela y todo lo que se levanta sobre ella, cerco incluido); las 4 esquinas y el centro del rombo; y, si c, los puntos de una grilla cada 8 px sobre `craneExtent` (bordes incluidos). Un punto está "cubierto" si está a distancia <= `radius` del centro de algún círculo. "Pares de la secuencia" son `(null, plotMarked)` y, para cada estado N, `(N, N+1)` y `(N+1, N)`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 2.4 — en `peak`, la unión de los círculos cubre el rombo de la parcela (las 4 esquinas y el centro quedan dentro de algún círculo) y una columna de puntos sobre el centro desde la base hasta `coverHeight` (cada 8 px) también queda cubierta; probado con `coverHeight = stageTopHeight(inaugurated)` y con `stageTopHeight(structure)`.
-- 2.4 (alto mayor) — con `from = upperFloors`, `to = roofAndGlass` y con `from = roofAndGlass`, `to = upperFloors`, el alto cubierto es el de `roofAndGlass` (el mayor).
-- Determinismo — dos nubes con los mismos parámetros dibujan los mismos círculos (mismos centros, radios y colores).
-- Diseño — en `rising` hay de 4 a 6 círculos de Ø 11–19 px; en `none` no dibuja; los diámetros del pico están en 60–68 px; solo usa los cuatro tonos de Polvo; `flutter analyze` sin issues; los tests previos pasan.
+- 2.4 (alto mayor) — para cada par de la secuencia, `dustCoverHeight(from, to)` es igual a `max` de `stageTopHeight` de los dos (0 para `null`), calculado en el test; en particular `dustCoverHeight(upperFloors, roofAndGlass) == dustCoverHeight(roofAndGlass, upperFloors)` y es el mayor de los dos altos, sea cual sea.
+- 2.4 (pico tapa) — para cada par de la secuencia, con `coverHeight = dustCoverHeight` y `coverCrane = dustCoversCrane` del par, `dustCircles(peak, s, ...)` cubre toda la zona a cubrir con `s` en 0, 0,5 y 1.
+- 6.3 (soporte: grúa) — `dustCoversCrane` es verdadero para `(foundations, structure)`, `(structure, lowerFloors)`, `(lowerFloors, upperFloors)`, `(upperFloors, roofAndGlass)` y sus inversos, y falso para `(null, plotMarked)`, `(roofAndGlass, inaugurated)` y `(excavation, foundations)`; en esos pares verdaderos el pico cubre cada esquina de cada bounds de la grúa a 0° (bounds de `paintCraneTower` y `paintCraneJib` como en T15, calculados en el test con el `SpyCanvas`).
+- 2.4 (componente) — montado con `Plot(7, 7)`, `from: upperFloors`, `to: roofAndGlass`: `position` es `tileToWorld(Point(8, 8))`, `coverHeight == dustCoverHeight(upperFloors, roofAndGlass)` y `coverCrane` verdadero; tras `apply(peak, 0.5, 0.94)` el render registra una llamada `drawCircle` por círculo de `dustCircles(peak, 0.5, ...)`, con los mismos centros, radios y tonos (±0,01) y alfa `round(0.94 × 255)` (±1).
+- 2.1 (soporte: inicio junto a las ruedas) — `dustCircles(rising, s, ...)` con `s` en 0, 0,5 y 1 tiene de 4 a 6 círculos, la misma cantidad en los tres, con Ø en [11, 19]; el `(u, v)` del centro de cada uno queda dentro de la huella del camión a `progress` 1 (0,5 × 1 tile centrada en `truckParkedUV`, T18) agrandada 0,25 tile por lado.
+- Diseño (disiparse) — `dustCircles(fading, s, ...)` tiene la misma cantidad, orden y tonos que el pico con los mismos parámetros, con Ø en [70, 78] para `s` en 0, 0,5 y 1; la `y` de cada centro no crece al aumentar `s` (la nube nunca baja), y entre `s` 0 y 1 cada centro sube de 7 a 11 px sin moverse en x (±0,01).
+- Diseño (pico) — todos los Ø del pico están en [60, 68], con los cuatro tonos presentes; con `none` la lista está vacía y el componente no dibuja nada; con `opacity` 0 tampoco.
+- Determinismo — dos llamadas a `dustCircles` con los mismos argumentos dan listas `==`; dos componentes con los mismos `plot`, `from`, `to` y el mismo `apply` registran las mismas llamadas.
+- Diseño (paleta y tokens) — todo círculo usa uno de `dustLight`, `dustLightAlt`, `dustShadow` y `dustShadowAlt` (comparando RGB, sin alfa); ningún `Paint` con `style == stroke` (fill only); `dustLight == cream`, `dustLightAlt == fenceShadow`, `dustShadow == soilStripe` y `dustShadowAlt == soil` y valen los hex listados arriba (test con literales); en `lib/game/terrain/scene_colors.dart`, `rg -c` de `0xFFEBD9BE`, `0xFFDEC297` y `0xFFE6CDA4` da 1 (sin duplicar literales).
+- Sin regresiones — `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -580,20 +731,31 @@ Crear `lib/game/building/dust_cloud_component.dart`: círculos de los cuatro ton
 
 ## T20 — `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas
 
-**Requisitos:** 3.1 (soporte: colores), 3.5, 8.3 (soporte: 12 piezas)
-**Depende de:** T12
+**Requisitos:** 3.1 (soporte: colores del material Confeti y caída desde arriba del edificio), 3.5 (soporte: el confeti se quita solo a los 1,5 s; la secuencia montada hasta 2,8 s la prueba T23), 8.3 (soporte: 12 piezas)
+**Depende de:** T5 (`SpyCanvas` compartido), T12 (`stageTopHeight(inaugurated)` total)
 
 **Descripción:**
 
-Crear `lib/game/building/confetti_component.dart`: `ConfettiComponent({required Plot plot, required int pieces})` con piezas del material Confeti (`primary.500`, `yellow.300`, `green.700`, `red.700` y `#4F8FB0`) que caen desde arriba del edificio (por encima de `stageTopHeight(inaugurated)`) durante 1,5 s y después el componente se quita solo (`removeFromParent`) (design.md, `ConfettiComponent`). Constantes `confettiPieces = 40` y `reducedConfettiPieces = 12`. Posiciones iniciales con `SeededRandom` para que los tests sean deterministas. Agregar Confeti a `SceneColors`. Tests en `test/game/building/confetti_component_test.dart` montando el componente en un `World` con `game.update(dt)` (como los tests de escena existentes).
+Crear `lib/game/building/confetti_component.dart` (design.md, `ConfettiComponent`; design-system, "Confeti"). Coordenadas con origen en el centro del rombo de la parcela (el anclaje de los painters, T5) e `y` hacia abajo positiva; `H = stageTopHeight(inaugurated)`.
+
+- **Constantes:** `confettiPieces = 40`, `reducedConfettiPieces = 12` (las usa T23) y `confettiDuration = 1.5` (segundos).
+- **Piezas (puro):** `class ConfettiPiece { Offset start; Color color; ... }` (inmutable, igualdad por valor; tamaño, deriva y giro, si los hay, también como campos) y `List<ConfettiPiece> confettiLayout(int count)`: `count` piezas con posición inicial, tamaño y deriva sacados de `SeededRandom` con semilla fija; el color de la pieza i es `confettiColors[i % 5]` (así con 12 piezas también salen los cinco). Inicio con x en [−64, 64] e y en [−H − 48, −H) (sobre la parcela, por encima del edificio inaugurado, dentro de lo que la cámara encuadra).
+- **Caída (puro):** `Offset confettiPieceAt(ConfettiPiece piece, double t)` con `t` en segundos desde que arrancó el confeti (se acota a [0, 1,5]): `y` crece en forma estrictamente monótona y a 1,5 s la pieza bajó entre `H` y `H + 82` px (llega a la altura del suelo sin pasar el borde de abajo del encuadre, `y <= 34`); `x` puede oscilar pero queda en [−64, 64]. Semilla, tamaño de las piezas, curva de caída y deriva en el Decision log.
+- **Componente:** `ConfettiComponent({required Plot plot, required int pieces})`, con `plot` y `pieces` guardados como campos públicos `final` (T23 lee `pieces` para comprobar 40 o 12); `position` = centro del rombo de la parcela en el mundo (el mismo que `BuildingComponent`, `TruckComponent` y `DustCloudComponent`). Cuenta su propio tiempo solo con `dt` en `update` (nunca con el reloj del sistema) y, cuando el acumulado llega a `confettiDuration`, llama `removeFromParent()`. `render` dibuja cada pieza de `confettiLayout(pieces)` en `confettiPieceAt(piece, t)` con una sola llamada `drawRect` o `drawPath`, en coordenadas ya calculadas (sin `translate`, `rotate` ni `save`/`restore`: el `SpyCanvas` registra bounds sin transformar; si la pieza gira, se dibuja como `Path` ya rotado), relleno opaco, sin contorno. No fija su prioridad ni lee providers: la prioridad (`building.priority + 3`), el alta y la baja anticipada (al llegar la secuencia a `done` o con `finishNow`) los pone `ConstructionSequence` (T23, T24); quitarlo antes de 1,5 s no debe dar error.
+
+Tokens nuevos en `SceneColors`, alias con nombre del material Confeti y una sola lista: `confettiOrange = orange` (`primary.500`), `confettiYellow = yellow` (`yellow.300`), `confettiGreen = plotValid` (`green.700`, `#2A7F47`), `confettiRed = coral` (`red.700`, `#D6452F`) y `confettiBlue` `#4F8FB0` (único literal nuevo: el design-system no le da primitivo); `static const confettiColors = [confettiOrange, confettiYellow, confettiGreen, confettiRed, confettiBlue]`. Tests en `test/game/building/confetti_component_test.dart`: funciones puras y componente montado en un `FlameGame` con `game.ensureAdd` y `Plot(7, 7)`, avanzado con `game.update(dt)` (como los tests de escena existentes) y renderizado con el `SpyCanvas` compartido de T5.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 3.1 — todas las piezas usan solo los cinco colores de Confeti; al empezar, todas están por encima del alto del edificio inaugurado y sobre la parcela.
-- 3.1 (caída) — a 0,75 s las piezas están más abajo que al empezar.
-- 3.5 — a 1,49 s el componente sigue montado; después de 1,5 s ya no está en el mundo.
-- 8.3 (soporte) — con `pieces: 40` dibuja 40 piezas y con `pieces: 12` dibuja 12.
-- Diseño — fill only; `flutter analyze` sin issues; los tests previos pasan.
+- 3.1 (colores) — con `count` 40 y 12, el color de cada pieza es uno de `confettiColors` y los cinco aparecen; el render del componente usa solo esos cinco colores (comparando ARGB) y ningún `Paint` con `style == stroke` (fill only).
+- 3.1 (desde arriba del edificio) — con `count` 40 y 12, todo `start` tiene x en [−64, 64] e y en [−H − 48, −H), con `H = stageTopHeight(inaugurated)` leído en el test (no copiado como constante).
+- 3.1 (caída) — para cada pieza, `confettiPieceAt` muestreado en t = 0; 0,375; 0,75; 1,125 y 1,5 tiene `y` estrictamente creciente y x en [−64, 64]; a t = 0 es `start`; a t = 1,5 bajó entre `H` y `H + 82` respecto de `start` y su `y <= 34`; `confettiPieceAt(p, 2)` es igual a `confettiPieceAt(p, 1.5)`.
+- 3.1 (componente) — montado con `Plot(7, 7)` y `pieces: 40`: `position` es `tileToWorld(Point(8, 8))`; tras `game.update(0.75)` el render registra una llamada de dibujo por pieza, cuyo centro de bounds es `confettiPieceAt(piece, 0.75)` de la pieza correspondiente de `confettiLayout(40)` (±0,5).
+- 3.5 (soporte) — tras `game.update(1.49)` el componente sigue montado; tras un `game.update(0.02)` más y un `game.update(0)` (que procesa la baja) ya no está en el mundo. Quitado con `removeFromParent()` a 0,5 s, los `game.update` siguientes no dan error; y tras quitarse solo (pasado 1,5 s y procesada la baja), un `removeFromParent()` más no lanza (lo usan la limpieza de `done` de T23 y `finishNow` de T24).
+- 8.3 (soporte) — montado con `pieces: 40` el render registra 40 llamadas de dibujo y con `pieces: 12`, 12; `confettiPieces == 40` y `reducedConfettiPieces == 12`.
+- Determinismo — dos llamadas a `confettiLayout(n)` dan listas `==`; dos componentes con los mismos `plot` y `pieces` y los mismos `update` registran las mismas llamadas.
+- Diseño (tokens) — `confettiOrange == orange`, `confettiYellow == yellow`, `confettiGreen == plotValid`, `confettiRed == coral` y `confettiBlue == Color(0xFF4F8FB0)` (test con literales, como `ground_layer_test.dart`); `confettiColors` tiene esos cinco en ese orden; el diff de esta tarea en `lib/game/terrain/scene_colors.dart` agrega un solo literal de color, `0xFF4F8FB0` (`rg -c 0xFF4F8FB0` da 1).
+- Sin regresiones — `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -601,24 +763,32 @@ Crear `lib/game/building/confetti_component.dart`: `ConfettiComponent({required 
 
 ## T21 — `ConstructionSequence`: avance completo
 
-**Requisitos:** 2.1, 2.2, 2.3, 2.5, 6.3 (soporte: la grúa se va debajo del polvo en 5 → 6), 6.4, 7.3 (soporte: la secuencia quita sus piezas), 9.2 (soporte: el tiempo sale solo de `dt`)
-**Depende de:** T2, T15, T16, T18, T19
+**Requisitos:** 2.1, 2.2, 2.3, 2.5, 6.3 (soporte: la grúa se va debajo del polvo en 5 → 6 y el polvo la tapa), 6.4, 7.3 (soporte: la secuencia quita sus piezas), 9.2 (soporte: el tiempo sale solo de `dt`)
+**Depende de:** T2 (`sequenceFrame`, `SequenceStyle`), T14 (`setBounce`), T15 (`setBoomAngle`, `crane`), T18 (`TruckComponent`), T19 (`DustCloudComponent`)
 
 **Descripción:**
 
-Crear `lib/game/building/construction_sequence.dart` con `ConstructionSequence({required BuildingComponent building, required StageTransition kind, required BuildingStage to, required SequenceStyle style})` (design.md, `ConstructionSequence`). En `onMount` agrega al mundo (hermanos del edificio) un `TruckComponent` (si el tipo y el estilo lo usan) con prioridad `building.priority + 1` y un `DustCloudComponent` con prioridad `+ 2` y `coverHeight = max(stageTopHeight(building.stage), stageTopHeight(to))`. En `update(dt)` suma `t` (solo con `dt`; nunca con el reloj del sistema) y aplica `sequenceFrame(kind, style, t)`: camión (`apply`), polvo (`apply`), `building.setBounce`, `building.setBoomAngle`; en el primer cuadro con `stageSwapped` llama `building.showStage(to)`. Con `done`: deja escala 1 y pluma 0, quita camión y polvo y se quita a sí misma. Esta tarea cubre `advance` (`start` es el mismo cuadro; lo ejercita T26). Tests en `test/game/building/construction_sequence_test.dart` con un `FlameGame` y `game.update(dt)` en pasos de 10 ms.
+Crear `lib/game/building/construction_sequence.dart` con `ConstructionSequence extends Component` y la interfaz de design.md: `ConstructionSequence({required BuildingComponent building, required StageTransition kind, required BuildingStage to, required SequenceStyle style})` (`finishNow` llega en T24). `kind` y `to` se guardan como campos públicos `final` (`final StageTransition kind; final BuildingStage to;`): `HabitSiteComponent` lee `to` para calcular el estado de partida de cada cambio y los tests de T25–T26 leen `kind` y `to`. Esta tarea cubre `advance` con `style: full` (`start` usa el mismo cuadro; lo ejercita T26; la corrección, T22; el confeti, T23). Lo que hace:
+
+- **Constructor:** guarda `from = building.stage` (el estado antes del cambio; `null` en el inicio de obra). Se lee acá y no en `onMount`, así quien la crea justo después de un `finishNow` (T25) ya ve el estado final de la secuencia anterior.
+- **`onMount`:** agrega al mismo padre que el edificio (`building.parent`, el mundo; el edificio tiene que estar montado) un `TruckComponent(plot: building.plot)` (T18) con prioridad `building.priority + 1` y un `DustCloudComponent(plot: building.plot, from: from, to: to)` (T19) con prioridad `building.priority + 2` (`plot` es el campo que `BuildingComponent` ya tiene). En esta tarea el camión se agrega siempre: la regla de cuándo no hay camión la introduce T22 con su propio test rojo.
+- **`update(dt)`:** suma `t += dt` (solo con `dt`; nada de `DateTime`, `Stopwatch` ni reloj del sistema) y aplica `frame = sequenceFrame(kind, style, t)`: `truck.apply(frame.truckProgress!, frame.truckBedTilt)` si `truckProgress != null`; `dust.apply(frame.dustPhase, frame.dustSpread, frame.dustOpacity)`; `building.setBounce(frame.bounceX, frame.bounceY)`; `building.setBoomAngle(frame.boomAngle)`. La pluma gira solo cuando el estado nuevo tiene grúa sin filtro propio: el cambio de estado (1,1 s) llega antes del giro (1,3–1,9 s, T2), así a esa altura el edificio ya muestra `to` y tiene grúa solo si `to` la tiene, y `setBoomAngle` no hace nada sin grúa (T15). Un filtro con `stageHasCrane(to)` acá no tendría ningún test que lo haga fallar, por eso no se escribe. En el primer cuadro con `stageSwapped` llama `building.showStage(to)`, una sola vez.
+- **`done`:** en ese mismo `update`, `setBounce(1, 1)`, `setBoomAngle(0)`, quita camión y polvo (`removeFromParent`) y se quita a sí misma.
+
+Tests en `test/game/building/construction_sequence_test.dart`, grupo `advance`, con un `FlameGame`: el edificio en `Plot(7, 7)` se monta primero (`game.world.ensureAdd`), después la secuencia en el mundo, y se avanza con `game.update(0.01)` (pasos de 10 ms; el tiempo acumulado se cuenta en el test). Para contar las llamadas a `showStage` el test usa una subclase espía de `BuildingComponent` que cuenta y llama a `super` (la reutilizan T22–T24). "Hijos del mundo" son `game.world.children` tras un `game.update(0)` que procesa altas y bajas.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 2.1 — con `advance` de `structure` a `lowerFloors`: tras el primer `update` hay exactamente un `TruckComponent` y un `DustCloudComponent` en el mundo, por encima del edificio en prioridad.
-- 2.2 — a 1,09 s acumulados `building.stage == structure`.
-- 2.3 — a 1,11 s `building.stage == lowerFloors` y `showStage` se llamó una sola vez en toda la secuencia.
-- 2.1 (rebote) — dentro de 1,3–1,9 s la escala de la `Picture` llega a (1,012; 1,05) (±0,001) en algún paso.
-- 6.4 — en `foundations → structure` (la grúa aparece con el cambio a 1,1 s) y en `structure → lowerFloors`, la pluma alcanza 12° dentro de 1,3–1,9 s y vuelve a 0.
-- 6.3 / 6.4 (paso 5 → 6) — en `upperFloors → roofAndGlass` hay `CraneComponent` a 1,09 s y ninguna desde 1,11 s (se va debajo del polvo); la secuencia llega a `done` sin errores aunque `setBoomAngle` se llame sin grúa.
-- 2.5 — después de 1,9 s no hay `TruckComponent`, `DustCloudComponent` ni `ConstructionSequence` en el mundo; la escala es exactamente 1 y la pluma 0.
-- 9.2 (soporte) — sin `update` (juego en pausa) la secuencia no avanza: tras `game.pauseEngine()` y esperar, `building.stage` y las piezas no cambian; al reanudar sigue desde el mismo `t`.
-- Diseño — `flutter analyze` sin issues; los tests previos pasan.
+- 2.1 (piezas) — con `advance` de `structure` a `lowerFloors`, tras el primer `update`: en el mundo hay exactamente un `TruckComponent` con `priority == building.priority + 1` y un `DustCloudComponent` con `priority == building.priority + 2`; el polvo tiene `coverHeight == dustCoverHeight(structure, lowerFloors)` y `coverCrane` verdadero (T19).
+- 2.1 (camión y polvo siguen el cuadro) — a 0,5 s y a 1,0 s acumulados (`t` contado en el test), `truck.position` y `truck.bed.angle` son iguales (±0,01) a los de un `TruckComponent` de control en el mismo `plot` tras `apply` con `truckProgress` y `truckBedTilt` de `sequenceFrame(advance, full, t)`, y a 1,0 s la `position` es la de `apply(1, 0)` del control (estacionado); renderizar el polvo con el `SpyCanvas` de T5 no registra ningún `drawCircle` a 0,3 s (`none`) y registra al menos uno a 1,0 s (`peak`).
+- 2.2 — a 1,09 s `building.stage == structure` y `showStage` no se llamó.
+- 2.3 — a 1,11 s `building.stage == lowerFloors`; contando hasta el final de la secuencia, `showStage` se llamó exactamente una vez, con `lowerFloors`.
+- 2.1 (rebote) — el máximo de `building.stagePicture.scale` entre los pasos de 1,3–1,9 s es (1,012; 1,05) (±0,001), y antes de 1,3 s la escala es (1, 1).
+- 6.4 (giro) — en `foundations → structure` (la grúa nace con el cambio a 1,1 s) y en `structure → lowerFloors`: el máximo de `building.crane!.jib.angle` entre los pasos de 1,3–1,9 s es 12° (±0,1°) y en el último paso antes de `done` es menor que ese máximo (vuelve hacia 0).
+- 6.3 / 6.4 (paso 5 → 6) — en `upperFloors → roofAndGlass`: el polvo tiene `coverCrane` verdadero; a 1,09 s `building.crane` no es `null` y su `jib.angle == 0`; desde 1,11 s `building.crane` es `null` y no hay `CraneComponent` en el edificio; la secuencia llega a `done` sin lanzar.
+- 2.5 — tras el paso que cruza 1,9 s y un `game.update(0)`, en el mundo no hay `TruckComponent`, `DustCloudComponent` ni `ConstructionSequence`; `building.stage == lowerFloors`, `building.stagePicture.scale == Vector2(1, 1)` exactamente y `building.crane!.jib.angle == 0` exactamente.
+- 9.2 (soporte: tiempo solo de `dt`) — con la secuencia a 0,5 s, diez `game.update(0)` y una espera real (`await Future<void>.delayed(const Duration(milliseconds: 50))`) no cambian `building.stage`, `truck.position` ni `building.stagePicture.scale`; dos secuencias iguales en dos `FlameGame` separados (mismo `Plot(7, 7)`), una avanzada en pasos de 10 ms y otra en pasos de 50 ms, tienen la misma `truck.position` a 0,4 s (±0,01) y el mismo `building.stage` a 1,2 s; `rg "DateTime|Stopwatch" lib/game/building/construction_sequence.dart` no encuentra nada.
+- Diseño — una `ConstructionSequence(kind: advance, to: lowerFloors, ...)` expone `kind == advance` y `to == lowerFloors` desde fuera de la clase (campos públicos `final`); `rg "BuildingStage\.|stageHasCrane" lib/game/building/construction_sequence.dart` no encuentra nada (la regla de la grúa vive en `BuildingComponent`, T15); `construction_sequence.dart` no importa `flame_riverpod` ni providers; `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -627,18 +797,19 @@ Crear `lib/game/building/construction_sequence.dart` con `ConstructionSequence({
 ## T22 — `ConstructionSequence`: corrección sin camión
 
 **Requisitos:** 4.1, 4.2, 4.3
-**Depende de:** T3, T21
+**Depende de:** T3 (línea de tiempo de la corrección), T21
 
 **Descripción:**
 
-Hacer que `ConstructionSequence` con `kind: correction` no cree `TruckComponent` (`truckProgress` siempre `null`) y siga la línea de tiempo de 0,6 s de T3 (design.md, `ConstructionSequence`). Tests en `test/game/building/construction_sequence_test.dart`, grupo `correction`.
+Hacer que `ConstructionSequence` (T21) corra la corrección con `style: full` (design.md, `ConstructionSequence`; design-system, "Secuencias de cambio de estado", fila Corrección). Con el código de T21 la corrección falla: `onMount` agrega siempre un `TruckComponent`, y la corrección no tiene camión (4.2). El cambio: en `onMount`, agregar el camión solo si `sequenceFrame(kind, style, 0).truckProgress != null`. La regla sale de la línea de tiempo, sin listar tipos ni estilos: en la corrección (T3) y con `reduced` (T4) `truckProgress` es siempre `null`, así T28 no necesita otra condición. Lo demás (cambio de estado a 0,3 s, rebote al disiparse, limpieza a 0,6 s) ya lo da el bucle de T21 leyendo el cuadro de T3; sus criterios confirman que la corrección completa funciona en la escena. Tests en `test/game/building/construction_sequence_test.dart`, grupo `correction`, con el mismo armado y la misma subclase espía de T21. El test rojo de esta tarea es el de 4.2.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 4.1 — con `correction` de `lowerFloors` a `structure`: a 0,29 s `building.stage == lowerFloors`; a 0,31 s es `structure`; el rebote ocurre después del cambio.
-- 4.2 — en ningún paso de 10 ms hay un `TruckComponent` ni un `ConfettiComponent` en el mundo.
-- 4.3 — después de 0,6 s no hay `DustCloudComponent` ni `ConstructionSequence` en el mundo, la escala es 1 y `building.stage == structure`.
-- Diseño — `flutter analyze` sin issues; los tests previos pasan.
+- 4.2 — con `correction` de `lowerFloors` a `structure`: tras el primer `update` hay exactamente un `DustCloudComponent` con `priority == building.priority + 2` y `coverCrane` verdadero, y en ningún paso de 10 ms hasta el final hay un `TruckComponent` ni un `ConfettiComponent` en el mundo.
+- 4.1 — en esa corrección: a 0,29 s `building.stage == lowerFloors` y `showStage` no se llamó; a 0,31 s es `structure`; contando hasta el final, `showStage` se llamó exactamente una vez, con `structure`; `building.stagePicture.scale` es (1, 1) en todos los pasos hasta 0,3 s y su máximo entre 0,31 s y 0,6 s es (1,012; 1,05) (±0,001); `building.crane!.jib.angle == 0` en todos los pasos.
+- 4.3 — tras el paso que cruza 0,6 s y un `game.update(0)`, en el mundo no hay `DustCloudComponent` ni `ConstructionSequence`; `building.stage == structure`, `building.stagePicture.scale == Vector2(1, 1)` exactamente y `building.crane!.jib.angle == 0` exactamente.
+- Sin regresiones — los tests del grupo `advance` de T21 pasan sin cambiar expectativas (el avance sigue teniendo camión).
+- Diseño — `rg "StageTransition\." lib/game/building/construction_sequence.dart` no encuentra nada (la regla del camión sale de `truckProgress`, sin listar tipos); `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -646,20 +817,28 @@ Hacer que `ConstructionSequence` con `kind: correction` no cree `TruckComponent`
 
 ## T23 — `ConstructionSequence`: confeti solo en la inauguración
 
-**Requisitos:** 3.1, 3.4, 3.5
-**Depende de:** T20, T21
+**Requisitos:** 3.1, 3.4, 3.5, 2.5 (soporte: en la inauguración camión y polvo se van a 1,9 s aunque la secuencia siga), 8.3 (soporte: 12 piezas con `reduced`)
+**Depende de:** T4 (`done` de la inauguración reducida a 1,65 s), T20, T21, T22 (sin camión cuando `truckProgress` es `null`)
 
 **Descripción:**
 
-En `ConstructionSequence`, con el primer cuadro que marca `confettiStarted`, agregar al mundo un `ConfettiComponent` con prioridad `building.priority + 3` y `pieces: confettiPieces` (`reducedConfettiPieces` con `style: reduced`) (design.md, `ConfettiComponent`). El confeti dura 1,5 s desde 1,3 s (termina a 2,8 s); la secuencia de inauguración sigue montada hasta 2,8 s (`done` de T2), así `finishNow` (T24) siempre lo puede quitar (7.1) y nunca queda confeti suelto (design.md, `ConstructionSequence`). Camión y polvo se quitan igual a 1,9 s. Con `style: reduced` el mismo mecanismo, sin código aparte, da confeti desde 0,15 s y secuencia montada hasta 1,65 s (`done` de T4); lo prueba T28. Tests en `test/game/building/construction_sequence_test.dart`, grupo `inauguration`.
+Hacer que `ConstructionSequence` (T21–T22) corra la inauguración (design.md, `ConstructionSequence` y `ConfettiComponent`). Con el código de T22 la inauguración falla de dos formas: nunca sale confeti, y camión y polvo se quitan solo en `done`, que en la inauguración llega a 2,8 s (T2), mientras que el cuadro deja de tenerlos a 1,9 s. Tres cambios, todos leyendo el cuadro, sin listar tipos ni estilos:
+
+- **Confeti:** en el primer cuadro con `confettiStarted`, agregar al padre del edificio un `ConfettiComponent(plot: building.plot, pieces: ...)` con prioridad `building.priority + 3`, una sola vez; `pieces` es `confettiPieces` con `style: full` y `reducedConfettiPieces` con `reduced` (T20). El confeti cuenta su propio 1,5 s y se quita solo (T20).
+- **Camión y polvo antes de `done`:** en el primer cuadro con `truckProgress == null`, quitar el camión (si hay); en el primer cuadro con `stageSwapped` y `dustPhase == none`, quitar el polvo. Las referencias quedan en `null` al quitarlos, así la limpieza de `done` (T21) y `finishNow` (T24) no los quitan dos veces. En `advance`, `start` y `correction` esos cuadros coinciden con `done`, así T21 y T22 no cambian.
+- **`done`:** además de lo de T21, quitar el confeti si sigue montado (en la inauguración `done` y el fin del confeti caen a 2,8 s; quitar un componente que ya se quitó solo no lanza, T20). La secuencia sigue montada hasta 2,8 s, así `finishNow` (T24) siempre puede quitar el confeti (7.1) y nunca queda confeti suelto.
+
+Con `style: reduced` el mismo mecanismo da confeti de 12 piezas desde 0,15 s, polvo quitado a 0,3 s y secuencia montada hasta 1,65 s (`done` de T4); se prueba acá a nivel componente, y T28 lo prueba integrado con `reduceMotionProvider`. Tests en `test/game/building/construction_sequence_test.dart`, grupo `inauguration`, con el armado de T21 (pasos de `game.update(0.01)`, "hijos del mundo" tras un `game.update(0)`); para `start`, el edificio se monta sin estado (`BuildingComponent(plot: Plot(7, 7))`, T13). El test rojo es el de 3.1.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 3.1 — con `inauguration` de `roofAndGlass` a `inaugurated`: a 1,29 s no hay `ConfettiComponent`; a 1,31 s hay exactamente uno, con 40 piezas; el edificio ya está en `inaugurated`.
-- 3.4 — con `advance` (cualquier par) y `start` no aparece nunca un `ConfettiComponent` en pasos de 10 ms hasta 3 s.
-- 3.5 — a 2,7 s siguen montados el `ConfettiComponent` y la `ConstructionSequence`; después de 2,8 s no hay ninguno de los dos en el mundo.
-- 2.5 (sin regresión) — a 1,9 s ya no hay camión ni polvo aunque el confeti siga cayendo.
-- Diseño — `flutter analyze` sin issues; los tests previos pasan.
+- 3.1 — con `inauguration` de `roofAndGlass` a `inaugurated` y `full`: a 1,29 s no hay `ConfettiComponent` en el mundo; a 1,31 s hay exactamente uno, con `pieces == confettiPieces` y `priority == building.priority + 3`, y `building.stage == inaugurated`; en ningún paso hasta el final hay más de uno.
+- 2.5 (camión y polvo a 1,9 s) — en esa inauguración: a 1,89 s siguen el `TruckComponent` y el `DustCloudComponent`; tras el paso que cruza 1,9 s ya no hay ninguno de los dos, y siguen montados el `ConfettiComponent` y la `ConstructionSequence`; `building.stagePicture.scale == Vector2(1, 1)` exactamente desde ese paso.
+- 3.5 — en esa inauguración, a 2,79 s siguen montados el `ConfettiComponent` y la `ConstructionSequence`; tras el paso que cruza 2,8 s no hay `ConfettiComponent`, `ConstructionSequence`, `TruckComponent` ni `DustCloudComponent` en el mundo y `building.stage == inaugurated`.
+- 3.4 — con `advance` en cada uno de los 6 pares `N → N+1` desde `plotMarked` hasta `upperFloors → roofAndGlass`, y con `start` (edificio sin estado, `to: plotMarked`), ambos con `full`: en ningún paso de 10 ms hasta 3 s hay un `ConfettiComponent` en el mundo.
+- 8.3 / 3.5 (soporte, `reduced`) — `ConstructionSequence(inauguration, to: inaugurated, style: reduced)` sobre un edificio en `roofAndGlass`: nunca hay `TruckComponent`; a 0,14 s no hay `ConfettiComponent` y a 0,16 s hay exactamente uno, con `pieces == reducedConfettiPieces`; tras el paso que cruza 0,3 s no hay `DustCloudComponent`; a 1,64 s siguen el confeti y la secuencia y tras el paso que cruza 1,65 s no queda ninguno de los dos.
+- Sin regresiones — los grupos `advance` (T21) y `correction` (T22) pasan sin cambiar expectativas.
+- Diseño — `rg "StageTransition\." lib/game/building/construction_sequence.dart` no encuentra nada (cuándo sale el confeti y cuándo se van camión y polvo sale del cuadro, sin listar tipos); `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -668,19 +847,27 @@ En `ConstructionSequence`, con el primer cuadro que marca `confettiStarted`, agr
 ## T24 — `ConstructionSequence.finishNow`
 
 **Requisitos:** 7.1, 7.3
-**Depende de:** T22, T23
+**Depende de:** T21, T22 (su criterio de corrección), T23
 
 **Descripción:**
 
-Agregar `void finishNow()` a `ConstructionSequence` (design.md, `ConstructionSequence`): llama `building.showStage(to)` (si todavía no cambió), deja escala 1 y pluma 0, quita camión, polvo y confeti y se quita a sí misma, en el mismo frame. Llamarla dos veces o después de terminada no hace nada. Tests en `test/game/building/construction_sequence_test.dart`, grupo `finishNow`.
+Agregar `void finishNow()` a `ConstructionSequence` (T21–T23; design.md, `ConstructionSequence`). Todo pasa sincrónicamente dentro de la llamada (sin esperar un `update`), así quien crea la secuencia siguiente justo después (T25) lee en su constructor `from = building.stage` ya en el estado final:
+
+- **Estado final:** si todavía no hubo cuadro con `stageSwapped`, llama `building.showStage(to)` (y marca el cambio como hecho, así nunca se llama dos veces); `building.setBounce(1, 1)` y `building.setBoomAngle(0)`.
+- **Piezas:** quita (`removeFromParent`) camión, polvo y confeti solo si su referencia no es `null` y la pone en `null` (T23 ya deja en `null` camión y polvo quitados antes de `done`; el confeti que se quitó solo a 1,5 s se quita sin error, T20). Después se quita a sí misma.
+- **Terminada:** guarda una marca `finished`. Con la marca puesta, `finishNow` no hace nada (segunda llamada, o tras `done`, que también la pone), `update` no aplica más cuadros (así el `update` en que Flame procesa la baja no vuelve a tocar escala, pluma ni `showStage`) y `onMount` no agrega camión ni polvo y, si la secuencia sigue en el árbol, se quita (cubre `finishNow` sobre una secuencia agregada al mundo pero todavía no montada: dos cambios del store antes de un `update`, como el guardado fallido de 7.4 que T25 prueba como regresión).
+
+Tests en `test/game/building/construction_sequence_test.dart`, grupo `finishNow`, con el armado y la subclase espía de `showStage` de T21 (pasos de `game.update(0.01)`; "hijos del mundo" tras un `game.update(0)`). El test rojo es el primero de 7.1.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 7.1 — `finishNow()` a 0,5 s de un avance `structure → lowerFloors`: `building.stage == lowerFloors`, escala 1, pluma 0; después del siguiente `update` (para que Flame procese las bajas) no hay `TruckComponent`, `DustCloudComponent` ni `ConstructionSequence`.
-- 7.1 (confeti) — `finishNow()` a 1,5 s y a 2,2 s de una inauguración (la segunda, con camión y polvo ya quitados): después del siguiente `update` no queda ningún `ConfettiComponent` ni `ConstructionSequence`.
-- 7.1 (corrección) — `finishNow()` a 0,1 s de una corrección deja el estado `to`.
-- 7.3 (soporte) — `finishNow()` seguido de una secuencia nueva sobre el mismo edificio deja, tras un `update`, exactamente un `TruckComponent` y un `DustCloudComponent`.
-- Diseño — `finishNow()` repetido o tras `done` no lanza ni cambia el estado; `flutter analyze` sin issues; los tests previos pasan.
+- 7.1 (antes del cambio) — `finishNow()` a 0,5 s de un avance `structure → lowerFloors`: inmediatamente después, sin `update`, `building.stage == lowerFloors` y `showStage` se llamó exactamente una vez; tras un `game.update(0)` no hay `TruckComponent`, `DustCloudComponent` ni `ConstructionSequence` en el mundo.
+- 7.1 (en el rebote y el giro) — `finishNow()` a 1,5 s de un avance `structure → lowerFloors` (con escala y pluma fuera de reposo, verificado en el test antes de llamar): inmediatamente después `building.stagePicture.scale == Vector2(1, 1)` y `building.crane!.jib.angle == 0` exactamente; tras un `game.update(0.3)` (que cae en la ventana del rebote) siguen así, `showStage` sigue con una sola llamada y en el mundo no hay camión, polvo ni secuencia.
+- 7.1 (confeti) — en una inauguración `roofAndGlass → inaugurated` con `full`: `finishNow()` a 1,5 s (camión, polvo y confeti montados) y, en otro test, a 2,2 s (camión y polvo ya quitados por T23): `building.stage == inaugurated`, no lanza, y tras un `game.update(0)` no hay `ConfettiComponent`, `TruckComponent`, `DustCloudComponent` ni `ConstructionSequence` en el mundo.
+- 7.1 (corrección) — `finishNow()` a 0,1 s de una corrección `lowerFloors → structure`: `building.stage == structure` sin `update`; tras un `game.update(0)` no hay `DustCloudComponent` ni `ConstructionSequence`.
+- 7.1 (sin montar) — una secuencia de avance `structure → lowerFloors` agregada al mundo sin ningún `update` y `finishNow()` enseguida: `building.stage == lowerFloors`; tras un `game.update(0.01)` y un `game.update(0)` no hay `TruckComponent`, `DustCloudComponent` ni `ConstructionSequence` en el mundo.
+- 7.3 (soporte) — `finishNow()` a 0,5 s de un avance `structure → lowerFloors` seguido enseguida (sin `update` entre medio) de una `ConstructionSequence(advance, to: upperFloors, full)` nueva sobre el mismo edificio, agregada al mundo: tras un `game.update(0.01)` y un `game.update(0)` hay exactamente un `TruckComponent` y un `DustCloudComponent` en el mundo, con `coverHeight == dustCoverHeight(lowerFloors, upperFloors)` (la nueva parte del estado final de la anterior).
+- Diseño (idempotente) — `finishNow()` llamado dos veces seguidas, o después de que la secuencia llegó a `done` (tras 1,9 s de un avance), no lanza, no cambia `building.stage` ni llama `showStage` de nuevo; `flutter analyze` sin issues; los grupos `advance`, `correction` e `inauguration` (T21–T23) pasan sin cambiar expectativas.
 
 **Decision log:**
 
@@ -688,21 +875,39 @@ Agregar `void finishNow()` a `ConstructionSequence` (design.md, `ConstructionSeq
 
 ## T25 — `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia
 
-**Requisitos:** 1.2, 1.4, 2.1, 3.3, 4.1, 7.2 (saltos)
-**Depende de:** T1, T24
+**Requisitos:** 1.2, 1.4, 2.1, 3.3, 4.1, 7.1 (toque encimado en la escena), 7.2 (saltos y toque encimado); regresión sin fase roja propia: 3.2 (confeti repetido), 7.3 (toques seguidos), 7.4 (guardado fallido)
+**Depende de:** T1 (`transitionFor`), T17 (campo `_building` y `ref.listen(reduceMotionProvider, ...)` en `HabitSiteComponent`), T24 (`finishNow` sincrónico; con él, T21–T23)
 
 **Descripción:**
 
-Cambiar el `ref.listen` de `HabitSiteComponent` para que reaccione a **cada** cambio de `habitStoreProvider` (design.md, `HabitSiteComponent` (modificado)), salvo la creación (`previous == null`), que sigue como hoy hasta T26. Con un hábito guardado al montar, agrega `BuildingComponent(stage: habit.stage)` sin secuencia (como hoy). Ante cada cambio con edificio: `transitionFor(building.stage, habit.stage)`; `null` no hace nada; `jump` llama `showStage` directo; el resto llama `finishNow()` a la secuencia en curso (si hay) y agrega `ConstructionSequence(kind, to: habit.stage, style: SequenceStyle.full)` (el estilo `reduced` llega en T28). Tests en `test/game/plot/habit_site_component_test.dart` con `pumpCityGame`, `initialHabitProvider` con días pasados y `HabitStore.toggleToday()` (con `todayProvider`/`clockProvider` fijados para que hoy no sea un día ya cumplido).
+Reescribir el `ref.listen(habitStoreProvider, ...)` de `HabitSiteComponent` para que reaccione a **cada** cambio del store (design.md, `HabitSiteComponent` (modificado); Manejo de errores). La creación (`previous == null && habit != null`) sigue como hoy (limpia la parcela, centra la cámara, `_addBuilding` con `stage: habit.stage`) hasta T26. Con un hábito guardado al montar, `_addBuilding(saved)` como hoy, sin secuencia (1.2).
+
+- **Lo que se conserva de T17:** el campo `_building` que asigna `_addBuilding` es el único edificio (ningún cambio crea otro) y el `addToGameWidgetBuild(() => ref.listen(reduceMotionProvider, ...))` sigue registrado tal cual. Los dos `addToGameWidgetBuild` van antes de `super.onMount()`.
+- **Campo nuevo:** `ConstructionSequence? _sequence`, la última secuencia agregada.
+- **Cada cambio con edificio** (`habit != null`, `_building != null`, sin ser la creación): el estado de partida es `current = _sequence?.to ?? _building!.stage` (si la secuencia ya terminó sola, su `to` es igual a `building.stage`, T21; si está en curso, es el estado al que va a llegar). `kind = transitionFor(current, habit.stage)`:
+  - `null` → no hace nada: ni `finishNow` ni secuencia nueva (1.4; una secuencia en curso hacia ese mismo estado sigue).
+  - cualquier otro → `_sequence?.finishNow()` (sincrónico, T24: el edificio queda en el `to` de la anterior) y `_sequence = null`; después, si `jump`, `_building!.showStage(habit.stage)`; si no, `_sequence = ConstructionSequence(building: _building!, kind: kind, to: habit.stage, style: SequenceStyle.full)` agregada a `game.world` (el padre del edificio). El estilo `reduced` llega en T28.
+
+Por qué `current` sale de la secuencia y no de `building.stage` (diseño literal): con una secuencia de avance en curso antes del cambio a 1,1 s, `building.stage` todavía es N; un hábito republicado con los mismos días (N+1) daría `advance` otra vez y cortaría la animación (1.4), y un destildar o un guardado fallido que vuelve a N daría `null` y la secuencia terminaría igual en N+1 (7.2, 7.4). Desde el `to` de la secuencia los dos casos salen bien.
+
+Regresión (absorbe la antigua T27, que no tenía un test que pudiera fallar primero): con el listener de arriba ya salen bien el guardado fallido (7.4: el store publica 4 días y vuelve a 3, que es un segundo cambio con el avance en curso, o agregado y todavía sin montar si falla antes de un `update`, caso "sin montar" de T24), los toques seguidos (7.3: cada toque es un cambio más con `finishNow`) y el confeti repetido (3.2: 7 → 6 → 7 son una corrección y una inauguración nuevas, T23). Estos tests se escriben después de que pase el rojo de esta tarea y deben pasar sin tocar el código; si alguno falla, el arreglo va en esta misma rama de cambios. El guardado fallido se arma con `FakeHabitRepository.failNext` (falla antes del primer `update`) y con `pending = Completer<void>()` y `completeError(const HabitStorageException('test'))` (falla con el avance corriendo); el `Future` de `toggleToday()` termina con `HabitStorageException` (lo relanza el store) y el test lo espera con `expectLater(future, throwsA(isA<HabitStorageException>()))`.
+
+Tests en `test/game/plot/habit_site_component_test.dart`, grupo `stage changes`, con `pumpCityGame` y overrides de `habitRepositoryProvider` (`FakeHabitRepository`), `initialHabitProvider` (`Habit.restore` con N fechas de ayer hacia atrás respecto de un `now` fijo) y `clockProvider.overrideWithValue(() => now)` (así hoy no es un día cumplido y `toggleToday()` tilda). Tras montar, un `tester.pump()` (el edificio se monta un cuadro después, como el test 1.3 existente). Tras cada cambio del store, `game.update(0)` (procesa el alta) y después pasos de `game.update(0.01)`, con el tiempo contado en el test. Los saltos y las republicaciones se hacen con `container.read(habitStoreProvider.notifier).state = ...` (setter `@visibleForTesting`, Riverpod 3.5.0; `Habit` no redefine `==`, así otra instancia siempre notifica). "En el mundo" = `game.world.children` tras un `game.update(0)`. El test rojo es el de 2.1: con el listener actual, que solo reacciona a la creación (`previous == null && habit != null`), tildar no crea ninguna `ConstructionSequence`. Los de 1.2 / 3.3 y 1.4 (sin secuencia) ya pasan hoy y quedan como guardas de lo que la rama nueva no debe romper.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 1.2 / 3.3 — con un hábito guardado con N días (probado con 0, 3 y 7): el edificio aparece en el estado N y no hay `ConstructionSequence`, `TruckComponent`, `DustCloudComponent` ni `ConfettiComponent` en el mundo, ni después de 3 s de `update`.
-- 2.1 — con 3 días guardados, `toggleToday()` crea una `ConstructionSequence` de `advance` hacia `lowerFloors`; tras 1,9 s el edificio está en `lowerFloors` y no hay secuencia.
-- 4.1 — tras lo anterior, `toggleToday()` otra vez (destildar) crea una corrección; tras 0,6 s el edificio está en `structure` y nunca apareció un camión.
-- 1.4 — publicar en el store un hábito **nuevo** (otra instancia, así Riverpod notifica) con los mismos días cumplidos no crea secuencia ni llama `showStage`; y avanzar `todayProvider` al día siguiente (con `clockProvider` falso) tampoco.
-- 7.2 (salto) — publicar un hábito con 2 días más (con `state =` directo en el test) cambia el estado al instante, sin secuencia.
-- Diseño — fuera de una secuencia, `building.stage == habit.stage` en todos los casos; `flutter analyze` sin issues; los tests previos pasan.
+- 1.2 / 3.3 — con un hábito guardado de N días, N en 0, 3 y 7: el edificio está en `stageFor(N)` (`plotMarked`, `structure`, `inaugurated`) y en el mundo no hay `ConstructionSequence`, `TruckComponent`, `DustCloudComponent` ni `ConfettiComponent`, ni al montar ni después de 3 s en pasos de 10 ms.
+- 2.1 — con 3 días, `toggleToday()`: en el mundo hay exactamente una `ConstructionSequence` con `kind == advance` y `to == lowerFloors` y un `TruckComponent`; tras el paso que cruza 1,9 s, el edificio (la misma instancia de antes) está en `lowerFloors` y no queda secuencia, camión ni polvo.
+- 4.1 — a continuación, `toggleToday()` otra vez (destildar): una `ConstructionSequence` con `kind == correction` y `to == structure`; en ningún paso hasta 0,6 s hay `TruckComponent`; tras el paso que cruza 0,6 s el edificio está en `structure` y no queda secuencia.
+- 1.4 (sin secuencia) — con 3 días, publicar otra instancia de `Habit.restore` con las mismas fechas: el edificio sigue siendo la misma instancia, en `structure`, y no aparece `ConstructionSequence` ni `TruckComponent`, ni tras 1 s de pasos.
+- 1.4 (con secuencia en curso) — con 3 días, `toggleToday()` y, a 0,5 s, publicar otra instancia con las mismas 4 fechas: la `ConstructionSequence` del mundo es la misma instancia de antes (no se terminó ni se reemplazó), `building.stage` sigue en `structure` a 0,5 s y a 1,09 s, y la secuencia termina normal (en `lowerFloors` tras el paso que cruza 1,9 s).
+- 7.1 / 7.2 (toque encimado) — con 3 días, `toggleToday()` y, a 0,5 s, `toggleToday()` (destildar): inmediatamente después, sin `update`, `building.stage == lowerFloors` (`finishNow` de la anterior); tras `game.update(0)` hay exactamente una `ConstructionSequence`, con `kind == correction` y `to == structure`, y ningún `TruckComponent`; tras 0,6 s más el edificio está en `structure == habit.stage` y no queda secuencia.
+- 7.2 (salto) — con 3 días, publicar un hábito con 5 fechas: `building.stage == upperFloors` inmediatamente, sin `update`, y en el mundo no hay `ConstructionSequence`; publicar después uno con 3 fechas: `structure` al instante, sin secuencia. Con una secuencia de avance en curso (`toggleToday()` desde 3 días, a 0,5 s), publicar uno con 6 fechas: `building.stage == roofAndGlass` al instante, tras `game.update(0)` no hay secuencia, camión ni polvo, y sigue en `roofAndGlass` tras 2 s de pasos.
+- 7.3 (regresión) — con 3 días, `toggleToday()`, a 0,2 s `toggleToday()` (destildar) y a 0,4 s `toggleToday()` (tildar): en ningún paso de 10 ms hay en el mundo más de un `TruckComponent`, más de un `DustCloudComponent` ni más de una `ConstructionSequence`; cuando termina la última secuencia, `building.stage == lowerFloors == habit.stage`.
+- 7.4 (regresión, falla antes del primer `update`) — con 3 días y `failNext = true`, `toggleToday()` y esperar su `Future` (termina con `HabitStorageException`) sin `update` entre medio: el store volvió a 3 días y `building.stage == lowerFloors` (el avance terminó con `finishNow` sin haberse montado); tras un `game.update(0.01)` y un `game.update(0)` hay exactamente una `ConstructionSequence`, con `kind == correction` y `to == structure`; en ningún paso hasta 0,6 s hay `TruckComponent`; tras el paso que cruza 0,6 s el edificio está en `structure` y no queda secuencia ni polvo.
+- 7.4 (regresión, falla con el avance en curso) — con 3 días y `pending = Completer<void>()`, `toggleToday()`; a 0,5 s, `pending.completeError(const HabitStorageException('test'))` y esperar el `Future` (termina con `HabitStorageException`): sin `update` entre medio, `building.stage == lowerFloors`; tras `game.update(0)` hay exactamente una `ConstructionSequence` (`correction`, `to == structure`) y ningún `TruckComponent`; tras 0,6 s más el edificio está en `structure == habit.stage` y no queda secuencia, camión ni polvo.
+- 3.2 (regresión) — con 6 días pasados, `toggleToday()` (inauguración): tras el paso que cruza 1,3 s hay un `ConfettiComponent`; tras 3 s no queda confeti ni secuencia y el edificio está en `inaugurated`. `toggleToday()` (destildar, corrección): en ningún paso hasta 1 s hay `ConfettiComponent` y el edificio termina en `roofAndGlass`. `toggleToday()` otra vez: tras el paso que cruza 1,3 s hay de nuevo exactamente un `ConfettiComponent` y, tras 3 s, `building.stage == inaugurated == habit.stage`.
+- Diseño — en todos los criterios anteriores, cuando no hay secuencia en el mundo, `building.stage == habit.stage` y hay exactamente un `BuildingComponent`; los tests del grupo `reduce motion` de T17 y los existentes del archivo (incluido `expectOneBuildingOnPlot` tras crear, que cambia recién en T26) pasan sin cambiar expectativas; `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -710,62 +915,60 @@ Cambiar el `ref.listen` de `HabitSiteComponent` para que reaccione a **cada** ca
 
 ## T26 — `HabitSiteComponent`: inicio de obra al crear el hábito
 
-**Requisitos:** 5.1, 5.2, 5.3
-**Depende de:** T25
+**Requisitos:** 5.1, 5.2, 5.3, 3.4 (soporte: el inicio no lanza confeti en la escena)
+**Depende de:** T13 (`BuildingComponent` sin estado no dibuja), T17 (`_addBuilding` con `reduceMotion`), T23 (con `start`, camión y polvo se van en `done`, sin confeti), T25 (campos `_building` y `_sequence`; con él, T21 y sus campos públicos `kind` y `to`)
 
 **Descripción:**
 
-En la creación (`previous == null && habit != null`), `HabitSiteComponent` primero limpia la parcela y centra la cámara (como hoy), después agrega `BuildingComponent(plot: habit.plot)` **sin estado** y arranca `ConstructionSequence(start, to: plotMarked, style: full)` (design.md, `HabitSiteComponent`). Actualizar los tests que hoy esperan `plotMarked` justo después de crear: `expectOneBuildingOnPlot` en `test/game/plot/habit_site_component_test.dart` y los de `test/ui/city_app_test.dart` (~línea 424, "creating the habit shows building and badge"), que pasan a avanzar 1,9 s antes de comprobar el estado (el de la línea ~454 es hábito guardado y no cambia).
+Cambiar la rama de creación (`previous == null && habit != null`) del `ref.listen(habitStoreProvider, ...)` de `HabitSiteComponent` (design.md, `HabitSiteComponent` (modificado): "En `start` primero retira los árboles y centra la cámara y agrega el edificio vacío"). Hoy (tras T25) agrega el edificio ya en `habit.stage`; con eso el test rojo de 5.2 falla, porque el edificio nace en `plotMarked`. El cambio:
+
+- `_addBuilding` pasa a recibir `(Plot plot, BuildingStage? stage)` y conserva lo de T17 (asigna `_building` y le pone `reduceMotion = ref.read(reduceMotionProvider)`); el montaje con hábito guardado lo llama con `(saved.plot, saved.stage)`, sin cambios de comportamiento.
+- En la creación, en este orden: `clearPlot` y `centerOnPlot` (como hoy); `_addBuilding(habit.plot, null)` (edificio **sin estado**); y `_sequence = ConstructionSequence(building: _building!, kind: StageTransition.start, to: habit.stage, style: SequenceStyle.full)` agregada a `game.world` **después** del edificio (un hábito recién creado tiene 0 días, así `habit.stage == plotMarked` y `transitionFor(null, plotMarked) == start`, T1). El estilo `reduced` llega en T28.
+- Las ramas de cambio de T25 no se tocan: un cambio posterior parte de `_sequence?.to ?? _building!.stage`, así tildar durante el inicio en curso parte de `plotMarked`.
+
+Tests en `test/game/plot/habit_site_component_test.dart`, grupo `start` (nuevo), con el `pumpGame` y el `createHabit` existentes; tras `createHabit` y `tester.pump()`, `game.update(0)` (procesa las altas) y después pasos de `game.update(0.01)`, con el tiempo contado en el test. "En el mundo" = `game.world.children` tras un `game.update(0)`. El test rojo es el de 5.2.
+
+Tests existentes que hoy esperan `plotMarked` justo después de crear y pasan a avanzar el inicio completo (`game.update(0)` y pasos de `game.update(0.01)` hasta cruzar 1,9 s) antes de sus expectativas, que no cambian:
+
+- `habit_site_component_test.dart`, "1.2 creating the habit adds one building on its plot": avanza antes de `expectOneBuildingOnPlot`. El helper no cambia y "1.3 a saved habit shows its building on mount" tampoco (hábito guardado: `plotMarked` al montar, sin secuencia).
+- `test/ui/city_app_test.dart`, "1.2 / 2.2: creating the habit shows building and badge" (~línea 410): avanza con el `game` que devuelve `pumpCityApp` después de `createWithTaps` y antes de `building.stage == plotMarked`. "1.3 / 4.2: a saved habit opens with building and badge" no cambia.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 5.1 — tras crear el hábito: los árboles de la parcela ya no están, la cámara está centrada en la parcela (tests existentes 6.5 y 6.6 siguen pasando), hay un `BuildingComponent` y una `ConstructionSequence` de tipo `start`, y aparece un `TruckComponent`.
-- 5.2 — a 1,09 s de la creación `building.stage == null` y el edificio no dibuja nada.
-- 5.3 — después de 1,9 s `building.stage == plotMarked`, no hay secuencia, camión ni polvo, y no salió confeti.
-- Sin regresiones — un guardado que falla al crear no agrega edificio ni secuencia (test existente); el badge sigue apareciendo al crear (`city_app_test.dart`); `flutter analyze` sin issues; los tests previos pasan.
+- 5.1 — tras crear el hábito y el primer `game.update(0)`: no hay `DecorComponent` que toque la parcela, la cámara está centrada en ella (los tests 6.5 y 6.6 siguen pasando sin cambios), y en el mundo hay exactamente un `BuildingComponent` (en `habit.plot`), exactamente una `ConstructionSequence` con `kind == start` y `to == plotMarked`, y tras el primer paso de 10 ms exactamente un `TruckComponent` y un `DustCloudComponent`; `tester.takeException()` es `null`.
+- 5.2 — inmediatamente tras crear (sin `update`) y a 0,5 s y 1,09 s: `building.stage == null`, `building.stagePicture.stage == null`, `building.crane == null` y `building.workers == null` (con `stage == null` el edificio no hace ninguna llamada al canvas, T13).
+- 5.3 — a 1,11 s `building.stage == plotMarked`; tras el paso que cruza 1,9 s y un `game.update(0)`: el edificio es la misma instancia del primer cuadro, `building.stage == plotMarked == habit.stage`, `building.workers != null`, hay exactamente un `BuildingComponent` y en el mundo no hay `ConstructionSequence`, `TruckComponent` ni `DustCloudComponent`.
+- 3.4 (soporte) — en ningún paso de 10 ms desde la creación hasta 3 s hay un `ConfettiComponent` en el mundo.
+- Sin regresiones — "7.2 a failed save adds no building" y "7.2 a failed save leaves the scene as it was" pasan sin cambios y además, tras un `game.update(0)`, no hay `ConstructionSequence` ni `TruckComponent` en el mundo; los dos tests de creación de la lista de arriba pasan con sus expectativas originales (incluido el badge en `city_app_test.dart`); los grupos `stage changes` (T25) y `reduce motion` (T17) pasan sin cambiar expectativas; `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
 **Outcome:**
 
-## T27 — `HabitSiteComponent`: toques encimados, guardado fallido y confeti repetido
+## T27 — Eliminada (fusionada en T25)
 
-**Requisitos:** 3.2, 7.1, 7.2, 7.3, 7.4
-**Depende de:** T26
-
-**Descripción:**
-
-Tests de integración en `test/game/plot/habit_site_component_test.dart`, grupo `interruptions`, sobre el comportamiento armado en T24–T26 (design.md, Manejo de errores y Flujo de datos, "Falla el guardado"). Si alguno falla, el arreglo va en `HabitSiteComponent` (guardar la secuencia en curso, llamar `finishNow` antes de agregar la nueva). Usa `FakeHabitRepository.failNext` y `pending` para el guardado que falla.
-
-**Criterios de aceptación (trazados desde requirements.md):**
-
-- 7.1 — con 3 días, tildar y, a 0,5 s, destildar: la secuencia de avance termina al instante (el edificio pasa por `lowerFloors`) y arranca una corrección; en ese momento no hay camión.
-- 7.3 — tildar, destildar y tildar con 0,2 s entre toques: en ningún paso de 10 ms hay más de un `TruckComponent`, más de un `DustCloudComponent` ni más de una `ConstructionSequence`.
-- 7.2 — después de cualquiera de las series anteriores y de que terminen las secuencias, `building.stage == habit.stage`.
-- 7.4 — con 3 días y `failNext`, tildar: el store publica 4 días (avance) y al fallar el guardado vuelve a 3; el edificio termina en `structure` tras una corrección, y no queda camión ni polvo.
-- 3.2 — con 6 días pasados: tildar (inauguración, confeti); esperar 3 s; destildar (corrección, sin confeti); esperar 1 s; tildar otra vez: aparece de nuevo un `ConfettiComponent`.
-- Diseño — `flutter analyze` sin issues; los tests previos pasan.
-
-**Decision log:**
-
-**Outcome:**
+Se quitó al iterarla: ninguno de sus casos podía fallar primero. Con el listener de T25 (`current = _sequence?.to ?? _building!.stage`, `finishNow` y secuencia nueva en cada cambio) y `finishNow` de T24 ya salen bien el toque encimado (7.1, que T25 ya prueba), los toques seguidos (7.3), el guardado fallido (7.4) y el confeti repetido (3.2); el "arreglo" que proponía (guardar la secuencia y llamar `finishNow`) es lo que implementa T25. Sus casos pasaron a T25 como criterios de regresión. El ID no se reutiliza para no renumerar el resto.
 
 ## T28 — `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento"
 
-**Requisitos:** 8.1, 8.3, 3.5 (la inauguración reducida dura 1,65 s)
-**Depende de:** T4, T17, T27
+**Requisitos:** 8.1, 8.3, 3.5 (la inauguración reducida dura 1,65 s, en la escena)
+**Depende de:** T17 (`reduceMotionProvider` y su lectura en `HabitSiteComponent`), T23 (con `reduced`, `ConstructionSequence` ya da: sin camión por T22, confeti de 12 piezas y `done` a 1,65 s por T4), T25 (rama de cambios, hoy con `SequenceStyle.full` fijo), T26 (rama de creación, hoy con `SequenceStyle.full` fijo)
 
 **Descripción:**
 
-`HabitSiteComponent` lee `reduceMotionProvider` al arrancar cada secuencia y pasa `SequenceStyle.reduced` o `full` (design.md, `reduceMotionProvider` y `ReduceMotionSync`). Una secuencia ya en curso no cambia de estilo si el provider cambia a mitad. Tests en `test/game/plot/habit_site_component_test.dart`, grupo `reduce motion`, fijando el provider con `containerOf(tester).read(reduceMotionProvider.notifier).set(true)`.
+Conectar `reduceMotionProvider` con el estilo de cada secuencia (design.md, `reduceMotionProvider` y `ReduceMotionSync`: "La secuencia lee el provider al arrancar"). En los dos únicos puntos de `HabitSiteComponent` que crean una `ConstructionSequence` — la rama de cambios (T25) y la creación (T26) — reemplazar `style: SequenceStyle.full` por `ref.read(reduceMotionProvider) ? SequenceStyle.reduced : SequenceStyle.full`, leído al crear la secuencia. Nada más cambia: los saltos siguen con `showStage` directo, el estado de partida sigue siendo `_sequence?.to ?? _building!.stage` y `finishNow` igual; `ConstructionSequence` ya resuelve `reduced` por sí sola (T22–T23). Como el estilo se fija en el constructor, una secuencia en curso no cambia de estilo si el provider cambia a mitad. El test rojo es el de 8.1 (avance): con el código de T25 aparece el camión.
+
+Tests en `test/game/plot/habit_site_component_test.dart`, grupo `reduce motion` (existe desde T17). Para tildar y destildar, el armado de T25 (`pumpCityGame`, `FakeHabitRepository`, `initialHabitProvider` con N fechas de ayer hacia atrás, `clockProvider` fijo, un `tester.pump()` tras montar, `game.update(0)` tras cada cambio del store y pasos de `game.update(0.01)` con el tiempo contado en el test); para crear, el armado de T26 (`pumpGame` y `createHabit`). El provider se fija con `containerOf(tester).read(reduceMotionProvider.notifier).set(...)` antes del cambio del store. "En el mundo" = `game.world.children` tras un `game.update(0)`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 8.1 — con el provider en `true` y 3 días, tildar: nunca aparece un `TruckComponent`, la escala del edificio es siempre 1, la pluma queda en 0, y a 0,3 s el edificio está en `lowerFloors` sin secuencia ni polvo. Destildar: lo mismo en 0,3 s hacia `structure`. Crear el hábito: inicio en 0,3 s sin camión.
-- 8.3 — con el provider en `true` y 6 días, tildar: a 0,14 s no hay `ConfettiComponent` y a 0,16 s hay exactamente uno, de 12 piezas; nunca aparece un `TruckComponent`.
-- 8.3 / 3.5 (duración reducida) — en esa inauguración, a 1,6 s siguen montados el `ConfettiComponent` y la `ConstructionSequence`; después de 1,65 s no hay ninguno de los dos y el edificio está en `inaugurated`.
-- 8.1 (sin regresión) — con el provider en `false`, tildar sigue mostrando el camión.
-- Diseño — `flutter analyze` sin issues; los tests previos pasan.
+- 8.1 (avance) — con el provider en `true` y 3 días, `toggleToday()`: en el mundo hay exactamente una `ConstructionSequence` con `kind == advance` y `to == lowerFloors`; en ningún paso de 10 ms hasta 0,5 s hay un `TruckComponent`; en todos esos pasos `building.stagePicture.scale == Vector2(1, 1)` y `building.crane!.jib.angle == 0`; a 0,14 s `building.stage == structure` y a 0,16 s `lowerFloors`; tras el paso que cruza 0,3 s no hay `ConstructionSequence` ni `DustCloudComponent` y `building.stage == lowerFloors == habit.stage`.
+- 8.1 (corrección) — a continuación, `toggleToday()` (destildar): una `ConstructionSequence` con `kind == correction` y `to == structure`; ningún `TruckComponent` y la escala en (1, 1) en todos los pasos; tras el paso que cruza 0,3 s (la corrección `full` seguiría hasta 0,6 s) no hay `ConstructionSequence` ni `DustCloudComponent` y el edificio está en `structure`.
+- 8.1 (inicio) — con el provider en `true`, crear el hábito: una `ConstructionSequence` con `kind == start` y `to == plotMarked`; en ningún paso hasta 0,5 s hay un `TruckComponent`; a 0,14 s `building.stage == null` y a 0,16 s `plotMarked`, con `building.workers!.reduceMotion == true`; tras el paso que cruza 0,3 s no hay `ConstructionSequence` ni `DustCloudComponent`.
+- 8.3 — con el provider en `true` y 6 días, `toggleToday()`: una `ConstructionSequence` con `kind == inauguration`; en ningún paso hasta 2 s hay un `TruckComponent`; a 0,14 s no hay `ConfettiComponent` y a 0,16 s hay exactamente uno, con `pieces == reducedConfettiPieces`.
+- 8.3 / 3.5 (duración reducida) — en esa inauguración, a 1,64 s siguen montados el `ConfettiComponent` y la `ConstructionSequence`; tras el paso que cruza 1,65 s no hay ninguno de los dos y `building.stage == inaugurated == habit.stage`.
+- Diseño (estilo fijado al arrancar) — con el provider en `false` y 3 días, `toggleToday()` y, a 0,2 s, `set(true)`: el `TruckComponent` sigue en el mundo, a 1,09 s `building.stage == structure`, a 1,11 s `lowerFloors`, y tras el paso que cruza 1,9 s no queda secuencia. A la inversa, con el provider en `true`, `toggleToday()` y a 0,1 s `set(false)`: nunca aparece un `TruckComponent` y tras el paso que cruza 0,3 s no queda secuencia.
+- 8.1 (sin regresión) — con el provider en `false` (por defecto), los grupos `stage changes` (T25, el avance sigue con camión) y `start` (T26) y los tests de T17 del grupo `reduce motion` pasan sin cambiar expectativas; `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -773,18 +976,23 @@ Tests de integración en `test/game/plot/habit_site_component_test.dart`, grupo 
 
 ## T29 — `ReduceMotionSync` en `CityApp`
 
-**Requisitos:** 8.1, 8.2 (soporte: el dato llega del sistema)
-**Depende de:** T17
+**Requisitos:** 8.1, 8.2, 8.3 (soporte las tres: "reducir movimiento activo en el sistema" llega a `reduceMotionProvider`)
+**Depende de:** T17 (`reduceMotionProvider` con `set(bool)`)
 
 **Descripción:**
 
-Crear `lib/ui/reduce_motion_sync.dart`: `ReduceMotionSync`, `ConsumerStatefulWidget` sin dibujo propio que envuelve a su hijo y en `didChangeDependencies` publica `MediaQuery.disableAnimationsOf(context)` en `reduceMotionProvider` (design.md, `ReduceMotionSync`). En `CityApp`, envolver el `RiverpodAwareGameWidget` (dentro del `MaterialApp`, para tener `MediaQuery`). Tests en `test/ui/reduce_motion_sync_test.dart` (con `MediaQuery(data: MediaQueryData(disableAnimations: ...))` y `ProviderScope`) y uno en `test/ui/city_app_test.dart`.
+Crear `lib/ui/reduce_motion_sync.dart` con `ReduceMotionSync`, `ConsumerStatefulWidget` con `final Widget child` (design.md, `reduceMotionProvider` y `ReduceMotionSync`). `build` devuelve `widget.child` tal cual: no dibuja nada propio. En `didChangeDependencies` lee `MediaQuery.disableAnimationsOf(context)` (se suscribe solo a ese dato del `MediaQuery`) y lo publica en `reduceMotionProvider` con `ref.read(reduceMotionProvider.notifier).set(value)`, **diferido a `WidgetsBinding.instance.addPostFrameCallback`** (con `if (!mounted) return;` dentro). El diferido es obligatorio: flutter_riverpod 3.5.0 no deja modificar un provider dentro de `didChangeDependencies` (lanza "Tried to modify a provider while the widget tree was building.", `provider_scope.dart`); el callback corre al final del mismo cuadro, así que el valor está publicado al terminar el `pump` que lo leyó. Un `set` con el mismo valor no notifica (T17).
+
+En `CityApp`, envolver solo el `RiverpodAwareGameWidget` del `Stack`: `ReduceMotionSync(child: RiverpodAwareGameWidget(key: _gameKey, game: _game))`. Queda dentro del `MaterialApp`, que es quien arma el `MediaQuery` desde `platformDispatcher.accessibilityFeatures`, y debajo del `ProviderScope`.
+
+El test rojo es el primero de `test/ui/reduce_motion_sync_test.dart` (el archivo de `lib/ui/` todavía no existe). Armado: `ProviderScope(child: MediaQuery(data: MediaQueryData(disableAnimations: ...), child: ReduceMotionSync(child: const SizedBox(key: ...))))`, con el `MediaQuery` cambiado reconstruyendo el árbol con otro valor; el container se toma con `ProviderScope.containerOf(tester.element(find.byType(ReduceMotionSync)))`. El de `test/ui/city_app_test.dart` usa `pumpCityApp`, `containerOf(tester)` y `tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true)` antes de montar, con `addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue)`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 8.1 / 8.2 (soporte) — con `disableAnimations: true` el provider vale `true` después del primer `pump`; al cambiar el `MediaQuery` a `false` y volver a `pump`, vale `false`.
-- Diseño — `ReduceMotionSync` no agrega nada visible (su hijo se dibuja igual, sin widgets de dibujo propios); en `CityApp` con `tester.platformDispatcher.accessibilityFeaturesTestValue` con `disableAnimations` activo, el provider vale `true`.
-- Diseño (capas) — `lib/game/` no importa `reduce_motion_sync.dart`; `flutter analyze` sin issues; los tests previos pasan.
+- 8.1 / 8.2 / 8.3 (soporte, publicación) — con `disableAnimations: true`, tras el primer `tester.pump`, `reduceMotionProvider` vale `true` y `tester.takeException()` es `null` (una publicación sincrónica en `didChangeDependencies` haría fallar este punto); al reconstruir con `disableAnimations: false` y un `pump`, vale `false`; al volver a `true` y un `pump`, `true` otra vez.
+- Diseño (sin dibujo propio) — el único hijo del elemento de `ReduceMotionSync` (`visitChildren`) es el elemento del `SizedBox` pasado, `identical` al `child` dado; `find.descendant(of: find.byType(ReduceMotionSync), matching: find.byType(SizedBox))` encuentra exactamente uno.
+- Diseño (en `CityApp`) — con `FakeAccessibilityFeatures(disableAnimations: true)` y `pumpCityApp`, `containerOf(tester).read(reduceMotionProvider)` es `true` y hay exactamente un `ReduceMotionSync`, ancestro del `RiverpodAwareGameWidget<CityGame>`; sin el valor de prueba (por defecto), el provider es `false`. Los tests existentes de `city_app_test.dart` (incluido "the city scene fills the whole screen") pasan sin cambiar expectativas.
+- Diseño (capas) — `lib/game/` no importa nada de `lib/ui/` (en particular `reduce_motion_sync.dart`); `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -792,8 +1000,8 @@ Crear `lib/ui/reduce_motion_sync.dart`: `ReduceMotionSync`, `ConsumerStatefulWid
 
 ## T30 — Verificación manual en el A55
 
-**Requisitos:** 9.1, 9.2 (y, en el dispositivo, lo que los tests no ven: 1.1, 1.2, 2.1–2.6, 3.1–3.3, 4.1, 5.1, 6.1–6.4, 7.1, 7.4, 8.1–8.3)
-**Depende de:** T1–T29
+**Requisitos:** 9.1, 9.2 (y, en el dispositivo, lo que los tests no ven: 1.1, 1.2, 2.1–2.6, 3.1–3.3, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3)
+**Depende de:** T1–T26, T28, T29 (T27 fue eliminada)
 
 **Descripción:**
 
@@ -801,28 +1009,31 @@ Tarea sin test automático (requirements.md, Requirement 9; design.md, Estrategi
 
 Antes de empezar:
 
-- **Hábito precargado con fechas pasadas (cambio temporal, sin commitear).** En `lib/main.dart`, una constante `const _preloadDays = -1;` y, si es `>= 0` y hay hábito guardado, reemplazar el `initialHabitProvider` por `Habit.restore(...)` del hábito guardado con `_preloadDays` fechas: de ayer hacia atrás (`CalendarDate.fromLocal(DateTime.now())` menos 1, 2, …). Cambiar el valor y hacer hot restart (`R`) para abrir con N días. Se deshace al final con `git checkout -- lib/main.dart`.
+- **Hábito precargado con fechas pasadas (cambio temporal, sin commitear).** En `lib/main.dart`, una constante `const _preloadDays = -1;` y, si es `>= 0` y hay hábito guardado, reemplazar el `initialHabitProvider` por `Habit.restore(...)` del hábito guardado con `_preloadDays` fechas: de ayer hacia atrás (`CalendarDate.fromLocal(DateTime.now())` menos 1, 2, …). Cambiar el valor y volver a lanzar `flutter run --profile` para abrir con N días (en `--profile` no hay hot reload ni hot restart; los pasos 1–4 y 6–10 se pueden hacer con `flutter run` en debug y `R` si el usuario lo prefiere, pero el paso 5 va siempre en `--profile`). Se deshace al final con `git checkout -- lib/main.dart`.
 - **La prueba ensucia el hábito.** Se empieza y se termina con los datos de la app borrados (Ajustes → Aplicaciones → Ciudad de Hábitos → Almacenamiento → Borrar datos, o `adb shell pm clear com.ciudaddehabitos.ciudad_de_habitos`); si el usuario tiene un hábito real, lo anota para volver a crearlo.
 - "Quitar animaciones" en One UI: Ajustes → Accesibilidad → Mejoras de visibilidad → Quitar animaciones. Anotar cómo está antes de empezar.
 
-1. **Inicio de obra (5.1–5.3, 2.6, 6.1).** Borrar los datos, `flutter run --profile`, crear un hábito. Se retiran los árboles, la cámara se centra, el camión entra por la derecha sobre el pasto, el polvo tapa la parcela, aparece la parcela marcada debajo del polvo, rebota y el camión se va. Los obreros alternan pose cada medio segundo sin moverse de lugar.
-2. **Avance y corrección (2.1–2.5, 4.1).** Tildar: avance 0 → 1 (excavación). Destildar: corrección corta, sin camión, vuelve a la parcela marcada. Tildar de nuevo.
-3. **Los 8 estados al abrir (1.1, 1.2, 6.2, 6.3).** Con el cambio temporal, abrir con 0 a 7 días (hot restart por cada valor): cada estado aparece directamente, sin camión, polvo, rebote ni confeti; grúa solo en 3, 4 y 5; sin obreros en 7; ningún estado se corta arriba ni se sale de la parcela; árboles delante y detrás se ordenan bien.
+1. **Inicio de obra (5.1–5.3, 2.6, 6.1).** Borrar los datos, `flutter run --profile`, crear un hábito en una parcela lejos del borde derecho del mapa (el borde se prueba en el paso 10). Se retiran los árboles, la cámara se centra, el camión entra por la derecha sobre el pasto, el polvo tapa la parcela, aparece la parcela marcada debajo del polvo, rebota y el camión se va. Los obreros alternan pose cada medio segundo sin moverse de lugar.
+2. **Avance, corrección y rebote del suelo (2.1–2.5, 4.1, 4.2).** Tildar: avance 0 → 1 (excavación). Destildar: corrección corta, sin camión ni confeti, vuelve a la parcela marcada y no queda polvo. Tildar de nuevo. En los rebotes de este paso (estados casi todo suelo) mirar el suelo de la parcela: como el rebote escala el dibujo del estado entero desde el centro del rombo (T14), el suelo también se estira apenas (la mitad delantera del rombo baja un 5 % de su distancia al centro y se ensancha un 1,2 %). El usuario dice si se nota como un salto de la parcela; la respuesta se anota en el Decision log como hallazgo a decidir aparte, no hace fallar la tarea.
+3. **Los 8 estados al abrir (1.1, 1.2, 6.2, 6.3).** Con el cambio temporal, abrir con 0 a 7 días (relanzando la app por cada valor): cada estado aparece directamente, sin camión, polvo, rebote ni confeti; grúa solo en 3, 4 y 5; sin obreros en 7; ningún estado se corta arriba ni se sale de la parcela; árboles delante y detrás se ordenan bien.
 4. **Avance en cada estado (2.1, 2.4, 6.4).** Con 1 a 5 días precargados, tildar en cada uno: el polvo del pico tapa todo el edificio (también al pasar a los estados altos); con grúa, la pluma gira y vuelve al disiparse el polvo.
 5. **Inauguración y fps (3.1, 3.2, 9.1).** Con `showPerfOverlay = true` en `lib/ui/city_app.dart` (cambio temporal) y 6 días precargados, tildar: inauguración con confeti al disiparse el polvo; las barras del overlay de la UI y del raster quedan bajo la línea de 16 ms durante toda la secuencia. Destildar y volver a tildar: el confeti sale de nuevo.
 6. **Inaugurado al reabrir (3.3).** Con 7 días guardados (del paso 5) y `_preloadDays = -1`, cerrar la app del todo y abrirla: el edificio inaugurado aparece sin confeti.
-7. **Toques rápidos y guardado fallido (7.1, 7.4).** Con 3 días, tocar la casilla varias veces seguidas: nunca hay dos camiones ni dos nubes, y al final el edificio coincide con la casilla. Con el `throw const HabitStorageException('manual test');` temporal en `save` (como en habit-checkbox T16), tildar: avance cortado y corrección, termina en el estado anterior con el aviso de error. Deshacer el `throw`.
+7. **Toques rápidos y guardado fallido (7.1, 7.3, 7.4).** Con 3 días, tocar la casilla varias veces seguidas: cada toque corta la secuencia anterior al instante y arranca la nueva, nunca hay dos camiones ni dos nubes a la vez, y al final el edificio coincide con la casilla. Con el `throw const HabitStorageException('manual test');` temporal al principio de `SharedPrefsHabitRepository.save` (`lib/data/shared_prefs_habit_repository.dart`, como en habit-checkbox T16), tildar: avance cortado y corrección, termina en el estado anterior con el aviso de error. Deshacer el `throw`.
 8. **Segundo plano (9.2).** Tildar y, en medio del polvo, apretar Inicio; volver desde recientes: la secuencia sigue desde donde quedó y termina en el estado correcto. Repetir apagando la pantalla con el botón lateral.
 9. **Quitar animaciones (8.1–8.3).** Activar "Quitar animaciones", volver a la app: los obreros quedan quietos en la pose a; tildar y destildar: fundido de polvo corto, sin camión, sin rebote ni giro de grúa. Con 6 días, tildar: confeti con pocas piezas (unas 12). Desactivar y comprobar que vuelve el camión.
-10. **Cierre.** Deshacer los cambios temporales (`git checkout -- lib/main.dart lib/ui/city_app.dart lib/data/shared_prefs_habit_repository.dart`), dejar "Quitar animaciones" como estaba, borrar los datos de la app y volver a crear el hábito real si lo había. `git status` sin cambios en `lib/`, `test/` ni `android/`. `flutter analyze && flutter test`.
+10. **Parcela de borde (2.6, limitación aceptada en `decisions.md` 2026-12-17).** Borrar los datos, crear el hábito en una parcela pegada al borde derecho del mapa y tildar: el camión entra y sale por la derecha aunque su recorrido quede fuera del terreno. No es un fallo; se comprueba que la secuencia termina igual (sin camión ni polvo al final, edificio en el estado 1) y se anota en el Decision log cómo se ve.
+11. **Cierre.** Deshacer los cambios temporales (`git checkout -- lib/main.dart lib/ui/city_app.dart lib/data/shared_prefs_habit_repository.dart`), dejar "Quitar animaciones" como estaba, borrar los datos de la app y volver a crear el hábito real si lo había. `git status` sin cambios en `lib/`, `test/` ni `android/`. `flutter analyze && flutter test`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
 - 1.1 / 1.2 / 6.2 / 6.3 — en el paso 3 el usuario confirma los 8 estados abiertos sin secuencia, con grúa y obreros donde corresponde y sin cortes.
-- 2.1–2.6 / 5.1–5.3 / 6.1 / 6.4 — en los pasos 1, 2 y 4 el usuario confirma el orden camión → polvo → cambio → rebote → salida, el camión por la derecha sobre el pasto, el polvo tapando todo el alto y la pluma girando.
+- 2.1–2.6 / 5.1–5.3 / 6.1 / 6.4 — en los pasos 1, 2 y 4 el usuario confirma el orden camión → polvo → cambio → rebote → salida, el camión por la derecha sobre el pasto, el polvo tapando todo el alto y la pluma girando; en el paso 10, con la parcela de borde, la secuencia termina bien aunque el camión salga del terreno (su aspecto queda anotado, no falla).
+- 4.1 / 4.2 — en el paso 2, la corrección vuelve al estado anterior con polvo y rebote, sin camión ni confeti.
+- 2.1 (rebote del suelo, hallazgo de T14) — en el paso 2 queda anotado en el Decision log si el estiramiento del suelo de la parcela se nota o no; si se nota, figura en el Outcome como decisión pendiente para el usuario.
 - 3.1 / 3.2 / 3.3 — confeti al inaugurar y al re-tildar el mismo día (paso 5), sin confeti al reabrir (paso 6).
 - 9.1 — en el paso 5, 60 fps (barras bajo 16 ms) durante toda la inauguración en `--profile`.
-- 7.1 / 7.4 — en el paso 7, como máximo un camión y una nube, y el estado final correcto también con el guardado fallido.
+- 7.1 / 7.3 / 7.4 — en el paso 7, cada toque corta la secuencia anterior, nunca hay más de un camión y una nube a la vez, y el estado final es correcto también con el guardado fallido.
 - 9.2 — en el paso 8, la secuencia retoma y termina bien tras segundo plano y tras apagar la pantalla.
 - 8.1 / 8.2 / 8.3 — en el paso 9, la versión reducida completa y la vuelta a la normal al desactivar.
 - Cierre — `flutter analyze && flutter test` pasa; no quedan cambios en `lib/`, `test/` ni `android/`; ajustes del A55 y datos como estaban.
