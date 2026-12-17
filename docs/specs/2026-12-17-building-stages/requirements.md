@@ -54,7 +54,7 @@ El edificio del hábito pasa a mostrar el estado que le corresponde según los d
 - 3.2 **Dado** un hábito que se inauguró hoy, **cuando** se destilda y se vuelve a tildar el mismo día, **entonces** el confeti sale de nuevo.
 - 3.3 **Dado** un hábito guardado con 7 días, **cuando** se abre la app, **entonces** no sale confeti.
 - 3.4 **Dado** cualquier paso que no sea de 6 a 7, **cuando** corre su secuencia, **entonces** no sale confeti.
-- 3.5 **Dado** el confeti, **cuando** termina su caída (1,5 s después de empezar, 2,8 s desde el inicio de la secuencia), **entonces** sus piezas ya no están en la escena y la secuencia terminó.
+- 3.5 **Dado** el confeti, **cuando** termina su caída (1,5 s después de empezar: 2,8 s desde el inicio de la secuencia, o 1,65 s con "reducir movimiento"), **entonces** sus piezas ya no están en la escena y la secuencia terminó.
 
 ### Requirement 4: Corrección al destildar
 
