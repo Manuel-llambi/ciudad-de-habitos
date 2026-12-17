@@ -119,6 +119,8 @@ Cada material tiene tres tonos: luz (cara izquierda), medio y sombra (cara derec
 | Grúa | `#FFD45E` | `#E0A820` | Medio `#FFC83D` (`yellow.300`); contrapeso `#8A7F73` / `#554C43` |
 | Cerco de obra | `neutral.50` | `#EBD9BE` | Remate superior `primary.500` (cara sombra `#D9701A`) |
 | Bandera | `primary.500` | | Mástil `neutral.1000`, estrella `neutral.50` |
+| Cabios de madera | `#E6CDA4` (`soil`) | `#C9A06C` (`soilDark`) | Techo a medias del estado 6 |
+| Farola | `#FFC83D` (`yellow.300`) | | Poste `#2B231D`; halo `#FFD45E` al 40 % alrededor del globo |
 | Confeti | `primary.500`, `yellow.300`, `green.700`, `red.700` y `#4F8FB0` | | Una sola vez al inaugurar |
 | Obrero: casco | `#FFD45E` | `#E0A820` | Medio `#FFC83D` (`yellow.300`) |
 | Obrero: chaleco | `#FF8A2B` (`primary.500`) | `#D9701A` | Franja reflectiva `neutral.50` |
@@ -258,8 +260,8 @@ Fuente: `sources/screenshots/Elementos de obra animados@2x.png`, con los ajustes
 | Obrero | Figura de 9×12 px: casco, chaleco con franja, piel, pantalón. Pose b (brazo arriba con martillo) de 12×18 px, mismo cuerpo, con 1 px de salto. 1 o 2 obreros delante de la obra, sobre la parcela | Alternan pose a y pose b cada 0,5 s, en bucle. No caminan. Del estado 0 al 6 |
 | Camión volcador | Huella de 1×0,5 tile, unos 48×38 px. Cabina, caja y ruedas | Entra por el lado derecho de la parcela, sobre el pasto (sin camino), frena junto a la parcela, levanta la caja 18° y se va por donde vino |
 | Nube de polvo | Círculos de los cuatro tonos del material Polvo. Inicio: 4 a 6 círculos de Ø 11–19 px junto a las ruedas, opacidad 0,95. Pico: círculos de Ø 60–68 px, opacidad 0,94; tapan la parcela y todo el alto del edificio (el mayor entre el estado anterior y el nuevo), con filas de círculos apiladas. Disipándose: Ø 70–78 px, sube unos 9 px y baja de opacidad 0,32 a 0 | Ver secuencias |
-| Grúa | La del estado 3 a 5 (material Grúa) | La pluma gira 12° y vuelve, cuando el estado anterior o el nuevo tienen grúa |
-| Confeti | Material Confeti | (**propuesta**) unas 40 piezas que caen desde arriba del edificio durante 1,5 s |
+| Grúa | La del estado 3 a 5 (material Grúa) | La pluma gira 12° y vuelve, cuando el estado nuevo tiene grúa (pasos 2→3, 3→4 y 4→5). En el paso 5→6 la grúa se va con el cambio de estado, debajo del polvo |
+| Confeti | Material Confeti | (**propuesta**) unas 40 piezas que caen desde arriba del edificio durante 1,5 s; la secuencia de inauguración dura hasta que termina (2,8 s) |
 
 ### Secuencias de cambio de estado
 
