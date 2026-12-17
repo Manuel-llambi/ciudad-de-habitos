@@ -144,7 +144,7 @@ class ConstructionSequence extends Component {
 ### `reduceMotionProvider` y `ReduceMotionSync` (R8)
 
 - **`reduceMotionProvider`** (`lib/game/motion/reduce_motion_provider.dart`): `NotifierProvider<ReduceMotion, bool>`, `false` por defecto, con `set(bool)`.
-- **`ReduceMotionSync`** (`lib/ui/reduce_motion_sync.dart`): widget sin dibujo propio que envuelve la escena en `CityApp`; en `didChangeDependencies` lee `MediaQuery.disableAnimationsOf(context)` y lo publica en el provider. No es un componente visual del DS: solo pasa un dato.
+- **`ReduceMotionSync`** (`lib/ui/reduce_motion_sync.dart`): widget sin dibujo propio que envuelve la escena en `CityApp`; en `didChangeDependencies` lee `MediaQuery.disableAnimationsOf(context)` y lo publica en el provider con `addPostFrameCallback` (Riverpod no deja modificar un provider mientras se construye el árbol). No es un componente visual del DS: solo pasa un dato.
 - La secuencia lee el provider al arrancar (`SequenceStyle.reduced` o `full`); los obreros lo escuchan.
 
 ### `SceneColors` (modificado)
