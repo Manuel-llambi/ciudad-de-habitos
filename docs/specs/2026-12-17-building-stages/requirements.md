@@ -42,7 +42,7 @@ El edificio del hábito pasa a mostrar el estado que le corresponde según los d
 - 2.3 **Dado** la secuencia de avance en curso, **cuando** pasa el pico del polvo (desde 1,3 s), **entonces** el edificio muestra el estado N+1.
 - 2.4 **Dado** la secuencia de avance, **cuando** el polvo está en su pico, **entonces** la nube tapa la parcela y todo el alto del edificio, el mayor entre el estado N y el N+1.
 - 2.5 **Dado** la secuencia de avance, **cuando** termina (1,9 s), **entonces** no quedan en la escena ni el camión ni el polvo, y el edificio queda en su tamaño normal.
-- 2.6 **Dado** el camión de la secuencia, **cuando** se mueve, **entonces** entra y sale por el lado derecho de la parcela, sobre el pasto, sin camino.
+- 2.6 **Dado** el camión de la secuencia, **cuando** se mueve, **entonces** entra y sale por el lado derecho de la parcela, sobre el pasto, sin camino. Si la parcela está pegada al borde del mapa, el recorrido puede quedar fuera del terreno (limitación aceptada, `decisions.md` 2026-12-17).
 
 ### Requirement 3: Inauguración con confeti
 
