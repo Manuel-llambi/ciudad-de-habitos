@@ -270,7 +270,7 @@ Fuente: `sources/screenshots/Elementos de obra animados@2x.png`, con los ajustes
 | Avance | Se suma un día (N → N+1), y al crear el hábito (sin edificio → estado 0) | 1,9 s. 0–0,5 s: llega el camión. 0,5–0,9 s: frena, levanta la caja y nace el polvo. 0,9–1,3 s: polvo en el pico; el edificio cambia al estado nuevo. 1,3–1,9 s: el polvo se disipa, el edificio rebota (alto ×1,05, ancho ×1,012, desde la base) y la pluma de la grúa gira; el camión se va |
 | Inauguración | Paso de 6 a 7 | La secuencia de avance y, al disiparse el polvo, el confeti |
 | Corrección | Se resta un día (N → N−1) | 0,6 s, sin camión: el polvo crece hasta el pico, el edificio vuelve al estado anterior en el pico, y el polvo se disipa con el rebote |
-| Reducir movimiento | La opción del sistema está activa | Sin camión, sin rebote y sin giro de grúa; obreros quietos en la pose a. El cambio se hace con un fundido de polvo de 0,3 s. Confeti con unas 12 piezas |
+| Reducir movimiento | La opción del sistema está activa | Sin camión, sin rebote y sin giro de grúa; obreros quietos en la pose a. El cambio se hace con un fundido de polvo de 0,3 s. Confeti con unas 12 piezas, que arranca a 0,15 s y cae 1,5 s: la inauguración reducida dura 1,65 s |
 
 Al abrir la app el edificio aparece en su estado, sin secuencia ni confeti.
 
