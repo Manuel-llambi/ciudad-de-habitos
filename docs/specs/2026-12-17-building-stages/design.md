@@ -139,7 +139,7 @@ class ConstructionSequence extends Component {
 
 ### `HabitSiteComponent` (modificado) (R1: 1.2, 1.4; R5: 5.1; R7: 7.1, 7.2, 7.4)
 
-- **Responsabilidad:** escuchar **cada** cambio de `habitStoreProvider` (hoy solo escucha la creación). Con un hábito guardado al montar, agrega el edificio en su estado, sin secuencia (1.2). Ante cada cambio: `transitionFor(building.stage, habit.stage)`; `null` no hace nada; `jump` llama `showStage` directo; el resto termina la secuencia en curso con `finishNow()` y arranca una nueva. En `start` primero retira los árboles y centra la cámara (como hoy) y agrega el edificio vacío.
+- **Responsabilidad:** escuchar **cada** cambio de `habitStoreProvider` (hoy solo escucha la creación). Con un hábito guardado al montar, agrega el edificio en su estado, sin secuencia (1.2). Ante cada cambio: `transitionFor(current, habit.stage)`, con `current = sequence?.to ?? building.stage` (el estado al que va la secuencia en curso, si hay una; así un guardado fallido en medio del avance da `correction` y un hábito republicado con los mismos días no corta la animación); `null` no hace nada; `jump` llama `showStage` directo; el resto termina la secuencia en curso con `finishNow()` y arranca una nueva. En `start` primero retira los árboles y centra la cámara (como hoy) y agrega el edificio vacío.
 
 ### `reduceMotionProvider` y `ReduceMotionSync` (R8)
 
