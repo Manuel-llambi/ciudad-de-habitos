@@ -229,7 +229,7 @@ Las propuestas del lienzo están dibujadas con tile de 112×56 px. Para el juego
 | Techo a dos aguas | +25 px sobre la pared, con cumbrera paralela al eje x |
 | Chimenea | +8 px sobre la cumbrera |
 | Bandera | +21 px sobre la cumbrera |
-| Altura máxima del encuadre | 128 px sobre la base de la parcela (incluye bandera y grúa) |
+| Altura máxima del encuadre | 136 px sobre el centro del rombo de la parcela (incluye bandera y grúa) |
 | Anclaje del sprite | Centro del rombo de la parcela |
 
 ### Estados del edificio (MVP 1)
