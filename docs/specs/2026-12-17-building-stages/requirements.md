@@ -27,7 +27,7 @@ El edificio del hábito pasa a mostrar el estado que le corresponde según los d
 
 - 1.1 **Dado** un hábito con N días cumplidos (N de 0 a 7), **cuando** se muestra la escena, **entonces** el edificio dibuja el estado N de la tabla "Estados del edificio" de `context/design-system.md`.
 - 1.2 **Dado** un hábito guardado con N días cumplidos, **cuando** se abre la app, **entonces** el edificio aparece directamente en el estado N, sin camión, polvo, rebote ni confeti.
-- 1.3 **Dado** cualquier estado, **cuando** se dibuja, **entonces** comparte el anclaje (centro del rombo de la parcela) y no supera la altura máxima del encuadre (128 px sobre la base de la parcela) de "Base y altura".
+- 1.3 **Dado** cualquier estado, **cuando** se dibuja, **entonces** comparte el anclaje (centro del rombo de la parcela) y no supera la altura máxima del encuadre (136 px sobre el centro del rombo de la parcela) de "Base y altura".
 - 1.4 **Dado** un cambio de día sin cambio de días cumplidos (por ejemplo, la medianoche), **cuando** la escena recibe el hábito nuevo, **entonces** el edificio no cambia ni se anima.
 - 1.5 **Dado** el edificio en cualquier estado, **cuando** se revisa en la escena, **entonces** sigue ordenado en profundidad con los árboles y la decoración igual que el estado 0.
 

@@ -81,7 +81,7 @@ SequenceFrame sequenceFrame(StageTransition kind, SequenceStyle style, double t)
 
 ```dart
 void paintStage(Canvas canvas, BuildingStage stage);
-double stageTopHeight(BuildingStage stage); // px above the plot base, <= 128
+double stageTopHeight(BuildingStage stage); // px above the plot diamond center, <= 136
 ```
 
 - Sin la grúa ni los obreros: esos son componentes aparte.
@@ -165,7 +165,7 @@ No hay datos nuevos ni cambios en lo guardado: el estado sale de `Habit.stage`, 
 
 - Como máximo una `ConstructionSequence` en el mundo.
 - Fuera de una secuencia, `building.stage == habit.stage`.
-- `stageTopHeight(stage) <= 128` para todo estado.
+- `stageTopHeight(stage) <= 136` para todo estado.
 
 ## Flujo de datos
 
@@ -194,7 +194,7 @@ No hay datos nuevos ni cambios en lo guardado: el estado sale de `Habit.stage`, 
 
 ## Estrategia de testing
 
-- **Unitario puro:** `transitionFor` (tabla de los 8 × 8 estados más `null`), `sequenceFrame` (cuadros clave de cada tipo y estilo: camión fuera a 0 s y estacionado a 0,9 s, `stageSwapped` falso a 1,09 s y verdadero a 1,11 s, rebote máximo dentro de 1,3–1,9 s, `done` a 1,9 s; corrección sin camión; `reduced` sin camión, rebote ni pluma), `workerPoseAt`, `stageTopHeight <= 128`.
+- **Unitario puro:** `transitionFor` (tabla de los 8 × 8 estados más `null`), `sequenceFrame` (cuadros clave de cada tipo y estilo: camión fuera a 0 s y estacionado a 0,9 s, `stageSwapped` falso a 1,09 s y verdadero a 1,11 s, rebote máximo dentro de 1,3–1,9 s, `done` a 1,9 s; corrección sin camión; `reduced` sin camión, rebote ni pluma), `workerPoseAt`, `stageTopHeight <= 136`.
 - **Painters:** cada estado graba su `Picture` sin errores.
 - **Componentes con `game.update(dt)`** (como los tests de escena existentes): `showStage` cambia la `Picture`, la grúa y los obreros según el estado; la secuencia aplica el cuadro y se quita al terminar; `finishNow` limpia todo; el confeti solo en `inauguration` y se quita a los 1,5 s; el polvo cubre `stageTopHeight` del mayor de los dos estados.
 - **Integración (`HabitSiteComponent` con el store):** abrir con hábito guardado no crea secuencia ni confeti; crear el hábito corre el inicio; tildar corre el avance; destildar la corrección; tildar y destildar seguido deja un solo camión y termina en el estado correcto; guardado fallido termina en el estado anterior; con `reduceMotionProvider` en `true` no hay camión.
