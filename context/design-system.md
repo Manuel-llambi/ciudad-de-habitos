@@ -1,6 +1,6 @@
 # Design system
 
-**Última actualización:** 2026-12-14
+**Última actualización:** 2026-12-17
 **Origen:** Tokens del DS del proyecto, repositorio `C:/Users/manue/Desktop/Prueba-DS-AI`, carpeta `packages/tokens/tokens/` (DTCG, un archivo por colección), y uso de esos tokens en los componentes de `packages/react/src/`. La escena isométrica sale del lienzo de diseño (artboards "Edificio inaugurado", "Etapas de obra" y "Elementos del terreno"). Lo marcado como **(propuesta)** todavía no está confirmado en `decisions.md`. Desde el 2026-12-09 el DS es la fuente de los tokens de la interfaz (ver `decisions.md`).
 
 ## Voz y tono
@@ -120,6 +120,14 @@ Cada material tiene tres tonos: luz (cara izquierda), medio y sombra (cara derec
 | Cerco de obra | `neutral.50` | `#EBD9BE` | Remate superior `primary.500` (cara sombra `#D9701A`) |
 | Bandera | `primary.500` | | Mástil `neutral.1000`, estrella `neutral.50` |
 | Confeti | `primary.500`, `yellow.300`, `green.700`, `red.700` y `#4F8FB0` | | Una sola vez al inaugurar |
+| Obrero: casco | `#FFD45E` | `#E0A820` | Medio `#FFC83D` (`yellow.300`) |
+| Obrero: chaleco | `#FF8A2B` (`primary.500`) | `#D9701A` | Franja reflectiva `neutral.50` |
+| Obrero: piel | `#F0B98D` | `#D99A6C` | Cara y manos |
+| Obrero: pantalón | `#7A6F63` (`neutral.700`) | `#5E554B` | Ojos y martillo `#2B231D` |
+| Camión: cabina | `#FF8A2B` (`primary.500`) | `#D9701A` | Ventanas con el material Vidrio (`#8EC5D6` / `#7BB0C2`) |
+| Camión: caja | `#B7C2CA` | `#7F8E9A` | Medio `#9AA7B1` (`steel.500`); mismo material que el Acero |
+| Camión: ruedas | `#7A6F63` (`neutral.700`) | `#5E554B` | Llanta `neutral.50` |
+| Polvo | `#FFF8EE` (`neutral.50`) y `#EBD9BE` | `#DEC297` y `#E6CDA4` | Cuatro tonos por círculo, sin contorno |
 
 ### Accesibilidad de color
 
@@ -228,7 +236,7 @@ Un solo tipo de edificio: **edificio residencial de 5 pisos**, pared durazno, te
 
 | Estado | Días | Qué se ve |
 |---|---|---|
-| 0 Parcela marcada | 0 | Parcela con pasto, 4 estacas con banderines, cinta naranja y crema, cartel de obra. El obrero queda pendiente de definir |
+| 0 Parcela marcada | 0 | Parcela con pasto, 4 estacas con banderines, cinta naranja y crema, cartel de obra, obreros |
 | 1 Excavación | 1 | Parcela de tierra, pozo, cerco de obra |
 | 2 Cimientos | 2 | Platea de hormigón con hierros de armadura, cerco |
 | 3 Estructura | 3 | Columnas y vigas de acero en 2 niveles, grúa, cerco |
@@ -238,6 +246,31 @@ Un solo tipo de edificio: **edificio residencial de 5 pisos**, pared durazno, te
 | 7 Inaugurado | 7 | Edificio terminado con puerta, toldo, chimenea y bandera; pasto, canteros con flores, setos y farolas; confeti una sola vez |
 
 Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del lienzo.
+
+Los estados 1 a 6 también muestran a los obreros. La grúa aparece solo en los estados 3, 4 y 5. El estado 7 no tiene obreros, grúa, andamios ni cerco.
+
+### Elementos de obra animados
+
+Fuente: `sources/screenshots/Elementos de obra animados@2x.png`, con los ajustes aprobados el 2026-12-17 (ver `decisions.md`). Medidas al tile de 64×32.
+
+| Elemento | Forma y medidas | Movimiento |
+|---|---|---|
+| Obrero | Figura de 9×12 px: casco, chaleco con franja, piel, pantalón. Pose b (brazo arriba con martillo) de 12×18 px, mismo cuerpo, con 1 px de salto. 1 o 2 obreros delante de la obra, sobre la parcela | Alternan pose a y pose b cada 0,5 s, en bucle. No caminan. Del estado 0 al 6 |
+| Camión volcador | Huella de 1×0,5 tile, unos 48×38 px. Cabina, caja y ruedas | Entra por el lado derecho de la parcela, sobre el pasto (sin camino), frena junto a la parcela, levanta la caja 18° y se va por donde vino |
+| Nube de polvo | Círculos de los cuatro tonos del material Polvo. Inicio: 4 a 6 círculos de Ø 11–19 px junto a las ruedas, opacidad 0,95. Pico: círculos de Ø 60–68 px, opacidad 0,94; tapan la parcela y todo el alto del edificio (el mayor entre el estado anterior y el nuevo), con filas de círculos apiladas. Disipándose: Ø 70–78 px, sube unos 9 px y baja de opacidad 0,32 a 0 | Ver secuencias |
+| Grúa | La del estado 3 a 5 (material Grúa) | La pluma gira 12° y vuelve, cuando el estado anterior o el nuevo tienen grúa |
+| Confeti | Material Confeti | (**propuesta**) unas 40 piezas que caen desde arriba del edificio durante 1,5 s |
+
+### Secuencias de cambio de estado
+
+| Secuencia | Cuándo | Tiempo |
+|---|---|---|
+| Avance | Se suma un día (N → N+1), y al crear el hábito (sin edificio → estado 0) | 1,9 s. 0–0,5 s: llega el camión. 0,5–0,9 s: frena, levanta la caja y nace el polvo. 0,9–1,3 s: polvo en el pico; el edificio cambia al estado nuevo. 1,3–1,9 s: el polvo se disipa, el edificio rebota (alto ×1,05, ancho ×1,012, desde la base) y la pluma de la grúa gira; el camión se va |
+| Inauguración | Paso de 6 a 7 | La secuencia de avance y, al disiparse el polvo, el confeti |
+| Corrección | Se resta un día (N → N−1) | 0,6 s, sin camión: el polvo crece hasta el pico, el edificio vuelve al estado anterior en el pico, y el polvo se disipa con el rebote |
+| Reducir movimiento | La opción del sistema está activa | Sin camión, sin rebote y sin giro de grúa; obreros quietos en la pose a. El cambio se hace con un fundido de polvo de 0,3 s. Confeti con unas 12 piezas |
+
+Al abrir la app el edificio aparece en su estado, sin secuencia ni confeti.
 
 ### Terreno
 
