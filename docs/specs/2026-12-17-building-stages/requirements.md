@@ -54,7 +54,7 @@ El edificio del hábito pasa a mostrar el estado que le corresponde según los d
 - 3.2 **Dado** un hábito que se inauguró hoy, **cuando** se destilda y se vuelve a tildar el mismo día, **entonces** el confeti sale de nuevo.
 - 3.3 **Dado** un hábito guardado con 7 días, **cuando** se abre la app, **entonces** no sale confeti.
 - 3.4 **Dado** cualquier paso que no sea de 6 a 7, **cuando** corre su secuencia, **entonces** no sale confeti.
-- 3.5 **Dado** el confeti, **cuando** termina su caída, **entonces** sus piezas ya no están en la escena.
+- 3.5 **Dado** el confeti, **cuando** termina su caída (1,5 s después de empezar, 2,8 s desde el inicio de la secuencia), **entonces** sus piezas ya no están en la escena y la secuencia terminó.
 
 ### Requirement 4: Corrección al destildar
 
@@ -84,8 +84,8 @@ El edificio del hábito pasa a mostrar el estado que le corresponde según los d
 
 - 6.1 **Dado** el edificio en un estado de 0 a 6, **cuando** se muestra la escena, **entonces** hay obreros delante de la obra, sobre la parcela, que alternan la pose a y la pose b cada 0,5 s.
 - 6.2 **Dado** el edificio en el estado 7, **cuando** se muestra la escena, **entonces** no hay obreros.
-- 6.3 **Dado** el edificio en el estado 3, 4 o 5, **cuando** se muestra la escena, **entonces** se ve la grúa; en cualquier otro estado, no.
-- 6.4 **Dado** una secuencia de avance donde el estado anterior o el nuevo tiene grúa, **cuando** el polvo se disipa, **entonces** la pluma de la grúa gira 12° y vuelve a su posición.
+- 6.3 **Dado** el edificio en el estado 3, 4 o 5, **cuando** se muestra la escena, **entonces** se ve la grúa; en cualquier otro estado, no. En el paso 5→6 la grúa se va con el cambio de estado, debajo del polvo.
+- 6.4 **Dado** una secuencia de avance donde el estado nuevo tiene grúa (pasos 2→3, 3→4 y 4→5), **cuando** el polvo se disipa, **entonces** la pluma de la grúa gira 12° y vuelve a su posición.
 - 6.5 **Dado** los obreros, **cuando** pasa el tiempo, **entonces** no cambian de lugar en la parcela.
 
 ### Requirement 7: Toques durante una secuencia y error al guardar
