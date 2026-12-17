@@ -1,6 +1,6 @@
 # Progreso
 
-**Última actualización:** 2026-12-16
+**Última actualización:** 2026-12-17
 
 ## Estado actual
 
@@ -22,6 +22,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-10: feature "Formulario y guardado local del hábito" completa (T1–T28, `docs/specs/2026-12-09-habit-form/`). T22: el usuario aprobó los 7 pasos en el A55.
 - 2026-12-11: feature "Edificio en estado 0 y badge" completa (T1–T13, `docs/specs/2026-12-10-building-state-0/`). La revisión en el A55 llevó el badge debajo de la parcela y le dio más aire (alto 56; `decisions.md`, 2026-12-11).
 - 2026-12-16: feature "Casilla de cumplido y cambio de día" completa (T1–T17, `docs/specs/2026-12-11-habit-checkbox/`). Los tests del "pop" (T7) habían entrado a `main` sin implementación (PR #12); se completó y se ajustaron dos tests (tema armado una vez, 1 ms extra). T13 adaptó la firma real de `DsToast` (`actions`, `appearance`, ícono elegido por la app). T16 en el A55 abrió T17 (subrayado de respaldo en el aviso).
+- 2026-12-17: spec de "Estados 1 a 7 del edificio y animación de avance" aprobado (requirements, design y tasks T1–T30 sin T27, `docs/specs/2026-12-17-building-stages/`, rama `feat/building-stages`). Arte de obrero, camión y polvo agregado al DS; encuadre del edificio a 136 px; mensajes de avance e inauguración van a una feature aparte (`decisions.md`, 2026-12-17).
 
 ## Decisiones tácticas
 
@@ -37,7 +38,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Pendientes
 
-- Feature de animación: sumar una animación corta de inicio de obra al crear el hábito, para que el estado 0 no aparezca de la nada (pedido del usuario, 2026-12-11).
+- Feature nueva: mensajes de cumplir, de etapa y de inauguración (`Content System` §7.3, §7.4, §7.7), fuera de building-stages.
 - Resolver la pregunta abierta de `context/spec.md` (nombre de la ciudad editable).
 - Completar los `TODO:` de `context/`.
 - Paquete de tokens del DS para Dart (lo arma el usuario), que reemplace los valores escritos a mano en `lib/ui/`.
@@ -51,7 +52,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-Siguiente feature de la Fase 4: "Estados 1 a 7 del edificio y animación de avance" (empezar con `brainstorming`). Antes, confirmar las decisiones pendientes en `decisions.md` que dependen del DS (barra de progreso, colores de los badges de estado). Seguir explicando cada test en lenguaje simple durante el TDD.
+Ejecutar por TDD `docs/specs/2026-12-17-building-stages/tasks.md` desde T1, en la rama `feat/building-stages`. Seguir explicando cada test en lenguaje simple. En T30 (A55) mirar si el rebote estira el suelo de la parcela.
 
 ## Bloqueos
 
