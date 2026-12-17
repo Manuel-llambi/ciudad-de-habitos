@@ -71,7 +71,7 @@ Duration sequenceLength(StageTransition kind, SequenceStyle style);
 SequenceFrame sequenceFrame(StageTransition kind, SequenceStyle style, double t);
 ```
 
-- Tiempos (`full`): avance e inicio duran 1,9 s, la inauguración 2,8 s (1,9 s de avance más el confeti, que arranca a 1,3 s y cae 1,5 s) y la corrección 0,6 s. La pluma gira solo cuando el estado nuevo tiene grúa (`structure`, `lowerFloors`, `upperFloors`); en el paso `upperFloors → roofAndGlass` la grúa se va con el cambio de estado, debajo del polvo. El cambio de estado (`stageSwapped`) ocurre a 1,1 s en el avance (mitad del pico, 0,9–1,3 s) y a 0,3 s en la corrección. El confeti arranca a 1,3 s solo en `inauguration`. `reduced`: 0,3 s para cualquier tipo, sin camión, sin rebote y sin giro de pluma, con cambio de estado a 0,15 s.
+- Tiempos (`full`): avance e inicio duran 1,9 s, la inauguración 2,8 s (1,9 s de avance más el confeti, que arranca a 1,3 s y cae 1,5 s) y la corrección 0,6 s. La pluma gira solo cuando el estado nuevo tiene grúa (`structure`, `lowerFloors`, `upperFloors`); en el paso `upperFloors → roofAndGlass` la grúa se va con el cambio de estado, debajo del polvo. El cambio de estado (`stageSwapped`) ocurre a 1,1 s en el avance (mitad del pico, 0,9–1,3 s) y a 0,3 s en la corrección. El confeti arranca a 1,3 s solo en `inauguration`. `reduced`: 0,3 s para cualquier tipo salvo la inauguración, que dura 1,65 s (el confeti arranca a 0,15 s y cae 1,5 s, con la secuencia montada hasta que termina); sin camión, sin rebote y sin giro de pluma, con cambio de estado a 0,15 s.
 - Las curvas de cada tramo (aceleración del camión, forma del rebote) las elige la implementación y quedan en el Decision log, como el "pop" de la casilla.
 
 ### `paintStage` y `stageTopHeight` (R1: 1.1, 1.3)
