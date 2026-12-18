@@ -39,7 +39,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T11 | Estado 6: `paintRoofAndGlass` | 1.1, 1.3 | [x] Hecha |
 | T12 | Estado 7: `paintInaugurated` | 1.1, 1.3 | [x] Hecha |
 | T13 | `BuildingComponent` contenedor: `StagePictureComponent` y `showStage` | 1.1, 1.3, 1.5, 2.3 (soporte), 5.2 (soporte) | [x] Hecha |
-| T14 | `BuildingComponent.setBounce`: escala desde la base | 2.1, 2.5 (soporte) | [ ] Pendiente |
+| T14 | `BuildingComponent.setBounce`: escala desde la base | 2.1, 2.5 (soporte) | [x] Hecha |
 | T15 | `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa | 6.3, 6.4 (soporte), 1.3 | [ ] Pendiente |
 | T16 | `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b | 6.1, 6.2, 6.5, 1.3 (soporte) | [ ] Pendiente |
 | T17 | `reduceMotionProvider` y obreros quietos en la pose a | 8.2 | [ ] Pendiente |
@@ -633,7 +633,11 @@ Agregar `void setBounce(double x, double y)` a `BuildingComponent` (design.md, `
 
 **Decision log:**
 
+- 2026-12-18 — `setBounce` asigna `stagePicture.scale` y nada más; el pivote es el origen del `stagePicture` (centro del rombo). Sin `flame_test`, los tests montan con `mountBuilding` (un `GameWidget` con `FlameGame` vacío y `tester.runAsync(game.ready)`), extraído del test de montaje de T13, en lugar de `game.ensureAdd`.
+
 **Outcome:**
+
+Hecha. `BuildingComponent.setBounce(x, y)`. 4 tests en el grupo `bounce` de `building_component_test.dart`. `flutter analyze` sin issues; 610 tests pasan.
 
 ## T15 — `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa
 

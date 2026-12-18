@@ -25,6 +25,19 @@ class SpyCanvas implements Canvas {
   }
 }
 
+/// Mounts [building] in an empty [FlameGame] and waits until it is added.
+Future<BuildingComponent> mountBuilding(
+  WidgetTester tester,
+  BuildingComponent building,
+) async {
+  final game = FlameGame();
+  await tester.pumpWidget(GameWidget(game: game));
+  await tester.runAsync(() => game.loaded);
+  game.add(building);
+  await tester.runAsync(game.ready);
+  return building;
+}
+
 void main() {
   BuildingComponent building() => BuildingComponent(
     plot: const Plot(6, 7),
@@ -84,12 +97,7 @@ void main() {
   testWidgets('1.1 mounted, its only child is the stage picture at (0, 0)', (
     tester,
   ) async {
-    final game = FlameGame();
-    await tester.pumpWidget(GameWidget(game: game));
-    await tester.runAsync(() => game.loaded);
-    final b = building();
-    game.add(b);
-    await tester.runAsync(game.ready);
+    final b = await mountBuilding(tester, building());
 
     expect(b.children.toList(), [b.stagePicture]);
     expect(b.stagePicture.position, Vector2.zero());
@@ -100,5 +108,59 @@ void main() {
       expect(() => b.stagePicture.render(canvas), returnsNormally);
     }
     expect(canvas.pictures, hasLength(BuildingStage.values.length));
+  });
+
+  group('bounce', () {
+    void near(Vector2 actual, double x, double y) {
+      expect(actual.x, closeTo(x, 0.001), reason: '$actual');
+      expect(actual.y, closeTo(y, 0.001), reason: '$actual');
+    }
+
+    testWidgets('2.1 scales the stage picture from the plot center', (
+      tester,
+    ) async {
+      final b = await mountBuilding(tester, building());
+      b.setBounce(1.012, 1.05);
+      final picture = b.stagePicture;
+      expect(picture.scale, Vector2(1.012, 1.05));
+      near(picture.absolutePositionOf(Vector2(0, 0)), -32, 240);
+      near(picture.absolutePositionOf(Vector2(0, -100)), -32, 135);
+      near(picture.absolutePositionOf(Vector2(50, -100)), 18.6, 135);
+    });
+
+    testWidgets('2.1 only the picture bounces, not the container', (
+      tester,
+    ) async {
+      final b = await mountBuilding(tester, building());
+      b.setBounce(1.012, 1.05);
+      expect(b.scale, Vector2(1, 1));
+      expect(b.position, Vector2(-32, 240));
+      expect(b.priority, 15000);
+    });
+
+    testWidgets('2.1 the bounce survives a stage change', (tester) async {
+      final b = await mountBuilding(
+        tester,
+        BuildingComponent(
+          plot: const Plot(6, 7),
+          stage: BuildingStage.structure,
+        ),
+      );
+      final picture = b.stagePicture;
+      b
+        ..setBounce(1.012, 1.05)
+        ..showStage(BuildingStage.lowerFloors);
+      expect(identical(b.stagePicture, picture), isTrue);
+      expect(b.stagePicture.scale, Vector2(1.012, 1.05));
+    });
+
+    testWidgets('2.5 (support) back to its normal size', (tester) async {
+      final b = await mountBuilding(tester, building());
+      b
+        ..setBounce(1.012, 1.05)
+        ..setBounce(1, 1);
+      expect(b.stagePicture.scale == Vector2(1, 1), isTrue);
+      near(b.stagePicture.absolutePositionOf(Vector2(0, -100)), -32, 140);
+    });
   });
 }

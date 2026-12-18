@@ -33,6 +33,11 @@ class BuildingComponent extends PositionComponent {
   /// Shows [stage] from the next frame on.
   void showStage(BuildingStage? stage) => _stagePicture.show(stage);
 
+  /// Scales the stage drawing by [x] wide and [y] high from its base (the
+  /// plot diamond center), for the bounce. Only the drawing scales: crane
+  /// and workers stay as they are. Whoever sets it puts it back to (1, 1).
+  void setBounce(double x, double y) => _stagePicture.scale = Vector2(x, y);
+
   @override
   Future<void> onLoad() async {
     await add(_stagePicture);
