@@ -1,6 +1,6 @@
 # Progreso
 
-**Última actualización:** 2026-12-17
+**Última actualización:** 2026-12-18
 
 ## Estado actual
 
@@ -23,9 +23,12 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-11: feature "Edificio en estado 0 y badge" completa (T1–T13, `docs/specs/2026-12-10-building-state-0/`). La revisión en el A55 llevó el badge debajo de la parcela y le dio más aire (alto 56; `decisions.md`, 2026-12-11).
 - 2026-12-16: feature "Casilla de cumplido y cambio de día" completa (T1–T17, `docs/specs/2026-12-11-habit-checkbox/`). Los tests del "pop" (T7) habían entrado a `main` sin implementación (PR #12); se completó y se ajustaron dos tests (tema armado una vez, 1 ms extra). T13 adaptó la firma real de `DsToast` (`actions`, `appearance`, ícono elegido por la app). T16 en el A55 abrió T17 (subrayado de respaldo en el aviso).
 - 2026-12-17: spec de "Estados 1 a 7 del edificio y animación de avance" aprobado (requirements, design y tasks T1–T30 sin T27, `docs/specs/2026-12-17-building-stages/`, rama `feat/building-stages`). Arte de obrero, camión y polvo agregado al DS; encuadre del edificio a 136 px; mensajes de avance e inauguración van a una feature aparte (`decisions.md`, 2026-12-17).
+- 2026-12-18: building-stages T1–T8 hechas. Línea de tiempo pura (`transitionFor`, `sequenceFrame` para `full` y `reduced`) y los dibujos de los estados 0 a 3 en `lib/game/building/stages/` (`paintStage`, `stageTopHeight`, piezas compartidas en `stage_shapes.dart`: `isoBox`, `paintFoundationSlab`, `paintFenceBack` / `paintFenceFront`, huella). 544 tests, `flutter analyze` sin problemas. Cada estado se renderiza a PNG con un test temporal para compararlo con `Etapas de obra@2x.png`.
 
 ## Decisiones tácticas
 
+- building-stages: criterios de `tasks.md` que medían con los bounds rectangulares y eran geométricamente imposibles se corrigen por su intención (T6: contorno dentro del rombo, con aprobación del usuario; T7: hierros que sobresalen de su pie) y se anotan en el Decision log de cada tarea.
+- building-stages: el cerco se dibuja en dos partes (atrás antes del edificio, adelante al final); T9–T12 siguen ese orden.
 - 2026-12-06: plan por fases (reordena la sección 9 del brief del MVP): 0 entorno · 1 dominio con tests · 2 mapa y cámara (validar fps con `--profile`) · 3 parcela, formulario y guardado · 4 edificio, casilla, animación y cambio de día · 5 herramientas de prueba y criterios de aceptación.
 - 2026-12-07: mapa y cámara con `ScaleDetector`/`ScrollDetector` (detectores del `Game`) y matemática en Dart puro en `lib/game/iso/`; el centro de la cámara se limita al rombo en coordenadas de tile. La rueda del ratón se verifica solo con tests (no hay target de escritorio). Paleta de la escena como tokens antes de "Terreno y árboles".
 - 2026-12-07: terreno con semilla fija `MapConfig.terrainSeed = 2026` y generador propio (no `dart:math` `Random`); elementos en posiciones libres con distancia mínima; suelo en un `Picture` y elementos como componentes con `priority` por profundidad, para que el edificio se intercale. Lo que falle en la verificación manual se registra como tarea nueva.
@@ -52,7 +55,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-Ejecutar por TDD `docs/specs/2026-12-17-building-stages/tasks.md` desde T1, en la rama `feat/building-stages`. Seguir explicando cada test en lenguaje simple. En T30 (A55) mirar si el rebote estira el suelo de la parcela.
+Ejecutar por TDD `docs/specs/2026-12-17-building-stages/tasks.md` desde T9, en la rama `feat/building-stages`. Seguir explicando cada test en lenguaje simple. En T30 (A55) mirar si el rebote estira el suelo de la parcela.
 
 ## Bloqueos
 
