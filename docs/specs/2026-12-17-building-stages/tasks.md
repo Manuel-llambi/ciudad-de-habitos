@@ -26,7 +26,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `transitionFor`: clasificación de cada cambio de estado | 1.4, 2.1, 3.1, 3.4, 4.1, 5.1, 7.4 (soporte) | [ ] Pendiente |
+| T1 | `transitionFor`: clasificación de cada cambio de estado | 1.4, 2.1, 3.1, 3.4, 4.1, 5.1, 7.4 (soporte) | [x] Hecha |
 | T2 | `sequenceFrame` `full`: avance, inicio e inauguración | 2.1, 2.2, 2.3, 2.5, 3.1, 3.4, 3.5 (soporte), 5.2, 5.3, 6.4 (soporte) | [ ] Pendiente |
 | T3 | `sequenceFrame` `full`: corrección | 4.1, 4.2, 4.3 (soporte) | [ ] Pendiente |
 | T4 | `sequenceFrame` `reduced`: fundido de 0,3 s e inauguración de 1,65 s | 8.1, 8.3, 3.5 (soporte), 3.4 (soporte) | [ ] Pendiente |
@@ -120,7 +120,12 @@ Crear `lib/game/building/stage_transition.dart` (Dart puro, sin imports de Flame
 
 **Decision log:**
 
+- 2026-12-18 — La tabla esperada se escribe como matriz 9×9 de constantes de una letra (`n`, `s`, `a`, `i`, `c`, `j`) para que cada fila se lea contra el diseño sin recalcular la regla.
+- 2026-12-18 — `transitionFor` solo importa `domain/building_stage.dart`: queda Dart puro aunque viva en `lib/game/`.
+
 **Outcome:**
+
+Hecha. `lib/game/building/stage_transition.dart` con `StageTransition` y `transitionFor`; 5 tests en `test/game/building/stage_transition_test.dart` (tabla completa de 81 pares más los casos puntuales). `flutter analyze` sin issues; 484 tests pasan.
 
 ## T2 — `sequenceFrame` `full`: avance, inicio e inauguración
 
