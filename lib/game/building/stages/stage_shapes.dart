@@ -23,6 +23,16 @@ const footprintMax = 1.5;
 /// still fits in the 136 px framing.
 const slabThickness = 4.0;
 
+/// Floor height in px ("Base y altura").
+const floorHeight = 16.0;
+
+/// Steel column grid in `tile` coordinates: three rows per axis, set back
+/// 0.08 tile from the footprint edges.
+const columnAt = [0.28, 0.815, 1.35];
+
+/// Side of a steel column and depth of a beam, in tiles (about 4.5 px).
+const steelSide = 0.07;
+
 /// The 2 px platform under the lot: light front-left side, shadow
 /// front-right side.
 void paintPlotPlatform(Canvas canvas) {
@@ -132,15 +142,18 @@ void _paintFenceSide(
 
 /// The concrete slab on the footprint, [slabThickness] high: light left
 /// face, shadow right face and the top face in the middle tone.
-void paintFoundationSlab(Canvas canvas) {
+///
+/// [lift] moves the whole prism up by that many px: the floor slab on top
+/// of the walls is the same slab lifted.
+void paintFoundationSlab(Canvas canvas, {double lift = 0}) {
   isoBox(
     canvas,
     footprintMin,
     footprintMax,
     footprintMin,
     footprintMax,
-    0,
-    slabThickness,
+    lift,
+    lift + slabThickness,
     light: SceneColors.concreteLight,
     top: SceneColors.concrete,
     shadow: SceneColors.concreteShadow,
@@ -179,4 +192,212 @@ void isoBox(
       polygon([back + up, right + up, front + up, left + up]),
       fill(top),
     );
+}
+
+/// Steel column stubs of [height] px standing at [base] px above the
+/// ground, on the [columnAt] grid, back to front.
+void paintSteelColumns(
+  Canvas canvas, {
+  required double base,
+  required double height,
+}) {
+  final feet = [
+    for (final u in columnAt)
+      for (final v in columnAt) (u, v),
+  ]..sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
+  for (final (u, v) in feet) {
+    isoBox(
+      canvas,
+      u,
+      u + steelSide,
+      v,
+      v + steelSide,
+      base,
+      base + height,
+      light: SceneColors.steelLight,
+      top: SceneColors.steel,
+      shadow: SceneColors.steelShadow,
+    );
+  }
+}
+
+// Walls, windows and scaffold of the floors under construction.
+
+/// Height of the plinth: the 8 px of the canvas scaled to the 64 px tile.
+const plinthHeight = 8 * 64 / 112;
+const _wallLineThickness = 1.0;
+
+/// A point on the front-left wall face: [t] from its left corner (0) to
+/// the front corner (1), [z] px above the ground.
+Offset _leftFace(double t, double z) =>
+    Offset.lerp(
+      tile(footprintMin, footprintMax),
+      tile(footprintMax, footprintMax),
+      t,
+    )! +
+    Offset(0, -z);
+
+/// A point on the front-right wall face: [t] from the front corner (0) to
+/// its right corner (1), [z] px above the ground.
+Offset _rightFace(double t, double z) =>
+    Offset.lerp(
+      tile(footprintMax, footprintMax),
+      tile(footprintMax, footprintMin),
+      t,
+    )! +
+    Offset(0, -z);
+
+typedef _Face = Offset Function(double t, double z);
+
+/// The part of [face] between [t0]..[t1] and [z0]..[z1].
+Path _band(_Face face, double t0, double t1, double z0, double z1) =>
+    polygon([face(t0, z0), face(t1, z0), face(t1, z1), face(t0, z1)]);
+
+/// The two front faces of the building, [floors] x 16 px high on the
+/// slab: light left face, shadow right face, the plinth at their base and
+/// a floor line between floors. The top is covered by the floor slab.
+void paintWalls(Canvas canvas, int floors) {
+  const z0 = slabThickness;
+  final z1 = z0 + floors * floorHeight;
+  canvas
+    ..drawPath(_band(_leftFace, 0, 1, z0, z1), fill(SceneColors.wallLight))
+    ..drawPath(_band(_rightFace, 0, 1, z0, z1), fill(SceneColors.wallShadow))
+    ..drawPath(
+      _band(_leftFace, 0, 1, z0, z0 + plinthHeight),
+      fill(SceneColors.plinthLight),
+    )
+    ..drawPath(
+      _band(_rightFace, 0, 1, z0, z0 + plinthHeight),
+      fill(SceneColors.plinthShadow),
+    );
+  const half = _wallLineThickness / 2;
+  for (var floor = 1; floor < floors; floor++) {
+    final z = z0 + floor * floorHeight;
+    canvas
+      ..drawPath(
+        _band(_leftFace, 0, 1, z - half, z + half),
+        fill(SceneColors.wallLineLight),
+      )
+      ..drawPath(
+        _band(_rightFace, 0, 1, z - half, z + half),
+        fill(SceneColors.wallLineShadow),
+      );
+  }
+}
+
+/// Window slots along each face (start, end of [t]) and their height on
+/// the floor, in px above the floor line.
+const _windowSlots = [(0.14, 0.34), (0.43, 0.63), (0.72, 0.92)];
+const _windowBottom = 4.5;
+const _windowTop = 12.5;
+
+/// Every window of [floors] floors, drawn by [paint]: three per floor on
+/// each face.
+void _paintWindows(
+  Canvas canvas,
+  int floors, {
+  required Paint light,
+  required Paint shadow,
+}) {
+  for (var floor = 0; floor < floors; floor++) {
+    final base = slabThickness + floor * floorHeight;
+    for (final (t0, t1) in _windowSlots) {
+      canvas
+        ..drawPath(
+          _band(_leftFace, t0, t1, base + _windowBottom, base + _windowTop),
+          light,
+        )
+        ..drawPath(
+          _band(_rightFace, t0, t1, base + _windowBottom, base + _windowTop),
+          shadow,
+        );
+    }
+  }
+}
+
+/// Open window holes (no glass yet) on both front faces.
+void paintOpenWindows(Canvas canvas, int floors) => _paintWindows(
+  canvas,
+  floors,
+  light: fill(SceneColors.windowOpenLight),
+  shadow: fill(SceneColors.windowOpenShadow),
+);
+
+/// How far the scaffold stands in front of the walls, in tiles.
+const _scaffoldGap = 0.12;
+const _plankThickness = 1.5;
+const _poleWidth = 1.0;
+const _braceWidth = 0.8;
+
+/// Pole positions along each face, as [t].
+const _poleAt = [0.0, 0.5, 1.0];
+
+/// A point on the scaffold line in front of the left face.
+Offset _leftScaffold(double t, double z) =>
+    _leftFace(t, z) + tile(_scaffoldGap * t, _scaffoldGap) - tile(0, 0);
+
+/// A point on the scaffold line in front of the right face.
+Offset _rightScaffold(double t, double z) =>
+    _rightFace(t, z) + tile(_scaffoldGap, _scaffoldGap * (1 - t)) - tile(0, 0);
+
+/// Scaffold in front of both front faces, on the front margin of the
+/// footprint: poles and cross braces in [SceneColors.scaffoldPole] and one
+/// plank per floor (orange top, [SceneColors.scaffoldPlankShadow] edge).
+void paintScaffold(Canvas canvas, int floors) {
+  final top = slabThickness + floors * floorHeight + 4;
+  final pole = fill(SceneColors.scaffoldPole);
+  for (final (face, scaffold) in [
+    (_leftFace, _leftScaffold),
+    (_rightFace, _rightScaffold),
+  ]) {
+    for (var i = 0; i + 1 < _poleAt.length; i++) {
+      for (var floor = 0; floor < floors; floor++) {
+        final z0 = slabThickness + floor * floorHeight;
+        _paintBar(
+          canvas,
+          scaffold(_poleAt[i], z0),
+          scaffold(_poleAt[i + 1], z0 + floorHeight),
+          _braceWidth,
+          pole,
+        );
+      }
+    }
+    for (var floor = 1; floor <= floors; floor++) {
+      final z = slabThickness + floor * floorHeight;
+      // Plank top, from the wall out to the scaffold line, and its edge.
+      canvas
+        ..drawPath(
+          polygon([face(0, z), face(1, z), scaffold(1, z), scaffold(0, z)]),
+          fill(SceneColors.orange),
+        )
+        ..drawPath(
+          polygon([
+            scaffold(0, z),
+            scaffold(1, z),
+            scaffold(1, z - _plankThickness),
+            scaffold(0, z - _plankThickness),
+          ]),
+          fill(SceneColors.scaffoldPlankShadow),
+        );
+    }
+    for (final t in _poleAt) {
+      final foot = scaffold(t, 0);
+      canvas.drawRect(
+        Rect.fromLTRB(
+          foot.dx - _poleWidth / 2,
+          foot.dy - top,
+          foot.dx + _poleWidth / 2,
+          foot.dy,
+        ),
+        pole,
+      );
+    }
+  }
+}
+
+/// A straight bar of [width] px from [a] to [b].
+void _paintBar(Canvas canvas, Offset a, Offset b, double width, Paint paint) {
+  final d = b - a;
+  final n = Offset(-d.dy, d.dx) / d.distance * (width / 2);
+  canvas.drawPath(polygon([a - n, b - n, b + n, a + n]), paint);
 }

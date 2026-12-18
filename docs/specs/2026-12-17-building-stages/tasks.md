@@ -34,7 +34,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T6 | Estado 1: `paintExcavation` | 1.1, 1.3 | [x] Hecha |
 | T7 | Estado 2: `paintFoundations` | 1.1, 1.3 | [x] Hecha |
 | T8 | Estado 3: `paintStructure` | 1.1, 1.3 | [x] Hecha |
-| T9 | Estado 4: `paintLowerFloors` | 1.1, 1.3 | [ ] Pendiente |
+| T9 | Estado 4: `paintLowerFloors` | 1.1, 1.3 | [x] Hecha |
 | T10 | Estado 5: `paintUpperFloors` | 1.1, 1.3 | [ ] Pendiente |
 | T11 | Estado 6: `paintRoofAndGlass` | 1.1, 1.3 | [ ] Pendiente |
 | T12 | Estado 7: `paintInaugurated` | 1.1, 1.3 | [ ] Pendiente |
@@ -402,9 +402,9 @@ En los criterios, `s` es el espesor de la platea, calculado en el test como `16 
 - 1.1 (zócalo y líneas de piso) — hay una llamada en `plinthLight` y una en `plinthShadow`, después de las paredes, cada una con el mismo `left`/`right` que su cara, `bottom` 16 − s y alto (`bottom − top`) 20,8 + 4,57 (±0,01); hay al menos 2 llamadas en `wallLineLight` (cara izquierda, `left` −41,6 y `right` 0) y 2 en `wallLineShadow` (`left` 0 y `right` 41,6), cuyos `bottom` en cada tono difieren entre sí en 16 (±0,01) y quedan entre 16 − s − 48 y 16 − s.
 - 1.1 (ventanas) — hay al menos 3 llamadas en `windowOpenLight`, todas con bounds dentro de los de la llamada en `wallLight`, y al menos 3 en `windowOpenShadow`, dentro de los de `wallShadow`; todas se dibujan después de las líneas de piso y del zócalo.
 - 1.1 (losa) — después de las ventanas hay una segunda subsecuencia de llamadas en `concreteLight` / `concrete` / `concreteShadow` igual a la de la platea (mismos colores, orden y tamaños) con cada bounds trasladado (0, −(s + 48)) (±0,01). `paintFoundationSlab(spy)` sin `lift` registra lo mismo que antes de esta tarea (`paint_foundations_test.dart` y `paint_structure_test.dart` pasan sin cambiar expectativas).
-- 1.1 (columnas del piso siguiente) — hay al menos 4 llamadas en tonos de Acero, todas después de la losa; el pie de cada una (centro en x, `bottom`) queda dentro del rombo de la cara de arriba de la losa (calculado desde los bounds de su llamada en `concrete`), su `top` queda por encima de ese pie y su alto (`bottom − top`) es como mucho 20 (un piso de 16 px más hasta 4 px del pie inclinado de la columna en pantalla).
+- 1.1 (columnas del piso siguiente) — hay al menos 4 llamadas en tonos de Acero, todas después de la losa; el pie de cada cara vertical (`steelLight` / `steelShadow`; centro en x, `bottom`) queda dentro del rombo de la cara de arriba de la losa (calculado desde los bounds de su llamada en `concrete`) y su `top` queda por encima de ese pie; la cara de arriba de cada columna (`steel`) queda por encima de la losa; cada llamada mide como mucho 20 de alto (`bottom − top`) (un piso de 16 px más hasta 4 px del pie inclinado de la columna en pantalla).
 - 1.1 (andamio) — `paintLowerFloors` incluye la secuencia de llamadas de `paintScaffold(canvas, 3)`, después de las columnas y antes del cerco; `paintScaffold` usa solo `orange`, `scaffoldPlankShadow` y `scaffoldPole`, hay al menos 3 llamadas en `orange` (un tablón por piso), tiene llamadas con centro en `x < 0` y con centro en `x > 0` (las dos caras delanteras), el mayor `bottom` de sus llamadas es mayor que 16 − s (está delante de la pared) y `<= 32` (no sale del rombo de la parcela por delante), y la unión de sus bounds queda con `x` en (−64, 64).
-- 1.1 (cerco) — `paintLowerFloors` incluye la secuencia de llamadas de `paintFence` y es lo último que dibuja.
+- 1.1 (cerco) — `paintLowerFloors` dibuja la secuencia de `paintFenceBack` justo después del lote y la de `paintFenceFront` como lo último (el andamio va justo antes). *(Corregido el 2026-12-18 según el cerco partido de T8.)*
 - 1.1 (piezas por pisos) — `paintWalls(spy, 5)` da paredes con `top` −4,8 − s − 80 y al menos 4 líneas de piso por tono; `paintOpenWindows(spy, 5)` da al menos 5 ventanas por tono; `paintScaffold(spy, 5)` al menos 5 tablones (lo que reutiliza T10).
 - 1.1 (`Picture`) — `paintLowerFloors` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
@@ -414,7 +414,18 @@ En los criterios, `s` es el espesor de la platea, calculado en el test como `16 
 
 **Decision log:**
 
+- 2026-12-18 — Criterio de las columnas del piso siguiente corregido (mismo tipo que T6/T7): la cara de arriba de una columna está en el aire y su `bottom` queda fuera del rombo de la losa en las columnas de atrás salvo que midan menos de 5 px. El pie se chequea en las caras verticales; la cara de arriba solo tiene que quedar por encima de la losa.
+- 2026-12-18 — Cerco: `paintFenceBack` después del lote y `paintFenceFront` al final (T8), con el andamio justo antes del cerco delantero.
+- 2026-12-18 — `paintFloorsUnderConstruction(canvas, floors)` en `paint_lower_floors.dart` arma todo el estado (T10 la llama con 5). Orden: plataforma, lote, cerco de atrás, platea, `paintWalls`, `paintOpenWindows`, losa (`paintFoundationSlab(lift: s + floors · 16)`), `paintSteelColumns`, `paintScaffold`, cerco de adelante.
+- 2026-12-18 — Paredes: zócalo de `8 · 64 / 112` px; líneas de piso de 1 px centradas en cada múltiplo de 16 px. Ventanas: tres por piso y cara (tramos de `t` 0,14–0,34, 0,43–0,63 y 0,72–0,92), de 4,5 a 12,5 px sobre la línea del piso.
+- 2026-12-18 — Columnas del piso siguiente: misma grilla de 3 × 3 y sección que la estructura (`columnAt`, `steelSide` y `floorHeight` pasaron a `stage_shapes.dart`, sin cambiar la salida de `paintStructure`), 12 px de alto sobre la losa.
+- 2026-12-18 — Andamio: a 0,12 tile por delante de cada cara, postes de 1 px en `t` 0, 0,5 y 1 desde el suelo hasta 4 px sobre la pared, una cruz de 0,8 px por tramo y piso, y un tablón por piso (cara de arriba de la pared a la línea del andamio, canto de 1,5 px).
+- 2026-12-18 — Los tests de las piezas por cantidad de pisos (`paintWalls`, `paintOpenWindows` y `paintScaffold` con 5) quedaron en `paint_lower_floors_test.dart`, junto a sus criterios.
+- 2026-12-18 — `stageTopHeight(lowerFloors) == 92`: la columna de atrás sobre la losa (−23,04 − 56 − 12 = −91,04).
+
 **Outcome:**
+
+Hecha. `stages/paint_lower_floors.dart` (`paintLowerFloors`, `paintFloorsUnderConstruction`); `paintWalls`, `paintOpenWindows`, `paintScaffold`, `paintSteelColumns` y `paintFoundationSlab(lift:)` en `stage_shapes.dart`; diez tokens nuevos en `SceneColors`; `lowerFloors` conectado en `paintStage` y `stageTopHeight`. 15 tests en `paint_lower_floors_test.dart`. Renderizado a PNG y comparado con "Tercer piso" de la referencia. `flutter analyze` sin issues; 559 tests pasan.
 
 ## T10 — Estado 5: `paintUpperFloors`
 

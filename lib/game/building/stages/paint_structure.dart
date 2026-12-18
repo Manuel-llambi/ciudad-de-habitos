@@ -3,15 +3,6 @@ import 'dart:ui';
 import '../../terrain/scene_colors.dart';
 import 'stage_shapes.dart';
 
-/// Column grid in `tile` coordinates: three rows per axis, set back
-/// 0.08 tile from the footprint edges.
-const _columnAt = [0.28, 0.815, 1.35];
-
-/// Side of a column and depth of a beam, in tiles (about 4.5 px wide).
-const _steelSide = 0.07;
-
-/// Floor height: the frame has 2 levels of 16 px.
-const floorHeight = 16.0;
 const _levels = 2;
 const _beamHeight = 2.5;
 
@@ -40,19 +31,19 @@ typedef _Box = ({
 /// Columns [levels] floors high with beams at every floor, standing on the
 /// slab. Drawn back to front (painter's order by `u + v`, then by height).
 void paintSteelFrame(Canvas canvas, {required int levels}) {
-  const s = _steelSide;
+  const s = steelSide;
   final top = levels * floorHeight;
   final boxes = <_Box>[
-    for (final u in _columnAt)
-      for (final v in _columnAt)
+    for (final u in columnAt)
+      for (final v in columnAt)
         (u0: u, u1: u + s, v0: v, v1: v + s, z0: 0, z1: top),
   ];
   for (var level = 1; level <= levels; level++) {
     final z1 = level * floorHeight;
     final z0 = z1 - _beamHeight;
-    for (final row in _columnAt) {
-      for (var i = 0; i + 1 < _columnAt.length; i++) {
-        final from = _columnAt[i] + s, to = _columnAt[i + 1];
+    for (final row in columnAt) {
+      for (var i = 0; i + 1 < columnAt.length; i++) {
+        final from = columnAt[i] + s, to = columnAt[i + 1];
         // Along u, at v = row; then along v, at u = row. Each beam runs
         // between two columns so no box crosses another.
         boxes

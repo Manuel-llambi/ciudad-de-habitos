@@ -3,6 +3,7 @@ import 'dart:ui';
 import '../../../domain/building_stage.dart';
 import 'paint_excavation.dart';
 import 'paint_foundations.dart';
+import 'paint_lower_floors.dart';
 import 'paint_plot_marked.dart';
 import 'paint_structure.dart';
 
@@ -18,6 +19,8 @@ void paintStage(Canvas canvas, BuildingStage stage) {
       paintFoundations(canvas);
     case BuildingStage.structure:
       paintStructure(canvas);
+    case BuildingStage.lowerFloors:
+      paintLowerFloors(canvas);
     default:
       throw UnimplementedError('$stage');
   }
@@ -30,5 +33,6 @@ double stageTopHeight(BuildingStage stage) => switch (stage) {
   BuildingStage.excavation => 35,
   BuildingStage.foundations => 35,
   BuildingStage.structure => 60,
+  BuildingStage.lowerFloors => 92,
   _ => throw UnimplementedError('$stage'),
 };

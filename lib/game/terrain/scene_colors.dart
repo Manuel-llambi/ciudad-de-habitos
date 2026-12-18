@@ -44,6 +44,21 @@ abstract final class SceneColors {
   static const steel = Color(0xFF9AA7B1);
   static const steelShadow = Color(0xFF7F8E9A);
 
+  // Walls (peach) with floor lines, plinth and open window holes.
+  static const wallLight = Color(0xFFFFE3C7);
+  static const wallShadow = Color(0xFFF0C195);
+  static const wallLineLight = Color(0xFFF1D0AC);
+  static const wallLineShadow = Color(0xFFDDAD7E);
+  static const plinthLight = Color(0xFFE8A66A);
+  static const plinthShadow = Color(0xFFD18C52);
+  static const windowOpenLight = Color(0xFF5A4638);
+  static const windowOpenShadow = Color(0xFF4A382C);
+
+  /// Scaffold: planks are [orange] with this edge; poles and braces in
+  /// [scaffoldPole] (`neutral.700`).
+  static const scaffoldPlankShadow = Color(0xFFC8630F);
+  static const scaffoldPole = Color(0xFF7A6F63);
+
   // Vegetation, rock and flowers.
   static const treeLight = Color(0xFF7CC672);
   static const tree = Color(0xFF5FAE5C);
