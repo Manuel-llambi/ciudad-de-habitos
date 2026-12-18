@@ -27,7 +27,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `transitionFor`: clasificación de cada cambio de estado | 1.4, 2.1, 3.1, 3.4, 4.1, 5.1, 7.4 (soporte) | [x] Hecha |
-| T2 | `sequenceFrame` `full`: avance, inicio e inauguración | 2.1, 2.2, 2.3, 2.5, 3.1, 3.4, 3.5 (soporte), 5.2, 5.3, 6.4 (soporte) | [ ] Pendiente |
+| T2 | `sequenceFrame` `full`: avance, inicio e inauguración | 2.1, 2.2, 2.3, 2.5, 3.1, 3.4, 3.5 (soporte), 5.2, 5.3, 6.4 (soporte) | [x] Hecha |
 | T3 | `sequenceFrame` `full`: corrección | 4.1, 4.2, 4.3 (soporte) | [ ] Pendiente |
 | T4 | `sequenceFrame` `reduced`: fundido de 0,3 s e inauguración de 1,65 s | 8.1, 8.3, 3.5 (soporte), 3.4 (soporte) | [ ] Pendiente |
 | T5 | `paintPlotMarked` a `stages/`, `stage_shapes.dart`, `paintStage` y `stageTopHeight` | 1.1, 1.3 | [ ] Pendiente |
@@ -153,7 +153,15 @@ Crear `lib/game/building/sequence_timeline.dart` (Dart puro) con `enum SequenceS
 
 **Decision log:**
 
+- 2026-12-18 — Camión al llegar: `easeOutCubic` de 0 a 1 en 0–0,9 s (arranca rápido y frena hasta estacionar). Al irse: `1 − p²` en 1,3–1,9 s (acelera al salir).
+- 2026-12-18 — Caja: lineal 0 → 18° en 0,5–0,9 s, fija en 18° hasta 1,3 s y lineal 18° → 0 al irse.
+- 2026-12-18 — Polvo: `dustSpread` es el avance lineal dentro de cada fase; en `fading` la opacidad baja lineal de 0,32 a 0.
+- 2026-12-18 — Rebote y pluma: media onda `sin(π·p)` en 1,3–1,9 s (pico a 1,6 s: alto ×1,05, ancho ×1,012, pluma 12°), así empiezan y terminan en reposo sin saltos.
+- 2026-12-18 — `SequenceFrame` tiene `toString` para que los fallos de los tests muestren el cuadro completo.
+
 **Outcome:**
+
+Hecha. `lib/game/building/sequence_timeline.dart` con `SequenceStyle`, `DustPhase`, `SequenceFrame` (igualdad por valor), `sequenceLength` y `sequenceFrame` para `full` en `advance`, `start` e `inauguration` (`correction`, `jump` y `reduced` lanzan `UnimplementedError` hasta T3/T4). 11 tests en el grupo `full advance` de `test/game/building/sequence_timeline_test.dart`. `flutter analyze` sin issues; 495 tests pasan.
 
 ## T3 — `sequenceFrame` `full`: corrección
 
