@@ -31,7 +31,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T3 | `sequenceFrame` `full`: corrección | 4.1, 4.2, 4.3 (soporte) | [x] Hecha |
 | T4 | `sequenceFrame` `reduced`: fundido de 0,3 s e inauguración de 1,65 s | 8.1, 8.3, 3.5 (soporte), 3.4 (soporte) | [x] Hecha |
 | T5 | `paintPlotMarked` a `stages/`, `stage_shapes.dart`, `paintStage` y `stageTopHeight` | 1.1, 1.3 | [x] Hecha |
-| T6 | Estado 1: `paintExcavation` | 1.1, 1.3 | [ ] Pendiente |
+| T6 | Estado 1: `paintExcavation` | 1.1, 1.3 | [x] Hecha |
 | T7 | Estado 2: `paintFoundations` | 1.1, 1.3 | [ ] Pendiente |
 | T8 | Estado 3: `paintStructure` | 1.1, 1.3 | [ ] Pendiente |
 | T9 | Estado 4: `paintLowerFloors` | 1.1, 1.3 | [ ] Pendiente |
@@ -272,7 +272,7 @@ Tokens nuevos en `SceneColors`: `soil` `#E6CDA4`, `soilStripe` `#DEC297`, `soilD
 
 - 1.1 (despacho) — `paintStage(spy, excavation)` registra exactamente la misma secuencia de llamadas (método, color y bounds) que `paintExcavation(spy)` sobre otro `SpyCanvas`.
 - 1.1 (lote de tierra) — hay una llamada en `soil` con bounds (−64, −32, 64, 32) (el rombo entero) y al menos una en `soilStripe`; no se usan `lotGrass`, `lotGrassStripe` ni `trunk` (sin pasto, estacas ni cartel del estado 0).
-- 1.1 (pozo) — hay al menos una llamada en `pit`, una en `pitWallLight` y una en `pitWallShadow`, todas dibujadas después del lote y con las cuatro esquinas de sus bounds dentro del rombo de la parcela (`insideDiamond`); hay al menos una llamada en `soilDark` (montículos), también dentro del rombo.
+- 1.1 (pozo) — hay al menos una llamada en `pit`, una en `pitWallLight` y una en `pitWallShadow`, todas dibujadas después del lote y con todo su contorno dentro del rombo de la parcela (`outlineInsideDiamond` del `SpyCanvas` compartido: el contorno muestreado cada 1 px; como el rombo es convexo, equivale a que todos los vértices estén dentro); hay al menos una llamada en `soilDark` (montículos), también dentro del rombo. *(Corregido el 2026-12-18 con aprobación del usuario: antes pedía las cuatro esquinas de los bounds, imposible para un pozo de más de 1 tile; ver Decision log.)*
 - 1.1 (cerco) — `paintFence` usa solo `cream`, `fenceShadow`, `orange` y `fenceCapShadow`; rodea el lote por los cuatro lados: la unión de sus bounds llega a `x <= −56` y a `x >= 56`, el mayor `bottom` es `>= 24` (lados delanteros) y alguna llamada tiene `bottom <= −16` (lados traseros); todas sus llamadas quedan con `x` en [−64, 64]. `paintExcavation` incluye la secuencia de llamadas de `paintFence` y la dibuja después del pozo.
 - 1.1 (`Picture`) — `paintExcavation` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` de `paintExcavation` tienen los mismos bounds que las de `paintPlotMarked`; `paint_plot_marked_test.dart` sigue pasando sin cambiar expectativas tras extraer `paintPlotPlatform` y `paintStripedLot`.
@@ -282,7 +282,15 @@ Tokens nuevos en `SceneColors`: `soil` `#E6CDA4`, `soilStripe` `#DEC297`, `soilD
 
 **Decision log:**
 
+- 2026-12-18 — Criterio "pozo dentro del rombo" corregido (aprobado por el usuario): las esquinas del rectángulo que encierra un rombo interior quedan fuera del rombo de la parcela salvo que mida menos de 1 tile, más chico que el pozo de la referencia. El `SpyCanvas` guarda ahora el contorno de cada llamada (`Shape.outline`) y `outlineInsideDiamond` lo recorre cada 1 px. T7–T12 usan el mismo chequeo cuando su criterio dice "dentro del rombo".
+- 2026-12-18 — Pozo: boca de 0,3 a 1,65 tile en u y v, 8 px de profundidad (0,25 tile en u y v). Las dos paredes de atrás y el fondo visible son tres polígonos que llenan la boca exacta, sin recortes. La pared de `u = 0,3` mira abajo a la derecha (sombra) y la de `v = 0,3`, abajo a la izquierda (luz).
+- 2026-12-18 — Cerco: a 0,12 tile del borde, 5 paneles por lado con 0,04 tile de separación, paneles de 5 px más remate de 1,5 px (6,5 px en total, menos que los 10 px de las estacas del estado 0). Primero los lados de atrás y después los de adelante. Caras que miran abajo a la izquierda: `cream` / `orange`; caras que miran abajo a la derecha: `fenceShadow` / `fenceCapShadow`.
+- 2026-12-18 — Montículos: dos óvalos de 8×4 px en `soilDark` sobre el borde de atrás del pozo. En la franja delantera los tapaba el cerco (se vio al renderizar a PNG; los tests no lo detectan).
+- 2026-12-18 — `stageTopHeight(excavation) == 35`: el remate del panel de la esquina de atrás (y = −28,16 − 6,5).
+
 **Outcome:**
+
+Hecha. `stages/paint_excavation.dart`; `paintPlotPlatform`, `paintStripedLot` y `paintFence` en `stages/stage_shapes.dart` (el estado 0 usa las dos primeras sin cambiar su dibujo); 8 tokens nuevos en `SceneColors`; `excavation` conectado en `paintStage` y `stageTopHeight`. Tests: `paint_excavation_test.dart` (8) y `stage_shapes_test.dart` (3). Renderizado a PNG y comparado con `Etapas de obra@2x.png`. `flutter analyze` sin issues; 524 tests pasan.
 
 ## T7 — Estado 2: `paintFoundations`
 

@@ -17,6 +17,20 @@ abstract final class SceneColors {
   static const plotSideLight = Color(0xFFF6E3C3);
   static const plotSideShadow = Color(0xFFE3C9A0);
 
+  // Building works: soil, pit and fence (design-system, Escena).
+  static const soil = Color(0xFFE6CDA4);
+  static const soilStripe = Color(0xFFDEC297);
+  static const soilDark = Color(0xFFC9A06C);
+  static const pit = Color(0xFFA57C54);
+  static const pitWallLight = Color(0xFFB98F5F);
+  static const pitWallShadow = Color(0xFF9E7647);
+
+  /// Shadow face of the fence; its light face is [cream].
+  static const fenceShadow = Color(0xFFEBD9BE);
+
+  /// Shadow face of the fence cap; its light face is [orange].
+  static const fenceCapShadow = Color(0xFFD9701A);
+
   // Vegetation, rock and flowers.
   static const treeLight = Color(0xFF7CC672);
   static const tree = Color(0xFF5FAE5C);

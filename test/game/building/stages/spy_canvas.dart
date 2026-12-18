@@ -2,11 +2,15 @@ import 'dart:ui';
 
 /// One drawing call recorded by [SpyCanvas].
 class Shape {
-  Shape(this.method, this.paint, this.bounds);
+  Shape(this.method, this.paint, this.bounds, [this.outline]);
 
   final Symbol method;
   final Paint? paint;
   final Rect? bounds;
+
+  /// The drawn shape as a path (a rect, oval or path call), for outline
+  /// checks; null for calls without a shape.
+  final Path? outline;
 
   int get color => paint!.color.toARGB32();
 }
@@ -26,13 +30,25 @@ class SpyCanvas implements Canvas {
   @override
   dynamic noSuchMethod(Invocation invocation) {
     Rect? bounds;
+    Path? outline;
     for (final arg in invocation.positionalArguments) {
-      if (arg is Rect) bounds = arg;
-      if (arg is RRect) bounds = arg.outerRect;
-      if (arg is Path) bounds = arg.getBounds();
+      if (arg is Rect) {
+        bounds = arg;
+        outline = invocation.memberName == #drawOval
+            ? (Path()..addOval(arg))
+            : (Path()..addRect(arg));
+      }
+      if (arg is RRect) {
+        bounds = arg.outerRect;
+        outline = Path()..addRRect(arg);
+      }
+      if (arg is Path) {
+        bounds = arg.getBounds();
+        outline = arg;
+      }
     }
     final paint = invocation.positionalArguments.whereType<Paint>().firstOrNull;
-    calls.add(Shape(invocation.memberName, paint, bounds));
+    calls.add(Shape(invocation.memberName, paint, bounds, outline));
     return null;
   }
 }
@@ -46,6 +62,21 @@ bool rectContains(Rect outer, Rect inner, double tolerance) =>
     inner.bottom <= outer.bottom + tolerance;
 
 bool insideDiamond(Offset p) => p.dx.abs() / 64 + p.dy.abs() / 32 < 1;
+
+/// Points every [step] px along the outline of [shape].
+Iterable<Offset> outlinePoints(Shape shape, {double step = 1}) sync* {
+  for (final metric in shape.outline!.computeMetrics()) {
+    for (var d = 0.0; d < metric.length; d += step) {
+      yield metric.getTangentForOffset(d)!.position;
+    }
+    yield metric.getTangentForOffset(metric.length)!.position;
+  }
+}
+
+/// Whether the whole outline of [shape] lies inside the plot diamond. The
+/// diamond is convex, so this is the same as every polygon vertex inside.
+bool outlineInsideDiamond(Shape shape) =>
+    outlinePoints(shape).every(insideDiamond);
 
 /// Real height of a recorded drawing above the plot diamond center:
 /// `-minTop` rounded up, over every drawing call.

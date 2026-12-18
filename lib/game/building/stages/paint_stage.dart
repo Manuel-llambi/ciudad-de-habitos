@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import '../../../domain/building_stage.dart';
+import 'paint_excavation.dart';
 import 'paint_plot_marked.dart';
 
 /// Draws [stage] without crane or workers, origin at the center of the plot
@@ -9,6 +10,8 @@ void paintStage(Canvas canvas, BuildingStage stage) {
   switch (stage) {
     case BuildingStage.plotMarked:
       paintPlotMarked(canvas);
+    case BuildingStage.excavation:
+      paintExcavation(canvas);
     default:
       throw UnimplementedError('$stage');
   }
@@ -18,5 +21,6 @@ void paintStage(Canvas canvas, BuildingStage stage) {
 /// (at most 136). The dust cloud covers up to this height.
 double stageTopHeight(BuildingStage stage) => switch (stage) {
   BuildingStage.plotMarked => 34,
+  BuildingStage.excavation => 35,
   _ => throw UnimplementedError('$stage'),
 };

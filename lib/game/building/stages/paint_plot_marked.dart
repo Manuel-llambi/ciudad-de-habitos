@@ -25,55 +25,13 @@ const _ribbonSegments = 8;
 ///
 /// Fill only, as every scene element.
 void paintPlotMarked(Canvas canvas) {
-  _paintPlatform(canvas);
-  _paintLot(canvas);
+  paintPlotPlatform(canvas);
+  paintStripedLot(canvas, SceneColors.lotGrass, SceneColors.lotGrassStripe);
   _paintRibbon(canvas);
   for (final base in plotMarkedStakes) {
     _paintStake(canvas, base);
   }
   _paintSign(canvas);
-}
-
-void _paintPlatform(Canvas canvas) {
-  canvas
-    ..drawPath(
-      polygon(const [
-        Offset(-64, 0),
-        Offset(0, 32),
-        Offset(0, 34),
-        Offset(-64, 2),
-      ]),
-      fill(SceneColors.plotSideLight),
-    )
-    ..drawPath(
-      polygon(const [
-        Offset(0, 32),
-        Offset(64, 0),
-        Offset(64, 2),
-        Offset(0, 34),
-      ]),
-      fill(SceneColors.plotSideShadow),
-    );
-}
-
-void _paintLot(Canvas canvas) {
-  canvas.drawPath(
-    polygon(const [
-      Offset(-64, 0),
-      Offset(0, -32),
-      Offset(64, 0),
-      Offset(0, 32),
-    ]),
-    fill(SceneColors.lotGrass),
-  );
-  // Alternating 0.25-tile stripes along u.
-  final stripe = fill(SceneColors.lotGrassStripe);
-  for (var u = 0.25; u < 2; u += 0.5) {
-    canvas.drawPath(
-      polygon([tile(u, 0), tile(u + 0.25, 0), tile(u + 0.25, 2), tile(u, 2)]),
-      stripe,
-    );
-  }
 }
 
 void _paintRibbon(Canvas canvas) {
