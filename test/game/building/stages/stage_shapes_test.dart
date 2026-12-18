@@ -56,4 +56,16 @@ void main() {
       argb(SceneColors.soilStripe),
     });
   });
+
+  test('the building footprint corners on screen', () {
+    void near(Offset a, Offset b) {
+      expect(a.dx, closeTo(b.dx, 0.01), reason: '$a vs $b');
+      expect(a.dy, closeTo(b.dy, 0.01), reason: '$a vs $b');
+    }
+
+    near(tile(footprintMin, footprintMin), const Offset(0, -25.6));
+    near(tile(footprintMax, footprintMin), const Offset(41.6, -4.8));
+    near(tile(footprintMax, footprintMax), const Offset(0, 16));
+    near(tile(footprintMin, footprintMax), const Offset(-41.6, -4.8));
+  });
 }

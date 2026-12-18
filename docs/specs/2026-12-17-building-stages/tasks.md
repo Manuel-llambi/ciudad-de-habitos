@@ -32,7 +32,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T4 | `sequenceFrame` `reduced`: fundido de 0,3 s e inauguración de 1,65 s | 8.1, 8.3, 3.5 (soporte), 3.4 (soporte) | [x] Hecha |
 | T5 | `paintPlotMarked` a `stages/`, `stage_shapes.dart`, `paintStage` y `stageTopHeight` | 1.1, 1.3 | [x] Hecha |
 | T6 | Estado 1: `paintExcavation` | 1.1, 1.3 | [x] Hecha |
-| T7 | Estado 2: `paintFoundations` | 1.1, 1.3 | [ ] Pendiente |
+| T7 | Estado 2: `paintFoundations` | 1.1, 1.3 | [x] Hecha |
 | T8 | Estado 3: `paintStructure` | 1.1, 1.3 | [ ] Pendiente |
 | T9 | Estado 4: `paintLowerFloors` | 1.1, 1.3 | [ ] Pendiente |
 | T10 | Estado 5: `paintUpperFloors` | 1.1, 1.3 | [ ] Pendiente |
@@ -313,7 +313,7 @@ Tokens nuevos en `SceneColors`: `concreteLight` `#E9DFD0`, `concrete` `#D3C9BA`,
 - 1.1 (lote de tierra) — hay una llamada en `soil` con bounds (−64, −32, 64, 32) y al menos una en `soilStripe`; no se usan `lotGrass`, `lotGrassStripe`, `trunk`, `pit`, `pitWallLight` ni `pitWallShadow` (sin pasto, estacas ni pozo).
 - 1.1 (huella) — `tile(footprintMin, footprintMin)`, `tile(footprintMax, footprintMin)`, `tile(footprintMax, footprintMax)` y `tile(footprintMin, footprintMax)` valen las cuatro esquinas listadas arriba (±0,01).
 - 1.1 (platea) — hay al menos una llamada en cada uno de `concreteLight`, `concrete` y `concreteShadow`, dibujadas después del lote; la unión de sus bounds tiene `left` −41,6 y `right` 41,6 (±0,01) y `bottom` 16 (±0,01) (la platea ocupa exactamente la huella y apoya en el suelo); la llamada en `concrete` (cara de arriba) mide 83,2 × 41,6 (±0,01), el rombo de la huella.
-- 1.1 (hierros) — hay al menos 4 llamadas en `rebar`, todas dibujadas después de la cara de arriba de la platea; el pie de cada una (centro en x, `bottom`) queda dentro del rombo de esa cara (calculado en el test desde los bounds de la llamada en `concrete`) y su `top` queda por encima del `top` de esa cara (sobresalen de la platea).
+- 1.1 (hierros) — hay al menos 4 llamadas en `rebar`, todas dibujadas después de la cara de arriba de la platea; el pie de cada una (centro en x, `bottom`) queda dentro del rombo de esa cara (calculado en el test desde los bounds de la llamada en `concrete`) y sube al menos 4 px sobre su propio pie (sobresale de la platea). *(Corregido el 2026-12-18: antes pedía su `top` por encima del `top` de toda la cara, que obligaba a los hierros de adelante a medir más de 33 px; ver Decision log.)*
 - 1.1 (cerco) — `paintFoundations` incluye la secuencia de llamadas de `paintFence` y es lo último que dibuja (después de los hierros).
 - 1.1 (`Picture`) — `paintFoundations` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
@@ -323,7 +323,15 @@ Tokens nuevos en `SceneColors`: `concreteLight` `#E9DFD0`, `concrete` `#D3C9BA`,
 
 **Decision log:**
 
+- 2026-12-18 — Platea de 4 px de espesor (`slabThickness`, público para que T9–T12 apilen sobre ella), dentro del máximo de 5,2 px.
+- 2026-12-18 — Hierros: grilla de 3 × 3 en `u, v ∈ {0,45; 0,85; 1,25}`, 1 px de ancho y 6 px de alto, dibujados de atrás hacia adelante.
+- 2026-12-18 — Criterio de los hierros corregido (mismo tipo de corrección que T6, aprobada por el usuario): "su `top` por encima del `top` de la cara" se cambió por "al menos 4 px sobre su propio pie", que es lo que significa "sobresale de la platea".
+- 2026-12-18 — `expectSameCalls` pasó de `paint_excavation_test.dart` a `spy_canvas.dart`, compartido por T6–T12.
+- 2026-12-18 — `stageTopHeight(foundations) == 35`: lo más alto sigue siendo el cerco; el hierro de atrás llega a 27,6 px.
+
 **Outcome:**
+
+Hecha. `stages/paint_foundations.dart`; `footprintMin` / `footprintMax` en `stage_shapes.dart`; tokens `concreteLight`, `concrete`, `concreteShadow` y `rebar`; `foundations` conectado en `paintStage` y `stageTopHeight`. Tests: `paint_foundations_test.dart` (9) y la huella en `stage_shapes_test.dart`. Renderizado a PNG y comparado con la referencia. `flutter analyze` sin issues; 534 tests pasan.
 
 ## T8 — Estado 3: `paintStructure`
 

@@ -14,6 +14,11 @@ Path polygon(List<Offset> points) => Path()..addPolygon(points, true);
 /// diamond center.
 Offset tile(double u, double v) => Offset((u - v) * 32, (u + v - 2) * 16);
 
+/// Building footprint in `tile` coordinates: 1.3 x 1.3 tiles, 0.2 tile
+/// from the back edges and 0.5 from the front ones.
+const footprintMin = 0.2;
+const footprintMax = 1.5;
+
 /// The 2 px platform under the lot: light front-left side, shadow
 /// front-right side.
 void paintPlotPlatform(Canvas canvas) {

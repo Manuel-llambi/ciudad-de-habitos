@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:flutter_test/flutter_test.dart';
+
 /// One drawing call recorded by [SpyCanvas].
 class Shape {
   Shape(this.method, this.paint, this.bounds, [this.outline]);
@@ -85,4 +87,14 @@ double realTopHeight(SpyCanvas canvas) {
       .map((s) => s.bounds!.top)
       .reduce((a, b) => a < b ? a : b);
   return (-minTop).ceilToDouble();
+}
+
+/// Same method, color and bounds, call by call.
+void expectSameCalls(List<Shape> actual, List<Shape> expected) {
+  expect(actual, hasLength(expected.length));
+  for (var i = 0; i < expected.length; i++) {
+    expect(actual[i].method, expected[i].method, reason: 'call $i');
+    expect(actual[i].paint?.color, expected[i].paint?.color, reason: '$i');
+    expect(actual[i].bounds, expected[i].bounds, reason: 'call $i');
+  }
 }

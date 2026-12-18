@@ -31,6 +31,14 @@ abstract final class SceneColors {
   /// Shadow face of the fence cap; its light face is [orange].
   static const fenceCapShadow = Color(0xFFD9701A);
 
+  // Concrete (slab and floors): light left face, middle top, shadow right.
+  static const concreteLight = Color(0xFFE9DFD0);
+  static const concrete = Color(0xFFD3C9BA);
+  static const concreteShadow = Color(0xFFB9AF9F);
+
+  /// Reinforcement bars of the foundations.
+  static const rebar = Color(0xFFB65A2A);
+
   // Vegetation, rock and flowers.
   static const treeLight = Color(0xFF7CC672);
   static const tree = Color(0xFF5FAE5C);
