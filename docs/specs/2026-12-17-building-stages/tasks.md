@@ -30,7 +30,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T2 | `sequenceFrame` `full`: avance, inicio e inauguración | 2.1, 2.2, 2.3, 2.5, 3.1, 3.4, 3.5 (soporte), 5.2, 5.3, 6.4 (soporte) | [x] Hecha |
 | T3 | `sequenceFrame` `full`: corrección | 4.1, 4.2, 4.3 (soporte) | [x] Hecha |
 | T4 | `sequenceFrame` `reduced`: fundido de 0,3 s e inauguración de 1,65 s | 8.1, 8.3, 3.5 (soporte), 3.4 (soporte) | [x] Hecha |
-| T5 | `paintPlotMarked` a `stages/`, `stage_shapes.dart`, `paintStage` y `stageTopHeight` | 1.1, 1.3 | [ ] Pendiente |
+| T5 | `paintPlotMarked` a `stages/`, `stage_shapes.dart`, `paintStage` y `stageTopHeight` | 1.1, 1.3 | [x] Hecha |
 | T6 | Estado 1: `paintExcavation` | 1.1, 1.3 | [ ] Pendiente |
 | T7 | Estado 2: `paintFoundations` | 1.1, 1.3 | [ ] Pendiente |
 | T8 | Estado 3: `paintStructure` | 1.1, 1.3 | [ ] Pendiente |
@@ -243,7 +243,13 @@ Mover `paintPlotMarked` y `plotMarkedStakes` (con sus constantes y helpers priva
 
 **Decision log:**
 
+- 2026-12-18 — `stageTopHeight(plotMarked) == 34`: lo fija el poste de atrás (base en y = −24, 10 px de alto) con su banderín. El primer valor, puesto a ojo, falló contra el alto medido; por eso el test lo calcula desde los bounds.
+- 2026-12-18 — `realTopHeight(SpyCanvas)` vive en `test/game/building/stages/spy_canvas.dart` junto al `SpyCanvas`, para que T6–T12 midan el alto real con la misma definición.
+- 2026-12-18 — Los archivos se movieron con `git mv` para conservar el historial. `dart format` reformateó también `sequence_timeline*.dart` (T2–T4 no estaban formateados); va en un commit `style:` aparte.
+
 **Outcome:**
+
+Hecha. `lib/game/building/stages/` con `paint_plot_marked.dart` (movido), `stage_shapes.dart` (`fill`, `polygon`, `tile`) y `paint_stage.dart` (`paintStage`, `stageTopHeight`; solo `plotMarked`). `building_painters.dart` ya no existe; `BuildingComponent` llama a `paintStage(canvas, plotMarked)`. Tests: `stages/paint_plot_marked_test.dart` (movido sin cambiar expectativas), `stages/spy_canvas.dart` (compartido) y `stages/paint_stage_test.dart` (2 tests nuevos). `flutter analyze` sin issues; 513 tests pasan.
 
 ## T6 — Estado 1: `paintExcavation`
 

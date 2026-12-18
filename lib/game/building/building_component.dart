@@ -9,7 +9,7 @@ import '../../domain/plot.dart';
 import '../iso/iso_projection.dart';
 import '../map_config.dart';
 import '../scatter/scatter.dart';
-import 'building_painters.dart';
+import 'stages/paint_stage.dart';
 
 /// The habit building on its plot, anchored at the center of the 2x2
 /// diamond and sorted in depth with the decor. Its drawing is recorded
@@ -32,7 +32,7 @@ class BuildingComponent extends PositionComponent {
   @override
   Future<void> onLoad() async {
     final recorder = PictureRecorder();
-    paintPlotMarked(Canvas(recorder));
+    paintStage(Canvas(recorder), BuildingStage.plotMarked);
     _picture = recorder.endRecording();
   }
 
