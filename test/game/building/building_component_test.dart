@@ -7,7 +7,7 @@ import 'package:ciudad_de_habitos/game/building/building_component.dart';
 import 'package:ciudad_de_habitos/game/scatter/decor.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_pictures.dart';
-import 'package:flame/components.dart';
+import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Records every call; keeps the pictures passed to `drawPicture`.
@@ -55,41 +55,50 @@ void main() {
     });
   });
 
-  test('draws nothing before loading', () {
-    final b = building();
-    expect(b.picture, isNull);
-    final canvas = SpyCanvas();
-    b.render(canvas);
-    expect(canvas.calls, isEmpty);
+  test('1.1 holds its stage in the stage picture, also before mounting', () {
+    final b = BuildingComponent(
+      plot: const Plot(6, 7),
+      stage: BuildingStage.structure,
+    );
+    expect(b.stage, BuildingStage.structure);
+    expect(b.stagePicture.stage, BuildingStage.structure);
+    b.showStage(BuildingStage.lowerFloors);
+    expect(b.stage, BuildingStage.lowerFloors);
+    expect(b.stagePicture.stage, BuildingStage.lowerFloors);
   });
 
-  test('records its picture once and draws that same picture', () async {
-    final b = building();
-    await b.onLoad();
-    final recorded = b.picture;
-    expect(recorded, isNotNull);
-
-    final canvas = SpyCanvas();
-    for (var i = 0; i < 3; i++) {
-      b.render(canvas);
+  test('1.3 / 1.5 same position and depth for any stage', () {
+    for (final initial in [null, BuildingStage.inaugurated]) {
+      final b = BuildingComponent(plot: const Plot(6, 7), stage: initial);
+      expect(b.position, Vector2(-32, 240));
+      expect(b.priority, 15000);
+      expect(b.stage, initial);
+      for (final stage in BuildingStage.values) {
+        b.showStage(stage);
+        expect(b.position, Vector2(-32, 240));
+        expect(b.priority, 15000);
+      }
     }
-    expect(canvas.pictures, hasLength(3));
-    for (final drawn in canvas.pictures) {
-      expect(identical(drawn, recorded), isTrue);
-    }
-    expect(identical(b.picture, recorded), isTrue);
-
-    b.onRemove();
   });
 
-  test('disposes its picture on remove', () async {
+  testWidgets('1.1 mounted, its only child is the stage picture at (0, 0)', (
+    tester,
+  ) async {
+    final game = FlameGame();
+    await tester.pumpWidget(GameWidget(game: game));
+    await tester.runAsync(() => game.loaded);
     final b = building();
-    await b.onLoad();
-    final recorded = b.picture!;
+    game.add(b);
+    await tester.runAsync(game.ready);
 
-    b.onRemove();
+    expect(b.children.toList(), [b.stagePicture]);
+    expect(b.stagePicture.position, Vector2.zero());
 
-    expect(recorded.debugDisposed, isTrue);
-    expect(b.picture, isNull);
+    final canvas = SpyCanvas();
+    for (final stage in BuildingStage.values) {
+      b.showStage(stage);
+      expect(() => b.stagePicture.render(canvas), returnsNormally);
+    }
+    expect(canvas.pictures, hasLength(BuildingStage.values.length));
   });
 }

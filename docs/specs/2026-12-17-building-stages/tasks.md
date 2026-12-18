@@ -38,7 +38,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T10 | Estado 5: `paintUpperFloors` | 1.1, 1.3 | [x] Hecha |
 | T11 | Estado 6: `paintRoofAndGlass` | 1.1, 1.3 | [x] Hecha |
 | T12 | Estado 7: `paintInaugurated` | 1.1, 1.3 | [x] Hecha |
-| T13 | `BuildingComponent` contenedor: `StagePictureComponent` y `showStage` | 1.1, 1.3, 1.5, 2.3 (soporte), 5.2 (soporte) | [ ] Pendiente |
+| T13 | `BuildingComponent` contenedor: `StagePictureComponent` y `showStage` | 1.1, 1.3, 1.5, 2.3 (soporte), 5.2 (soporte) | [x] Hecha |
 | T14 | `BuildingComponent.setBounce`: escala desde la base | 2.1, 2.5 (soporte) | [ ] Pendiente |
 | T15 | `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa | 6.3, 6.4 (soporte), 1.3 | [ ] Pendiente |
 | T16 | `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b | 6.1, 6.2, 6.5, 1.3 (soporte) | [ ] Pendiente |
@@ -605,7 +605,13 @@ Tests en `test/game/building/stage_picture_component_test.dart` (nuevo, con un `
 
 **Decision log:**
 
+- 2026-12-18 — `StagePictureComponent` graba con `putIfAbsent` en `render`: un estado que nunca se dibujó no se graba. El constructor usa parámetros con nombre privados de Dart 3.14 (`{this._stage, this._painter = paintStage}`; quien llama escribe `stage:` y `painter:`), por el lint `prefer_initializing_formals`.
+- 2026-12-18 — Sin `flame_test` en el proyecto: el test de montaje usa un `GameWidget` con un `FlameGame` vacío y espera el alta con `tester.runAsync(game.ready)`, como el harness de escena.
+- 2026-12-18 — El edificio ya muestra el estado del hábito: `HabitSiteComponent` (sin cambios) lo crea con `stage: habit.stage`, así que un hábito guardado con días cumplidos se ve en su etapa al abrir la app.
+
 **Outcome:**
+
+Hecha. `lib/game/building/stage_picture_component.dart` (`StagePainter`, `StagePictureComponent`); `BuildingComponent` es contenedor con `stage`, `showStage` y `stagePicture`. Tests: `stage_picture_component_test.dart` (4) y `building_component_test.dart` (los tres de `picture` reemplazados por 3 nuevos). `flutter analyze` sin issues; 606 tests pasan.
 
 ## T14 — `BuildingComponent.setBounce`: escala desde la base
 

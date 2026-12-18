@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'dart:ui';
 
 import 'package:flame/components.dart';
 import 'package:flutter/foundation.dart';
@@ -9,44 +8,34 @@ import '../../domain/plot.dart';
 import '../iso/iso_projection.dart';
 import '../map_config.dart';
 import '../scatter/scatter.dart';
-import 'stages/paint_stage.dart';
+import 'stage_picture_component.dart';
 
 /// The habit building on its plot, anchored at the center of the 2x2
-/// diamond and sorted in depth with the decor. Its drawing is recorded
-/// once into a [Picture] on load and replayed every frame.
+/// diamond and sorted in depth with the decor. It draws nothing itself:
+/// its children draw the current stage.
 class BuildingComponent extends PositionComponent {
-  BuildingComponent({required this.plot, required this.stage})
-    : super(
+  BuildingComponent({required this.plot, BuildingStage? stage})
+    : _stagePicture = StagePictureComponent(stage: stage),
+      super(
         position: _worldPosition(plot),
         priority: depthPriority(_center(plot)),
       );
 
   final Plot plot;
-  final BuildingStage stage;
-
-  Picture? _picture;
+  final StagePictureComponent _stagePicture;
 
   @visibleForTesting
-  Picture? get picture => _picture;
+  StagePictureComponent get stagePicture => _stagePicture;
+
+  /// The stage shown; null is an empty plot (before the start sequence).
+  BuildingStage? get stage => _stagePicture.stage;
+
+  /// Shows [stage] from the next frame on.
+  void showStage(BuildingStage? stage) => _stagePicture.show(stage);
 
   @override
   Future<void> onLoad() async {
-    final recorder = PictureRecorder();
-    paintStage(Canvas(recorder), BuildingStage.plotMarked);
-    _picture = recorder.endRecording();
-  }
-
-  @override
-  void render(Canvas canvas) {
-    final picture = _picture;
-    if (picture != null) canvas.drawPicture(picture);
-  }
-
-  @override
-  void onRemove() {
-    _picture?.dispose();
-    _picture = null;
-    super.onRemove();
+    await add(_stagePicture);
   }
 
   /// Center of the plot diamond, in tiles.
