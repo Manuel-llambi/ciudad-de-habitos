@@ -28,7 +28,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 |----|-------|------------|--------|
 | T1 | `transitionFor`: clasificación de cada cambio de estado | 1.4, 2.1, 3.1, 3.4, 4.1, 5.1, 7.4 (soporte) | [x] Hecha |
 | T2 | `sequenceFrame` `full`: avance, inicio e inauguración | 2.1, 2.2, 2.3, 2.5, 3.1, 3.4, 3.5 (soporte), 5.2, 5.3, 6.4 (soporte) | [x] Hecha |
-| T3 | `sequenceFrame` `full`: corrección | 4.1, 4.2, 4.3 (soporte) | [ ] Pendiente |
+| T3 | `sequenceFrame` `full`: corrección | 4.1, 4.2, 4.3 (soporte) | [x] Hecha |
 | T4 | `sequenceFrame` `reduced`: fundido de 0,3 s e inauguración de 1,65 s | 8.1, 8.3, 3.5 (soporte), 3.4 (soporte) | [ ] Pendiente |
 | T5 | `paintPlotMarked` a `stages/`, `stage_shapes.dart`, `paintStage` y `stageTopHeight` | 1.1, 1.3 | [ ] Pendiente |
 | T6 | Estado 1: `paintExcavation` | 1.1, 1.3 | [ ] Pendiente |
@@ -186,7 +186,13 @@ Completar `sequenceFrame` y `sequenceLength` para `correction` con `style: full`
 
 **Decision log:**
 
+- 2026-12-18 — Polvo de la corrección: en `peak` (0–0,3 s, inclusive) `dustSpread` lineal 0 → 1 y opacidad `0,94 · easeOutCubic(p)`, así aparece rápido sin un salto en el primer cuadro y tapa la parcela a 0,3 s. En `fading` (0,3–0,6 s) la opacidad baja lineal de 0,94 a 0 (continua con el pico; no usa el 0,32 del avance, que sigue a un pico más largo).
+- 2026-12-18 — Rebote de la corrección: la misma media onda `sin(π·p)` del avance, en 0,3–0,6 s (pico a 0,45 s).
+- 2026-12-18 — `stageSwapped` desde `t >= 0,3`; `jump` devuelve el cuadro en reposo con `done` en cualquier `t`.
+
 **Outcome:**
+
+Hecha. `sequenceFrame` y `sequenceLength` cubren `correction` y `jump` con `full`; solo `reduced` lanza `UnimplementedError` hasta T4. 8 tests nuevos en los grupos `full correction` y `full jump`. `flutter analyze` sin issues; 503 tests pasan.
 
 ## T4 — `sequenceFrame` `reduced`: fundido de 0,3 s e inauguración de 1,65 s
 

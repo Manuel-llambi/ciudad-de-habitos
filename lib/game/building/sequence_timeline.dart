@@ -99,6 +99,10 @@ const _advanceEnd = 1.9;
 const _confettiFall = 1.5;
 const _inaugurationEnd = _leaveAt + _confettiFall;
 
+// Correction timeline: no truck, peak then fade.
+const _correctionSwapAt = 0.3;
+const _correctionEnd = 0.6;
+
 const _maxBedTilt = 18.0;
 const _risingOpacity = 0.95;
 const _peakOpacity = 0.94;
@@ -110,10 +114,16 @@ const _maxBoomAngle = 12.0;
 /// How long [kind] plays with [style].
 Duration sequenceLength(StageTransition kind, SequenceStyle style) {
   _checkImplemented(kind, style);
-  final seconds =
-      kind == StageTransition.inauguration ? _inaugurationEnd : _advanceEnd;
-  return Duration(milliseconds: (seconds * 1000).round());
+  return Duration(milliseconds: (_endOf(kind) * 1000).round());
 }
+
+/// Seconds until [kind] is done with the full style.
+double _endOf(StageTransition kind) => switch (kind) {
+      StageTransition.start || StageTransition.advance => _advanceEnd,
+      StageTransition.inauguration => _inaugurationEnd,
+      StageTransition.correction => _correctionEnd,
+      StageTransition.jump => 0,
+    };
 
 /// The frame of [kind] played with [style], [t] seconds after it started.
 SequenceFrame sequenceFrame(
@@ -122,11 +132,14 @@ SequenceFrame sequenceFrame(
   double t,
 ) {
   _checkImplemented(kind, style);
+  if (kind == StageTransition.jump) {
+    return _rest(confettiStarted: false, done: true);
+  }
+  if (kind == StageTransition.correction) return _correctionFrame(t);
+
   final confetti = kind == StageTransition.inauguration && t >= _leaveAt;
-  final end =
-      kind == StageTransition.inauguration ? _inaugurationEnd : _advanceEnd;
   if (t >= _advanceEnd) {
-    return _rest(confettiStarted: confetti, done: t >= end);
+    return _rest(confettiStarted: confetti, done: t >= _endOf(kind));
   }
 
   final swapped = t >= _swapAt;
@@ -180,6 +193,43 @@ SequenceFrame sequenceFrame(
   );
 }
 
+/// Correction: the dust grows to the peak, the stage swaps at 0.3 s, then the
+/// dust fades while the building bounces.
+SequenceFrame _correctionFrame(double t) {
+  if (t >= _correctionEnd) return _rest(confettiStarted: false, done: true);
+  if (t <= _correctionSwapAt) {
+    final p = _phase(t, 0, _correctionSwapAt);
+    return SequenceFrame(
+      truckProgress: null,
+      truckBedTilt: 0,
+      dustPhase: DustPhase.peak,
+      dustSpread: p,
+      dustOpacity: _peakOpacity * _easeOutCubic(p),
+      stageSwapped: t >= _correctionSwapAt,
+      bounceY: 1,
+      bounceX: 1,
+      boomAngle: 0,
+      confettiStarted: false,
+      done: false,
+    );
+  }
+  final p = _phase(t, _correctionSwapAt, _correctionEnd);
+  final hump = math.sin(math.pi * p);
+  return SequenceFrame(
+    truckProgress: null,
+    truckBedTilt: 0,
+    dustPhase: DustPhase.fading,
+    dustSpread: p,
+    dustOpacity: _peakOpacity * (1 - p),
+    stageSwapped: true,
+    bounceY: 1 + _maxBounceY * hump,
+    bounceX: 1 + _maxBounceX * hump,
+    boomAngle: 0,
+    confettiStarted: false,
+    done: false,
+  );
+}
+
 SequenceFrame _rest({required bool confettiStarted, required bool done}) =>
     SequenceFrame(
       truckProgress: null,
@@ -202,9 +252,7 @@ double _phase(double t, double from, double to) =>
 double _easeOutCubic(double x) => 1 - math.pow(1 - x, 3).toDouble();
 
 void _checkImplemented(StageTransition kind, SequenceStyle style) {
-  if (style == SequenceStyle.reduced ||
-      kind == StageTransition.correction ||
-      kind == StageTransition.jump) {
+  if (style == SequenceStyle.reduced) {
     throw UnimplementedError('$kind with $style');
   }
 }

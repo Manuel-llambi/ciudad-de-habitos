@@ -217,4 +217,113 @@ void main() {
       expect(make(done: true), isNot(make()));
     });
   });
+
+  group('full correction', () {
+    const kind = StageTransition.correction;
+
+    test('4.1 lasts 0.6 s and swaps at 0.3 s under the peak', () {
+      expect(sequenceLength(kind, full), const Duration(milliseconds: 600));
+      for (final t in [0.0, 0.29]) {
+        expect(frameAt(kind, t).stageSwapped, isFalse, reason: 'at $t');
+      }
+      for (final t in [0.31, 0.45, 0.6]) {
+        expect(frameAt(kind, t).stageSwapped, isTrue, reason: 'at $t');
+      }
+      expect(frameAt(kind, 0.3).dustPhase, DustPhase.peak);
+    });
+
+    test('4.1 dust is peak until 0.3 s and fades after', () {
+      var maxOpacity = 0.0;
+      for (final t in samples(0, 0.59)) {
+        final f = frameAt(kind, t);
+        final why = 'at $t';
+        expect(f.dustPhase, t <= 0.3 ? DustPhase.peak : DustPhase.fading,
+            reason: why);
+        expect(f.dustOpacity, inInclusiveRange(0, 0.95), reason: why);
+        expect(f.dustSpread, inInclusiveRange(0, 1), reason: why);
+        if (f.dustOpacity > maxOpacity) maxOpacity = f.dustOpacity;
+      }
+      expect(maxOpacity, greaterThan(0));
+    });
+
+    test('4.1 dust grows up to the peak', () {
+      double? previous;
+      for (final t in samples(0, 0.3)) {
+        final spread = frameAt(kind, t).dustSpread;
+        if (previous != null) {
+          expect(spread, greaterThanOrEqualTo(previous), reason: 'at $t');
+        }
+        previous = spread;
+      }
+      expect(frameAt(kind, 0.3).dustSpread,
+          greaterThan(frameAt(kind, 0).dustSpread));
+    });
+
+    test('4.1 the building bounces while the dust fades', () {
+      var maxY = 0.0, maxX = 0.0, atY = 0.0, atX = 0.0;
+      for (final t in samples(0, 1)) {
+        final f = frameAt(kind, t);
+        if (f.dustPhase != DustPhase.fading) {
+          expect(f.bounceY, 1, reason: 'at $t');
+          expect(f.bounceX, 1, reason: 'at $t');
+        }
+        if (f.bounceY > maxY) (maxY, atY) = (f.bounceY, t);
+        if (f.bounceX > maxX) (maxX, atX) = (f.bounceX, t);
+      }
+      expect(maxY, closeTo(1.05, 0.001));
+      expect(maxX, closeTo(1.012, 0.001));
+      for (final t in [atY, atX]) {
+        expect(t, greaterThan(0.3));
+        expect(frameAt(kind, t).dustPhase, DustPhase.fading);
+      }
+    });
+
+    test('4.1 / 4.2 no truck, boom swing or confetti', () {
+      for (final t in samples(0, 1)) {
+        final f = frameAt(kind, t);
+        expect(f.truckProgress, isNull, reason: 'at $t');
+        expect(f.truckBedTilt, 0, reason: 'at $t');
+        expect(f.boomAngle, 0, reason: 'at $t');
+        expect(f.confettiStarted, isFalse, reason: 'at $t');
+      }
+    });
+
+    test('4.3 done and at rest from 0.6 s on', () {
+      expect(frameAt(kind, 0.59).done, isFalse);
+      final end = frameAt(kind, 0.6);
+      expect(end.done, isTrue);
+      expect(end.dustPhase, DustPhase.none);
+      expect(end.dustOpacity, 0);
+      expect(end.bounceX, 1);
+      expect(end.bounceY, 1);
+      expect(end.stageSwapped, isTrue);
+      for (final t in [0.65, 1.0, 10.0]) {
+        expect(frameAt(kind, t), end, reason: 'at $t');
+      }
+    });
+  });
+
+  group('full jump', () {
+    test('a jump is not animated', () {
+      expect(sequenceLength(StageTransition.jump, full), Duration.zero);
+      final f = frameAt(StageTransition.jump, 0);
+      expect(f.done, isTrue);
+      expect(f.stageSwapped, isTrue);
+      expect(f.truckProgress, isNull);
+      expect(f.dustPhase, DustPhase.none);
+      expect(f.bounceX, 1);
+      expect(f.bounceY, 1);
+      expect(f.boomAngle, 0);
+      expect(f.confettiStarted, isFalse);
+    });
+
+    test('full is total for every kind', () {
+      for (final kind in StageTransition.values) {
+        for (final t in [0.0, 0.3, 1.0, 3.0]) {
+          expect(() => frameAt(kind, t), returnsNormally, reason: '$kind $t');
+        }
+        expect(() => sequenceLength(kind, full), returnsNormally);
+      }
+    });
+  });
 }
