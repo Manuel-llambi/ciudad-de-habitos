@@ -401,3 +401,22 @@ void _paintBar(Canvas canvas, Offset a, Offset b, double width, Paint paint) {
   final n = Offset(-d.dy, d.dx) / d.distance * (width / 2);
   canvas.drawPath(polygon([a - n, b - n, b + n, a + n]), paint);
 }
+
+/// Height of the next floor columns above the floor slab, in px.
+const nextFloorColumnHeight = 12.0;
+
+/// The floors under construction (states 4 and 5), on the foundation slab:
+/// [floors] floors of wall with open windows, the floor slab on top with
+/// the columns of the next floor, and the scaffold in front.
+void paintFloorsInProgress(Canvas canvas, int floors) {
+  final wallTop = slabThickness + floors * floorHeight;
+  paintWalls(canvas, floors);
+  paintOpenWindows(canvas, floors);
+  paintFoundationSlab(canvas, lift: wallTop);
+  paintSteelColumns(
+    canvas,
+    base: wallTop + slabThickness,
+    height: nextFloorColumnHeight,
+  );
+  paintScaffold(canvas, floors);
+}

@@ -6,6 +6,7 @@ import 'paint_foundations.dart';
 import 'paint_lower_floors.dart';
 import 'paint_plot_marked.dart';
 import 'paint_structure.dart';
+import 'paint_upper_floors.dart';
 
 /// Draws [stage] without crane or workers, origin at the center of the plot
 /// diamond.
@@ -21,6 +22,8 @@ void paintStage(Canvas canvas, BuildingStage stage) {
       paintStructure(canvas);
     case BuildingStage.lowerFloors:
       paintLowerFloors(canvas);
+    case BuildingStage.upperFloors:
+      paintUpperFloors(canvas);
     default:
       throw UnimplementedError('$stage');
   }
@@ -34,5 +37,6 @@ double stageTopHeight(BuildingStage stage) => switch (stage) {
   BuildingStage.foundations => 35,
   BuildingStage.structure => 60,
   BuildingStage.lowerFloors => 92,
+  BuildingStage.upperFloors => 124,
   _ => throw UnimplementedError('$stage'),
 };

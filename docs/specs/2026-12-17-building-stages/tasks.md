@@ -35,7 +35,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T7 | Estado 2: `paintFoundations` | 1.1, 1.3 | [x] Hecha |
 | T8 | Estado 3: `paintStructure` | 1.1, 1.3 | [x] Hecha |
 | T9 | Estado 4: `paintLowerFloors` | 1.1, 1.3 | [x] Hecha |
-| T10 | Estado 5: `paintUpperFloors` | 1.1, 1.3 | [ ] Pendiente |
+| T10 | Estado 5: `paintUpperFloors` | 1.1, 1.3 | [x] Hecha |
 | T11 | Estado 6: `paintRoofAndGlass` | 1.1, 1.3 | [ ] Pendiente |
 | T12 | Estado 7: `paintInaugurated` | 1.1, 1.3 | [ ] Pendiente |
 | T13 | `BuildingComponent` contenedor: `StagePictureComponent` y `showStage` | 1.1, 1.3, 1.5, 2.3 (soporte), 5.2 (soporte) | [ ] Pendiente |
@@ -450,7 +450,7 @@ En los criterios, `s` es el espesor de la platea, calculado en el test como en T
 - 1.1 (ventanas) — al menos 5 llamadas en `windowOpenLight`, todas dentro de los bounds de la llamada en `wallLight`, y al menos 5 en `windowOpenShadow`, dentro de los de `wallShadow`; al menos una ventana de cada tono con `bottom` < 16 − s − 64 (hay ventanas en el quinto piso).
 - 1.1 (losa y columnas) — después de las ventanas hay una segunda subsecuencia de hormigón igual a la de la platea (colores, orden y tamaños) con cada bounds trasladado (0, −(s + 80)) (±0,01); las llamadas en tonos de Acero posteriores a la losa son las mismas que las de `paintLowerFloors` (mismo orden, colores y tamaños) con cada bounds trasladado (0, −32) (±0,01).
 - 1.1 (andamio) — `paintUpperFloors` incluye la secuencia de llamadas de `paintScaffold(canvas, 5)`, después de las columnas y antes del cerco.
-- 1.1 (cerco) — `paintUpperFloors` incluye la secuencia de llamadas de `paintFence` y es lo último que dibuja.
+- 1.1 (cerco) — `paintUpperFloors` dibuja la secuencia de `paintFenceBack` justo después del lote y la de `paintFenceFront` como lo último. *(Corregido el 2026-12-18 según el cerco partido de T8.)*
 - 1.1 (`Picture`) — `paintUpperFloors` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
 - 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −136` y `bottom <= 34`; `stageTopHeight(upperFloors)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test), es `<= 136` y es mayor que `stageTopHeight(lowerFloors)`; los altos de los estados 0 a 4 no cambian.
@@ -459,7 +459,13 @@ En los criterios, `s` es el espesor de la platea, calculado en el test como en T
 
 **Decision log:**
 
+- 2026-12-18 — `paintFloorsInProgress(canvas, floors)` en `stage_shapes.dart` (paredes, ventanas, losa, columnas y andamio) reemplaza a `paintFloorsUnderConstruction` de T9; `nextFloorColumnHeight` se mudó con ella. `paintLowerFloors` y `paintUpperFloors` arman plataforma, lote, cerco de atrás, platea, pisos y cerco de adelante; la salida del estado 4 no cambió.
+- 2026-12-18 — Columnas sin acortar: con 12 px el estado 5 llega a 124 px (−23,04 − 88 − 12 = −123,04), dentro de los 136.
+- 2026-12-18 — `stageTopHeight(upperFloors) == 124`.
+
 **Outcome:**
+
+Hecha. `stages/paint_upper_floors.dart`; `paintFloorsInProgress` en `stage_shapes.dart`; `upperFloors` conectado en `paintStage` y `stageTopHeight`. 11 tests en `paint_upper_floors_test.dart`. Renderizado a PNG y comparado con "Quinto piso" de la referencia. `flutter analyze` sin issues; 570 tests pasan.
 
 ## T11 — Estado 6: `paintRoofAndGlass`
 
