@@ -23,7 +23,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-11: feature "Edificio en estado 0 y badge" completa (T1–T13, `docs/specs/2026-12-10-building-state-0/`). La revisión en el A55 llevó el badge debajo de la parcela y le dio más aire (alto 56; `decisions.md`, 2026-12-11).
 - 2026-12-16: feature "Casilla de cumplido y cambio de día" completa (T1–T17, `docs/specs/2026-12-11-habit-checkbox/`). Los tests del "pop" (T7) habían entrado a `main` sin implementación (PR #12); se completó y se ajustaron dos tests (tema armado una vez, 1 ms extra). T13 adaptó la firma real de `DsToast` (`actions`, `appearance`, ícono elegido por la app). T16 en el A55 abrió T17 (subrayado de respaldo en el aviso).
 - 2026-12-17: spec de "Estados 1 a 7 del edificio y animación de avance" aprobado (requirements, design y tasks T1–T30 sin T27, `docs/specs/2026-12-17-building-stages/`, rama `feat/building-stages`). Arte de obrero, camión y polvo agregado al DS; encuadre del edificio a 136 px; mensajes de avance e inauguración van a una feature aparte (`decisions.md`, 2026-12-17).
-- 2026-12-18: building-stages T1–T8 hechas. Línea de tiempo pura (`transitionFor`, `sequenceFrame` para `full` y `reduced`) y los dibujos de los estados 0 a 3 en `lib/game/building/stages/` (`paintStage`, `stageTopHeight`, piezas compartidas en `stage_shapes.dart`: `isoBox`, `paintFoundationSlab`, `paintFenceBack` / `paintFenceFront`, huella). 544 tests, `flutter analyze` sin problemas. Cada estado se renderiza a PNG con un test temporal para compararlo con `Etapas de obra@2x.png`.
+- 2026-12-18: building-stages T1–T12 hechas (los 8 estados dibujados). Línea de tiempo pura (`transitionFor`, `sequenceFrame` para `full` y `reduced`) y los dibujos de los estados 0 a 3 en `lib/game/building/stages/` (`paintStage`, `stageTopHeight`, piezas compartidas en `stage_shapes.dart`: `isoBox`, `paintFoundationSlab`, `paintFenceBack` / `paintFenceFront`, huella). 544 tests, `flutter analyze` sin problemas. 602 tests tras T12. Cada estado se renderiza a PNG con un test temporal para compararlo con `Etapas de obra@2x.png`.
 
 ## Decisiones tácticas
 
@@ -55,7 +55,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-Ejecutar por TDD `docs/specs/2026-12-17-building-stages/tasks.md` desde T9, en la rama `feat/building-stages`. Seguir explicando cada test en lenguaje simple. En T30 (A55) mirar si el rebote estira el suelo de la parcela.
+Ejecutar por TDD `docs/specs/2026-12-17-building-stages/tasks.md` desde T13 (el edificio contenedor que muestra cada estado), en la rama `feat/building-stages`. Seguir explicando cada test en lenguaje simple. En T30 (A55) mirar si el rebote estira el suelo de la parcela.
 
 ## Bloqueos
 
