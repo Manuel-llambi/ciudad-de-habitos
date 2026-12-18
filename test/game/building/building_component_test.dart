@@ -3,7 +3,11 @@ import 'dart:ui';
 
 import 'package:ciudad_de_habitos/domain/building_stage.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
+
+import 'dart:math' as math;
+
 import 'package:ciudad_de_habitos/game/building/building_component.dart';
+import 'package:ciudad_de_habitos/game/building/crane_component.dart';
 import 'package:ciudad_de_habitos/game/scatter/decor.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_pictures.dart';
@@ -97,6 +101,7 @@ void main() {
   testWidgets('1.1 mounted, its only child is the stage picture at (0, 0)', (
     tester,
   ) async {
+    // plotMarked has no crane: the stage picture is its only child.
     final b = await mountBuilding(tester, building());
 
     expect(b.children.toList(), [b.stagePicture]);
@@ -161,6 +166,111 @@ void main() {
         ..setBounce(1, 1);
       expect(b.stagePicture.scale == Vector2(1, 1), isTrue);
       near(b.stagePicture.absolutePositionOf(Vector2(0, -100)), -32, 140);
+    });
+  });
+
+  group('crane', () {
+    Future<void> settle(WidgetTester tester, BuildingComponent b) =>
+        tester.runAsync(b.findGame()!.ready);
+
+    List<CraneComponent> cranesOf(BuildingComponent b) =>
+        b.children.whereType<CraneComponent>().toList();
+
+    testWidgets('6.3 only structure, lower and upper floors have a crane', (
+      tester,
+    ) async {
+      final b = await mountBuilding(tester, building());
+      for (final stage in [null, ...BuildingStage.values]) {
+        b.showStage(stage);
+        await settle(tester, b);
+        final expected = stageHasCrane(stage) ? 1 : 0;
+        expect(cranesOf(b), hasLength(expected), reason: '$stage');
+        expect(b.crane == null, expected == 0, reason: '$stage');
+      }
+    });
+
+    testWidgets('6.3 a crane from the start, or none', (tester) async {
+      final withCrane = await mountBuilding(
+        tester,
+        BuildingComponent(
+          plot: const Plot(6, 7),
+          stage: BuildingStage.lowerFloors,
+        ),
+      );
+      expect(cranesOf(withCrane), hasLength(1));
+      expect(withCrane.crane, isNotNull);
+
+      final without = await mountBuilding(
+        tester,
+        BuildingComponent(
+          plot: const Plot(6, 7),
+          stage: BuildingStage.roofAndGlass,
+        ),
+      );
+      expect(cranesOf(without), isEmpty);
+      expect(without.crane, isNull);
+    });
+
+    testWidgets('6.3 the same crane from structure to upper floors', (
+      tester,
+    ) async {
+      final b = await mountBuilding(tester, building());
+      b.showStage(BuildingStage.structure);
+      await settle(tester, b);
+      final crane = b.crane!;
+      b.setBoomAngle(12);
+      for (final stage in [
+        BuildingStage.lowerFloors,
+        BuildingStage.upperFloors,
+      ]) {
+        b.showStage(stage);
+        await settle(tester, b);
+        expect(identical(b.crane, crane), isTrue, reason: '$stage');
+        expect(b.crane!.jib.angle, closeTo(12 * math.pi / 180, 1e-9));
+      }
+      b.showStage(BuildingStage.roofAndGlass);
+      await settle(tester, b);
+      expect(b.crane, isNull);
+      b.showStage(BuildingStage.upperFloors);
+      await settle(tester, b);
+      expect(identical(b.crane, crane), isFalse);
+      expect(b.crane!.jib.angle, 0);
+    });
+
+    testWidgets('6.4 (support) setBoomAngle turns the jib, or does nothing', (
+      tester,
+    ) async {
+      final b = await mountBuilding(tester, building());
+      for (final stage in [
+        null,
+        BuildingStage.plotMarked,
+        BuildingStage.roofAndGlass,
+      ]) {
+        b.showStage(stage);
+        await settle(tester, b);
+        final before = b.children.length;
+        expect(() => b.setBoomAngle(12), returnsNormally);
+        await settle(tester, b);
+        expect(b.children.length, before);
+      }
+      b.showStage(BuildingStage.structure);
+      await settle(tester, b);
+      b.setBoomAngle(12);
+      expect(b.crane!.jib.angle, closeTo(12 * math.pi / 180, 1e-9));
+    });
+
+    testWidgets('the crane is drawn before the stage and does not bounce', (
+      tester,
+    ) async {
+      final b = await mountBuilding(tester, building());
+      b.showStage(BuildingStage.structure);
+      await settle(tester, b);
+      final order = b.children.toList();
+      expect(order.indexOf(b.crane!), lessThan(order.indexOf(b.stagePicture)));
+      final before = b.crane!.absolutePositionOf(Vector2(0, -100));
+      b.setBounce(1.012, 1.05);
+      expect(b.crane!.scale, Vector2(1, 1));
+      expect(b.crane!.absolutePositionOf(Vector2(0, -100)), before);
     });
   });
 }

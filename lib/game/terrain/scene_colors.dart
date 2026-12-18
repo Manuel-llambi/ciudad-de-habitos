@@ -88,6 +88,13 @@ abstract final class SceneColors {
   /// #FFD45E at 40 % around the lamp globe.
   static const lampHalo = Color(0x66FFD45E);
 
+  // Crane: the middle tone is [yellow] (`yellow.300`).
+  static const craneLight = Color(0xFFFFD45E);
+  static const crane = yellow;
+  static const craneShadow = Color(0xFFE0A820);
+  static const counterweightLight = Color(0xFF8A7F73);
+  static const counterweightShadow = Color(0xFF554C43);
+
   // Vegetation, rock and flowers.
   static const treeLight = Color(0xFF7CC672);
   static const tree = Color(0xFF5FAE5C);

@@ -8,6 +8,7 @@ import '../../domain/plot.dart';
 import '../iso/iso_projection.dart';
 import '../map_config.dart';
 import '../scatter/scatter.dart';
+import 'crane_component.dart';
 import 'stage_picture_component.dart';
 
 /// The habit building on its plot, anchored at the center of the 2x2
@@ -16,6 +17,7 @@ import 'stage_picture_component.dart';
 class BuildingComponent extends PositionComponent {
   BuildingComponent({required this.plot, BuildingStage? stage})
     : _stagePicture = StagePictureComponent(stage: stage),
+      _crane = stageHasCrane(stage) ? _newCrane() : null,
       super(
         position: _worldPosition(plot),
         priority: depthPriority(_center(plot)),
@@ -23,6 +25,7 @@ class BuildingComponent extends PositionComponent {
 
   final Plot plot;
   final StagePictureComponent _stagePicture;
+  CraneComponent? _crane;
 
   @visibleForTesting
   StagePictureComponent get stagePicture => _stagePicture;
@@ -31,7 +34,27 @@ class BuildingComponent extends PositionComponent {
   BuildingStage? get stage => _stagePicture.stage;
 
   /// Shows [stage] from the next frame on.
-  void showStage(BuildingStage? stage) => _stagePicture.show(stage);
+  void showStage(BuildingStage? stage) {
+    _stagePicture.show(stage);
+    final crane = _crane;
+    if (stageHasCrane(stage) && crane == null) {
+      final added = _crane = _newCrane();
+      if (isLoaded) add(added);
+    } else if (!stageHasCrane(stage) && crane != null) {
+      _crane = null;
+      if (isLoaded) remove(crane);
+    }
+  }
+
+  /// The crane, in the stages that have one.
+  @visibleForTesting
+  CraneComponent? get crane => _crane;
+
+  /// Turns the crane jib [degrees]; without a crane it does nothing.
+  void setBoomAngle(double degrees) => _crane?.setBoomAngle(degrees);
+
+  /// Drawn before the stage picture: the building covers it.
+  static CraneComponent _newCrane() => CraneComponent()..priority = -1;
 
   /// Scales the stage drawing by [x] wide and [y] high from its base (the
   /// plot diamond center), for the bounce. Only the drawing scales: crane
@@ -41,6 +64,8 @@ class BuildingComponent extends PositionComponent {
   @override
   Future<void> onLoad() async {
     await add(_stagePicture);
+    final crane = _crane;
+    if (crane != null) await add(crane);
   }
 
   /// Center of the plot diamond, in tiles.

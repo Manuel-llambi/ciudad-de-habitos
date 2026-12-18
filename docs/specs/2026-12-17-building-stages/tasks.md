@@ -40,7 +40,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T12 | Estado 7: `paintInaugurated` | 1.1, 1.3 | [x] Hecha |
 | T13 | `BuildingComponent` contenedor: `StagePictureComponent` y `showStage` | 1.1, 1.3, 1.5, 2.3 (soporte), 5.2 (soporte) | [x] Hecha |
 | T14 | `BuildingComponent.setBounce`: escala desde la base | 2.1, 2.5 (soporte) | [x] Hecha |
-| T15 | `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa | 6.3, 6.4 (soporte), 1.3 | [ ] Pendiente |
+| T15 | `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa | 6.3, 6.4 (soporte), 1.3 | [x] Hecha |
 | T16 | `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b | 6.1, 6.2, 6.5, 1.3 (soporte) | [ ] Pendiente |
 | T17 | `reduceMotionProvider` y obreros quietos en la pose a | 8.2 | [ ] Pendiente |
 | T18 | `TruckComponent`: camión desde la derecha, por el pasto | 2.6, 2.1 (soporte: caja) | [ ] Pendiente |
@@ -673,7 +673,15 @@ En los criterios, "bounds de la pluma a α°" son las cuatro esquinas de cada bo
 
 **Decision log:**
 
+- 2026-12-18 — Ubicación: pie de la torre en `tile(1.6, 0.1)` = (48; −4,8), torre de 6 px de ancho (cara izquierda `craneLight`, derecha `craneShadow`) con tapa `crane` en y −120..−118. Pivote `craneJibPivot` = (48, −116).
+- 2026-12-18 — Pluma de 80 px hacia la izquierda (3 px de grueso, mitad de arriba `craneLight` y mitad de abajo `craneShadow`), contrapluma de 13 px en `crane` y contrapeso en x 6..13 (`counterweightLight` / `counterweightShadow`). Sin gancho ni cable.
+- 2026-12-18 — Sentido: `angle` de Flame positivo (horario) sube la punta izquierda; a 12° la punta queda en y ≈ −133, dentro del encuadre de 136 px. `craneExtent` = `Rect.fromLTRB(-34, -135.5, 62.5, -3)`.
+- 2026-12-18 — La grúa entra con `priority` −1, así queda antes del `stagePicture` aunque se agregue después; `showStage` la agrega o la quita solo si el contenedor ya está cargado (antes de montar, `onLoad` la agrega). En lugar de `game.update(0)`, los tests esperan las altas y bajas con `tester.runAsync(game.ready)`, igual que en T13 y T14.
+- 2026-12-18 — Revisión visual de `structure`, `lowerFloors` y `upperFloors` a 0° y a 12°: la torre va atrás a la derecha de la obra, la pluma pasa por encima y en `upperFloors` las columnas tapan parte de la pluma (lo acepta la tarea).
+
 **Outcome:**
+
+Hecha. `lib/game/building/crane_component.dart` (`stageHasCrane`, `craneJibPivot`, `craneExtent`, `paintCraneTower`, `paintCraneJib`, `CraneComponent` con `jib` y `setBoomAngle`); `BuildingComponent` con `crane` y `setBoomAngle`; 5 tokens de Grúa en `SceneColors`. Tests: `crane_component_test.dart` (7) y el grupo `crane` de `building_component_test.dart` (5). `flutter analyze` sin issues; 622 tests pasan.
 
 ## T16 — `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b
 
