@@ -59,6 +59,20 @@ abstract final class SceneColors {
   static const scaffoldPlankShadow = Color(0xFFC8630F);
   static const scaffoldPole = Color(0xFF7A6F63);
 
+  // Glass: the light frame is [cream].
+  static const glassLight = Color(0xFF8EC5D6);
+  static const glassShadow = Color(0xFF7BB0C2);
+  static const glassFrameShadow = Color(0xFFF6E6CF);
+  static const glassReflection = Color(0xFFC9E7EF);
+
+  // Roof: the light slope is [orange].
+  static const roofShadow = fenceCapShadow;
+  static const roofEdge = scaffoldPlankShadow;
+
+  /// Rows of tiles, #E9741A at 45 %.
+  static const roofTileRow = Color(0x73E9741A);
+  static const roofRidge = Color(0xFFE2691A);
+
   // Vegetation, rock and flowers.
   static const treeLight = Color(0xFF7CC672);
   static const tree = Color(0xFF5FAE5C);

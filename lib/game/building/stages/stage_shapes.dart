@@ -291,37 +291,82 @@ const _windowSlots = [(0.14, 0.34), (0.43, 0.63), (0.72, 0.92)];
 const _windowBottom = 4.5;
 const _windowTop = 12.5;
 
-/// Every window of [floors] floors, drawn by [paint]: three per floor on
-/// each face.
-void _paintWindows(
-  Canvas canvas,
-  int floors, {
-  required Paint light,
-  required Paint shadow,
-}) {
+/// One window hole: its face (left lit or right shadow) and its extent on
+/// that face.
+typedef _Hole = ({bool left, double t0, double t1, double z0, double z1});
+
+/// Every window hole of [floors] floors: three per floor on each face, the
+/// left one first for each slot. Open and glass windows share this list.
+Iterable<_Hole> _windowHoles(int floors) sync* {
   for (var floor = 0; floor < floors; floor++) {
     final base = slabThickness + floor * floorHeight;
     for (final (t0, t1) in _windowSlots) {
-      canvas
-        ..drawPath(
-          _band(_leftFace, t0, t1, base + _windowBottom, base + _windowTop),
-          light,
-        )
-        ..drawPath(
-          _band(_rightFace, t0, t1, base + _windowBottom, base + _windowTop),
-          shadow,
+      for (final left in const [true, false]) {
+        yield (
+          left: left,
+          t0: t0,
+          t1: t1,
+          z0: base + _windowBottom,
+          z1: base + _windowTop,
         );
+      }
     }
   }
 }
 
-/// Open window holes (no glass yet) on both front faces.
-void paintOpenWindows(Canvas canvas, int floors) => _paintWindows(
-  canvas,
-  floors,
-  light: fill(SceneColors.windowOpenLight),
-  shadow: fill(SceneColors.windowOpenShadow),
+Path _holeBand(_Hole h, {double dt = 0, double dz = 0}) => _band(
+  h.left ? _leftFace : _rightFace,
+  h.t0 + dt,
+  h.t1 - dt,
+  h.z0 + dz,
+  h.z1 - dz,
 );
+
+/// Open window holes (no glass yet) on both front faces.
+void paintOpenWindows(Canvas canvas, int floors) {
+  final light = fill(SceneColors.windowOpenLight);
+  final shadow = fill(SceneColors.windowOpenShadow);
+  for (final h in _windowHoles(floors)) {
+    canvas.drawPath(_holeBand(h), h.left ? light : shadow);
+  }
+}
+
+/// Frame margin around the glass: 1 px along the face (1 / 41.6 of the
+/// face, which spans 41.6 px across) and 1 px up and down.
+const _frameDt = 1 / 41.6;
+const _frameDz = 1.0;
+
+/// Glazed windows on the same holes as [paintOpenWindows]: a frame filling
+/// the hole, the glass inside and a reflection on the left part of the
+/// upper half of the glass.
+void paintGlassWindows(Canvas canvas, int floors) {
+  final reflection = fill(SceneColors.glassReflection);
+  for (final h in _windowHoles(floors)) {
+    final glassT0 = h.t0 + _frameDt;
+    final glassWidth = h.t1 - h.t0 - 2 * _frameDt;
+    final glassZ1 = h.z1 - _frameDz;
+    final glassZ0 = h.z0 + _frameDz;
+    canvas
+      ..drawPath(
+        _holeBand(h),
+        fill(h.left ? SceneColors.cream : SceneColors.glassFrameShadow),
+      )
+      ..drawPath(
+        _holeBand(h, dt: _frameDt, dz: _frameDz),
+        fill(h.left ? SceneColors.glassLight : SceneColors.glassShadow),
+      )
+      ..drawPath(
+        _band(
+          h.left ? _leftFace : _rightFace,
+          glassT0,
+          glassT0 + glassWidth * 0.35,
+          glassZ0 + (glassZ1 - glassZ0) * 0.45,
+          glassZ1,
+        ),
+        reflection,
+      );
+  }
+}
 
 /// How far the scaffold stands in front of the walls, in tiles.
 const _scaffoldGap = 0.12;

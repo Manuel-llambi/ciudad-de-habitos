@@ -5,6 +5,7 @@ import 'paint_excavation.dart';
 import 'paint_foundations.dart';
 import 'paint_lower_floors.dart';
 import 'paint_plot_marked.dart';
+import 'paint_roof_and_glass.dart';
 import 'paint_structure.dart';
 import 'paint_upper_floors.dart';
 
@@ -24,6 +25,8 @@ void paintStage(Canvas canvas, BuildingStage stage) {
       paintLowerFloors(canvas);
     case BuildingStage.upperFloors:
       paintUpperFloors(canvas);
+    case BuildingStage.roofAndGlass:
+      paintRoofAndGlass(canvas);
     default:
       throw UnimplementedError('$stage');
   }
@@ -38,5 +41,6 @@ double stageTopHeight(BuildingStage stage) => switch (stage) {
   BuildingStage.structure => 60,
   BuildingStage.lowerFloors => 92,
   BuildingStage.upperFloors => 124,
+  BuildingStage.roofAndGlass => 125,
   _ => throw UnimplementedError('$stage'),
 };

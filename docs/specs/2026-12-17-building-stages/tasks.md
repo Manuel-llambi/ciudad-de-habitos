@@ -36,7 +36,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T8 | Estado 3: `paintStructure` | 1.1, 1.3 | [x] Hecha |
 | T9 | Estado 4: `paintLowerFloors` | 1.1, 1.3 | [x] Hecha |
 | T10 | Estado 5: `paintUpperFloors` | 1.1, 1.3 | [x] Hecha |
-| T11 | Estado 6: `paintRoofAndGlass` | 1.1, 1.3 | [ ] Pendiente |
+| T11 | Estado 6: `paintRoofAndGlass` | 1.1, 1.3 | [x] Hecha |
 | T12 | Estado 7: `paintInaugurated` | 1.1, 1.3 | [ ] Pendiente |
 | T13 | `BuildingComponent` contenedor: `StagePictureComponent` y `showStage` | 1.1, 1.3, 1.5, 2.3 (soporte), 5.2 (soporte) | [ ] Pendiente |
 | T14 | `BuildingComponent.setBounce`: escala desde la base | 2.1, 2.5 (soporte) | [ ] Pendiente |
@@ -495,7 +495,7 @@ En los criterios, `s` es el espesor de la platea, calculado en el test como en T
 - 1.1 (faldón y cumbrera) — la unión de los bounds de las llamadas del techo tiene `left` −41,6, `right` 20,8, `top` −120,2 − s y `bottom` −64 − s (±0,01) (la cumbrera a +25 px sobre la pared, sin alero).
 - 1.1 (cabios) — entre las llamadas del techo hay al menos una en `soilDark` y al menos 3 en `soil`, todas dibujadas antes de la primera teja; la unión de sus bounds tiene `top` −120,2 − s (±0,01) (los cabios llegan a la cumbrera).
 - 1.1 (tejas hasta la mitad) — entre las llamadas del techo hay al menos una en `orange` y al menos una en `roofTileRow`; la unión de sus bounds tiene `left` −41,6 y `bottom` −64 − s (arrancan en el alero) y ninguna tiene `top` menor que −102,5 − s (±0,01) (no pasan de la mitad); no hay llamadas en `roofRidge` (sin cumbrera terminada).
-- 1.1 (andamio y cerco) — `paintRoofAndGlass` incluye la secuencia de `paintScaffold(canvas, 5)` después del techo y la de `paintFence` como lo último que dibuja.
+- 1.1 (andamio y cerco) — `paintRoofAndGlass` incluye la secuencia de `paintScaffold(canvas, 5)` después del techo, la de `paintFenceBack` justo después del lote y la de `paintFenceFront` como lo último que dibuja. *(Corregido el 2026-12-18 según el cerco partido de T8.)*
 - 1.1 (`Picture`) — `paintRoofAndGlass` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
 - 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −136` y `bottom <= 34`; el menor `top` de todo el dibujo es −120,2 − s (±0,01) (lo más alto es la punta trasera de la cumbrera; andamio y cerco quedan por debajo); `stageTopHeight(roofAndGlass)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test) y es `<= 136`; los altos de los estados 0 a 5 no cambian.
@@ -504,7 +504,16 @@ En los criterios, `s` es el espesor de la platea, calculado en el test como en T
 
 **Decision log:**
 
+- 2026-12-18 — Huecos compartidos: `_windowHoles(floors)` en `stage_shapes.dart` da cada hueco (cara, tramo de `t`, alto); `paintOpenWindows` y `paintGlassWindows` lo recorren. La salida de `paintOpenWindows` no cambió (los tests de T9/T10 pasan igual).
+- 2026-12-18 — Vidrios: marco del tamaño exacto del hueco, vidrio con 1 px de margen (en `t`, 1 / 41,6 del ancho de la cara) y reflejo en el 35 % izquierdo del vidrio, de la mitad hacia arriba (45 % del alto del vidrio hacia arriba).
+- 2026-12-18 — Techo: `roofPoint(u, f)` recorre el faldón delantero del alero (`f = 0`) a la cumbrera (`f = 1`); `paintGable` y `roofPoint` son públicos para que T12 arme el techo terminado. Cabios: 8 vigas de 0,05 tile en `soil` sobre el faldón entero en `soilDark`. Tejas: `orange` de `f = 0` a 0,5, con 4 hileras `roofTileRow` de 0,03 en `f` = 0,1, 0,2, 0,3 y 0,4.
+- 2026-12-18 — Cerco partido de T8; andamio después del techo, así los tablones del último piso quedan delante del alero.
+- 2026-12-18 — Un helper de test, `indexOfRun`, ubica cada subsecuencia (`paintGlassWindows`, `paintScaffold`) dentro de las llamadas del estado para delimitar "las llamadas del techo".
+- 2026-12-18 — `stageTopHeight(roofAndGlass) == 125`: la punta trasera de la cumbrera (−120,2 − 4 = −124,2).
+
 **Outcome:**
+
+Hecha. `stages/paint_roof_and_glass.dart` (`paintRoofAndGlass`, `paintGable`, `roofPoint`, `roofHeight`, `ridgeV`); `paintGlassWindows` y los huecos compartidos en `stage_shapes.dart`; tokens de Vidrio y Techo (`roofShadow` y `roofEdge` como alias); `roofAndGlass` conectado en `paintStage` y `stageTopHeight`. Tests: `paint_roof_and_glass_test.dart` (12) y el grupo `paintGlassWindows` de `stage_shapes_test.dart` (2). Renderizado a PNG y comparado con "Techado" de la referencia. `flutter analyze` sin issues; 584 tests pasan.
 
 ## T12 — Estado 7: `paintInaugurated`
 

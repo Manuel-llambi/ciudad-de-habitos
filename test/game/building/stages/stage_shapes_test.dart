@@ -83,4 +83,67 @@ void main() {
     near(tile(footprintMax, footprintMax), const Offset(0, 16));
     near(tile(footprintMin, footprintMax), const Offset(-41.6, -4.8));
   });
+
+  group('paintGlassWindows', () {
+    late List<Shape> glass;
+    late List<Shape> open;
+
+    setUp(() {
+      final a = SpyCanvas();
+      paintGlassWindows(a, 5);
+      glass = a.shapes.toList();
+      final b = SpyCanvas();
+      paintOpenWindows(b, 5);
+      open = b.shapes.toList();
+    });
+
+    List<Rect> boundsOf(List<Shape> list, Color c) => [
+      for (final x in list)
+        if (x.color == argb(c)) x.bounds!,
+    ];
+
+    void expectSameRects(List<Rect> a, List<Rect> b) {
+      expect(a, hasLength(b.length));
+      for (var i = 0; i < a.length; i++) {
+        expect(a[i].left, closeTo(b[i].left, 0.01));
+        expect(a[i].top, closeTo(b[i].top, 0.01));
+        expect(a[i].right, closeTo(b[i].right, 0.01));
+        expect(a[i].bottom, closeTo(b[i].bottom, 0.01));
+      }
+    }
+
+    test('frames fill the open window holes exactly', () {
+      expectSameRects(
+        boundsOf(glass, SceneColors.cream),
+        boundsOf(open, SceneColors.windowOpenLight),
+      );
+      expectSameRects(
+        boundsOf(glass, SceneColors.glassFrameShadow),
+        boundsOf(open, SceneColors.windowOpenShadow),
+      );
+    });
+
+    test('glass inside a frame, reflection inside a glass', () {
+      for (final (pane, frame) in [
+        (SceneColors.glassLight, SceneColors.cream),
+        (SceneColors.glassShadow, SceneColors.glassFrameShadow),
+      ]) {
+        final frames = boundsOf(glass, frame);
+        final panes = boundsOf(glass, pane);
+        expect(panes, isNotEmpty);
+        for (final p in panes) {
+          expect(frames.any((f) => rectContains(f, p, 0.01)), isTrue);
+        }
+      }
+      final panes = [
+        ...boundsOf(glass, SceneColors.glassLight),
+        ...boundsOf(glass, SceneColors.glassShadow),
+      ];
+      final reflections = boundsOf(glass, SceneColors.glassReflection);
+      expect(reflections, isNotEmpty);
+      for (final r in reflections) {
+        expect(panes.any((p) => rectContains(p, r, 0.01)), isTrue);
+      }
+    });
+  });
 }
