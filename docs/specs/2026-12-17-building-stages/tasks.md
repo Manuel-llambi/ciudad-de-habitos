@@ -33,7 +33,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T5 | `paintPlotMarked` a `stages/`, `stage_shapes.dart`, `paintStage` y `stageTopHeight` | 1.1, 1.3 | [x] Hecha |
 | T6 | Estado 1: `paintExcavation` | 1.1, 1.3 | [x] Hecha |
 | T7 | Estado 2: `paintFoundations` | 1.1, 1.3 | [x] Hecha |
-| T8 | Estado 3: `paintStructure` | 1.1, 1.3 | [ ] Pendiente |
+| T8 | Estado 3: `paintStructure` | 1.1, 1.3 | [x] Hecha |
 | T9 | Estado 4: `paintLowerFloors` | 1.1, 1.3 | [ ] Pendiente |
 | T10 | Estado 5: `paintUpperFloors` | 1.1, 1.3 | [ ] Pendiente |
 | T11 | Estado 6: `paintRoofAndGlass` | 1.1, 1.3 | [ ] Pendiente |
@@ -314,7 +314,7 @@ Tokens nuevos en `SceneColors`: `concreteLight` `#E9DFD0`, `concrete` `#D3C9BA`,
 - 1.1 (huella) — `tile(footprintMin, footprintMin)`, `tile(footprintMax, footprintMin)`, `tile(footprintMax, footprintMax)` y `tile(footprintMin, footprintMax)` valen las cuatro esquinas listadas arriba (±0,01).
 - 1.1 (platea) — hay al menos una llamada en cada uno de `concreteLight`, `concrete` y `concreteShadow`, dibujadas después del lote; la unión de sus bounds tiene `left` −41,6 y `right` 41,6 (±0,01) y `bottom` 16 (±0,01) (la platea ocupa exactamente la huella y apoya en el suelo); la llamada en `concrete` (cara de arriba) mide 83,2 × 41,6 (±0,01), el rombo de la huella.
 - 1.1 (hierros) — hay al menos 4 llamadas en `rebar`, todas dibujadas después de la cara de arriba de la platea; el pie de cada una (centro en x, `bottom`) queda dentro del rombo de esa cara (calculado en el test desde los bounds de la llamada en `concrete`) y sube al menos 4 px sobre su propio pie (sobresale de la platea). *(Corregido el 2026-12-18: antes pedía su `top` por encima del `top` de toda la cara, que obligaba a los hierros de adelante a medir más de 33 px; ver Decision log.)*
-- 1.1 (cerco) — `paintFoundations` incluye la secuencia de llamadas de `paintFence` y es lo último que dibuja (después de los hierros).
+- 1.1 (cerco) — `paintFoundations` dibuja la secuencia de `paintFenceBack` justo después del lote (antes de la platea) y la de `paintFenceFront` como lo último. *(Corregido el 2026-12-18 en T8: el cerco se parte en `paintFenceBack`, dibujado justo después del lote, y `paintFenceFront`, lo último; ver Decision log de T8.)*
 - 1.1 (`Picture`) — `paintFoundations` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
 - 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −136` y `bottom <= 34`; `stageTopHeight(foundations)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test) y es `<= 136`; `stageTopHeight(plotMarked)` y `stageTopHeight(excavation)` no cambian.
@@ -353,7 +353,7 @@ Tokens nuevos en `SceneColors` (mismo esquema de nombres que Hormigón): `steelL
 - 1.1 (paleta) — todas las llamadas usan solo `plotSideLight`, `plotSideShadow`, `soil`, `soilStripe`, `concreteLight`, `concrete`, `concreteShadow`, `steelLight`, `steel`, `steelShadow`, `cream`, `fenceShadow`, `orange` y `fenceCapShadow`: sin pasto, estacas, pozo ni hierros (`rebar`), y ningún color de la Grúa (`#FFD45E`, `#FFC83D`, `#E0A820`, `#8A7F73`, `#554C43`, comprobados como literales).
 - 1.1 (lote y platea) — hay una llamada en `soil` con bounds (−64, −32, 64, 32); la subsecuencia de llamadas en `concreteLight` / `concrete` / `concreteShadow` es idéntica (color, bounds y orden) a la de `paintFoundations`, y va después del lote.
 - 1.1 (acero) — hay al menos una llamada en cada uno de `steelLight`, `steel` y `steelShadow`, todas después de la platea; la unión de sus bounds queda con `x` en [−41,6; 41,6] (dentro de la huella) y su `top` es `<=` el `top` de la llamada en `concrete` menos 28 (las columnas traseras suben 2 niveles de 16 px sobre la platea; los 4 px de margen cubren el retranqueo de las columnas respecto de la esquina trasera de la huella, que queda en el Decision log).
-- 1.1 (cerco) — `paintStructure` incluye la secuencia de llamadas de `paintFence` y es lo último que dibuja.
+- 1.1 (cerco) — `paintStructure` dibuja la secuencia de `paintFenceBack` justo después del lote (antes de la platea) y la de `paintFenceFront` como lo último. *(Corregido el 2026-12-18 en T8: el cerco se parte en `paintFenceBack`, dibujado justo después del lote, y `paintFenceFront`, lo último; ver Decision log de T8.)*
 - 1.1 (`Picture`) — `paintStructure` grabado con `PictureRecorder` produce una `Picture` sin errores.
 - 1.3 (anclaje) — las llamadas en `plotSideLight` y `plotSideShadow` tienen los mismos bounds que las de `paintPlotMarked`.
 - 1.3 (encuadre y altura) — todos los bounds quedan con `x` en [−64, 64], `top >= −136` y `bottom <= 34`; `stageTopHeight(structure)` es igual al alto real según la definición de T5 (calculado desde los bounds en el test), es `<= 136` y es mayor que `stageTopHeight(foundations)`; los altos de los estados 0 a 2 no cambian.
@@ -363,7 +363,14 @@ Tokens nuevos en `SceneColors` (mismo esquema de nombres que Hormigón): `steelL
 
 **Decision log:**
 
+- 2026-12-18 — `isoBox(u0, u1, v0, v1, z0, z1, light, top, shadow)` en `stage_shapes.dart`: dibuja las tres caras visibles de un prisma (izquierda en luz, derecha en sombra, arriba en el tono medio). La platea (`paintFoundationSlab`, extraída de T7 junto con `slabThickness`) y todo el acero la usan; T9–T12 también.
+- 2026-12-18 — Estructura (`paintSteelFrame(canvas, levels:)`, pública para que T9/T10 la reutilicen en las columnas del piso siguiente si hace falta): grilla de 3 × 3 columnas en `u, v ∈ {0,28; 0,815; 1,35}` (0,08 tile hacia adentro de la huella), sección de 0,07 tile (≈ 4,5 px); vigas de 2,5 px de alto con el tope a 16 y 32 px, cortadas en tramos entre columnas para que ninguna caja cruce a otra. Orden del pintor: por `u + v` del centro de cada caja y después por altura.
+- 2026-12-18 — Cerco partido (corrige T7 y T8; T9–T12 lo heredan): con `paintFence` al final, los lados de atrás quedaban dibujados encima de la estructura (se vio en el render; en T7 pisaban 1,4 px la esquina de la platea). `paintFenceBack` va después del lote y `paintFenceFront` al final; `paintFence` queda como atrás + adelante para la excavación, donde el pozo está a nivel del suelo.
+- 2026-12-18 — `stageTopHeight(structure) == 60`: el tope de la columna de atrás (y = −23,04 − 4 − 32 = −59,04).
+
 **Outcome:**
+
+Hecha. `stages/paint_structure.dart` (`paintStructure`, `paintSteelFrame`, `floorHeight`); `isoBox`, `paintFoundationSlab`, `slabThickness`, `paintFenceBack` y `paintFenceFront` en `stage_shapes.dart`; tokens `steelLight`, `steel` y `steelShadow`; `structure` conectado en `paintStage` y `stageTopHeight`. Tests: `paint_structure_test.dart` (9) y los de cerco de `stage_shapes_test.dart` y `paint_foundations_test.dart`. Renderizado a PNG y comparado con la referencia. `flutter analyze` sin issues; 544 tests pasan.
 
 ## T9 — Estado 4: `paintLowerFloors`
 

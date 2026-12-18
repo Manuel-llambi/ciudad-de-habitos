@@ -39,6 +39,11 @@ abstract final class SceneColors {
   /// Reinforcement bars of the foundations.
   static const rebar = Color(0xFFB65A2A);
 
+  // Steel (columns, beams and the truck bed).
+  static const steelLight = Color(0xFFB7C2CA);
+  static const steel = Color(0xFF9AA7B1);
+  static const steelShadow = Color(0xFF7F8E9A);
+
   // Vegetation, rock and flowers.
   static const treeLight = Color(0xFF7CC672);
   static const tree = Color(0xFF5FAE5C);

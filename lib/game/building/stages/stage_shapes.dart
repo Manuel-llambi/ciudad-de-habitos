@@ -19,6 +19,10 @@ Offset tile(double u, double v) => Offset((u - v) * 32, (u + v - 2) * 16);
 const footprintMin = 0.2;
 const footprintMax = 1.5;
 
+/// Slab thickness in px. At most 5.2 so the flag of the finished building
+/// still fits in the 136 px framing.
+const slabThickness = 4.0;
+
 /// The 2 px platform under the lot: light front-left side, shadow
 /// front-right side.
 void paintPlotPlatform(Canvas canvas) {
@@ -73,17 +77,32 @@ const _fencePanelHeight = 5.0;
 const _fenceCapHeight = 1.5;
 
 /// The construction fence along the four sides of the lot, just inside the
-/// diamond: back sides first, then front sides.
+/// diamond: back sides first, then front sides. For stages with something
+/// standing on the lot, draw [paintFenceBack] before it and
+/// [paintFenceFront] after it instead.
 ///
 /// Faces looking to the lower left take the light tones (cream panel,
 /// orange cap); faces looking to the lower right take the shadow tones.
 void paintFence(Canvas canvas) {
-  const lo = _fenceInset;
-  const hi = 2 - _fenceInset;
+  paintFenceBack(canvas);
+  paintFenceFront(canvas);
+}
+
+const _fenceLo = _fenceInset;
+const _fenceHi = 2 - _fenceInset;
+
+/// The two back sides of the fence, behind the building.
+void paintFenceBack(Canvas canvas) {
+  const lo = _fenceLo, hi = _fenceHi;
   // Back-left side (u = lo): its inner face looks to the lower right.
   _paintFenceSide(canvas, (t) => tile(lo, hi - t * (hi - lo)), light: false);
   // Back-right side (v = lo): its inner face looks to the lower left.
   _paintFenceSide(canvas, (t) => tile(lo + t * (hi - lo), lo), light: true);
+}
+
+/// The two front sides of the fence, in front of the building.
+void paintFenceFront(Canvas canvas) {
+  const lo = _fenceLo, hi = _fenceHi;
   // Front-left side (v = hi).
   _paintFenceSide(canvas, (t) => tile(lo + t * (hi - lo), hi), light: true);
   // Front-right side (u = hi).
@@ -109,4 +128,55 @@ void _paintFenceSide(
       ..drawPath(polygon([a, b, b + up, a + up]), panel)
       ..drawPath(polygon([a + up, b + up, b + capUp, a + capUp]), cap);
   }
+}
+
+/// The concrete slab on the footprint, [slabThickness] high: light left
+/// face, shadow right face and the top face in the middle tone.
+void paintFoundationSlab(Canvas canvas) {
+  isoBox(
+    canvas,
+    footprintMin,
+    footprintMax,
+    footprintMin,
+    footprintMax,
+    0,
+    slabThickness,
+    light: SceneColors.concreteLight,
+    top: SceneColors.concrete,
+    shadow: SceneColors.concreteShadow,
+  );
+}
+
+/// An upright box on the plot, from (u0, v0) to (u1, v1) in `tile`
+/// coordinates and from z0 to z1 px above the ground. Draws the three faces
+/// seen from the camera: left face (v = v1) in [light], right face
+/// (u = u1) in [shadow] and the top in [top].
+void isoBox(
+  Canvas canvas,
+  double u0,
+  double u1,
+  double v0,
+  double v1,
+  double z0,
+  double z1, {
+  required Color light,
+  required Color top,
+  required Color shadow,
+}) {
+  final down = Offset(0, -z0), up = Offset(0, -z1);
+  final back = tile(u0, v0), right = tile(u1, v0);
+  final front = tile(u1, v1), left = tile(u0, v1);
+  canvas
+    ..drawPath(
+      polygon([left + down, front + down, front + up, left + up]),
+      fill(light),
+    )
+    ..drawPath(
+      polygon([front + down, right + down, right + up, front + up]),
+      fill(shadow),
+    )
+    ..drawPath(
+      polygon([back + up, right + up, front + up, left + up]),
+      fill(top),
+    );
 }

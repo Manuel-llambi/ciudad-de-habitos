@@ -96,15 +96,25 @@ void main() {
     }
   });
 
-  test('1.1 the fence is the last thing drawn', () {
-    final fence = SpyCanvas();
-    paintFence(fence);
-    final start = canvas.calls.length - fence.calls.length;
-    expectSameCalls(canvas.calls.sublist(start), fence.calls);
-    final lastRebar = canvas.calls.lastIndexWhere(
-      (c) => c.paint != null && c.color == argb(SceneColors.rebar),
+  test('1.1 back fence before the slab, front fence last', () {
+    final back = SpyCanvas();
+    paintFenceBack(back);
+    final front = SpyCanvas();
+    paintFenceFront(front);
+    final calls = canvas.calls;
+    final slabStart = calls.indexWhere(
+      (c) => c.paint != null && c.color == argb(SceneColors.concreteLight),
     );
-    expect(start, greaterThan(lastRebar));
+    final lotEnd = calls.lastIndexWhere(
+      (c) => c.paint != null && c.color == argb(SceneColors.soilStripe),
+    );
+    expectSameCalls(
+      calls.sublist(lotEnd + 1, lotEnd + 1 + back.calls.length),
+      back.calls,
+    );
+    expect(lotEnd + back.calls.length, lessThan(slabStart));
+    final start = calls.length - front.calls.length;
+    expectSameCalls(calls.sublist(start), front.calls);
   });
 
   test('1.3 same platform as the marked plot', () {

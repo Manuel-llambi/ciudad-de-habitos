@@ -31,6 +31,21 @@ void main() {
       expect(shapes.map((s) => s.color).toSet(), allowed);
     });
 
+    test('is the back sides then the front sides', () {
+      final all = SpyCanvas();
+      paintFence(all);
+      final parts = SpyCanvas();
+      paintFenceBack(parts);
+      paintFenceFront(parts);
+      expectSameCalls(all.calls, parts.calls);
+      final back = SpyCanvas();
+      paintFenceBack(back);
+      // Back sides stay behind the footprint: none reaches its front half.
+      for (final s in back.shapes) {
+        expect(s.bounds!.bottom, lessThanOrEqualTo(0.01), reason: '$s');
+      }
+    });
+
     test('surrounds the lot on its four sides, inside x -64..64', () {
       final union = shapes
           .map((s) => s.bounds!)
