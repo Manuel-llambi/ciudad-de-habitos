@@ -29,7 +29,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T1 | `transitionFor`: clasificación de cada cambio de estado | 1.4, 2.1, 3.1, 3.4, 4.1, 5.1, 7.4 (soporte) | [x] Hecha |
 | T2 | `sequenceFrame` `full`: avance, inicio e inauguración | 2.1, 2.2, 2.3, 2.5, 3.1, 3.4, 3.5 (soporte), 5.2, 5.3, 6.4 (soporte) | [x] Hecha |
 | T3 | `sequenceFrame` `full`: corrección | 4.1, 4.2, 4.3 (soporte) | [x] Hecha |
-| T4 | `sequenceFrame` `reduced`: fundido de 0,3 s e inauguración de 1,65 s | 8.1, 8.3, 3.5 (soporte), 3.4 (soporte) | [ ] Pendiente |
+| T4 | `sequenceFrame` `reduced`: fundido de 0,3 s e inauguración de 1,65 s | 8.1, 8.3, 3.5 (soporte), 3.4 (soporte) | [x] Hecha |
 | T5 | `paintPlotMarked` a `stages/`, `stage_shapes.dart`, `paintStage` y `stageTopHeight` | 1.1, 1.3 | [ ] Pendiente |
 | T6 | Estado 1: `paintExcavation` | 1.1, 1.3 | [ ] Pendiente |
 | T7 | Estado 2: `paintFoundations` | 1.1, 1.3 | [ ] Pendiente |
@@ -216,7 +216,13 @@ Completar `sequenceFrame` y `sequenceLength` para `style: reduced` (design.md, `
 
 **Decision log:**
 
+- 2026-12-18 — Fundido reducido: `peak` en [0; 0,15] con opacidad lineal 0 → 0,94 y `fading` en (0,15; 0,3) con opacidad lineal 0,94 → 0; `dustSpread` lineal dentro de cada fase. Lineal porque un fundido de 0,3 s sin movimiento no necesita curva.
+- 2026-12-18 — `stageSwapped` y `confettiStarted` (solo en la inauguración) desde `t >= 0,15`; la inauguración reducida termina a 0,15 + 1,5 = 1,65 s.
+- 2026-12-18 — `_endOf(kind, style)` concentra los largos con un `switch` sobre el par; se quitó el `UnimplementedError` de T2/T3.
+
 **Outcome:**
+
+Hecha. `sequenceFrame` y `sequenceLength` son totales para todo `StageTransition` × `SequenceStyle`. 8 tests nuevos en el grupo `reduced` (27 en `sequence_timeline_test.dart`). `flutter analyze` sin issues; 511 tests pasan.
 
 ## T5 — `paintPlotMarked` a `stages/`, `stage_shapes.dart`, `paintStage` y `stageTopHeight`
 

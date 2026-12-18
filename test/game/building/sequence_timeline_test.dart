@@ -326,4 +326,140 @@ void main() {
       }
     });
   });
+
+  group('reduced', () {
+    const reduced = SequenceStyle.reduced;
+    const animated = [
+      StageTransition.start,
+      StageTransition.advance,
+      StageTransition.inauguration,
+      StageTransition.correction,
+    ];
+    const short = [
+      StageTransition.start,
+      StageTransition.advance,
+      StageTransition.correction,
+    ];
+    SequenceFrame at(StageTransition kind, double t) =>
+        sequenceFrame(kind, reduced, t);
+    double lengthOf(StageTransition kind) =>
+        sequenceLength(kind, reduced).inMilliseconds / 1000;
+
+    test('8.1 no truck, bounce or boom swing', () {
+      for (final kind in animated) {
+        for (final t in samples(0, lengthOf(kind))) {
+          final f = at(kind, t);
+          final why = '$kind at $t';
+          expect(f.truckProgress, isNull, reason: why);
+          expect(f.truckBedTilt, 0, reason: why);
+          expect(f.bounceX, 1, reason: why);
+          expect(f.bounceY, 1, reason: why);
+          expect(f.boomAngle, 0, reason: why);
+        }
+      }
+    });
+
+    test('8.1 the stage swaps at 0.15 s', () {
+      for (final kind in animated) {
+        for (final t in [0.0, 0.14]) {
+          expect(at(kind, t).stageSwapped, isFalse, reason: '$kind $t');
+        }
+        for (final t in [0.16, 0.3, lengthOf(kind)]) {
+          expect(at(kind, t).stageSwapped, isTrue, reason: '$kind $t');
+        }
+      }
+    });
+
+    test('8.1 a 0.3 s dust fade with its peak at 0.15 s', () {
+      for (final kind in animated) {
+        var max = 0.0;
+        double? previous;
+        for (final t in samples(0, 0.3)) {
+          final f = at(kind, t);
+          final why = '$kind at $t';
+          expect(f.dustOpacity, inInclusiveRange(0, 0.95), reason: why);
+          expect(f.dustSpread, inInclusiveRange(0, 1), reason: why);
+          if (t < 0.3) {
+            expect(f.dustPhase, isNot(DustPhase.none), reason: why);
+            expect(f.dustPhase, isNot(DustPhase.rising), reason: why);
+          } else {
+            expect(f.dustPhase, DustPhase.none, reason: why);
+            expect(f.dustOpacity, 0, reason: why);
+          }
+          if (previous != null) {
+            if (t <= 0.15) {
+              expect(f.dustOpacity, greaterThanOrEqualTo(previous),
+                  reason: why);
+            } else {
+              expect(f.dustOpacity, lessThanOrEqualTo(previous), reason: why);
+            }
+          }
+          previous = f.dustOpacity;
+          if (f.dustOpacity > max) max = f.dustOpacity;
+        }
+        expect(at(kind, 0.15).dustPhase, DustPhase.peak, reason: '$kind');
+        expect(max, greaterThan(0), reason: '$kind');
+      }
+    });
+
+    test('8.1 start, advance and correction last 0.3 s', () {
+      for (final kind in short) {
+        expect(sequenceLength(kind, reduced),
+            const Duration(milliseconds: 300));
+        expect(at(kind, 0.29).done, isFalse, reason: '$kind');
+        final end = at(kind, 0.3);
+        expect(end.done, isTrue, reason: '$kind');
+        for (final t in [0.35, 1.0, 10.0]) {
+          expect(at(kind, t), end, reason: '$kind at $t');
+        }
+      }
+    });
+
+    test('8.3 / 3.5 the reduced inauguration lasts 1.65 s', () {
+      const kind = StageTransition.inauguration;
+      expect(sequenceLength(kind, reduced),
+          const Duration(milliseconds: 1650));
+      expect(at(kind, 0.14).confettiStarted, isFalse);
+      for (final t in [0.15, 0.3, 1.0, 1.65]) {
+        expect(at(kind, t).confettiStarted, isTrue, reason: 'at $t');
+      }
+      for (final t in [0.3, 1.64]) {
+        final f = at(kind, t);
+        expect(f.dustPhase, DustPhase.none, reason: 'at $t');
+        expect(f.bounceX, 1, reason: 'at $t');
+        expect(f.bounceY, 1, reason: 'at $t');
+        expect(f.done, isFalse, reason: 'at $t');
+      }
+      final end = at(kind, 1.65);
+      expect(end.done, isTrue);
+      for (final t in [1.7, 3.0, 10.0]) {
+        expect(at(kind, t), end, reason: 'at $t');
+      }
+    });
+
+    test('3.4 (support) no confetti outside the inauguration', () {
+      for (final kind in short) {
+        for (final t in samples(0, 1)) {
+          expect(at(kind, t).confettiStarted, isFalse, reason: '$kind $t');
+        }
+      }
+    });
+
+    test('a reduced jump is the same as a full jump', () {
+      expect(sequenceLength(StageTransition.jump, reduced), Duration.zero);
+      expect(at(StageTransition.jump, 0), frameAt(StageTransition.jump, 0));
+    });
+
+    test('total for every kind and style', () {
+      for (final style in SequenceStyle.values) {
+        for (final kind in StageTransition.values) {
+          for (final t in [0.0, 0.15, 1.0, 3.0]) {
+            expect(() => sequenceFrame(kind, style, t), returnsNormally,
+                reason: '$kind $style $t');
+          }
+          expect(() => sequenceLength(kind, style), returnsNormally);
+        }
+      }
+    });
+  });
 }
