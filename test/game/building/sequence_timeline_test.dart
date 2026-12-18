@@ -23,20 +23,22 @@ Iterable<double> samples(double from, double to) sync* {
 
 void main() {
   group('full advance', () {
-    test('2.1 lengths: 1.9 s for advance and start, 2.8 s for inauguration',
-        () {
-      const ms1900 = Duration(milliseconds: 1900);
-      expect(sequenceLength(StageTransition.advance, full), ms1900);
-      expect(sequenceLength(StageTransition.start, full), ms1900);
-      expect(
-        sequenceLength(StageTransition.inauguration, full),
-        const Duration(milliseconds: 2800),
-      );
-      for (final kind in [StageTransition.advance, StageTransition.start]) {
-        expect(frameAt(kind, 1.89).done, isFalse, reason: '$kind');
-        expect(frameAt(kind, 1.9).done, isTrue, reason: '$kind');
-      }
-    });
+    test(
+      '2.1 lengths: 1.9 s for advance and start, 2.8 s for inauguration',
+      () {
+        const ms1900 = Duration(milliseconds: 1900);
+        expect(sequenceLength(StageTransition.advance, full), ms1900);
+        expect(sequenceLength(StageTransition.start, full), ms1900);
+        expect(
+          sequenceLength(StageTransition.inauguration, full),
+          const Duration(milliseconds: 2800),
+        );
+        for (final kind in [StageTransition.advance, StageTransition.start]) {
+          expect(frameAt(kind, 1.89).done, isFalse, reason: '$kind');
+          expect(frameAt(kind, 1.9).done, isTrue, reason: '$kind');
+        }
+      },
+    );
 
     test('2.1 truck arrives, parks with the bed up and leaves', () {
       for (final kind in advanceLike) {
@@ -103,8 +105,11 @@ void main() {
           } else {
             expect(f.dustPhase, DustPhase.fading, reason: why);
             if (previousFading != null) {
-              expect(f.dustOpacity, lessThanOrEqualTo(previousFading),
-                  reason: why);
+              expect(
+                f.dustOpacity,
+                lessThanOrEqualTo(previousFading),
+                reason: why,
+              );
             }
             previousFading = f.dustOpacity;
           }
@@ -195,20 +200,19 @@ void main() {
         double? truckProgress = 0.5,
         DustPhase dustPhase = DustPhase.peak,
         bool done = false,
-      }) =>
-          SequenceFrame(
-            truckProgress: truckProgress,
-            truckBedTilt: 18,
-            dustPhase: dustPhase,
-            dustSpread: 0.5,
-            dustOpacity: 0.94,
-            stageSwapped: true,
-            bounceY: 1,
-            bounceX: 1,
-            boomAngle: 0,
-            confettiStarted: false,
-            done: done,
-          );
+      }) => SequenceFrame(
+        truckProgress: truckProgress,
+        truckBedTilt: 18,
+        dustPhase: dustPhase,
+        dustSpread: 0.5,
+        dustOpacity: 0.94,
+        stageSwapped: true,
+        bounceY: 1,
+        bounceX: 1,
+        boomAngle: 0,
+        confettiStarted: false,
+        done: done,
+      );
 
       expect(make(), make());
       expect(make().hashCode, make().hashCode);
@@ -237,8 +241,11 @@ void main() {
       for (final t in samples(0, 0.59)) {
         final f = frameAt(kind, t);
         final why = 'at $t';
-        expect(f.dustPhase, t <= 0.3 ? DustPhase.peak : DustPhase.fading,
-            reason: why);
+        expect(
+          f.dustPhase,
+          t <= 0.3 ? DustPhase.peak : DustPhase.fading,
+          reason: why,
+        );
         expect(f.dustOpacity, inInclusiveRange(0, 0.95), reason: why);
         expect(f.dustSpread, inInclusiveRange(0, 1), reason: why);
         if (f.dustOpacity > maxOpacity) maxOpacity = f.dustOpacity;
@@ -255,8 +262,10 @@ void main() {
         }
         previous = spread;
       }
-      expect(frameAt(kind, 0.3).dustSpread,
-          greaterThan(frameAt(kind, 0).dustSpread));
+      expect(
+        frameAt(kind, 0.3).dustSpread,
+        greaterThan(frameAt(kind, 0).dustSpread),
+      );
     });
 
     test('4.1 the building bounces while the dust fades', () {
@@ -388,8 +397,11 @@ void main() {
           }
           if (previous != null) {
             if (t <= 0.15) {
-              expect(f.dustOpacity, greaterThanOrEqualTo(previous),
-                  reason: why);
+              expect(
+                f.dustOpacity,
+                greaterThanOrEqualTo(previous),
+                reason: why,
+              );
             } else {
               expect(f.dustOpacity, lessThanOrEqualTo(previous), reason: why);
             }
@@ -404,8 +416,10 @@ void main() {
 
     test('8.1 start, advance and correction last 0.3 s', () {
       for (final kind in short) {
-        expect(sequenceLength(kind, reduced),
-            const Duration(milliseconds: 300));
+        expect(
+          sequenceLength(kind, reduced),
+          const Duration(milliseconds: 300),
+        );
         expect(at(kind, 0.29).done, isFalse, reason: '$kind');
         final end = at(kind, 0.3);
         expect(end.done, isTrue, reason: '$kind');
@@ -417,8 +431,7 @@ void main() {
 
     test('8.3 / 3.5 the reduced inauguration lasts 1.65 s', () {
       const kind = StageTransition.inauguration;
-      expect(sequenceLength(kind, reduced),
-          const Duration(milliseconds: 1650));
+      expect(sequenceLength(kind, reduced), const Duration(milliseconds: 1650));
       expect(at(kind, 0.14).confettiStarted, isFalse);
       for (final t in [0.15, 0.3, 1.0, 1.65]) {
         expect(at(kind, t).confettiStarted, isTrue, reason: 'at $t');
@@ -454,8 +467,11 @@ void main() {
       for (final style in SequenceStyle.values) {
         for (final kind in StageTransition.values) {
           for (final t in [0.0, 0.15, 1.0, 3.0]) {
-            expect(() => sequenceFrame(kind, style, t), returnsNormally,
-                reason: '$kind $style $t');
+            expect(
+              () => sequenceFrame(kind, style, t),
+              returnsNormally,
+              reason: '$kind $style $t',
+            );
           }
           expect(() => sequenceLength(kind, style), returnsNormally);
         }

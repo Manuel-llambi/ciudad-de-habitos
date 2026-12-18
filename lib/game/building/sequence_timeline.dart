@@ -70,21 +70,22 @@ class SequenceFrame {
 
   @override
   int get hashCode => Object.hash(
-        truckProgress,
-        truckBedTilt,
-        dustPhase,
-        dustSpread,
-        dustOpacity,
-        stageSwapped,
-        bounceY,
-        bounceX,
-        boomAngle,
-        confettiStarted,
-        done,
-      );
+    truckProgress,
+    truckBedTilt,
+    dustPhase,
+    dustSpread,
+    dustOpacity,
+    stageSwapped,
+    bounceY,
+    bounceX,
+    boomAngle,
+    confettiStarted,
+    done,
+  );
 
   @override
-  String toString() => 'SequenceFrame(truck: $truckProgress, '
+  String toString() =>
+      'SequenceFrame(truck: $truckProgress, '
       'tilt: $truckBedTilt, dust: $dustPhase $dustSpread $dustOpacity, '
       'swapped: $stageSwapped, bounce: $bounceX x $bounceY, '
       'boom: $boomAngle, confetti: $confettiStarted, done: $done)';
@@ -157,17 +158,13 @@ SequenceFrame sequenceFrame(
     final tilt = t < _arrivedAt
         ? 0.0
         : t < _parkedAt
-            ? _maxBedTilt * _phase(t, _arrivedAt, _parkedAt)
-            : _maxBedTilt;
+        ? _maxBedTilt * _phase(t, _arrivedAt, _parkedAt)
+        : _maxBedTilt;
     final (DustPhase dust, double spread, double opacity) = t < _arrivedAt
         ? (DustPhase.none, 0.0, 0.0)
         : t < _parkedAt
-            ? (
-                DustPhase.rising,
-                _phase(t, _arrivedAt, _parkedAt),
-                _risingOpacity,
-              )
-            : (DustPhase.peak, _phase(t, _parkedAt, _leaveAt), _peakOpacity);
+        ? (DustPhase.rising, _phase(t, _arrivedAt, _parkedAt), _risingOpacity)
+        : (DustPhase.peak, _phase(t, _parkedAt, _leaveAt), _peakOpacity);
     return SequenceFrame(
       truckProgress: truck,
       truckBedTilt: tilt,
@@ -241,8 +238,7 @@ SequenceFrame _correctionFrame(double t) {
 /// Reduced motion: no truck, bounce or boom swing; the dust fades in up to
 /// 0.15 s (the stage swaps there) and out by 0.3 s.
 SequenceFrame _reducedFrame(StageTransition kind, double t) {
-  final confetti =
-      kind == StageTransition.inauguration && t >= _reducedSwapAt;
+  final confetti = kind == StageTransition.inauguration && t >= _reducedSwapAt;
   if (t >= _reducedEnd) {
     return _rest(
       confettiStarted: confetti,
