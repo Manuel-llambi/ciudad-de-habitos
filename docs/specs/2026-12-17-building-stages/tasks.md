@@ -37,7 +37,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T9 | Estado 4: `paintLowerFloors` | 1.1, 1.3 | [x] Hecha |
 | T10 | Estado 5: `paintUpperFloors` | 1.1, 1.3 | [x] Hecha |
 | T11 | Estado 6: `paintRoofAndGlass` | 1.1, 1.3 | [x] Hecha |
-| T12 | Estado 7: `paintInaugurated` | 1.1, 1.3 | [ ] Pendiente |
+| T12 | Estado 7: `paintInaugurated` | 1.1, 1.3 | [x] Hecha |
 | T13 | `BuildingComponent` contenedor: `StagePictureComponent` y `showStage` | 1.1, 1.3, 1.5, 2.3 (soporte), 5.2 (soporte) | [ ] Pendiente |
 | T14 | `BuildingComponent.setBounce`: escala desde la base | 2.1, 2.5 (soporte) | [ ] Pendiente |
 | T15 | `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa | 6.3, 6.4 (soporte), 1.3 | [ ] Pendiente |
@@ -565,7 +565,19 @@ En los criterios, `s` es el espesor de la platea, calculado en el test como en T
 
 **Decision log:**
 
+- 2026-12-18 — Puerta: en el hueco de la ventana del medio de la planta baja de la cara izquierda (`paintGlassWindows(..., omitLeft: {(0, 1)})`; sin el parámetro la salida no cambia). Hoja de `t` 0,44 a 0,62 y 12 px de alto desde el pie de la pared; marco `cream` 0,03 más ancho y 13 px de alto; vidrio arriba (7–10,5 px) y picaporte a la derecha (4–5,5 px).
+- 2026-12-18 — Toldo: 0,04 de `t` más ancho que la puerta a cada lado, desde 15 px sobre el pie de la pared, sale 0,12 tile hacia `+v` y baja 4 px; 4 rayas `orange` / `cream` y un canto de 1,2 px por raya en la sombra de su color.
+- 2026-12-18 — Techo completo: tejas `orange` en todo el faldón, 5 hileras `roofTileRow` (f = 0,15 … 0,75), cumbrera `roofRidge` de 1,5 px exactamente sobre la línea de la cumbrera (de −20,8 a 20,8), canto del alero en `roofEdge` (f de 0 a 0,05) y canto del hastial en `roofShadow` (los últimos 0,03 de `u`), todo dentro del faldón: sin alero.
+- 2026-12-18 — Chimenea: centrada en `u = 0,52` de la cumbrera (x ≈ −10,6, hacia atrás como en la referencia), sección de 0,14 tile; la base toca el faldón en su cara delantera y la tapa queda 8 px sobre la cumbrera; remate `cream` 0,025 tile más chico y 1,2 px más arriba.
+- 2026-12-18 — Bandera en el centro de la cumbrera (`tile(0,85; 0,85)`, x = 0): tope del mástil en −134,8, el único punto que entra en 136 con la platea de 4 px. Mástil de 1,2 px, paño de 11 × 7 px con cola en V y estrella de 5 puntas de radio 2,2.
+- 2026-12-18 — Jardín: dos canteros `soilDark` de 2,5 px de alto en `v` 1,62–1,82, a cada lado de la puerta, con una flor de cada color; tres setos en `u = 1,72` (`v` 0,5, 0,85 y 1,2) de tres círculos; dos farolas de 24 px en las esquinas del margen delantero (`(0,3; 1,82)` y `(1,82; 0,3)`), con halo de radio 5 y globo de radio 2.
+- 2026-12-18 — `paintStage` y `stageTopHeight` quedan exhaustivos sin rama por defecto: un estado nuevo sin dibujo es un error de compilación. Sin `UnimplementedError` en `stages/`.
+- 2026-12-18 — En el test de paleta, `roofShadow` no se repite: es el mismo `const` que `awningOrangeShadow` (alias de `fenceCapShadow`) y el analizador rechaza el duplicado en el set.
+- 2026-12-18 — `stageTopHeight(inaugurated) == 135`.
+
 **Outcome:**
+
+Hecha. `stages/paint_inaugurated.dart`; `leftWallPoint` y `omitLeft` en `stage_shapes.dart`; tokens de Chimenea, Puerta, Toldo (alias), Bandera y Farola. `indexOfRun` y `callsOf` pasaron a `spy_canvas.dart`. Tests: `paint_inaugurated_test.dart` (17) y el recorrido de los 8 estados en `paint_stage_test.dart`. Los 8 estados renderizados juntos y comparados con "Etapas de obra" y "Edificio inaugurado". `flutter analyze` sin issues; 602 tests pasan.
 
 ## T13 — `BuildingComponent` contenedor: `StagePictureComponent` y `showStage`
 

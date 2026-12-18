@@ -249,6 +249,10 @@ Offset _rightFace(double t, double z) =>
 
 typedef _Face = Offset Function(double t, double z);
 
+/// A point on the front-left (lit) wall face: [t] from its left corner (0)
+/// to the front corner (1), [z] px above the ground.
+Offset leftWallPoint(double t, double z) => _leftFace(t, z);
+
 /// The part of [face] between [t0]..[t1] and [z0]..[z1].
 Path _band(_Face face, double t0, double t1, double z0, double z1) =>
     polygon([face(t0, z0), face(t1, z0), face(t1, z1), face(t0, z1)]);
@@ -293,16 +297,27 @@ const _windowTop = 12.5;
 
 /// One window hole: its face (left lit or right shadow) and its extent on
 /// that face.
-typedef _Hole = ({bool left, double t0, double t1, double z0, double z1});
+typedef _Hole = ({
+  int floor,
+  int slot,
+  bool left,
+  double t0,
+  double t1,
+  double z0,
+  double z1,
+});
 
 /// Every window hole of [floors] floors: three per floor on each face, the
 /// left one first for each slot. Open and glass windows share this list.
 Iterable<_Hole> _windowHoles(int floors) sync* {
   for (var floor = 0; floor < floors; floor++) {
     final base = slabThickness + floor * floorHeight;
-    for (final (t0, t1) in _windowSlots) {
+    for (var slot = 0; slot < _windowSlots.length; slot++) {
+      final (t0, t1) = _windowSlots[slot];
       for (final left in const [true, false]) {
         yield (
+          floor: floor,
+          slot: slot,
           left: left,
           t0: t0,
           t1: t1,
@@ -339,9 +354,17 @@ const _frameDz = 1.0;
 /// Glazed windows on the same holes as [paintOpenWindows]: a frame filling
 /// the hole, the glass inside and a reflection on the left part of the
 /// upper half of the glass.
-void paintGlassWindows(Canvas canvas, int floors) {
+///
+/// [omitLeft] lists (floor, slot) holes of the left face left as plain wall,
+/// for the front door; empty, the output is the same as without it.
+void paintGlassWindows(
+  Canvas canvas,
+  int floors, {
+  Set<(int, int)> omitLeft = const {},
+}) {
   final reflection = fill(SceneColors.glassReflection);
   for (final h in _windowHoles(floors)) {
+    if (h.left && omitLeft.contains((h.floor, h.slot))) continue;
     final glassT0 = h.t0 + _frameDt;
     final glassWidth = h.t1 - h.t0 - 2 * _frameDt;
     final glassZ1 = h.z1 - _frameDz;

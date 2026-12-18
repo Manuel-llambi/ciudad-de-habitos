@@ -73,6 +73,21 @@ abstract final class SceneColors {
   static const roofTileRow = Color(0x73E9741A);
   static const roofRidge = Color(0xFFE2691A);
 
+  // Finished building: chimney (rim in [cream]), door, awning (light
+  // stripes in [orange] and [cream]), flag (cloth [orange], star [cream])
+  // and street lamps (globe in [yellow]).
+  static const chimneyLight = Color(0xFFC8693A);
+  static const chimneyShadow = Color(0xFFA85430);
+  static const chimneyCap = Color(0xFF8E4527);
+  static const door = Color(0xFF4A3326);
+  static const awningOrangeShadow = fenceCapShadow;
+  static const awningCreamShadow = fenceShadow;
+  static const flagPole = Color(0xFF2B2520);
+  static const lampPost = Color(0xFF2B231D);
+
+  /// #FFD45E at 40 % around the lamp globe.
+  static const lampHalo = Color(0x66FFD45E);
+
   // Vegetation, rock and flowers.
   static const treeLight = Color(0xFF7CC672);
   static const tree = Color(0xFF5FAE5C);

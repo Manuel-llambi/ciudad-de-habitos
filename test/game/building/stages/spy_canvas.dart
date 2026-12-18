@@ -98,3 +98,25 @@ void expectSameCalls(List<Shape> actual, List<Shape> expected) {
     expect(actual[i].bounds, expected[i].bounds, reason: 'call $i');
   }
 }
+
+/// Index in [calls] where [part] starts as a contiguous run, or -1.
+int indexOfRun(List<Shape> calls, List<Shape> part, [int from = 0]) {
+  bool same(Shape a, Shape b) =>
+      a.method == b.method &&
+      a.paint?.color == b.paint?.color &&
+      a.bounds == b.bounds;
+  for (var i = from; i + part.length <= calls.length; i++) {
+    var ok = true;
+    for (var j = 0; j < part.length && ok; j++) {
+      ok = same(calls[i + j], part[j]);
+    }
+    if (ok) return i;
+  }
+  return -1;
+}
+
+List<Shape> callsOf(void Function(Canvas) paint) {
+  final spy = SpyCanvas();
+  paint(spy);
+  return spy.calls;
+}

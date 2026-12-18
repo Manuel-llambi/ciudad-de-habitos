@@ -27,4 +27,11 @@ void main() {
     expect(stageTopHeight(BuildingStage.plotMarked), realTopHeight(spy));
     expect(stageTopHeight(BuildingStage.plotMarked), lessThanOrEqualTo(136));
   });
+
+  test('1.1 / 1.3 every stage paints and fits in 136 px', () {
+    for (final stage in BuildingStage.values) {
+      expect(() => paintStage(SpyCanvas(), stage), returnsNormally);
+      expect(stageTopHeight(stage), lessThanOrEqualTo(136), reason: '$stage');
+    }
+  });
 }
