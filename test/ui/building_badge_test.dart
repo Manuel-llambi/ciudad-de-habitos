@@ -1,4 +1,3 @@
-import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/building_badge.dart';
 import 'package:ds_tokens/ds_tokens.dart';
@@ -203,7 +202,10 @@ void main() {
 
       final d = decorationOf(tester, _box);
       expect(d.color, DsColors.light.bgDefault);
-      expect(d.border, Border.all(color: AppColors.checkboxBorder, width: 2));
+      expect(
+        d.border,
+        Border.all(color: DsColors.light.borderStrong, width: 2),
+      );
       expect(d.borderRadius, BorderRadius.circular(8));
       expect(tester.getSize(_box), const Size(32, 32));
     });
@@ -250,7 +252,10 @@ void main() {
       );
       final d = decorationOf(tester, _box);
       expect(d.color, DsColors.light.bgDefault);
-      expect(d.border, Border.all(color: AppColors.checkboxBorder, width: 2));
+      expect(
+        d.border,
+        Border.all(color: DsColors.light.borderStrong, width: 2),
+      );
     });
 
     testWidgets('design: checking does not move the checkbox or the name', (

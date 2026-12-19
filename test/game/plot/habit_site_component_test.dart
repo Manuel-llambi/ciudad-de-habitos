@@ -1,11 +1,14 @@
 import 'package:ciudad_de_habitos/domain/building_stage.dart';
+import 'package:ciudad_de_habitos/domain/calendar_date.dart';
 import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/habit_exceptions.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/building/building_component.dart';
+import 'package:ciudad_de_habitos/game/building/workers_component.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
+import 'package:ciudad_de_habitos/game/motion/reduce_motion_provider.dart';
 import 'package:ciudad_de_habitos/game/plot/ghost_plot_component.dart';
 import 'package:ciudad_de_habitos/game/plot/habit_site_component.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
@@ -16,6 +19,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../city_game_harness.dart';
 import '../habit/fake_habit_repository.dart';
+
+/// Reduce motion already on before the scene mounts.
+class _ReduceMotionOn extends ReduceMotion {
+  @override
+  bool build() => true;
+}
 
 /// Matches a [Vector2] within a small tolerance on each axis.
 Matcher isVectorCloseTo(double x, double y) => isA<Vector2>()
@@ -168,6 +177,68 @@ void main() {
       await tester.pump();
 
       expect(buildingsOf(game), isEmpty);
+    });
+  });
+
+  group('reduce motion', () {
+    final saved = Habit.restore(
+      name: 'Leer',
+      purpose: '',
+      reminder: ReminderTime(21, 0),
+      plot: plot,
+      seed: 1,
+      completedDates: {for (var d = 1; d <= 3; d++) CalendarDate(2026, 12, d)},
+    );
+
+    Future<CityGame> pumpSaved(
+      WidgetTester tester, {
+      bool reduceMotionOnMount = false,
+    }) async {
+      final game = await pumpCityGame(
+        tester,
+        overrides: [
+          initialHabitProvider.overrideWithValue(saved),
+          if (reduceMotionOnMount)
+            reduceMotionProvider.overrideWith(_ReduceMotionOn.new),
+        ],
+      );
+      // The building mounts one frame after its async onLoad completes.
+      await tester.pump();
+      return game;
+    }
+
+    BuildingComponent buildingOf(CityGame game) =>
+        game.world.children.whereType<BuildingComponent>().single;
+
+    testWidgets('8.2 turning it on and off reaches the saved building', (
+      tester,
+    ) async {
+      final game = await pumpSaved(tester);
+      final notifier = containerOf(tester).read(reduceMotionProvider.notifier);
+      final building = buildingOf(game);
+
+      notifier.set(true);
+      await tester.pump();
+      game.update(0.5);
+      expect(building.workers!.pose, WorkerPose.a);
+
+      notifier.set(false);
+      await tester.pump();
+      expect(building.workers!.reduceMotion, isFalse);
+      final before = building.workers!.pose;
+      game.update(0.5);
+      expect(building.workers!.pose, isNot(before));
+    });
+
+    testWidgets('8.2 already on at mount, the building is born with it', (
+      tester,
+    ) async {
+      final game = await pumpSaved(tester, reduceMotionOnMount: true);
+      final building = buildingOf(game);
+
+      expect(building.reduceMotion, isTrue);
+      game.update(0.5);
+      expect(building.workers!.pose, WorkerPose.a);
     });
   });
 }

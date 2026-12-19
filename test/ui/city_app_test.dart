@@ -12,7 +12,6 @@ import 'package:ciudad_de_habitos/game/plot/ghost_plot_component.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/game/scatter/plot_clearing.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
-import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/bottom_panel.dart';
 import 'package:ciudad_de_habitos/ui/building_badge.dart';
 import 'package:ciudad_de_habitos/ui/building_badge_layer.dart';
@@ -21,6 +20,7 @@ import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:ciudad_de_habitos/ui/plot_card.dart';
 import 'package:ciudad_de_habitos/ui/toast_host.dart';
 import 'package:ciudad_de_habitos/ui/toast_provider.dart';
+import 'package:ds_tokens/ds_tokens.dart';
 import 'package:ds_ui/ds_ui.dart';
 import 'package:flame/game.dart';
 import 'package:flame_riverpod/flame_riverpod.dart';
@@ -137,7 +137,7 @@ void main() {
     await pumpCityApp(tester);
 
     final theme = Theme.of(tester.element(find.byType(PlotCard)));
-    expect(theme.colorScheme.primary, AppColors.orange);
+    expect(theme.colorScheme.primary, DsColors.light.brandDefault);
     expect(theme.textTheme.bodyMedium?.fontFamily, 'TestFont');
   });
 

@@ -1,4 +1,3 @@
-import 'package:ciudad_de_habitos/ui/app_colors.dart';
 import 'package:ciudad_de_habitos/ui/app_text_styles.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ds_tokens/ds_tokens.dart';
@@ -13,22 +12,6 @@ import 'package:material_ui/material_ui.dart';
 const TextTheme base = TextTheme(bodyMedium: TextStyle(fontFamily: 'TestFont'));
 
 void main() {
-  group('AppColors', () {
-    test('orange', () => expect(AppColors.orange, const Color(0xFFFF8A2B)));
-    test('ink', () => expect(AppColors.ink, const Color(0xFF2B2520)));
-    test('peach', () => expect(AppColors.peach, const Color(0xFFFFE3C7)));
-    test('cream', () => expect(AppColors.cream, const Color(0xFFFFF8EE)));
-    test('coral', () => expect(AppColors.coral, const Color(0xFFD6452F)));
-    test(
-      'checkboxBorder',
-      () => expect(AppColors.checkboxBorder, const Color(0xFF9C8A72)),
-    );
-    test(
-      'progressTrack',
-      () => expect(AppColors.progressTrack, const Color(0xFFF5E6D2)),
-    );
-  });
-
   // The DS roles the app once copied by hand, with the values it copied.
   group('DsColors.light', () {
     test(
@@ -83,11 +66,6 @@ void main() {
       'brandOn',
       () => expect(DsColors.light.brandOn, const Color(0xFF2B2520)),
     );
-  });
-
-  test('AppShapes has the button radius and the touch target', () {
-    expect(AppShapes.radiusButton, 14);
-    expect(AppShapes.touchTarget, 44);
   });
 
   test('ds_tokens has the DS tokens of the form buttons', () {
@@ -154,16 +132,22 @@ void main() {
   });
 
   group('buildAppTheme', () {
-    test('maps the color scheme to the design tokens', () {
+    test('maps the color scheme to the DS colour roles', () {
       final scheme = buildAppTheme(textTheme: base).colorScheme;
 
-      expect(scheme.primary, AppColors.orange);
-      expect(scheme.onPrimary, AppColors.ink);
-      expect(scheme.secondary, AppColors.peach);
-      expect(scheme.onSecondary, AppColors.ink);
-      expect(scheme.surface, AppColors.cream);
-      expect(scheme.onSurface, AppColors.ink);
-      expect(scheme.error, AppColors.coral);
+      expect(scheme.primary, DsColors.light.brandDefault);
+      expect(scheme.onPrimary, DsColors.light.brandOn);
+      expect(scheme.primaryContainer, DsColors.light.brandSubtle);
+      expect(scheme.onPrimaryContainer, DsColors.light.textDefault);
+      expect(scheme.secondary, DsColors.light.brandSecondaryDefault);
+      expect(scheme.onSecondary, DsColors.light.brandSecondaryOn);
+      expect(scheme.surface, DsColors.light.surfaceOverlay);
+      expect(scheme.onSurface, DsColors.light.textDefault);
+      expect(scheme.onSurfaceVariant, DsColors.light.textMuted);
+      expect(scheme.outline, DsColors.light.borderDefault);
+      expect(scheme.outlineVariant, DsColors.light.borderSubtle);
+      expect(scheme.error, DsColors.light.dangerDefault);
+      expect(scheme.onError, DsColors.light.dangerOn);
     });
 
     test('uses the given textTheme as is, without GoogleFonts', () {

@@ -1,6 +1,6 @@
 # Progreso
 
-**Última actualización:** 2026-12-16
+**Última actualización:** 2026-12-19
 
 ## Estado actual
 
@@ -22,9 +22,14 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-10: feature "Formulario y guardado local del hábito" completa (T1–T28, `docs/specs/2026-12-09-habit-form/`). T22: el usuario aprobó los 7 pasos en el A55.
 - 2026-12-11: feature "Edificio en estado 0 y badge" completa (T1–T13, `docs/specs/2026-12-10-building-state-0/`). La revisión en el A55 llevó el badge debajo de la parcela y le dio más aire (alto 56; `decisions.md`, 2026-12-11).
 - 2026-12-16: feature "Casilla de cumplido y cambio de día" completa (T1–T17, `docs/specs/2026-12-11-habit-checkbox/`). Los tests del "pop" (T7) habían entrado a `main` sin implementación (PR #12); se completó y se ajustaron dos tests (tema armado una vez, 1 ms extra). T13 adaptó la firma real de `DsToast` (`actions`, `appearance`, ícono elegido por la app). T16 en el A55 abrió T17 (subrayado de respaldo en el aviso).
+- 2026-12-17: spec de "Estados 1 a 7 del edificio y animación de avance" aprobado (requirements, design y tasks T1–T30 sin T27, `docs/specs/2026-12-17-building-stages/`, rama `feat/building-stages`). Arte de obrero, camión y polvo agregado al DS; encuadre del edificio a 136 px; mensajes de avance e inauguración van a una feature aparte (`decisions.md`, 2026-12-17).
+- 2026-12-18: building-stages T1–T12 hechas (los 8 estados dibujados). Línea de tiempo pura (`transitionFor`, `sequenceFrame` para `full` y `reduced`) y los dibujos de los estados 0 a 3 en `lib/game/building/stages/` (`paintStage`, `stageTopHeight`, piezas compartidas en `stage_shapes.dart`: `isoBox`, `paintFoundationSlab`, `paintFenceBack` / `paintFenceFront`, huella). 544 tests, `flutter analyze` sin problemas. 602 tests tras T12. Cada estado se renderiza a PNG con un test temporal para compararlo con `Etapas de obra@2x.png`.
+- 2026-12-19: building-stages T13–T16 hechas: `BuildingComponent` contenedor con `StagePictureComponent` y `showStage`, rebote desde la base, `CraneComponent` con pluma que gira y `WorkersComponent` (pose a / b cada 0,5 s, del estado 0 al 6). 638 tests, `flutter analyze` sin problemas.
 
 ## Decisiones tácticas
 
+- building-stages: criterios de `tasks.md` que medían con los bounds rectangulares y eran geométricamente imposibles se corrigen por su intención (T6: contorno dentro del rombo, con aprobación del usuario; T7: hierros que sobresalen de su pie) y se anotan en el Decision log de cada tarea.
+- building-stages: el cerco se dibuja en dos partes (atrás antes del edificio, adelante al final); T9–T12 siguen ese orden.
 - 2026-12-06: plan por fases (reordena la sección 9 del brief del MVP): 0 entorno · 1 dominio con tests · 2 mapa y cámara (validar fps con `--profile`) · 3 parcela, formulario y guardado · 4 edificio, casilla, animación y cambio de día · 5 herramientas de prueba y criterios de aceptación.
 - 2026-12-07: mapa y cámara con `ScaleDetector`/`ScrollDetector` (detectores del `Game`) y matemática en Dart puro en `lib/game/iso/`; el centro de la cámara se limita al rombo en coordenadas de tile. La rueda del ratón se verifica solo con tests (no hay target de escritorio). Paleta de la escena como tokens antes de "Terreno y árboles".
 - 2026-12-07: terreno con semilla fija `MapConfig.terrainSeed = 2026` y generador propio (no `dart:math` `Random`); elementos en posiciones libres con distancia mínima; suelo en un `Picture` y elementos como componentes con `priority` por profundidad, para que el edificio se intercale. Lo que falle en la verificación manual se registra como tarea nueva.
@@ -37,13 +42,14 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Pendientes
 
-- Feature de animación: sumar una animación corta de inicio de obra al crear el hábito, para que el estado 0 no aparezca de la nada (pedido del usuario, 2026-12-11).
+- Feature nueva: obreros que caminan alrededor de la parcela, paran a martillar el edificio y siguen (después de building-stages; `decisions.md` 2026-12-19). Requiere cambiar `spec.md` §7 y "No caminan" de `design-system.md`.
+- Feature nueva: mensajes de cumplir, de etapa y de inauguración (`Content System` §7.3, §7.4, §7.7), fuera de building-stages.
 - Resolver la pregunta abierta de `context/spec.md` (nombre de la ciudad editable).
 - Completar los `TODO:` de `context/`.
 - Paquete de tokens del DS para Dart (lo arma el usuario), que reemplace los valores escritos a mano en `lib/ui/`.
 - `tasks.md` de habit-form: corregir la mención a `flutter_localizations` (T23) y el número T21→T27 del color del mensaje de error (T17).
 - Cambio de horario a medianoche: no verificado en un dispositivo (ver Outcome de T1).
-- Migrar los tokens propios de la app a roles del DS: `AppColors` (`lib/ui/app_theme.dart`, que arma el `ColorScheme`; `lib/ui/plot_card.dart`; `lib/ui/building_badge.dart`), `AppShapes` (`plot_card.dart`) y `AppTextStyles`. `context/design-system.md` ya no los documenta (2026-12-14); la tabla de equivalencias de cada token con su rol del DS está en el historial de ese archivo, en el commit anterior a `ebdff1a`.
+- Migrar la tipografía de la app a los tokens del DS (`DsFontSize`, `DsLineHeight`, `DsFontWeight`): `AppTextStyles` y el `TextTheme` de `lib/ui/app_theme.dart`. Los colores ya salen de `DsColors` y `app_colors.dart` se borró (2026-12-19).
 - Reemplazar la casilla de cumplido hecha a mano en `BuildingBadge` por la casilla de `ds_ui` cuando el usuario la construya (todos los componentes salen del DS; ver `decisions.md` 2026-12-14). Ajustar los tests del "pop" a la API que tenga.
 
 - `AppTextStyles` sin `==`: un tema nuevo con valores iguales dispara la transición de `AnimatedTheme` (ver Decision log de T7 de habit-checkbox).
@@ -51,7 +57,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-Siguiente feature de la Fase 4: "Estados 1 a 7 del edificio y animación de avance" (empezar con `brainstorming`). Antes, confirmar las decisiones pendientes en `decisions.md` que dependen del DS (barra de progreso, colores de los badges de estado). Seguir explicando cada test en lenguaje simple durante el TDD.
+Ejecutar por TDD `docs/specs/2026-12-17-building-stages/tasks.md` desde T17 (`reduceMotionProvider` y obreros quietos en la pose a), en la rama `feat/building-stages`. Seguir explicando cada test en lenguaje simple. En T30 (A55) mirar si el rebote estira el suelo de la parcela.
 
 ## Bloqueos
 

@@ -1,7 +1,27 @@
 # Design system
 
-**Última actualización:** 2026-12-14
+**Última actualización:** 2026-12-19
 **Origen:** Tokens del DS del proyecto, repositorio `C:/Users/manue/Desktop/Prueba-DS-AI`, carpeta `packages/tokens/tokens/` (DTCG, un archivo por colección), y uso de esos tokens en los componentes de `packages/react/src/`. La escena isométrica sale del lienzo de diseño (artboards "Edificio inaugurado", "Etapas de obra" y "Elementos del terreno"). Lo marcado como **(propuesta)** todavía no está confirmado en `decisions.md`. Desde el 2026-12-09 el DS es la fuente de los tokens de la interfaz (ver `decisions.md`).
+
+## Regla de origen: interfaz del DS, escena libre
+
+| Capa | Qué incluye | De dónde sale el estilo |
+|---|---|---|
+| **Interfaz** (`lib/ui/`) | Todo lo que se dibuja con widgets: ventanas, tarjetas, botones, campos, casilla, badges, avisos, barras, textos e íconos. También lo que flota sobre el mapa, como el badge del edificio | **Solo del DS**: componentes de `ds_ui` y tokens de `ds_tokens` |
+| **Escena** (`lib/game/`) | Todo lo que dibuja Flame: terreno, vegetación, parcela y parcela fantasma, edificio, grúa, obreros, camión, polvo, confeti | **Arte propio**: colores, medidas y tiempos libres, definidos en las secciones de escena de este documento |
+
+**Interfaz**
+
+- Cada pieza es un componente de `ds_ui`. `lib/ui/` solo los compone: elige variante, ícono, texto y ubicación, y no redefine su estilo.
+- Lo que `lib/ui/` necesita para componer (márgenes, separaciones, color o estilo de un texto suelto) usa tokens: `context.ds` para el color y `DsSpacing`, `DsSize`, `DsRadius`, `DsBorderWidth`, `DsShadow`, `DsOpacity`, `DsDuration`, `DsFontFamily`, `DsFontSize`, `DsLineHeight` y `DsFontWeight` para el resto.
+- No se escriben valores de estilo a mano: ni `Color(0x…)` ni `Colors.…`, ni números sueltos de tamaño, espacio, radio, borde, sombra, opacidad, duración o tipografía. Tampoco cuentan como DS las constantes propias que copian o reemplazan un token.
+- Si falta un componente o un token, se pide al DS y la pieza espera. No se arma una versión provisoria ni se usa un primitivo en su lugar. Lo que hoy incumple la regla está en "Fuera del DS".
+- No son estilo, y los decide la app: límites de texto, tiempo que un aviso queda en pantalla, posición calculada desde la cámara y medidas del dispositivo (área segura, teclado).
+
+**Escena**
+
+- Los colores van como tokens de escena en `SceneColors` (`lib/game/terrain/scene_colors.dart`), no sueltos en cada dibujo. Pueden coincidir con un primitivo del DS, pero no dependen de él.
+- La escena no usa `ds_ui`, y la interfaz no usa `SceneColors`.
 
 ## Voz y tono
 
@@ -17,11 +37,11 @@
 - Semántica suave, amigable y minimalista, con bordes redondeados (botones pill, tarjetas de radio 24).
 - Un solo color característico y marcado: el naranja (`color.brand.default`). El resto de la paleta es cálido y suave para que el naranja siga siendo lo que más se ve.
 - Una acción principal por pantalla; la casilla de cumplido siempre a mano.
-- Los tokens de la interfaz salen del DS. Si hace falta un valor que el DS no tiene, se anota en "Fuera del DS" y se pide al DS antes de inventarlo.
+- La interfaz sale entera del DS, componentes y valores; la escena es arte propio (ver "Regla de origen").
 
 ## Color
 
-El DS tiene dos niveles (ADR 0008 del DS): **primitivos** (rampas de 12 pasos, de 50 a 1100) y **semánticos** (roles que referencian a un primitivo). Los valores viven en el DS (ver "Tokens en Flutter") y acá no se copian: este documento solo anota qué rol usa la app y para qué. La interfaz usa siempre el rol semántico; el primitivo solo se usa donde el DS no tiene rol (ver "Fuera del DS"). En el MVP solo se usa el tema claro; el DS también define el oscuro.
+El DS tiene dos niveles (ADR 0008 del DS): **primitivos** (rampas de 12 pasos, de 50 a 1100) y **semánticos** (roles que referencian a un primitivo). Los valores viven en el DS (ver "Tokens en Flutter") y acá no se copian: este documento solo anota qué rol usa la app y para qué. La interfaz usa siempre el rol semántico, nunca el primitivo. En el MVP solo se usa el tema claro; el DS también define el oscuro.
 
 ### Roles que usa la app (tema claro)
 
@@ -54,7 +74,7 @@ El DS tiene dos niveles (ADR 0008 del DS): **primitivos** (rampas de 12 pasos, d
 
 ### Escena: fondo y suelo
 
-La escena usa primitivos (no roles semánticos): son materiales, no interfaz. La columna DS indica el primitivo cuando el hex coincide; sin primitivo, el hex queda como token propio de la escena.
+La escena es arte propio de Flame: son materiales, no interfaz, y todos sus colores son tokens de la escena. La columna DS solo informa el primitivo cuando el hex coincide.
 
 | Token | Nombre | DS | Hex | Uso |
 |---|---|---|---|---|
@@ -119,7 +139,17 @@ Cada material tiene tres tonos: luz (cara izquierda), medio y sombra (cara derec
 | Grúa | `#FFD45E` | `#E0A820` | Medio `#FFC83D` (`yellow.300`); contrapeso `#8A7F73` / `#554C43` |
 | Cerco de obra | `neutral.50` | `#EBD9BE` | Remate superior `primary.500` (cara sombra `#D9701A`) |
 | Bandera | `primary.500` | | Mástil `neutral.1000`, estrella `neutral.50` |
+| Cabios de madera | `#E6CDA4` (`soil`) | `#C9A06C` (`soilDark`) | Techo a medias del estado 6 |
+| Farola | `#FFC83D` (`yellow.300`) | | Poste `#2B231D`; halo `#FFD45E` al 40 % alrededor del globo |
 | Confeti | `primary.500`, `yellow.300`, `green.700`, `red.700` y `#4F8FB0` | | Una sola vez al inaugurar |
+| Obrero: casco | `#FFD45E` | `#E0A820` | Medio `#FFC83D` (`yellow.300`) |
+| Obrero: chaleco | `#FF8A2B` (`primary.500`) | `#D9701A` | Franja reflectiva `neutral.50` |
+| Obrero: piel | `#F0B98D` | `#D99A6C` | Cara y manos |
+| Obrero: pantalón | `#7A6F63` (`neutral.700`) | `#5E554B` | Ojos y martillo `#2B231D` |
+| Camión: cabina | `#FF8A2B` (`primary.500`) | `#D9701A` | Ventanas con el material Vidrio (`#8EC5D6` / `#7BB0C2`) |
+| Camión: caja | `#B7C2CA` | `#7F8E9A` | Medio `#9AA7B1` (`steel.500`); mismo material que el Acero |
+| Camión: ruedas | `#7A6F63` (`neutral.700`) | `#5E554B` | Llanta `neutral.50` |
+| Polvo | `#FFF8EE` (`neutral.50`) y `#EBD9BE` | `#DEC297` y `#E6CDA4` | Cuatro tonos por círculo, sin contorno |
 
 ### Accesibilidad de color
 
@@ -133,11 +163,13 @@ Contrastes calculados con la fórmula de WCAG 2.
 - `success.on` sobre `success.default` 4,97:1.
 - `danger.on` sobre `danger.default` 4,42:1: alcanza para íconos y texto grande, no para texto normal. Para texto de error sobre fondo claro usar `danger.text` (6,67:1 sobre `surface.overlay`).
 - `brand.text` sobre `surface.overlay` 4,44:1: solo texto grande o negrita de 14 en adelante; para texto chico usar `text.default`.
-- `border.strong` sobre `surface.overlay` 2,17:1: **no** llega al 3:1 de un borde de control. Por eso la casilla de cumplido usa `neutral.600` (3,16:1).
+- `border.strong` sobre `surface.overlay` 2,17:1: **no** llega al 3:1 de un borde de control. Afecta a la casilla de cumplido vacía, que usa ese rol igual que `CheckboxChip`. Hay que resolverlo en el DS (ver "Fuera del DS").
 - `success.default` sobre `lotGrass` 3,53:1 y `danger.default` sobre `lotGrass` 3,14:1: alcanzan para el borde de la parcela fantasma, pero hay que sumar ícono o texto (ver Accesibilidad).
 - Verificar el contraste de cualquier texto nuevo contra su fondo (mínimo 4,5:1 para texto normal, 3:1 para texto grande y bordes de controles).
 
 ## Tipografía
+
+Estos roles son para los textos que compone la app, armados con `DsFontSize`, `DsLineHeight` y `DsFontWeight`. El texto que va dentro de un componente del DS lo define el componente.
 
 - Familia: `font-family.sans` = **Nunito** (con `sans-serif` de respaldo). Tamaños, pesos y alturas de línea: las escalas del DS.
 - El DS no tiene peso 800: títulos y botones van en 700.
@@ -165,7 +197,6 @@ Contrastes calculados con la fórmula de WCAG 2.
 
 | Token | Uso |
 |---|---|
-| `radius.8` | Casilla de cumplido (`Checkbox`) |
 | `radius.12` | Inputs (`Input`) |
 | `radius.24` | Tarjetas, modales (`Dialog`), esquinas superiores de la ventana inferior (`Drawer`) |
 | `radius.full` | Botones (todos son pill en el DS), badges, chips, barra de progreso |
@@ -185,18 +216,30 @@ Los botones no llevan sombra (el `Button` del DS no la tiene).
 
 ### Fuera del DS
 
-Valores que la app necesita y el DS no cubre con un rol. Se usan así hasta que el DS los resuelva:
+Lista de deuda, no de excepciones permitidas: lo que hoy existe en la interfaz sin salir del DS y cómo se resuelve. No se agregan filas para habilitar un valor a mano en algo nuevo.
 
-| Necesidad | Valor usado | Motivo |
+**Falta en el DS** (se pide allí; hasta entonces el código actual queda como está)
+
+| Pieza | Hoy en la app | Qué hace falta |
 |---|---|---|
-| Borde de la casilla vacía | `color.neutral.600` (`#9C8A72`) | `border.strong` no llega a 3:1 sobre `surface.overlay` |
-| Riel de la barra de progreso | `color.neutral.200` (`#EADFCB`) | `bg.muted` (el riel del `Meter` del DS) casi no se distingue sobre `surface.overlay` |
-| Casilla de cumplido de 32 px | `size.32` | El `Checkbox` del DS mide 16, demasiado chico para tocar sobre el mapa |
-| Casilla tildada en verde | `success.default` + `success.on` | El `Checkbox` del DS usa `brand.default`; en la app "cumplido" es éxito |
-| Grab handle de la ventana inferior | 40×4 (`size.40` × `size.4`), `border.strong`, `radius.full` | El DS no tiene grab handle (decisión del usuario, 2026-12-09; reemplaza el 44×5 anterior). Es decorativo: el 2,17:1 de `border.strong` no aplica |
-| Alto del campo de hora del formulario | `size.44`, igual que el `Input` del DS | Regla DR5 del DS: zona táctil mínima `size.44` en el teléfono (decisión del usuario, 2026-12-09). El campo de nombre también la cumple: es `DsInput`, que mide `size.44` desde que el DS subió el `Input` a ese alto (2026-12-13). El campo "¿Para qué?" es `DsTextArea`, de alto fijo `size.80` (2026-12-13) |
-| Franja de duración del formulario | Métricas del `Toast` del DS: fondo `brand.subtle`, sin borde ni sombra, `radius.8`, padding `spacing.16`, separación ícono–texto `spacing.12` | El DS no tiene un componente de aviso fijo en línea (decisión del usuario, 2026-12-09) |
-| Pared del edificio | `#FFE3C7` | Material de la escena; no tiene primitivo |
+| Ventana inferior del formulario, con grab handle | Armada a mano con tokens (40×4 en `border.strong` para el grab handle) | `Drawer` en `ds_ui`, con grab handle |
+| Etiqueta y error de los campos | Armados a mano con tokens | `Field` en `ds_ui` |
+| Campo de hora | Armado a mano con tokens, imita el marco del `Input` | Componente de campo que abra un selector |
+| Selector de hora | Diálogo de Material con el tema de la app | Selector de hora en el DS |
+| Franja de duración | Armada a mano con las métricas del `Toast` | Componente de aviso fijo en línea |
+| Barra de progreso | No existe todavía | `Meter` en `ds_ui`. Revisar su riel: `bg.muted` casi no se distingue sobre `surface.overlay` |
+| Badge de etapa | No existe todavía | Componente de badge con ícono y texto |
+| Tarjeta del título del mapa | No existe todavía | Componente de tarjeta. La opacidad 0,92 prevista no es un token |
+| Borde de la casilla vacía | `border.strong`, con contraste insuficiente | Que el borde de `CheckboxChip` llegue a 3:1 (`border.strong` da 2,17:1 sobre `surface.overlay`) |
+
+**Valores a mano en `lib/ui/`** (el DS ya tiene con qué reemplazarlos, salvo donde se aclara)
+
+| Valor | Archivo | Reemplazo |
+|---|---|---|
+| Tamaños, altos de línea y pesos en números | `app_text_styles.dart` | `DsFontSize`, `DsLineHeight`, `DsFontWeight` |
+| `TextTheme` en 17, 14 y 15 con pesos 600 y 800 | `app_theme.dart` | Roles de la tabla de Tipografía (el DS no tiene 17, 15 ni peso 800) |
+| Separación de 8 entre parcela y badge | `building_badge_layer.dart` | `DsSpacing.s8` |
+| Badge y casilla dibujados a mano, con ancho máximo 240 y "pop" de 1,15 | `building_badge.dart` | `DsCheckboxChip`. El DS no tiene token para el ancho máximo ni para la escala del "pop" |
 
 ## Escena isométrica
 
@@ -205,6 +248,7 @@ Valores que la app necesita y el DS no cubre con un rol. Se usan así hasta que 
 - Luz desde arriba a la izquierda: la cara izquierda es la clara, la derecha la sombra, y las sombras proyectadas caen hacia la derecha.
 - Sin contornos: la forma se lee con tres tonos por material. Sombras de contacto suaves en `neutral.1000` al 13–17 %.
 - Los 8 estados del edificio comparten encuadre y base para que las transiciones no salten.
+- Es arte de Flame: sus colores, medidas y tiempos no tienen que salir del DS (ver "Regla de origen").
 - Hasta tener arte final: rectángulos de color como placeholders, con los tokens de arriba.
 
 ### Base y altura (propuesta)
@@ -219,7 +263,7 @@ Las propuestas del lienzo están dibujadas con tile de 112×56 px. Para el juego
 | Techo a dos aguas | +25 px sobre la pared, con cumbrera paralela al eje x |
 | Chimenea | +8 px sobre la cumbrera |
 | Bandera | +21 px sobre la cumbrera |
-| Altura máxima del encuadre | 128 px sobre la base de la parcela (incluye bandera y grúa) |
+| Altura máxima del encuadre | 136 px sobre el centro del rombo de la parcela (incluye bandera y grúa) |
 | Anclaje del sprite | Centro del rombo de la parcela |
 
 ### Estados del edificio (MVP 1)
@@ -228,7 +272,7 @@ Un solo tipo de edificio: **edificio residencial de 5 pisos**, pared durazno, te
 
 | Estado | Días | Qué se ve |
 |---|---|---|
-| 0 Parcela marcada | 0 | Parcela con pasto, 4 estacas con banderines, cinta naranja y crema, cartel de obra. El obrero queda pendiente de definir |
+| 0 Parcela marcada | 0 | Parcela con pasto, 4 estacas con banderines, cinta naranja y crema, cartel de obra, obreros |
 | 1 Excavación | 1 | Parcela de tierra, pozo, cerco de obra |
 | 2 Cimientos | 2 | Platea de hormigón con hierros de armadura, cerco |
 | 3 Estructura | 3 | Columnas y vigas de acero en 2 niveles, grúa, cerco |
@@ -238,6 +282,31 @@ Un solo tipo de edificio: **edificio residencial de 5 pisos**, pared durazno, te
 | 7 Inaugurado | 7 | Edificio terminado con puerta, toldo, chimenea y bandera; pasto, canteros con flores, setos y farolas; confeti una sola vez |
 
 Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del lienzo.
+
+Los estados 1 a 6 también muestran a los obreros. La grúa aparece solo en los estados 3, 4 y 5. El estado 7 no tiene obreros, grúa, andamios ni cerco.
+
+### Elementos de obra animados
+
+Fuente: `sources/screenshots/Elementos de obra animados@2x.png`, con los ajustes aprobados el 2026-12-17 (ver `decisions.md`). Medidas al tile de 64×32.
+
+| Elemento | Forma y medidas | Movimiento |
+|---|---|---|
+| Obrero | Figura de 9×12 px: casco, chaleco con franja, piel, pantalón. Pose b (brazo arriba con martillo) de 12×18 px, mismo cuerpo, con 1 px de salto. 1 o 2 obreros delante de la obra, sobre la parcela | Alternan pose a y pose b cada 0,5 s, en bucle. No caminan. Del estado 0 al 6 |
+| Camión volcador | Huella de 1×0,5 tile, unos 48×38 px. Cabina, caja y ruedas | Entra por el lado derecho de la parcela, sobre el pasto (sin camino), frena junto a la parcela, levanta la caja 18° y se va por donde vino |
+| Nube de polvo | Círculos de los cuatro tonos del material Polvo. Inicio: 4 a 6 círculos de Ø 11–19 px junto a las ruedas, opacidad 0,95. Pico: círculos de Ø 60–68 px, opacidad 0,94; tapan la parcela y todo el alto del edificio (el mayor entre el estado anterior y el nuevo), con filas de círculos apiladas. Disipándose: Ø 70–78 px, sube unos 9 px y baja de opacidad 0,32 a 0 | Ver secuencias |
+| Grúa | La del estado 3 a 5 (material Grúa) | La pluma gira 12° y vuelve, cuando el estado nuevo tiene grúa (pasos 2→3, 3→4 y 4→5). En el paso 5→6 la grúa se va con el cambio de estado, debajo del polvo |
+| Confeti | Material Confeti | (**propuesta**) unas 40 piezas que caen desde arriba del edificio durante 1,5 s; la secuencia de inauguración dura hasta que termina (2,8 s) |
+
+### Secuencias de cambio de estado
+
+| Secuencia | Cuándo | Tiempo |
+|---|---|---|
+| Avance | Se suma un día (N → N+1), y al crear el hábito (sin edificio → estado 0) | 1,9 s. 0–0,5 s: llega el camión. 0,5–0,9 s: frena, levanta la caja y nace el polvo. 0,9–1,3 s: polvo en el pico; el edificio cambia al estado nuevo. 1,3–1,9 s: el polvo se disipa, el edificio rebota (alto ×1,05, ancho ×1,012, desde la base) y la pluma de la grúa gira; el camión se va |
+| Inauguración | Paso de 6 a 7 | La secuencia de avance y, al disiparse el polvo, el confeti |
+| Corrección | Se resta un día (N → N−1) | 0,6 s, sin camión: el polvo crece hasta el pico, el edificio vuelve al estado anterior en el pico, y el polvo se disipa con el rebote |
+| Reducir movimiento | La opción del sistema está activa | Sin camión, sin rebote y sin giro de grúa; obreros quietos en la pose a. El cambio se hace con un fundido de polvo de 0,3 s. Confeti con unas 12 piezas, que arranca a 0,15 s y cae 1,5 s: la inauguración reducida dura 1,65 s |
+
+Al abrir la app el edificio aparece en su estado, sin secuencia ni confeti.
 
 ### Terreno
 
@@ -255,8 +324,8 @@ Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del 
 ## Tokens en Flutter
 
 - Fuente de verdad: `Prueba-DS-AI/packages/tokens/tokens/*.tokens.json`, que el DS compila al paquete Dart `ds_tokens`. Si el DS cambia un valor, este archivo no se toca; solo se actualiza (antes que el código) si cambia un rol o un componente que la app usa.
-- Dos niveles, igual que el DS: primitivos (rampas) y roles semánticos que los referencian. Los widgets usan solo roles. Van en `lib/ui/`; los tokens de la escena, en `lib/game/`, sin imports cruzados (la escena y la interfaz se comunican por estado de Riverpod).
-- `ThemeData` / `ColorScheme` (**propuesta**): `primary` = `brand.default`, `onPrimary` = `brand.on`, `primaryContainer` = `brand.subtle`, `onPrimaryContainer` = `text.default`, `secondary` = `brand-secondary.default`, `onSecondary` = `brand-secondary.on`, `surface` = `surface.overlay`, `onSurface` = `text.default`, `onSurfaceVariant` = `text.muted`, `outline` = `border.default`, `outlineVariant` = `border.subtle`, `error` = `danger.default`, `onError` = `danger.on`. `success` y `warning` van como tokens propios, fuera del `ColorScheme`.
+- Los widgets de `lib/ui/` usan solo roles semánticos, que vienen de `ds_tokens`. Los tokens de la escena van en `lib/game/`, sin compartir estilos entre las dos capas (la escena y la interfaz se comunican por estado de Riverpod).
+- `ThemeData` / `ColorScheme` (en `buildAppTheme`, desde 2026-12-19): `primary` = `brand.default`, `onPrimary` = `brand.on`, `primaryContainer` = `brand.subtle`, `onPrimaryContainer` = `text.default`, `secondary` = `brand-secondary.default`, `onSecondary` = `brand-secondary.on`, `surface` = `surface.overlay`, `onSurface` = `text.default`, `onSurfaceVariant` = `text.muted`, `outline` = `border.default`, `outlineVariant` = `border.subtle`, `error` = `danger.default`, `onError` = `danger.on`. Los valores salen de `DsColors.light`, no de constantes propias. `success` y `warning` quedan fuera del `ColorScheme` y se leen con `context.ds`.
 - `TextTheme`: Nunito con los roles de la tabla de Tipografía (un `GoogleFonts.nunito(fontWeight: …)` por peso, ver `decisions.md`).
 - Widgets del DS: paquete `ds_ui` (`Prueba-DS-AI/packages/ui_dart`, dependencia por ruta). Los botones del formulario de hábito son `DsButton` (desde 2026-12-11) y sus campos de nombre y "¿Para qué?" son `DsInput` y `DsTextArea` (desde 2026-12-13); la tarjeta de parcela es `DsToast` (desde 2026-12-14); ver `decisions.md`. `DsButton` pide la familia `Nunito` (`DsFontFamily.sans`), que la app empaqueta en `assets/fonts/` (400–700, OFL); el resto del texto sigue con `google_fonts`.
 - Constantes de `spacing`, `size`, `radius`, `border-width`, `opacity`, `duration` y `shadow` con los nombres que genera `ds_tokens` (por ejemplo `DsRadius.r12`, `DsSpacing.s16`, `DsShadow.lg`).
@@ -274,25 +343,29 @@ Dónde usa la app cada widget del DS. Es la fuente que lee el DS cuando mergea u
 | Campo del nombre | `lib/ui/habit_form_sheet.dart` | `Input` | `DsInput` | conectado (2026-12-13) |
 | Campo "¿Para qué?" | `lib/ui/habit_form_sheet.dart` | `TextArea` | `DsTextArea` | conectado (2026-12-13) |
 | Tarjeta de parcela | `lib/ui/plot_card.dart` | Toast | DsToast | conectado (2026-12-14) |
+| Badge del edificio, con la casilla de cumplido | `lib/ui/building_badge.dart` | `CheckboxChip` | `DsCheckboxChip` | pendiente |
 | Ventana inferior del formulario de hábito | `lib/ui/habit_form_sheet.dart` | `Drawer` | — | pendiente |
+| Etiquetas y error al guardar del formulario | `lib/ui/habit_form_sheet.dart` | `Field` | — | pendiente |
 | Barra de progreso (detalle del hábito) | todavía no existe | `Meter` | — | pendiente |
-| Aviso de error al guardar la casilla | `lib/ui/toast_host.dart` (todavía no existe) | `Toast` | `DsToast` | pendiente |
+| Aviso de error al guardar la casilla | `lib/ui/toast_host.dart` | `Toast` | `DsToast` | conectado (2026-12-14) |
 
 ## Inventario de componentes
+
+Todas las piezas son de interfaz y salen del DS, salvo la parcela fantasma, que es de la escena. Las medidas anotadas en piezas todavía hechas a mano describen lo que hay hoy; al conectar el componente de `ds_ui`, manda el estilo del componente.
 
 | Componente | Descripción | Estilo |
 |---|---|---|
 | Tarjeta de parcela | Tarjeta inferior que guía la elección de parcela; cambia de contenido según el estado (bienvenida, parcela lista, parcela inválida) y desaparece al confirmar. Reemplaza al cartel de bienvenida y a los botones sueltos | `DsToast` de `ds_ui` (desde 2026-12-14), `Toast` del DS, apariencia `card`, tipo Neutral en todos los estados. El estilo lo define el DS (superficie, padding, radio, sombra, separaciones, círculo del ícono en `brand.subtle`, color del ícono, título y texto); la app no lo redefine. La app decide el ícono Lucide de cada estado, los textos y la ubicación: abajo, con margen `spacing.16` a los lados y abajo. Bienvenida: ícono `map-pin`, "Elegí una parcela para construir tu hábito". Válida: ícono `check`, "Parcela lista" / "Tocá otro lugar si querés moverla.". Inválida: ícono `triangle-alert`, "Esa parcela se sale del terreno" / "Tocá un lugar más adentro para construir tu hábito.". El estado no cambia el color del círculo: el significado lo llevan el ícono y el texto. Ver `sources/screenshots/Primera vista del terreno@2x.png`, `Parcela válida@2x.png` y `Parcela inválida@2x.png` |
-| Parcela fantasma | 2×2 tiles, verde o roja según validez | Relleno `success.default` o `danger.default` con `opacity.40`, borde `border-width.2` del mismo color y, en el centro, círculo de `size.24` del mismo color con check o cruz `success.on` / `danger.on` (trazo 3 px, puntas redondeadas): no depende solo del color. En la escena se usan los tokens `plotValid` y `plotInvalid` (copias de `green.700` y `red.700`). No usar el borde punteado naranja: ese es el marcador de parcela libre (**propuesta**) |
+| Parcela fantasma | 2×2 tiles, verde o roja según validez | Pieza de la escena (Flame), no de la interfaz. Relleno `success.default` o `danger.default` con `opacity.40`, borde `border-width.2` del mismo color y, en el centro, círculo de `size.24` del mismo color con check o cruz `success.on` / `danger.on` (trazo 3 px, puntas redondeadas): no depende solo del color. En la escena se usan los tokens `plotValid` y `plotInvalid` (copias de `green.700` y `red.700`). No usar el borde punteado naranja: ese es el marcador de parcela libre (**propuesta**) |
 | Botones de parcela | "Cancelar" y "Construir acá", dentro de la tarjeta de parcela | `DsButton` (`Button` del DS) tamaño `lg`, dos del mismo ancho separados `spacing.12`. "Cancelar" (izquierda): variante Secondary. "Construir acá" (derecha): variante Primary. Forma, alto, texto y deshabilitado los define el DS |
 | Formulario de hábito | Ventana inferior: nombre (24), para qué (90), hora de recordatorio, duración fija de 7 días | Velo `bg.backdrop` sobre el mapa (solo pinta, no bloquea toques). `Drawer` del DS desde abajo (todavía sin widget en `ds_ui`, ver "Adopción de ds_ui"), padding `spacing.12` arriba y `spacing.24` a los lados y abajo, `spacing.16` entre bloques; grab handle (ver "Fuera del DS"). Campos con `Field` del DS, `spacing.16` entre campos. Nombre: `DsInput` (`Input` del DS), máximo 24, sin contador. Para qué: `DsTextArea` (`TextArea` del DS), máximo 90, sin contador. Campo de hora: marco del `Input` del DS, campana y reloj de `size.16` en `text.subtle`, `spacing.8` entre ícono y texto. Franja de duración: ver "Fuera del DS", calendario de `size.20` en `brand.default`, "Duración: **7 días**" con "7 días" en 700. Error al guardar: `Field.Error` del DS, arriba de los botones. Botones: `DsButton` `lg`, dos del mismo ancho separados `spacing.12`; "Volver" Outline y "Empezar obra" Primary |
-| Badge del edificio | Casilla de cumplido + nombre, flota debajo de la parcela | Pill `surface.overlay` con `shadow.md`; su borde superior, centrado en horizontal, queda 8 px de pantalla debajo de la esquina sur (inferior) de la parcela, con cualquier zoom; alto `size.56` (la zona táctil de la casilla, de 56×56); casilla de `size.32` (`radius.8`) con `spacing.12` de aire arriba, abajo y a la izquierda (dentro de la zona táctil); `spacing.12` entre casilla y nombre; `spacing.20` a la derecha; nombre 14/20/700 en una línea, cortado con "…"; ancho según el nombre, máximo 240; sin badge de etapa (decisiones del usuario, 2026-12-10 y 2026-12-11) |
-| Casilla de cumplido | Marca el día | Caja de `size.32` con `radius.8`. Vacía: borde `border-width.2` `neutral.600` sobre `bg.default`. Tildada: fondo `success.default`, sin borde, check Lucide `check` de `size.20` en `success.on`, centrado. Al pasar de vacía a tildada, "pop": escala 1 → 1,15 → 1 en `duration.200` (pico a la mitad), centrada en la caja y sin mover el layout; sin "pop" al montar ni al destildar. Deshabilitada (hábito completado otro día): la caja con `opacity.40`, el nombre sin atenuar; el toque no hace nada |
+| Badge del edificio | Casilla de cumplido + nombre, flota debajo de la parcela | Pasa a `DsCheckboxChip` (ver "Adopción de ds_ui"). Hoy, hecho a mano: pill `surface.overlay` con `shadow.md`; su borde superior, centrado en horizontal, queda 8 px de pantalla debajo de la esquina sur (inferior) de la parcela, con cualquier zoom; alto `size.56` (la zona táctil de la casilla, de 56×56); casilla de `size.32` (`radius.8`) con `spacing.12` de aire arriba, abajo y a la izquierda (dentro de la zona táctil); `spacing.12` entre casilla y nombre; `spacing.20` a la derecha; nombre 14/20/700 en una línea, cortado con "…"; ancho según el nombre, máximo 240; sin badge de etapa (decisiones del usuario, 2026-12-10 y 2026-12-11) |
+| Casilla de cumplido | Marca el día | Parte de `DsCheckboxChip` cuando se conecte. Hoy, hecha a mano: caja de `size.32` con `radius.8`. Vacía: borde `border-width.2` `border.strong` sobre `bg.default`. Tildada: fondo `success.default`, sin borde, check Lucide `check` de `size.20` en `success.on`, centrado. Al pasar de vacía a tildada, "pop": escala 1 → 1,15 → 1 en `duration.200` (pico a la mitad), centrada en la caja y sin mover el layout; sin "pop" al montar ni al destildar. Deshabilitada (hábito completado otro día): la caja con `opacity.40`, el nombre sin atenuar; el toque no hace nada |
 | Aviso de error | Avisa que no se pudo guardar el día | `DsToast` (`Toast` del DS), tipo Danger, sin botón de cerrar ni acción; el estilo lo define el DS. Abajo, centrado, dentro del área segura, con margen `spacing.16`; se va solo a los 4 s; uno por vez (uno nuevo reemplaza al anterior). No bloquea los gestos del mapa. Texto: banco de mensajes 7.9 |
 | Badge de etapa | Nombre del estado del edificio | Pill `brand.subtle`, ícono de `size.16` en trazo `text.default`, texto 12/700. Estado 0 "Parcela marcada": ícono Lucide `flag` |
-| Barra de progreso | Días cumplidos sobre 7 | `Meter` del DS (continuo, no por pasos), relleno `brand.default` sobre `neutral.200` (ver "Fuera del DS"), porcentaje al lado (14/700) |
+| Barra de progreso | Días cumplidos sobre 7 | `Meter` del DS (continuo, no por pasos), con los colores del componente (ver el riel en "Fuera del DS"), porcentaje al lado (14/700) |
 | Detalle del hábito | Panel inferior: nombre, motivo, hora, barra de 7 días, estado actual | Igual que el formulario (`Drawer`); si el hábito está cumplido hoy, el borde pasa a `success.default` |
-| Título del mapa | Nombre de la ciudad y la fecha actual | Arriba a la izquierda, sobre tarjeta `surface.overlay` con opacidad 0,92 para asegurar contraste; nombre 24/700, fecha 14/400 `text.muted` |
+| Título del mapa | Nombre de la ciudad y la fecha actual | Arriba a la izquierda, sobre tarjeta `surface.overlay` para asegurar contraste (componente y opacidad: ver "Fuera del DS"); nombre 24/700, fecha 14/400 `text.muted` |
 | Panel de pruebas | Solo en desarrollo | Sin estilo de producto (componentes por defecto del tema) |
 
 Nota: el spec describe una "barra de 7 días" y el DS define barras continuas. Hasta confirmar lo contrario, la barra es continua y se rellena en múltiplos de 1/7.
@@ -319,7 +392,7 @@ No entra en el MVP 1:
 - Un solo tipo de edificio en el MVP (edificio residencial de 5 pisos).
 - Nada de texto blanco sobre `brand.default`.
 - Sin contornos en la escena: las formas se leen por tono.
-- Ningún valor de interfaz fuera de los tokens del DS, salvo los listados en "Fuera del DS".
+- Interfaz: ningún componente ni valor de estilo fuera del DS (ver "Regla de origen"). "Fuera del DS" lista deuda por resolver, no excepciones. La escena de Flame queda afuera de esta restricción.
 
 ## Referencias
 
