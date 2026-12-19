@@ -41,7 +41,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T13 | `BuildingComponent` contenedor: `StagePictureComponent` y `showStage` | 1.1, 1.3, 1.5, 2.3 (soporte), 5.2 (soporte) | [x] Hecha |
 | T14 | `BuildingComponent.setBounce`: escala desde la base | 2.1, 2.5 (soporte) | [x] Hecha |
 | T15 | `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa | 6.3, 6.4 (soporte), 1.3 | [x] Hecha |
-| T16 | `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b | 6.1, 6.2, 6.5, 1.3 (soporte) | [ ] Pendiente |
+| T16 | `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b | 6.1, 6.2, 6.5, 1.3 (soporte) | [x] Hecha |
 | T17 | `reduceMotionProvider` y obreros quietos en la pose a | 8.2 | [ ] Pendiente |
 | T18 | `TruckComponent`: camión desde la derecha, por el pasto | 2.6, 2.1 (soporte: caja) | [ ] Pendiente |
 | T19 | `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa | 2.4, 6.3 (soporte), 2.1 (soporte: inicio junto a las ruedas) | [ ] Pendiente |
@@ -729,7 +729,15 @@ En los criterios, "la figura" de un pie es la unión de los bounds de las llamad
 
 **Decision log:**
 
+- 2026-12-19 — Pose a (coordenadas desde el pie, `x` −4,5..4,5, `y` −12..0): casco con domo `workerHelmetLight` (−3,5..1) y `workerHelmetShadow` (1..3,5) en `y` −12..−10 y ala `workerHelmet` de 9 px en −10..−9; cara `workerSkinLight` 5 px en −9..−6,5 con dos ojos `workerInk` de 1 × 1; chaleco `orange` a la izquierda y `workerVestShadow` a la derecha en −6,5..−3, con franja `cream` de 7 × 0,8 en −5..−4,2; pantalón: cadera `workerPants` en −3..−2, pierna izquierda `workerPants` y derecha `workerPantsShadow`; manos a los costados (izquierda `workerSkinLight`, derecha `workerSkinShadow`), que con el ala dan los 9 px de ancho.
+- 2026-12-19 — Pose b: el mismo cuerpo (casco, cara, ojos, chaleco, pantalón y mano izquierda) subido 1 px, en el mismo orden. Brazo levantado del lado derecho (el de sombra): manga `workerVestShadow` (3,5..5), mano `workerSkinShadow` arriba, mango `workerInk` y cabeza del martillo `workerInk` de 6 × 2 (1,5..7,5) sobre el casco. Figura de 12 × 18: `x` −4,5..7,5, `y` −19..−1.
+- 2026-12-19 — `workerFeet` = (24, 12) = `tile(1.75, 1.0)` y (−24, 12) = `tile(1.0, 1.75)`: uno a cada lado de la esquina delantera de la huella, por dentro del cerco (u o v = 1,88). Separados 48 px; en la pose b las figuras van de −28,5 a −16,5 y de 19,5 a 31,5, sin superponerse.
+- 2026-12-19 — La regla de qué estados tienen obreros vive en `bool stageHasWorkers(BuildingStage? stage)` en `workers_component.dart`, como `stageHasCrane`. Los obreros entran con `priority` 1 (grúa −1, `stagePicture` 0).
+- 2026-12-19 — Como en T15, en lugar de `game.update(0)` los tests esperan las altas y bajas con `tester.runAsync(game.ready)`; el tiempo de los obreros avanza con `game.update(dt)`. El test de literales lee `scene_colors.dart` y cuenta las líneas con cada literal (equivale a `rg -c`).
+
 **Outcome:**
+
+Hecha. `lib/game/building/workers_component.dart` (`stageHasWorkers`, `WorkerPose`, `workerPoseAt`, `workerFeet`, `paintWorker`, `WorkersComponent` con `pose`); `BuildingComponent` con `workers`; 9 tokens de Obrero en `SceneColors` (6 alias y 3 nuevos). Tests: `workers_component_test.dart` (11) y el grupo `workers` de `building_component_test.dart` (5); el test de T13 "su único hijo es el `stagePicture`" pasa a `inaugurated`. `flutter analyze` sin issues; 638 tests pasan.
 
 ## T17 — `reduceMotionProvider` y obreros quietos en la pose a
 

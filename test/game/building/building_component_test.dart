@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:ciudad_de_habitos/game/building/building_component.dart';
 import 'package:ciudad_de_habitos/game/building/crane_component.dart';
+import 'package:ciudad_de_habitos/game/building/workers_component.dart';
 import 'package:ciudad_de_habitos/game/scatter/decor.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_pictures.dart';
@@ -101,8 +102,15 @@ void main() {
   testWidgets('1.1 mounted, its only child is the stage picture at (0, 0)', (
     tester,
   ) async {
-    // plotMarked has no crane: the stage picture is its only child.
-    final b = await mountBuilding(tester, building());
+    // inaugurated has no crane and no workers: the stage picture is its
+    // only child.
+    final b = await mountBuilding(
+      tester,
+      BuildingComponent(
+        plot: const Plot(6, 7),
+        stage: BuildingStage.inaugurated,
+      ),
+    );
 
     expect(b.children.toList(), [b.stagePicture]);
     expect(b.stagePicture.position, Vector2.zero());
@@ -271,6 +279,103 @@ void main() {
       b.setBounce(1.012, 1.05);
       expect(b.crane!.scale, Vector2(1, 1));
       expect(b.crane!.absolutePositionOf(Vector2(0, -100)), before);
+    });
+  });
+
+  group('workers', () {
+    Future<void> settle(WidgetTester tester, BuildingComponent b) =>
+        tester.runAsync(b.findGame()!.ready);
+
+    List<WorkersComponent> workersOf(BuildingComponent b) =>
+        b.children.whereType<WorkersComponent>().toList();
+
+    bool hasWorkers(BuildingStage? stage) =>
+        stage != null && stage != BuildingStage.inaugurated;
+
+    testWidgets('6.1 / 6.2 workers from plot marked to roof and glass', (
+      tester,
+    ) async {
+      final b = await mountBuilding(tester, building());
+      for (final stage in [null, ...BuildingStage.values]) {
+        b.showStage(stage);
+        await settle(tester, b);
+        final expected = hasWorkers(stage) ? 1 : 0;
+        expect(workersOf(b), hasLength(expected), reason: '$stage');
+        expect(b.workers == null, expected == 0, reason: '$stage');
+      }
+    });
+
+    testWidgets('6.1 / 6.2 workers from the start, or none', (tester) async {
+      final withWorkers = await mountBuilding(
+        tester,
+        BuildingComponent(
+          plot: const Plot(6, 7),
+          stage: BuildingStage.excavation,
+        ),
+      );
+      expect(workersOf(withWorkers), hasLength(1));
+      expect(withWorkers.workers, isNotNull);
+
+      final without = await mountBuilding(
+        tester,
+        BuildingComponent(
+          plot: const Plot(6, 7),
+          stage: BuildingStage.inaugurated,
+        ),
+      );
+      expect(workersOf(without), isEmpty);
+      expect(without.workers, isNull);
+    });
+
+    testWidgets('6.1 the same loop goes on between stages', (tester) async {
+      final b = await mountBuilding(
+        tester,
+        BuildingComponent(
+          plot: const Plot(6, 7),
+          stage: BuildingStage.structure,
+        ),
+      );
+      final game = b.findGame()!;
+      final workers = b.workers!;
+      game.update(0.3);
+      b.showStage(BuildingStage.lowerFloors);
+      await settle(tester, b);
+      game.update(0.3);
+      expect(identical(b.workers, workers), isTrue);
+      expect(b.workers!.pose, WorkerPose.b);
+
+      b.showStage(BuildingStage.inaugurated);
+      await settle(tester, b);
+      expect(b.workers, isNull);
+      b.showStage(BuildingStage.roofAndGlass);
+      await settle(tester, b);
+      expect(identical(b.workers, workers), isFalse);
+      expect(b.workers!.pose, WorkerPose.a);
+    });
+
+    testWidgets('6.5 the workers stay in place after 10 s', (tester) async {
+      final b = await mountBuilding(tester, building());
+      final game = b.findGame()!;
+      for (var i = 0; i < 100; i++) {
+        game.update(0.1);
+      }
+      expect(b.workers!.position, Vector2.zero());
+    });
+
+    testWidgets('drawn after the stage and the crane, without bounce', (
+      tester,
+    ) async {
+      final b = await mountBuilding(tester, building());
+      expect(b.children.toList(), [b.stagePicture, b.workers]);
+
+      b.showStage(BuildingStage.structure);
+      await settle(tester, b);
+      expect(b.children.toList(), [b.crane, b.stagePicture, b.workers]);
+
+      final before = b.workers!.absolutePositionOf(Vector2(0, -100));
+      b.setBounce(1.012, 1.05);
+      expect(b.workers!.scale, Vector2(1, 1));
+      expect(b.workers!.absolutePositionOf(Vector2(0, -100)), before);
     });
   });
 }

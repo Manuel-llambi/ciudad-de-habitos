@@ -10,6 +10,7 @@ import '../map_config.dart';
 import '../scatter/scatter.dart';
 import 'crane_component.dart';
 import 'stage_picture_component.dart';
+import 'workers_component.dart';
 
 /// The habit building on its plot, anchored at the center of the 2x2
 /// diamond and sorted in depth with the decor. It draws nothing itself:
@@ -18,6 +19,7 @@ class BuildingComponent extends PositionComponent {
   BuildingComponent({required this.plot, BuildingStage? stage})
     : _stagePicture = StagePictureComponent(stage: stage),
       _crane = stageHasCrane(stage) ? _newCrane() : null,
+      _workers = stageHasWorkers(stage) ? _newWorkers() : null,
       super(
         position: _worldPosition(plot),
         priority: depthPriority(_center(plot)),
@@ -26,6 +28,7 @@ class BuildingComponent extends PositionComponent {
   final Plot plot;
   final StagePictureComponent _stagePicture;
   CraneComponent? _crane;
+  WorkersComponent? _workers;
 
   @visibleForTesting
   StagePictureComponent get stagePicture => _stagePicture;
@@ -44,6 +47,14 @@ class BuildingComponent extends PositionComponent {
       _crane = null;
       if (isLoaded) remove(crane);
     }
+    final workers = _workers;
+    if (stageHasWorkers(stage) && workers == null) {
+      final added = _workers = _newWorkers();
+      if (isLoaded) add(added);
+    } else if (!stageHasWorkers(stage) && workers != null) {
+      _workers = null;
+      if (isLoaded) remove(workers);
+    }
   }
 
   /// The crane, in the stages that have one.
@@ -56,6 +67,13 @@ class BuildingComponent extends PositionComponent {
   /// Drawn before the stage picture: the building covers it.
   static CraneComponent _newCrane() => CraneComponent()..priority = -1;
 
+  /// The workers, in the stages that have them.
+  @visibleForTesting
+  WorkersComponent? get workers => _workers;
+
+  /// Drawn after the stage picture: in front of the works.
+  static WorkersComponent _newWorkers() => WorkersComponent()..priority = 1;
+
   /// Scales the stage drawing by [x] wide and [y] high from its base (the
   /// plot diamond center), for the bounce. Only the drawing scales: crane
   /// and workers stay as they are. Whoever sets it puts it back to (1, 1).
@@ -66,6 +84,8 @@ class BuildingComponent extends PositionComponent {
     await add(_stagePicture);
     final crane = _crane;
     if (crane != null) await add(crane);
+    final workers = _workers;
+    if (workers != null) await add(workers);
   }
 
   /// Center of the plot diamond, in tiles.

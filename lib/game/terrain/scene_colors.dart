@@ -95,6 +95,19 @@ abstract final class SceneColors {
   static const counterweightLight = Color(0xFF8A7F73);
   static const counterweightShadow = Color(0xFF554C43);
 
+  // Worker: the helmet reuses the crane tones, the vest light is [orange]
+  // with a [cream] stripe, the pants are `neutral.700` like the scaffold
+  // poles, and eyes and hammer share the street lamp ink.
+  static const workerHelmetLight = craneLight;
+  static const workerHelmet = crane;
+  static const workerHelmetShadow = craneShadow;
+  static const workerVestShadow = fenceCapShadow;
+  static const workerSkinLight = Color(0xFFF0B98D);
+  static const workerSkinShadow = Color(0xFFD99A6C);
+  static const workerPants = scaffoldPole;
+  static const workerPantsShadow = Color(0xFF5E554B);
+  static const workerInk = lampPost;
+
   // Vegetation, rock and flowers.
   static const treeLight = Color(0xFF7CC672);
   static const tree = Color(0xFF5FAE5C);
