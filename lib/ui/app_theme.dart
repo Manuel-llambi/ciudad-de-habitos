@@ -2,7 +2,6 @@ import 'package:ds_tokens/ds_tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'app_colors.dart';
 import 'app_text_styles.dart';
 
 /// App theme built from the design tokens.
@@ -16,14 +15,20 @@ import 'app_text_styles.dart';
 /// The design system colour roles are registered as [DsColors.light] and read
 /// through `context.ds` (`ds_theme.dart`).
 ThemeData buildAppTheme({TextTheme? textTheme}) => ThemeData(
-  colorScheme: const ColorScheme.light(
-    primary: AppColors.orange,
-    onPrimary: AppColors.ink,
-    secondary: AppColors.peach,
-    onSecondary: AppColors.ink,
-    surface: AppColors.cream,
-    onSurface: AppColors.ink,
-    error: AppColors.coral,
+  colorScheme: ColorScheme.light(
+    primary: DsColors.light.brandDefault,
+    onPrimary: DsColors.light.brandOn,
+    primaryContainer: DsColors.light.brandSubtle,
+    onPrimaryContainer: DsColors.light.textDefault,
+    secondary: DsColors.light.brandSecondaryDefault,
+    onSecondary: DsColors.light.brandSecondaryOn,
+    surface: DsColors.light.surfaceOverlay,
+    onSurface: DsColors.light.textDefault,
+    onSurfaceVariant: DsColors.light.textMuted,
+    outline: DsColors.light.borderDefault,
+    outlineVariant: DsColors.light.borderSubtle,
+    error: DsColors.light.dangerDefault,
+    onError: DsColors.light.dangerOn,
   ),
   textTheme: textTheme ?? _nunitoTextTheme(),
   extensions: [

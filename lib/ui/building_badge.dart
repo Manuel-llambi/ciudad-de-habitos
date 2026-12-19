@@ -2,7 +2,6 @@ import 'package:ds_tokens/ds_tokens.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'app_colors.dart';
 import 'app_text_styles.dart';
 import 'ds_theme.dart';
 
@@ -163,7 +162,7 @@ class _BuildingBadgeState extends State<BuildingBadge>
                                 border: checked
                                     ? null
                                     : Border.all(
-                                        color: AppColors.checkboxBorder,
+                                        color: colors.borderStrong,
                                         width: DsBorderWidth.b2,
                                       ),
                                 borderRadius: const BorderRadius.all(
