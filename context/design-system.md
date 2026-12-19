@@ -14,7 +14,7 @@
 
 - Cada pieza es un componente de `ds_ui`. `lib/ui/` solo los compone: elige variante, ícono, texto y ubicación, y no redefine su estilo.
 - Lo que `lib/ui/` necesita para componer (márgenes, separaciones, color o estilo de un texto suelto) usa tokens: `context.ds` para el color y `DsSpacing`, `DsSize`, `DsRadius`, `DsBorderWidth`, `DsShadow`, `DsOpacity`, `DsDuration`, `DsFontFamily`, `DsFontSize`, `DsLineHeight` y `DsFontWeight` para el resto.
-- No se escriben valores de estilo a mano: ni `Color(0x…)` ni `Colors.…`, ni números sueltos de tamaño, espacio, radio, borde, sombra, opacidad, duración o tipografía. Tampoco cuentan como DS las constantes propias que copian o reemplazan un token (`AppColors`, `AppShapes`).
+- No se escriben valores de estilo a mano: ni `Color(0x…)` ni `Colors.…`, ni números sueltos de tamaño, espacio, radio, borde, sombra, opacidad, duración o tipografía. Tampoco cuentan como DS las constantes propias que copian o reemplazan un token.
 - Si falta un componente o un token, se pide al DS y la pieza espera. No se arma una versión provisoria ni se usa un primitivo en su lugar. Lo que hoy incumple la regla está en "Fuera del DS".
 - No son estilo, y los decide la app: límites de texto, tiempo que un aviso queda en pantalla, posición calculada desde la cámara y medidas del dispositivo (área segura, teclado).
 
@@ -163,7 +163,7 @@ Contrastes calculados con la fórmula de WCAG 2.
 - `success.on` sobre `success.default` 4,97:1.
 - `danger.on` sobre `danger.default` 4,42:1: alcanza para íconos y texto grande, no para texto normal. Para texto de error sobre fondo claro usar `danger.text` (6,67:1 sobre `surface.overlay`).
 - `brand.text` sobre `surface.overlay` 4,44:1: solo texto grande o negrita de 14 en adelante; para texto chico usar `text.default`.
-- `border.strong` sobre `surface.overlay` 2,17:1: **no** llega al 3:1 de un borde de control. Afecta a la casilla vacía de `CheckboxChip`, que usa ese rol; la casilla actual usa `neutral.600` (3,16:1). Hay que resolverlo en el DS (ver "Fuera del DS").
+- `border.strong` sobre `surface.overlay` 2,17:1: **no** llega al 3:1 de un borde de control. Afecta a la casilla de cumplido vacía, que usa ese rol igual que `CheckboxChip`. Hay que resolverlo en el DS (ver "Fuera del DS").
 - `success.default` sobre `lotGrass` 3,53:1 y `danger.default` sobre `lotGrass` 3,14:1: alcanzan para el borde de la parcela fantasma, pero hay que sumar ícono o texto (ver Accesibilidad).
 - Verificar el contraste de cualquier texto nuevo contra su fondo (mínimo 4,5:1 para texto normal, 3:1 para texto grande y bordes de controles).
 
@@ -230,18 +230,16 @@ Lista de deuda, no de excepciones permitidas: lo que hoy existe en la interfaz s
 | Barra de progreso | No existe todavía | `Meter` en `ds_ui`. Revisar su riel: `bg.muted` casi no se distingue sobre `surface.overlay` |
 | Badge de etapa | No existe todavía | Componente de badge con ícono y texto |
 | Tarjeta del título del mapa | No existe todavía | Componente de tarjeta. La opacidad 0,92 prevista no es un token |
-| Borde de la casilla vacía | `neutral.600` a mano | Que el borde de `CheckboxChip` llegue a 3:1 (`border.strong` da 2,17:1 sobre `surface.overlay`) |
+| Borde de la casilla vacía | `border.strong`, con contraste insuficiente | Que el borde de `CheckboxChip` llegue a 3:1 (`border.strong` da 2,17:1 sobre `surface.overlay`) |
 
 **Valores a mano en `lib/ui/`** (el DS ya tiene con qué reemplazarlos, salvo donde se aclara)
 
 | Valor | Archivo | Reemplazo |
 |---|---|---|
-| Colores de `AppColors` en el `ColorScheme` | `app_theme.dart` | Roles de `DsColors.light` (ver "Tokens en Flutter") |
-| `AppColors.progressTrack` y `AppShapes` | `app_colors.dart` | Se borran junto con sus tests: ningún widget los usa |
 | Tamaños, altos de línea y pesos en números | `app_text_styles.dart` | `DsFontSize`, `DsLineHeight`, `DsFontWeight` |
 | `TextTheme` en 17, 14 y 15 con pesos 600 y 800 | `app_theme.dart` | Roles de la tabla de Tipografía (el DS no tiene 17, 15 ni peso 800) |
 | Separación de 8 entre parcela y badge | `building_badge_layer.dart` | `DsSpacing.s8` |
-| Badge y casilla dibujados a mano, con `AppColors.checkboxBorder`, ancho máximo 240 y "pop" de 1,15 | `building_badge.dart` | `DsCheckboxChip`. El DS no tiene token para el ancho máximo ni para la escala del "pop" |
+| Badge y casilla dibujados a mano, con ancho máximo 240 y "pop" de 1,15 | `building_badge.dart` | `DsCheckboxChip`. El DS no tiene token para el ancho máximo ni para la escala del "pop" |
 
 ## Escena isométrica
 
@@ -327,7 +325,7 @@ Al abrir la app el edificio aparece en su estado, sin secuencia ni confeti.
 
 - Fuente de verdad: `Prueba-DS-AI/packages/tokens/tokens/*.tokens.json`, que el DS compila al paquete Dart `ds_tokens`. Si el DS cambia un valor, este archivo no se toca; solo se actualiza (antes que el código) si cambia un rol o un componente que la app usa.
 - Los widgets de `lib/ui/` usan solo roles semánticos, que vienen de `ds_tokens`. Los tokens de la escena van en `lib/game/`, sin compartir estilos entre las dos capas (la escena y la interfaz se comunican por estado de Riverpod).
-- `ThemeData` / `ColorScheme` (**propuesta**): `primary` = `brand.default`, `onPrimary` = `brand.on`, `primaryContainer` = `brand.subtle`, `onPrimaryContainer` = `text.default`, `secondary` = `brand-secondary.default`, `onSecondary` = `brand-secondary.on`, `surface` = `surface.overlay`, `onSurface` = `text.default`, `onSurfaceVariant` = `text.muted`, `outline` = `border.default`, `outlineVariant` = `border.subtle`, `error` = `danger.default`, `onError` = `danger.on`. Los valores salen de `DsColors.light`, no de constantes propias. `success` y `warning` quedan fuera del `ColorScheme` y se leen con `context.ds`.
+- `ThemeData` / `ColorScheme` (en `buildAppTheme`, desde 2026-12-19): `primary` = `brand.default`, `onPrimary` = `brand.on`, `primaryContainer` = `brand.subtle`, `onPrimaryContainer` = `text.default`, `secondary` = `brand-secondary.default`, `onSecondary` = `brand-secondary.on`, `surface` = `surface.overlay`, `onSurface` = `text.default`, `onSurfaceVariant` = `text.muted`, `outline` = `border.default`, `outlineVariant` = `border.subtle`, `error` = `danger.default`, `onError` = `danger.on`. Los valores salen de `DsColors.light`, no de constantes propias. `success` y `warning` quedan fuera del `ColorScheme` y se leen con `context.ds`.
 - `TextTheme`: Nunito con los roles de la tabla de Tipografía (un `GoogleFonts.nunito(fontWeight: …)` por peso, ver `decisions.md`).
 - Widgets del DS: paquete `ds_ui` (`Prueba-DS-AI/packages/ui_dart`, dependencia por ruta). Los botones del formulario de hábito son `DsButton` (desde 2026-12-11) y sus campos de nombre y "¿Para qué?" son `DsInput` y `DsTextArea` (desde 2026-12-13); la tarjeta de parcela es `DsToast` (desde 2026-12-14); ver `decisions.md`. `DsButton` pide la familia `Nunito` (`DsFontFamily.sans`), que la app empaqueta en `assets/fonts/` (400–700, OFL); el resto del texto sigue con `google_fonts`.
 - Constantes de `spacing`, `size`, `radius`, `border-width`, `opacity`, `duration` y `shadow` con los nombres que genera `ds_tokens` (por ejemplo `DsRadius.r12`, `DsSpacing.s16`, `DsShadow.lg`).
@@ -362,7 +360,7 @@ Todas las piezas son de interfaz y salen del DS, salvo la parcela fantasma, que 
 | Botones de parcela | "Cancelar" y "Construir acá", dentro de la tarjeta de parcela | `DsButton` (`Button` del DS) tamaño `lg`, dos del mismo ancho separados `spacing.12`. "Cancelar" (izquierda): variante Secondary. "Construir acá" (derecha): variante Primary. Forma, alto, texto y deshabilitado los define el DS |
 | Formulario de hábito | Ventana inferior: nombre (24), para qué (90), hora de recordatorio, duración fija de 7 días | Velo `bg.backdrop` sobre el mapa (solo pinta, no bloquea toques). `Drawer` del DS desde abajo (todavía sin widget en `ds_ui`, ver "Adopción de ds_ui"), padding `spacing.12` arriba y `spacing.24` a los lados y abajo, `spacing.16` entre bloques; grab handle (ver "Fuera del DS"). Campos con `Field` del DS, `spacing.16` entre campos. Nombre: `DsInput` (`Input` del DS), máximo 24, sin contador. Para qué: `DsTextArea` (`TextArea` del DS), máximo 90, sin contador. Campo de hora: marco del `Input` del DS, campana y reloj de `size.16` en `text.subtle`, `spacing.8` entre ícono y texto. Franja de duración: ver "Fuera del DS", calendario de `size.20` en `brand.default`, "Duración: **7 días**" con "7 días" en 700. Error al guardar: `Field.Error` del DS, arriba de los botones. Botones: `DsButton` `lg`, dos del mismo ancho separados `spacing.12`; "Volver" Outline y "Empezar obra" Primary |
 | Badge del edificio | Casilla de cumplido + nombre, flota debajo de la parcela | Pasa a `DsCheckboxChip` (ver "Adopción de ds_ui"). Hoy, hecho a mano: pill `surface.overlay` con `shadow.md`; su borde superior, centrado en horizontal, queda 8 px de pantalla debajo de la esquina sur (inferior) de la parcela, con cualquier zoom; alto `size.56` (la zona táctil de la casilla, de 56×56); casilla de `size.32` (`radius.8`) con `spacing.12` de aire arriba, abajo y a la izquierda (dentro de la zona táctil); `spacing.12` entre casilla y nombre; `spacing.20` a la derecha; nombre 14/20/700 en una línea, cortado con "…"; ancho según el nombre, máximo 240; sin badge de etapa (decisiones del usuario, 2026-12-10 y 2026-12-11) |
-| Casilla de cumplido | Marca el día | Parte de `DsCheckboxChip` cuando se conecte. Hoy, hecha a mano: caja de `size.32` con `radius.8`. Vacía: borde `border-width.2` `neutral.600` sobre `bg.default`. Tildada: fondo `success.default`, sin borde, check Lucide `check` de `size.20` en `success.on`, centrado. Al pasar de vacía a tildada, "pop": escala 1 → 1,15 → 1 en `duration.200` (pico a la mitad), centrada en la caja y sin mover el layout; sin "pop" al montar ni al destildar. Deshabilitada (hábito completado otro día): la caja con `opacity.40`, el nombre sin atenuar; el toque no hace nada |
+| Casilla de cumplido | Marca el día | Parte de `DsCheckboxChip` cuando se conecte. Hoy, hecha a mano: caja de `size.32` con `radius.8`. Vacía: borde `border-width.2` `border.strong` sobre `bg.default`. Tildada: fondo `success.default`, sin borde, check Lucide `check` de `size.20` en `success.on`, centrado. Al pasar de vacía a tildada, "pop": escala 1 → 1,15 → 1 en `duration.200` (pico a la mitad), centrada en la caja y sin mover el layout; sin "pop" al montar ni al destildar. Deshabilitada (hábito completado otro día): la caja con `opacity.40`, el nombre sin atenuar; el toque no hace nada |
 | Aviso de error | Avisa que no se pudo guardar el día | `DsToast` (`Toast` del DS), tipo Danger, sin botón de cerrar ni acción; el estilo lo define el DS. Abajo, centrado, dentro del área segura, con margen `spacing.16`; se va solo a los 4 s; uno por vez (uno nuevo reemplaza al anterior). No bloquea los gestos del mapa. Texto: banco de mensajes 7.9 |
 | Badge de etapa | Nombre del estado del edificio | Pill `brand.subtle`, ícono de `size.16` en trazo `text.default`, texto 12/700. Estado 0 "Parcela marcada": ícono Lucide `flag` |
 | Barra de progreso | Días cumplidos sobre 7 | `Meter` del DS (continuo, no por pasos), con los colores del componente (ver el riel en "Fuera del DS"), porcentaje al lado (14/700) |

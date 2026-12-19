@@ -49,7 +49,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - Paquete de tokens del DS para Dart (lo arma el usuario), que reemplace los valores escritos a mano en `lib/ui/`.
 - `tasks.md` de habit-form: corregir la mención a `flutter_localizations` (T23) y el número T21→T27 del color del mensaje de error (T17).
 - Cambio de horario a medianoche: no verificado en un dispositivo (ver Outcome de T1).
-- Migrar los tokens propios de la app a roles del DS: `AppColors` (`lib/ui/app_theme.dart`, que arma el `ColorScheme`; `lib/ui/plot_card.dart`; `lib/ui/building_badge.dart`), `AppShapes` (`plot_card.dart`) y `AppTextStyles`. `context/design-system.md` ya no los documenta (2026-12-14); la tabla de equivalencias de cada token con su rol del DS está en el historial de ese archivo, en el commit anterior a `ebdff1a`.
+- Migrar la tipografía de la app a los tokens del DS (`DsFontSize`, `DsLineHeight`, `DsFontWeight`): `AppTextStyles` y el `TextTheme` de `lib/ui/app_theme.dart`. Los colores ya salen de `DsColors` y `app_colors.dart` se borró (2026-12-19).
 - Reemplazar la casilla de cumplido hecha a mano en `BuildingBadge` por la casilla de `ds_ui` cuando el usuario la construya (todos los componentes salen del DS; ver `decisions.md` 2026-12-14). Ajustar los tests del "pop" a la API que tenga.
 
 - `AppTextStyles` sin `==`: un tema nuevo con valores iguales dispara la transición de `AnimatedTheme` (ver Decision log de T7 de habit-checkbox).
