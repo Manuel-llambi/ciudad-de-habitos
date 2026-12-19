@@ -43,7 +43,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T15 | `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa | 6.3, 6.4 (soporte), 1.3 | [x] Hecha |
 | T16 | `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b | 6.1, 6.2, 6.5, 1.3 (soporte) | [x] Hecha |
 | T17 | `reduceMotionProvider` y obreros quietos en la pose a | 8.2 | [x] Hecha |
-| T18 | `TruckComponent`: camión desde la derecha, por el pasto | 2.6, 2.1 (soporte: caja) | [ ] Pendiente |
+| T18 | `TruckComponent`: camión desde la derecha, por el pasto | 2.6, 2.1 (soporte: caja) | [x] Hecha |
 | T19 | `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa | 2.4, 6.3 (soporte), 2.1 (soporte: inicio junto a las ruedas) | [ ] Pendiente |
 | T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
 | T21 | `ConstructionSequence`: avance completo | 2.1, 2.2, 2.3, 2.5, 6.3 (soporte), 6.4, 7.3 (soporte), 9.2 (soporte) | [ ] Pendiente |
@@ -812,7 +812,14 @@ En los criterios, "huella a `progress` p" son las 4 esquinas `(u, v)` del rectá
 
 **Decision log:**
 
+- 2026-12-19 — Recorrido: se quedan los valores de la lámina, `truckStartUV = (2.3, −0.9)` y `truckParkedUV = (2.3, 0.55)`, con `truckUVAt` como `Offset.lerp` lineal. A `progress` 0 la esquina de la huella con menor `x` proyectada queda en x = 78,4 (> 64); a `progress` 1 la huella va de `u` 2,05 a 2,55 y de `v` 0,05 a 1,05. Con `Plot(7, 7)` el recorrido queda entre los tiles 5,6 y 9,55, dentro del mapa.
+- 2026-12-19 — Forma (coordenadas `(du, dv)` desde el centro de la huella y alto `h` sobre el suelo): la cabina mira a +`v` (abajo a la izquierda) y ocupa `dv` 0,15..0,5 con `h` 3..18 (frente `truckCab`, costado `truckCabShadow`, techo `truckCab`, parabrisas `truckGlass` en el frente y ventana `truckGlassShadow` en el costado); chasis `truckWheelShadow` en el costado bajo la caja (`h` 3..6); dos ruedas `truckWheel` de Ø 7 con llanta `truckRim` de Ø 3 en el costado visible, apoyadas en el suelo. Caja en `dv` −0,5..0,1 con `h` 6..18: costado `truckBedShadow`, borde de arriba `truckBedLight` y fondo `truckBed`. Sin sombra de contacto. Medida total con la caja baja: 48 × 39,1 px.
+- 2026-12-19 — Bisagra `truckBedHinge` = (16, −14), el centro del borde de abajo de la parte trasera de la caja (`dv` −0,5, `h` 6). Signo: `bed.angle = +bedTilt × π / 180`; el `angle` positivo de Flame (horario) sube el extremo de la caja que apunta abajo a la izquierda, el de la cabina. Se comprobó que con el signo contrario el test "el extremo de la cabina sube" falla.
+- 2026-12-19 — Como en T15 y T16, en lugar de `game.ensureAdd` los tests montan el camión con `GameWidget` y esperan las altas con `tester.runAsync(game.ready)`. El test del extremo de la caja rota las esquinas con el `bed.angle` real del componente, así el signo elegido es el que se prueba. El test de literales lee `scene_colors.dart` y cuenta las líneas con cada literal (equivale a `rg -c`).
+
 **Outcome:**
+
+Hecha. `lib/game/building/truck_component.dart` (`truckStartUV`, `truckParkedUV`, `truckUVAt`, `truckBedHinge`, `paintTruckBody`, `paintTruckBed`, `TruckComponent` con `bed` y `apply`); 10 tokens de Camión en `SceneColors`, todos alias. Tests: `truck_component_test.dart` (10). `flutter analyze` sin issues; 650 tests pasan.
 
 ## T19 — `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa
 
