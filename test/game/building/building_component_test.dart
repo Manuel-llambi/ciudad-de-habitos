@@ -378,4 +378,58 @@ void main() {
       expect(b.workers!.absolutePositionOf(Vector2(0, -100)), before);
     });
   });
+
+  group('reduce motion', () {
+    Future<void> settle(WidgetTester tester, BuildingComponent b) =>
+        tester.runAsync(b.findGame()!.ready);
+
+    testWidgets('8.2 reaches the current workers and the new ones', (
+      tester,
+    ) async {
+      final b = await mountBuilding(
+        tester,
+        BuildingComponent(
+          plot: const Plot(6, 7),
+          stage: BuildingStage.structure,
+        ),
+      );
+      b.reduceMotion = true;
+      expect(b.workers!.reduceMotion, isTrue);
+
+      final old = b.workers;
+      b.showStage(BuildingStage.inaugurated);
+      await settle(tester, b);
+      b.showStage(BuildingStage.roofAndGlass);
+      await settle(tester, b);
+      expect(identical(b.workers, old), isFalse);
+      expect(b.workers!.reduceMotion, isTrue);
+    });
+
+    testWidgets('8.2 an empty plot passes it to its first workers', (
+      tester,
+    ) async {
+      final b = await mountBuilding(
+        tester,
+        BuildingComponent(plot: const Plot(6, 7)),
+      );
+      b.reduceMotion = true;
+      b.showStage(BuildingStage.plotMarked);
+      await settle(tester, b);
+      expect(b.workers!.reduceMotion, isTrue);
+    });
+
+    testWidgets('8.2 turned off, new workers are born without it', (
+      tester,
+    ) async {
+      final b = await mountBuilding(
+        tester,
+        BuildingComponent(plot: const Plot(6, 7)),
+      );
+      b.reduceMotion = true;
+      b.reduceMotion = false;
+      b.showStage(BuildingStage.plotMarked);
+      await settle(tester, b);
+      expect(b.workers!.reduceMotion, isFalse);
+    });
+  });
 }

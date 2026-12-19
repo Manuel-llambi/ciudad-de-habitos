@@ -5,12 +5,16 @@ import '../../domain/habit.dart';
 import '../building/building_component.dart';
 import '../city_game.dart';
 import '../habit/habit_providers.dart';
+import '../motion/reduce_motion_provider.dart';
 
 /// Where the habit's building stands. When the habit is created it clears
 /// the plot, centers the camera on it and adds the habit's building; when it
-/// mounts with a saved habit it adds that habit's building.
+/// mounts with a saved habit it adds that habit's building. It passes
+/// "reduce motion" on to that building.
 class HabitSiteComponent extends Component
     with HasGameReference<CityGame>, RiverpodComponentMixin {
+  BuildingComponent? _building;
+
   @override
   void onMount() {
     // Must be registered before super.onMount(): RiverpodComponentMixin
@@ -25,6 +29,12 @@ class HabitSiteComponent extends Component
         }
       }),
     );
+    addToGameWidgetBuild(
+      () => ref.listen(
+        reduceMotionProvider,
+        (_, value) => _building?.reduceMotion = value,
+      ),
+    );
     super.onMount();
     // After super.onMount(): it is what gives ref its game, so ref.read
     // fails before it.
@@ -35,6 +45,10 @@ class HabitSiteComponent extends Component
   }
 
   void _addBuilding(Habit habit) {
-    game.world.add(BuildingComponent(plot: habit.plot, stage: habit.stage));
+    final building = _building = BuildingComponent(
+      plot: habit.plot,
+      stage: habit.stage,
+    )..reduceMotion = ref.read(reduceMotionProvider);
+    game.world.add(building);
   }
 }

@@ -67,7 +67,11 @@ void paintWorker(Canvas canvas, Offset feet, WorkerPose pose) {
 class WorkersComponent extends PositionComponent {
   double _seconds = 0;
 
-  WorkerPose get pose => workerPoseAt(_seconds);
+  /// With reduce motion they stay still in pose a. Their time keeps
+  /// running, so turning it off resumes the loop where that time is.
+  bool reduceMotion = false;
+
+  WorkerPose get pose => reduceMotion ? WorkerPose.a : workerPoseAt(_seconds);
 
   @override
   void update(double dt) => _seconds += dt;

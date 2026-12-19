@@ -49,7 +49,7 @@ class BuildingComponent extends PositionComponent {
     }
     final workers = _workers;
     if (stageHasWorkers(stage) && workers == null) {
-      final added = _workers = _newWorkers();
+      final added = _workers = _newWorkers(reduceMotion: _reduceMotion);
       if (isLoaded) add(added);
     } else if (!stageHasWorkers(stage) && workers != null) {
       _workers = null;
@@ -72,7 +72,20 @@ class BuildingComponent extends PositionComponent {
   WorkersComponent? get workers => _workers;
 
   /// Drawn after the stage picture: in front of the works.
-  static WorkersComponent _newWorkers() => WorkersComponent()..priority = 1;
+  static WorkersComponent _newWorkers({bool reduceMotion = false}) =>
+      WorkersComponent()
+        ..priority = 1
+        ..reduceMotion = reduceMotion;
+
+  bool _reduceMotion = false;
+
+  /// Whether the workers stay still in pose a. It reaches the current
+  /// workers and the ones created later.
+  bool get reduceMotion => _reduceMotion;
+  set reduceMotion(bool value) {
+    _reduceMotion = value;
+    _workers?.reduceMotion = value;
+  }
 
   /// Scales the stage drawing by [x] wide and [y] high from its base (the
   /// plot diamond center), for the bounce. Only the drawing scales: crane

@@ -176,6 +176,43 @@ void main() {
     expect(workerFeet, feetBefore);
   });
 
+  group('reduce motion', () {
+    testWidgets('8.2 the workers stay still in pose a', (tester) async {
+      final (game, workers) = await mountWorkers(tester);
+      workers.reduceMotion = true;
+      // Accumulated 0.5, 1.5 and 10.5 s: pose b without reduce motion.
+      for (final dt in [0.5, 1.0, 9.0]) {
+        game.update(dt);
+        expect(workers.pose, WorkerPose.a);
+        for (final h in figureHeights(workers)) {
+          expect(h, closeTo(12, 0.01));
+        }
+      }
+    });
+
+    testWidgets('8.2 without reduce motion they still alternate', (
+      tester,
+    ) async {
+      final (game, workers) = await mountWorkers(tester);
+      workers.reduceMotion = false;
+      game.update(0.5);
+      expect(workers.pose, WorkerPose.b);
+    });
+
+    testWidgets('8.2 turning it off resumes the loop where its time is', (
+      tester,
+    ) async {
+      final (game, workers) = await mountWorkers(tester);
+      workers.reduceMotion = true;
+      game.update(0.5);
+      expect(workers.pose, WorkerPose.a);
+      workers.reduceMotion = false;
+      expect(workers.pose, WorkerPose.b);
+      workers.reduceMotion = true;
+      expect(workers.pose, WorkerPose.a);
+    });
+  });
+
   test('1.3 both poses fit the framing', () {
     for (final f in workerFeet) {
       for (final pose in WorkerPose.values) {

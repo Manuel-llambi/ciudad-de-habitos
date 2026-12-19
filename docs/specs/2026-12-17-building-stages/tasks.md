@@ -42,7 +42,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T14 | `BuildingComponent.setBounce`: escala desde la base | 2.1, 2.5 (soporte) | [x] Hecha |
 | T15 | `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa | 6.3, 6.4 (soporte), 1.3 | [x] Hecha |
 | T16 | `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b | 6.1, 6.2, 6.5, 1.3 (soporte) | [x] Hecha |
-| T17 | `reduceMotionProvider` y obreros quietos en la pose a | 8.2 | [ ] Pendiente |
+| T17 | `reduceMotionProvider` y obreros quietos en la pose a | 8.2 | [x] Hecha |
 | T18 | `TruckComponent`: camión desde la derecha, por el pasto | 2.6, 2.1 (soporte: caja) | [ ] Pendiente |
 | T19 | `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa | 2.4, 6.3 (soporte), 2.1 (soporte: inicio junto a las ruedas) | [ ] Pendiente |
 | T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
@@ -767,7 +767,13 @@ Tests en `test/game/motion/reduce_motion_provider_test.dart` (`ProviderContainer
 
 **Decision log:**
 
+- 2026-12-19 — Override "ya activo al montar": `reduceMotionProvider.overrideWith(_ReduceMotionOn.new)`, con `class _ReduceMotionOn extends ReduceMotion { bool build() => true; }` en el test. Un `Notifier` no deja fijar el estado antes de `build`, así que la subclase es la forma más corta de que arranque en `true`.
+- 2026-12-19 — En `BuildingComponent`, `_newWorkers` sigue siendo estático (lo usa la lista de inicialización del constructor) y recibe `{bool reduceMotion = false}`; el constructor no lo pasa porque el campo arranca en `false`, y `showStage` le pasa el valor guardado. El setter `reduceMotion` guarda el valor y lo copia al `workers` actual.
+- 2026-12-19 — El hábito guardado de 3 días de los tests de escena es `Habit.restore` con los días 1 a 3 de diciembre de 2026 (estado `structure`, con obreros). El edificio se busca como el único `BuildingComponent` del mundo, tras un `tester.pump()` extra para que se monte.
+
 **Outcome:**
+
+Hecha. `lib/game/motion/reduce_motion_provider.dart` (`ReduceMotion`, `reduceMotionProvider`); `WorkersComponent.reduceMotion` (pose a fija, el tiempo sigue corriendo); `BuildingComponent.reduceMotion` (llega a los obreros actuales y a los nuevos); `HabitSiteComponent` guarda `_building`, le pone el valor al crearlo y escucha el provider. Tests: `reduce_motion_provider_test.dart` (2), grupo `reduce motion` en `workers_component_test.dart` (3), `building_component_test.dart` (3) y `habit_site_component_test.dart` (2). `flutter analyze` sin issues; la suite completa pasa.
 
 ## T18 — `TruckComponent`: camión desde la derecha, por el pasto
 
