@@ -92,6 +92,11 @@ Future<Scene> mountSequence(
   return Scene(game, building, sequence);
 }
 
+/// The sequence is over: its pieces and itself are gone.
+void expectOnlyTheBuilding(Scene scene) {
+  expect(scene.inWorld<Component>(), [scene.building]);
+}
+
 void main() {
   group('advance', () {
     Future<Scene> mountAdvance(
@@ -378,6 +383,145 @@ void main() {
       expect(scene.building.stage, BuildingStage.structure);
       expect(scene.building.stagePicture.scale, Vector2(1, 1));
       expect(scene.building.crane!.jib.angle, 0);
+    });
+  });
+
+  group('inauguration', () {
+    Future<Scene> mountInauguration(
+      WidgetTester tester, [
+      SequenceStyle style = SequenceStyle.full,
+    ]) => mountSequence(
+      tester,
+      kind: StageTransition.inauguration,
+      from: BuildingStage.roofAndGlass,
+      to: BuildingStage.inaugurated,
+      style: style,
+    );
+
+    testWidgets('3.1 one burst of confetti, in front, from 1.3 s', (
+      tester,
+    ) async {
+      final scene = await mountInauguration(tester);
+      scene.playTo(1.29);
+      expect(scene.inWorld<ConfettiComponent>(), isEmpty);
+
+      scene.playTo(1.31);
+      final confetti = scene.inWorld<ConfettiComponent>().single;
+      expect(confetti.pieces, confettiPieces);
+      expect(confetti.plot, plot);
+      expect(confetti.priority, scene.building.priority + 3);
+      expect(scene.building.stage, BuildingStage.inaugurated);
+
+      while (scene.t < 3) {
+        scene.step();
+        final now = scene.inWorld<ConfettiComponent>();
+        expect(now, anyOf(isEmpty, [confetti]), reason: '${scene.t}');
+      }
+    });
+
+    testWidgets('2.5 the truck and the dust leave at 1.9 s', (tester) async {
+      final scene = await mountInauguration(tester);
+      scene.playTo(1.89);
+      expect(scene.inWorld<TruckComponent>(), hasLength(1));
+      expect(scene.inWorld<DustCloudComponent>(), hasLength(1));
+
+      while (scene.t < 1.9) {
+        scene.step();
+      }
+      expect(scene.inWorld<TruckComponent>(), isEmpty);
+      expect(scene.inWorld<DustCloudComponent>(), isEmpty);
+      expect(scene.inWorld<ConfettiComponent>(), hasLength(1));
+      expect(scene.inWorld<ConstructionSequence>(), [scene.sequence]);
+      while (scene.t < 3) {
+        expect(
+          scene.building.stagePicture.scale,
+          Vector2(1, 1),
+          reason: '${scene.t}',
+        );
+        scene.step();
+      }
+    });
+
+    testWidgets('3.5 ends with the confetti, at 2.8 s', (tester) async {
+      final scene = await mountInauguration(tester);
+      scene.playTo(2.79);
+      expect(scene.inWorld<ConfettiComponent>(), hasLength(1));
+      expect(scene.inWorld<ConstructionSequence>(), [scene.sequence]);
+
+      while (scene.t < 2.8) {
+        scene.step();
+      }
+      expectOnlyTheBuilding(scene);
+      expect(scene.building.stage, BuildingStage.inaugurated);
+      expect(scene.building.shown, [BuildingStage.inaugurated]);
+    });
+
+    testWidgets('3.5 one very long frame leaves nothing behind', (
+      tester,
+    ) async {
+      final scene = await mountInauguration(tester);
+      scene.step(5);
+      expectOnlyTheBuilding(scene);
+      expect(scene.building.stage, BuildingStage.inaugurated);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('3.4 no other change has confetti', (tester) async {
+      final stages = BuildingStage.values;
+      for (final (kind, from, to) in [
+        (StageTransition.start, null, BuildingStage.plotMarked),
+        for (var n = 0; n < BuildingStage.roofAndGlass.index; n++)
+          (StageTransition.advance, stages[n], stages[n + 1]),
+      ]) {
+        final scene = await mountSequence(
+          tester,
+          kind: kind,
+          from: from,
+          to: to,
+        );
+        while (scene.t < 3) {
+          scene.step();
+          expect(
+            scene.inWorld<ConfettiComponent>(),
+            isEmpty,
+            reason: '$from > $to at ${scene.t}',
+          );
+        }
+        expect(scene.building.stage, to);
+      }
+    });
+
+    testWidgets('8.3 reduced: 12 pieces from 0.15 s and no truck', (
+      tester,
+    ) async {
+      final scene = await mountInauguration(tester, SequenceStyle.reduced);
+      void play(double seconds) {
+        while (scene.t < seconds - 0.005) {
+          scene.step();
+          expect(
+            scene.inWorld<TruckComponent>(),
+            isEmpty,
+            reason: '${scene.t}',
+          );
+        }
+      }
+
+      play(0.14);
+      expect(scene.inWorld<ConfettiComponent>(), isEmpty);
+      play(0.16);
+      expect(
+        scene.inWorld<ConfettiComponent>().single.pieces,
+        reducedConfettiPieces,
+      );
+      play(0.29);
+      expect(scene.inWorld<DustCloudComponent>(), hasLength(1));
+      play(0.31);
+      expect(scene.inWorld<DustCloudComponent>(), isEmpty);
+      play(1.64);
+      expect(scene.inWorld<ConfettiComponent>(), hasLength(1));
+      expect(scene.inWorld<ConstructionSequence>(), [scene.sequence]);
+      play(1.66);
+      expectOnlyTheBuilding(scene);
     });
   });
 }

@@ -2,6 +2,7 @@ import 'package:flame/components.dart';
 
 import '../../domain/building_stage.dart';
 import 'building_component.dart';
+import 'confetti_component.dart';
 import 'dust_cloud_component.dart';
 import 'sequence_timeline.dart';
 import 'stage_transition.dart';
@@ -9,7 +10,8 @@ import 'truck_component.dart';
 
 /// Plays the change of [building] to the stage [to]: it adds up its own
 /// time and puts the building, the truck and the dust in the frame of that
-/// instant. When the timeline is done it removes itself and its pieces.
+/// instant, and lets the confetti go when the frame says so. When the
+/// timeline is done it removes itself and its pieces.
 class ConstructionSequence extends Component {
   ConstructionSequence({
     required this.building,
@@ -27,15 +29,10 @@ class ConstructionSequence extends Component {
   final BuildingStage to;
   final SequenceStyle style;
 
-  /// Null when the timeline has no truck in its first frame.
-  late final _truck = sequenceFrame(kind, style, 0).truckProgress == null
-      ? null
-      : TruckComponent(plot: building.plot);
-  late final _dust = DustCloudComponent(
-    plot: building.plot,
-    from: from,
-    to: to,
-  );
+  // Each piece is null before it comes in and once it is taken away.
+  TruckComponent? _truck;
+  DustCloudComponent? _dust;
+  ConfettiComponent? _confetti;
 
   /// Seconds played, only from the `dt` of the game.
   double _t = 0;
@@ -45,10 +42,20 @@ class ConstructionSequence extends Component {
   @override
   void onMount() {
     super.onMount();
-    building.parent!.addAll([
-      ?_truck?..priority = building.priority + 1,
-      _dust..priority = building.priority + 2,
-    ]);
+    // The correction and the reduced style have no truck in any frame.
+    if (sequenceFrame(kind, style, 0).truckProgress != null) {
+      _truck = _bring(TruckComponent(plot: building.plot), 1);
+    }
+    _dust = _bring(
+      DustCloudComponent(plot: building.plot, from: from, to: to),
+      2,
+    );
+  }
+
+  /// Adds [piece] next to the building, [layer] steps in front of it.
+  T _bring<T extends Component>(T piece, int layer) {
+    building.parent!.add(piece..priority = building.priority + layer);
+    return piece;
   }
 
   @override
@@ -66,9 +73,35 @@ class ConstructionSequence extends Component {
       ..setBoomAngle(frame.boomAngle);
     if (frame.truckProgress case final progress?) {
       _truck?.apply(progress, frame.truckBedTilt);
+    } else {
+      _removeTruck();
     }
-    _dust.apply(frame.dustPhase, frame.dustSpread, frame.dustOpacity);
+    _dust?.apply(frame.dustPhase, frame.dustSpread, frame.dustOpacity);
+    // There is no dust before the swap either, while the truck arrives.
+    if (frame.stageSwapped && frame.dustPhase == DustPhase.none) _removeDust();
+    if (frame.confettiStarted) {
+      _confetti ??= _bring(
+        ConfettiComponent(
+          plot: building.plot,
+          pieces: switch (style) {
+            SequenceStyle.full => confettiPieces,
+            SequenceStyle.reduced => reducedConfettiPieces,
+          },
+        ),
+        3,
+      );
+    }
     if (frame.done) _finish();
+  }
+
+  void _removeTruck() {
+    _truck?.removeFromParent();
+    _truck = null;
+  }
+
+  void _removeDust() {
+    _dust?.removeFromParent();
+    _dust = null;
   }
 
   /// Leaves the building at rest and takes everything else away.
@@ -76,8 +109,11 @@ class ConstructionSequence extends Component {
     building
       ..setBounce(1, 1)
       ..setBoomAngle(0);
-    _truck?.removeFromParent();
-    _dust.removeFromParent();
+    _removeTruck();
+    _removeDust();
+    // It may have landed and removed itself already.
+    _confetti?.removeFromParent();
+    _confetti = null;
     removeFromParent();
   }
 }

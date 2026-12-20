@@ -48,7 +48,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5 (soporte), 8.3 (soporte) | [x] Hecha |
 | T21 | `ConstructionSequence`: avance completo | 2.1, 2.2, 2.3, 2.5, 6.3 (soporte), 6.4, 7.3 (soporte), 9.2 (soporte) | [x] Hecha |
 | T22 | `ConstructionSequence`: corrección sin camión | 4.1, 4.2, 4.3 | [x] Hecha |
-| T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5, 2.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
+| T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5, 2.5 (soporte), 8.3 (soporte) | [x] Hecha |
 | T24 | `ConstructionSequence.finishNow` | 7.1, 7.3 | [ ] Pendiente |
 | T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.1, 7.2, 3.2 / 7.3 / 7.4 (regresión) | [ ] Pendiente |
 | T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3, 3.4 (soporte) | [ ] Pendiente |
@@ -1011,7 +1011,14 @@ Con `style: reduced` el mismo mecanismo da confeti de 12 piezas desde 0,15 s, po
 
 **Decision log:**
 
+- 2026-12-20 — Camión, polvo y confeti son referencias nulas: se llenan al entrar cada pieza (`_bring`, que fija la capa y la agrega al mundo) y vuelven a `null` al quitarla. Reemplaza el `late final` nulo de T22; la regla del camión es la misma.
+- 2026-12-20 — El polvo se quita con `stageSwapped` y `dustPhase == none`: sin la primera condición se iría en el primer cuadro, porque mientras llega el camión tampoco hay polvo.
+- 2026-12-20 — El confeti cuenta su tiempo desde el cuadro siguiente al que lo agrega, así que suele quitarlo la limpieza de `done` y no él mismo. Si se saca esa línea, falla el test de 3.5.
+- 2026-12-20 — Test extra, fuera de los criterios: un solo cuadro de 5 s (un tirón del teléfono) termina en el estado final y no deja piezas sueltas.
+
 **Outcome:**
+
+Hecha. `ConstructionSequence` lanza el confeti con `confettiStarted` y quita camión y polvo apenas el cuadro deja de tenerlos. Tests: grupo `inauguration` en `construction_sequence_test.dart` (6). `flutter analyze` sin issues; 702 tests pasan.
 
 ## T24 — `ConstructionSequence.finishNow`
 
