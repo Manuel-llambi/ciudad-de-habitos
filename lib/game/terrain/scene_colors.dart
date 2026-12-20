@@ -128,6 +128,20 @@ abstract final class SceneColors {
   static const dustShadow = soilStripe;
   static const dustShadowAlt = soil;
 
+  // Confetti of the inauguration.
+  static const confettiOrange = orange;
+  static const confettiYellow = yellow;
+  static const confettiGreen = plotValid;
+  static const confettiRed = coral;
+  static const confettiBlue = Color(0xFF4F8FB0);
+  static const confettiColors = [
+    confettiOrange,
+    confettiYellow,
+    confettiGreen,
+    confettiRed,
+    confettiBlue,
+  ];
+
   // Vegetation, rock and flowers.
   static const treeLight = Color(0xFF7CC672);
   static const tree = Color(0xFF5FAE5C);

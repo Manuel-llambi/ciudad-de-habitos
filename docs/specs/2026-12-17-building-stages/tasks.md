@@ -45,7 +45,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T17 | `reduceMotionProvider` y obreros quietos en la pose a | 8.2 | [x] Hecha |
 | T18 | `TruckComponent`: camión desde la derecha, por el pasto | 2.6, 2.1 (soporte: caja) | [x] Hecha |
 | T19 | `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa | 2.4, 6.3 (soporte), 2.1 (soporte: inicio junto a las ruedas) | [x] Hecha |
-| T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
+| T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5 (soporte), 8.3 (soporte) | [x] Hecha |
 | T21 | `ConstructionSequence`: avance completo | 2.1, 2.2, 2.3, 2.5, 6.3 (soporte), 6.4, 7.3 (soporte), 9.2 (soporte) | [ ] Pendiente |
 | T22 | `ConstructionSequence`: corrección sin camión | 4.1, 4.2, 4.3 | [ ] Pendiente |
 | T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5, 2.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
@@ -902,7 +902,18 @@ Tokens nuevos en `SceneColors`, alias con nombre del material Confeti y una sola
 
 **Decision log:**
 
+- 2026-12-20 — Semilla `_seed` 20, una sola para todo el reparto. Las piezas se sacan en orden, así las 12 del confeti reducido son las primeras 12 de las 40.
+- 2026-12-20 — Piezas: rectángulos de 4,5–6,5 × 2,5–4 px que arrancan con un ángulo al azar y giran hasta 270° para cualquiera de los dos lados durante la caída.
+- 2026-12-20 — Caída: cada pieza termina en la mitad delantera del rombo de la parcela (`y` entre 0 y el borde del rombo en su x final), así el confeti cae delante del edificio y no queda fuera de la parcela. `drop` es la distancia de `start` a ese punto: siempre entre H y H + 80.
+- 2026-12-20 — Curva: con p = t / 1,5, baja `drop × p × (1 − k + k × p)`, con `k` (`pickUp`) entre −0,6 y 0,8 según la pieza: unas aceleran y otras frenan. Con `k` entre −1 y 1 la `y` siempre crece. Con un rango más angosto (0,1 a 0,7) las piezas bajaban juntas como una franja.
+- 2026-12-20 — Deriva: hasta ±10 px de corrimiento parejo más un vaivén de hasta ±6 px con 2 a 4 medias oscilaciones, entero para que termine en 0. La x inicial se sortea dejando lugar para las dos cosas, así nunca sale de [−64, 64] y no hace falta acotarla.
+- 2026-12-20 — Rendimiento: el reparto se arma una sola vez por componente; `render` usa un `Paint` por color y un único `Path` que se reinicia en cada pieza (ya rotado, sin transformar el canvas).
+- 2026-12-20 — Como en T18 y T19, los tests montan con `GameWidget` y `tester.runAsync(game.ready)` en lugar de `game.ensureAdd`, y además pausan el motor: solo `game.update(dt)` suma tiempo.
+- 2026-12-20 — Revisión visual a 0; 0,4; 0,8; 1,2 y 1,5 s con 40 y 12 piezas sobre el edificio inaugurado: se lee como confeti. Las piezas naranjas se pierden un poco sobre el techo, del mismo color. Todas llegan al suelo a la vez y desaparecen de golpe a los 1,5 s, como pide el contrato (relleno opaco).
+
 **Outcome:**
+
+Hecha. `lib/game/building/confetti_component.dart` (`confettiPieces`, `reducedConfettiPieces`, `confettiDuration`, `ConfettiPiece`, `confettiLayout`, `confettiPieceAt`, `ConfettiComponent`); 5 tokens de Confeti y la lista `confettiColors` en `SceneColors`, con `#4F8FB0` como único literal nuevo. Tests: `confetti_component_test.dart` (15). `flutter analyze` sin issues; 680 tests pasan.
 
 ## T21 — `ConstructionSequence`: avance completo
 
