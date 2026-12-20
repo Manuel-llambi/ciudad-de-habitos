@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:ciudad_de_habitos/domain/building_stage.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/game/building/building_component.dart';
+import 'package:ciudad_de_habitos/game/building/confetti_component.dart';
 import 'package:ciudad_de_habitos/game/building/construction_sequence.dart';
 import 'package:ciudad_de_habitos/game/building/crane_component.dart';
 import 'package:ciudad_de_habitos/game/building/dust_cloud_component.dart';
@@ -299,6 +300,84 @@ void main() {
       expect(positions.last.x, closeTo(positions.first.x, 0.01));
       expect(positions.last.y, closeTo(positions.first.y, 0.01));
       expect(stages, [BuildingStage.lowerFloors, BuildingStage.lowerFloors]);
+    });
+  });
+
+  group('correction', () {
+    Future<Scene> mountCorrection(WidgetTester tester) => mountSequence(
+      tester,
+      kind: StageTransition.correction,
+      from: BuildingStage.lowerFloors,
+      to: BuildingStage.structure,
+    );
+
+    testWidgets('4.2 only dust: no truck and no confetti', (tester) async {
+      final scene = await mountCorrection(tester);
+      scene.step();
+      expect(scene.inWorld<DustCloudComponent>(), hasLength(1));
+      expect(scene.dust.priority, scene.building.priority + 2);
+      expect(scene.dust.coverCrane, isTrue);
+
+      while (scene.t < 0.7) {
+        expect(scene.inWorld<TruckComponent>(), isEmpty, reason: '${scene.t}');
+        expect(
+          scene.inWorld<ConfettiComponent>(),
+          isEmpty,
+          reason: '${scene.t}',
+        );
+        scene.step();
+      }
+    });
+
+    testWidgets('4.1 goes back one stage, once, at 0.3 s', (tester) async {
+      final scene = await mountCorrection(tester);
+      scene.playTo(0.29);
+      expect(scene.building.stage, BuildingStage.lowerFloors);
+      expect(scene.building.shown, isEmpty);
+
+      scene.playTo(0.31);
+      expect(scene.building.stage, BuildingStage.structure);
+
+      scene.playTo(1);
+      expect(scene.building.shown, [BuildingStage.structure]);
+    });
+
+    testWidgets('4.1 bounces while the dust fades, without turning the jib', (
+      tester,
+    ) async {
+      final scene = await mountCorrection(tester);
+      var maxX = 0.0, maxY = 0.0;
+      while (scene.t < 0.6) {
+        scene.step();
+        final Vector2(:x, :y) = scene.building.stagePicture.scale;
+        if (scene.t < 0.305) {
+          // The step at 0.3 s may land a rounding error after it.
+          expect(x, closeTo(1, 1e-9), reason: 'at ${scene.t}');
+          expect(y, closeTo(1, 1e-9), reason: 'at ${scene.t}');
+        } else {
+          maxX = math.max(maxX, x);
+          maxY = math.max(maxY, y);
+        }
+        expect(scene.building.crane!.jib.angle, 0, reason: 'at ${scene.t}');
+      }
+      expect(maxX, closeTo(1.012, 0.001));
+      expect(maxY, closeTo(1.05, 0.001));
+    });
+
+    testWidgets('4.3 leaves only the building at 0.6 s', (tester) async {
+      final scene = await mountCorrection(tester);
+      scene.playTo(0.59);
+      expect(scene.inWorld<DustCloudComponent>(), hasLength(1));
+      expect(scene.inWorld<ConstructionSequence>(), [scene.sequence]);
+
+      while (scene.t < 0.6) {
+        scene.step();
+      }
+      expect(scene.inWorld<DustCloudComponent>(), isEmpty);
+      expect(scene.inWorld<ConstructionSequence>(), isEmpty);
+      expect(scene.building.stage, BuildingStage.structure);
+      expect(scene.building.stagePicture.scale, Vector2(1, 1));
+      expect(scene.building.crane!.jib.angle, 0);
     });
   });
 }

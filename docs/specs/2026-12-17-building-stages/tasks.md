@@ -47,7 +47,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T19 | `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa | 2.4, 6.3 (soporte), 2.1 (soporte: inicio junto a las ruedas) | [x] Hecha |
 | T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5 (soporte), 8.3 (soporte) | [x] Hecha |
 | T21 | `ConstructionSequence`: avance completo | 2.1, 2.2, 2.3, 2.5, 6.3 (soporte), 6.4, 7.3 (soporte), 9.2 (soporte) | [x] Hecha |
-| T22 | `ConstructionSequence`: corrección sin camión | 4.1, 4.2, 4.3 | [ ] Pendiente |
+| T22 | `ConstructionSequence`: corrección sin camión | 4.1, 4.2, 4.3 | [x] Hecha |
 | T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5, 2.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
 | T24 | `ConstructionSequence.finishNow` | 7.1, 7.3 | [ ] Pendiente |
 | T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.1, 7.2, 3.2 / 7.3 / 7.4 (regresión) | [ ] Pendiente |
@@ -976,7 +976,13 @@ Hacer que `ConstructionSequence` (T21) corra la corrección con `style: full` (d
 
 **Decision log:**
 
+- 2026-12-20 — `_truck` es nulo cuando el primer cuadro de la línea de tiempo no trae camión. La decisión se toma una sola vez; `onMount`, `update` y la limpieza solo preguntan si hay camión.
+- 2026-12-20 — El test rojo fue solo el de 4.2, como preveía la tarea; los de 4.1 y 4.3 ya pasaban con el bucle de T21 y quedan como confirmación en la escena.
+- 2026-12-20 — La escala hasta 0,3 s se compara con 1e-9 de tolerancia: al sumar pasos de 10 ms, el de 0,3 s puede quedar un error de redondeo después del umbral.
+
 **Outcome:**
+
+Hecha. `ConstructionSequence` agrega el camión solo si la línea de tiempo lo trae. Tests: grupo `correction` en `construction_sequence_test.dart` (4). `flutter analyze` sin issues; 696 tests pasan.
 
 ## T23 — `ConstructionSequence`: confeti solo en la inauguración
 

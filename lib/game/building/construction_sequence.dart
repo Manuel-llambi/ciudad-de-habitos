@@ -27,7 +27,10 @@ class ConstructionSequence extends Component {
   final BuildingStage to;
   final SequenceStyle style;
 
-  late final _truck = TruckComponent(plot: building.plot);
+  /// Null when the timeline has no truck in its first frame.
+  late final _truck = sequenceFrame(kind, style, 0).truckProgress == null
+      ? null
+      : TruckComponent(plot: building.plot);
   late final _dust = DustCloudComponent(
     plot: building.plot,
     from: from,
@@ -43,7 +46,7 @@ class ConstructionSequence extends Component {
   void onMount() {
     super.onMount();
     building.parent!.addAll([
-      _truck..priority = building.priority + 1,
+      ?_truck?..priority = building.priority + 1,
       _dust..priority = building.priority + 2,
     ]);
   }
@@ -62,7 +65,7 @@ class ConstructionSequence extends Component {
       ..setBounce(frame.bounceX, frame.bounceY)
       ..setBoomAngle(frame.boomAngle);
     if (frame.truckProgress case final progress?) {
-      _truck.apply(progress, frame.truckBedTilt);
+      _truck?.apply(progress, frame.truckBedTilt);
     }
     _dust.apply(frame.dustPhase, frame.dustSpread, frame.dustOpacity);
     if (frame.done) _finish();
@@ -73,7 +76,7 @@ class ConstructionSequence extends Component {
     building
       ..setBounce(1, 1)
       ..setBoomAngle(0);
-    _truck.removeFromParent();
+    _truck?.removeFromParent();
     _dust.removeFromParent();
     removeFromParent();
   }
