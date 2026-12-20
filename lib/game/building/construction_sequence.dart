@@ -39,9 +39,17 @@ class ConstructionSequence extends Component {
 
   bool _swapped = false;
 
+  /// Set by [finishNow] or at the end of the timeline: nothing plays after.
+  bool _finished = false;
+
   @override
   void onMount() {
     super.onMount();
+    if (_finished) {
+      // Ended before the game mounted it.
+      removeFromParent();
+      return;
+    }
     // The correction and the reduced style have no truck in any frame.
     if (sequenceFrame(kind, style, 0).truckProgress != null) {
       _truck = _bring(TruckComponent(plot: building.plot), 1);
@@ -60,6 +68,8 @@ class ConstructionSequence extends Component {
 
   @override
   void update(double dt) {
+    // Removed but not yet taken out of the tree.
+    if (_finished) return;
     _t += dt;
     final frame = sequenceFrame(kind, style, _t);
     if (frame.stageSwapped && !_swapped) {
@@ -94,6 +104,17 @@ class ConstructionSequence extends Component {
     if (frame.done) _finish();
   }
 
+  /// Jumps to the end right away: the building in [to] and at rest, and
+  /// every piece gone. Does nothing once the sequence has ended.
+  void finishNow() {
+    if (_finished) return;
+    if (!_swapped) {
+      _swapped = true;
+      building.showStage(to);
+    }
+    _finish();
+  }
+
   void _removeTruck() {
     _truck?.removeFromParent();
     _truck = null;
@@ -106,6 +127,7 @@ class ConstructionSequence extends Component {
 
   /// Leaves the building at rest and takes everything else away.
   void _finish() {
+    _finished = true;
     building
       ..setBounce(1, 1)
       ..setBoomAngle(0);

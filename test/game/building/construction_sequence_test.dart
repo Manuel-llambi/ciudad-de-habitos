@@ -524,4 +524,155 @@ void main() {
       expectOnlyTheBuilding(scene);
     });
   });
+
+  group('finishNow', () {
+    Future<Scene> mountAdvance(WidgetTester tester) => mountSequence(
+      tester,
+      kind: StageTransition.advance,
+      from: BuildingStage.structure,
+      to: BuildingStage.lowerFloors,
+    );
+
+    testWidgets('7.1 before the swap: jumps to the new stage at once', (
+      tester,
+    ) async {
+      final scene = await mountAdvance(tester);
+      scene.playTo(0.5);
+      scene.sequence.finishNow();
+      expect(scene.building.stage, BuildingStage.lowerFloors);
+      expect(scene.building.shown, [BuildingStage.lowerFloors]);
+      expectOnlyTheBuilding(scene);
+    });
+
+    testWidgets('7.1 in the bounce and the swing: back to rest for good', (
+      tester,
+    ) async {
+      final scene = await mountAdvance(tester);
+      scene.playTo(1.5);
+      final building = scene.building;
+      expect(building.stagePicture.scale, isNot(Vector2(1, 1)));
+      expect(building.crane!.jib.angle, isNot(0));
+
+      scene.sequence.finishNow();
+      expect(building.stagePicture.scale, Vector2(1, 1));
+      expect(building.crane!.jib.angle, 0);
+
+      scene.game.update(0.3);
+      expect(building.stagePicture.scale, Vector2(1, 1));
+      expect(building.crane!.jib.angle, 0);
+      expect(building.shown, [BuildingStage.lowerFloors]);
+      expectOnlyTheBuilding(scene);
+    });
+
+    for (final seconds in [1.5, 2.2]) {
+      testWidgets('7.1 a frame already on its way plays nothing', (
+        tester,
+      ) async {
+        // Another component may end it earlier in the same tick: the game
+        // still updates it once before taking it out of the tree.
+        final scene = await mountAdvance(tester);
+        scene.playTo(1.5);
+        scene.sequence
+          ..finishNow()
+          ..update(0.1);
+        expect(scene.building.stagePicture.scale, Vector2(1, 1));
+        expect(scene.building.crane!.jib.angle, 0);
+        expect(scene.building.shown, [BuildingStage.lowerFloors]);
+      });
+
+      testWidgets('7.1 takes the confetti away at $seconds s', (tester) async {
+        final scene = await mountSequence(
+          tester,
+          kind: StageTransition.inauguration,
+          from: BuildingStage.roofAndGlass,
+          to: BuildingStage.inaugurated,
+        );
+        scene.playTo(seconds);
+        expect(scene.inWorld<ConfettiComponent>(), hasLength(1));
+        expect(
+          scene.inWorld<TruckComponent>(),
+          seconds < 1.9 ? hasLength(1) : isEmpty,
+        );
+
+        scene.sequence.finishNow();
+        expect(scene.building.stage, BuildingStage.inaugurated);
+        expectOnlyTheBuilding(scene);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('7.1 ends a correction at once', (tester) async {
+      final scene = await mountSequence(
+        tester,
+        kind: StageTransition.correction,
+        from: BuildingStage.lowerFloors,
+        to: BuildingStage.structure,
+      );
+      scene.playTo(0.1);
+      scene.sequence.finishNow();
+      expect(scene.building.stage, BuildingStage.structure);
+      expectOnlyTheBuilding(scene);
+    });
+
+    testWidgets('7.1 before it is even mounted', (tester) async {
+      final scene = await mountAdvance(tester);
+      // The first sequence is over; a second one is added and ended
+      // before any update mounts it.
+      scene.playTo(2);
+      final sequence = ConstructionSequence(
+        building: scene.building,
+        kind: StageTransition.advance,
+        to: BuildingStage.upperFloors,
+        style: SequenceStyle.full,
+      );
+      scene.game.world.add(sequence);
+      sequence.finishNow();
+      expect(scene.building.stage, BuildingStage.upperFloors);
+
+      scene.game.update(0.01);
+      expectOnlyTheBuilding(scene);
+      expect(scene.building.stage, BuildingStage.upperFloors);
+    });
+
+    testWidgets('7.3 the next sequence starts from the final stage', (
+      tester,
+    ) async {
+      final scene = await mountAdvance(tester);
+      scene.playTo(0.5);
+      scene.sequence.finishNow();
+      final next = ConstructionSequence(
+        building: scene.building,
+        kind: StageTransition.advance,
+        to: BuildingStage.upperFloors,
+        style: SequenceStyle.full,
+      );
+      scene.game.world.add(next);
+
+      scene.game.update(0.01);
+      expect(scene.inWorld<TruckComponent>(), hasLength(1));
+      expect(scene.inWorld<ConstructionSequence>(), [next]);
+      expect(
+        scene.dust.coverHeight,
+        dustCoverHeight(BuildingStage.lowerFloors, BuildingStage.upperFloors),
+      );
+    });
+
+    testWidgets('calling it again, or after the end, does nothing', (
+      tester,
+    ) async {
+      final scene = await mountAdvance(tester);
+      scene.playTo(0.5);
+      scene.sequence
+        ..finishNow()
+        ..finishNow();
+      expect(scene.building.shown, [BuildingStage.lowerFloors]);
+
+      final ended = await mountAdvance(tester);
+      ended.playTo(2);
+      ended.sequence.finishNow();
+      expect(ended.building.stage, BuildingStage.lowerFloors);
+      expect(ended.building.shown, [BuildingStage.lowerFloors]);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

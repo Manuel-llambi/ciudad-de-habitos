@@ -49,7 +49,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T21 | `ConstructionSequence`: avance completo | 2.1, 2.2, 2.3, 2.5, 6.3 (soporte), 6.4, 7.3 (soporte), 9.2 (soporte) | [x] Hecha |
 | T22 | `ConstructionSequence`: corrección sin camión | 4.1, 4.2, 4.3 | [x] Hecha |
 | T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5, 2.5 (soporte), 8.3 (soporte) | [x] Hecha |
-| T24 | `ConstructionSequence.finishNow` | 7.1, 7.3 | [ ] Pendiente |
+| T24 | `ConstructionSequence.finishNow` | 7.1, 7.3 | [x] Hecha |
 | T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.1, 7.2, 3.2 / 7.3 / 7.4 (regresión) | [ ] Pendiente |
 | T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3, 3.4 (soporte) | [ ] Pendiente |
 | T27 | Eliminada: fusionada en T25 (sus casos no tenían fase roja propia) | — | Eliminada |
@@ -1047,7 +1047,14 @@ Tests en `test/game/building/construction_sequence_test.dart`, grupo `finishNow`
 
 **Decision log:**
 
+- 2026-12-20 — `_finished` lo pone `_finish()`, así `done` y `finishNow` dejan la misma marca. `finishNow` hace el cambio de estado pendiente y llama a la misma limpieza que `done`.
+- 2026-12-20 — Test extra: `finishNow` seguido de un `update` directo no vuelve a tocar escala, pluma ni `showStage`. Es el caso en que otro componente termina la secuencia antes en el mismo tick: el motor la actualiza una vez más antes de sacarla del árbol. Sin ese test, quitar la guarda de `update` no hacía fallar nada.
+- 2026-12-20 — La guarda de `onMount` (se quita sola si ya terminó) queda porque la pide el contrato, pero hoy ningún test llega a ella: en Flame 1.38.2, quitar un componente que todavía no se montó cancela su alta (`_removeChild` → `dequeueAdd`), así que `onMount` nunca corre. Solo se alcanzaría si la secuencia tuviera un `onLoad` asíncrono. El test "sin montar" del criterio pasa por la cancelación del alta.
+- 2026-12-20 — La guarda de `finishNow` también sobrevive a la mutación: una segunda llamada sin ella no cambia nada observable (`_swapped` ya está y las piezas ya son `null`). Se deja para que la segunda llamada no vuelva a fijar escala y pluma.
+
 **Outcome:**
+
+Hecha. `ConstructionSequence.finishNow` deja el edificio en `to` y en reposo y quita todas las piezas en el acto; `update` y `onMount` no hacen nada después. Tests: grupo `finishNow` en `construction_sequence_test.dart` (9). `flutter analyze` sin issues; 712 tests pasan.
 
 ## T25 — `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia
 
