@@ -46,7 +46,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T18 | `TruckComponent`: camión desde la derecha, por el pasto | 2.6, 2.1 (soporte: caja) | [x] Hecha |
 | T19 | `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa | 2.4, 6.3 (soporte), 2.1 (soporte: inicio junto a las ruedas) | [x] Hecha |
 | T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5 (soporte), 8.3 (soporte) | [x] Hecha |
-| T21 | `ConstructionSequence`: avance completo | 2.1, 2.2, 2.3, 2.5, 6.3 (soporte), 6.4, 7.3 (soporte), 9.2 (soporte) | [ ] Pendiente |
+| T21 | `ConstructionSequence`: avance completo | 2.1, 2.2, 2.3, 2.5, 6.3 (soporte), 6.4, 7.3 (soporte), 9.2 (soporte) | [x] Hecha |
 | T22 | `ConstructionSequence`: corrección sin camión | 4.1, 4.2, 4.3 | [ ] Pendiente |
 | T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5, 2.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
 | T24 | `ConstructionSequence.finishNow` | 7.1, 7.3 | [ ] Pendiente |
@@ -946,7 +946,16 @@ Tests en `test/game/building/construction_sequence_test.dart`, grupo `advance`, 
 
 **Decision log:**
 
+- 2026-12-20 — `building`, `from` y `style` también quedan como campos públicos `final`, igual que `kind` y `to`: los parámetros con nombre se asignan directo y no hace falta repetirlos como privados.
+- 2026-12-20 — Orden dentro de `update`: primero el cambio de estado y después rebote y pluma, así `setBoomAngle` ya encuentra la grúa del estado nuevo, o ninguna.
+- 2026-12-20 — La limpieza de `done` vive en `_finish()`. Su `setBounce(1, 1)` y `setBoomAngle(0)` repiten lo que ya aplicó el cuadro final (que viene en reposo): se dejan porque los pide el contrato, pero quitar solo esas dos líneas no hace fallar ningún test. Si el edificio queda de verdad fuera de reposo, el test de 2.5 falla.
+- 2026-12-20 — Los tests suman su `t` paso a paso igual que la secuencia: los dos cruzan 1,3 s y 1,9 s en el mismo paso, sin depender del redondeo de sumar 0,01. Los demás momentos se prueban 10 ms antes y después del umbral.
+- 2026-12-20 — Como en T18 a T20, los tests montan con `GameWidget` y `tester.runAsync(game.ready)` en lugar de `ensureAdd`, con el motor pausado. La espía `SpyBuilding` guarda la lista de estados pedidos a `showStage`; `mountSequence` y `Scene` quedan fuera del grupo `advance` para T22–T24.
+- 2026-12-20 — Revisión visual de `upperFloors → roofAndGlass` a 0,3; 0,8; 1,0; 1,2; 1,5 y 1,9 s: el camión va delante del edificio y el polvo delante de los dos; a 1,0 y 1,2 s el polvo tapa el edificio y la grúa, y solo se adivinan con 0,94 de opacidad.
+
 **Outcome:**
+
+Hecha. `lib/game/building/construction_sequence.dart` (`ConstructionSequence`). Tests: `construction_sequence_test.dart` (12, grupo `advance`). `flutter analyze` sin issues; 692 tests pasan.
 
 ## T22 — `ConstructionSequence`: corrección sin camión
 
