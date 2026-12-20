@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ciudad_de_habitos/domain/building_stage.dart';
 import 'package:ciudad_de_habitos/domain/calendar_date.dart';
 import 'package:ciudad_de_habitos/domain/habit.dart';
@@ -5,16 +7,23 @@ import 'package:ciudad_de_habitos/domain/habit_exceptions.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/building/building_component.dart';
+import 'package:ciudad_de_habitos/game/building/confetti_component.dart';
+import 'package:ciudad_de_habitos/game/building/construction_sequence.dart';
+import 'package:ciudad_de_habitos/game/building/dust_cloud_component.dart';
+import 'package:ciudad_de_habitos/game/building/stage_transition.dart';
+import 'package:ciudad_de_habitos/game/building/truck_component.dart';
 import 'package:ciudad_de_habitos/game/building/workers_component.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
+import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
 import 'package:ciudad_de_habitos/game/motion/reduce_motion_provider.dart';
 import 'package:ciudad_de_habitos/game/plot/ghost_plot_component.dart';
 import 'package:ciudad_de_habitos/game/plot/habit_site_component.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/game/scatter/plot_clearing.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
-import 'package:flame/game.dart';
+import 'package:flame/components.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../city_game_harness.dart';
@@ -241,4 +250,399 @@ void main() {
       expect(building.workers!.pose, WorkerPose.a);
     });
   });
+
+  group('stage changes', () {
+    // Today is not one of the completed days, so toggleToday() ticks.
+    final now = DateTime(2026, 12, 20, 10);
+
+    /// A saved habit with [days] completed days, from yesterday backwards.
+    Habit habitWith(int days) => Habit.restore(
+      name: 'Leer',
+      purpose: '',
+      reminder: ReminderTime(21, 0),
+      plot: plot,
+      seed: 1,
+      completedDates: {
+        for (var i = 1; i <= days; i++) CalendarDate(2026, 12, 20 - i),
+      },
+    );
+
+    Future<_Site> pumpSaved(WidgetTester tester, int days) async {
+      fake = FakeHabitRepository();
+      final game = await pumpCityGame(
+        tester,
+        overrides: [
+          habitRepositoryProvider.overrideWithValue(fake),
+          initialHabitProvider.overrideWithValue(habitWith(days)),
+          clockProvider.overrideWithValue(() => now),
+        ],
+      );
+      // The building mounts one frame after its async onLoad completes.
+      await tester.pump();
+      return _Site(game, containerOf(tester));
+    }
+
+    for (final (days, stage) in [
+      (0, BuildingStage.plotMarked),
+      (3, BuildingStage.structure),
+      (7, BuildingStage.inaugurated),
+    ]) {
+      testWidgets('1.2 / 3.3 a saved habit of $days days plays nothing', (
+        tester,
+      ) async {
+        final site = await pumpSaved(tester, days);
+
+        expect(site.building.stage, stage);
+        site.expectNoSequencePieces();
+        site.playFor(3);
+        site.expectNoSequencePieces();
+        site.expectSettled();
+      });
+    }
+
+    testWidgets('1.4 the same stage published again plays nothing', (
+      tester,
+    ) async {
+      final site = await pumpSaved(tester, 3);
+      final building = site.building;
+
+      site.publish(habitWith(3));
+      expect(site.inWorld<ConstructionSequence>(), isEmpty);
+      expect(site.inWorld<TruckComponent>(), isEmpty);
+      site.playFor(1);
+      expect(site.building, same(building));
+      expect(building.stage, BuildingStage.structure);
+      expect(site.inWorld<ConstructionSequence>(), isEmpty);
+      expect(site.inWorld<TruckComponent>(), isEmpty);
+      site.expectSettled();
+    });
+
+    testWidgets('2.1 ticking plays the advance on the same building', (
+      tester,
+    ) async {
+      final site = await pumpSaved(tester, 3);
+      final building = site.building;
+
+      await site.toggle();
+
+      final sequences = site.inWorld<ConstructionSequence>();
+      expect(sequences, hasLength(1));
+      final sequence = sequences.single;
+      expect(sequence.kind, StageTransition.advance);
+      expect(sequence.to, BuildingStage.lowerFloors);
+      expect(site.inWorld<TruckComponent>(), hasLength(1));
+      site.playPast(1.9);
+      expect(site.building, same(building));
+      expect(building.stage, BuildingStage.lowerFloors);
+      site.expectNoSequencePieces();
+      site.expectSettled();
+    });
+
+    testWidgets('4.1 unticking after the advance plays the correction', (
+      tester,
+    ) async {
+      final site = await pumpSaved(tester, 3);
+      final building = site.building;
+      await site.toggle();
+      site.playPast(1.9);
+
+      await site.toggle();
+
+      final sequence = site.sequence!;
+      expect(sequence.kind, StageTransition.correction);
+      expect(sequence.to, BuildingStage.structure);
+      site.expectNoTruck();
+      site.playPast(0.6, eachStep: site.expectNoTruck);
+      expect(building.stage, BuildingStage.structure);
+      expect(site.inWorld<ConstructionSequence>(), isEmpty);
+      site.expectSettled();
+    });
+
+    testWidgets('1.4 the same stage published mid-advance does not cut it', (
+      tester,
+    ) async {
+      final site = await pumpSaved(tester, 3);
+      final building = site.building;
+      await site.toggle();
+      final sequence = site.sequence!;
+      site.playTo(0.5);
+
+      final ticked = site.habit;
+      site.publish(
+        Habit.restore(
+          name: ticked.name,
+          purpose: ticked.purpose,
+          reminder: ticked.reminder,
+          plot: ticked.plot,
+          seed: ticked.seed,
+          completedDates: ticked.completedDates,
+        ),
+      );
+      // Same clock as the sequence, which keeps playing from 0.5 s.
+      site.t = 0.5;
+
+      expect(site.inWorld<ConstructionSequence>().single, same(sequence));
+      expect(building.stage, BuildingStage.structure);
+      site.playTo(1.09);
+      expect(site.inWorld<ConstructionSequence>().single, same(sequence));
+      expect(building.stage, BuildingStage.structure);
+      site.playPast(1.9);
+      expect(building.stage, BuildingStage.lowerFloors);
+      site.expectNoSequencePieces();
+      site.expectSettled();
+    });
+
+    testWidgets('7.1 / 7.2 unticking mid-advance plays the correction', (
+      tester,
+    ) async {
+      final site = await pumpSaved(tester, 3);
+      final building = site.building;
+      await site.toggle();
+      site.playTo(0.5);
+
+      await site.toggle();
+
+      // finishNow of the advance, before any update.
+      expect(building.stage, BuildingStage.lowerFloors);
+      final sequences = site.inWorld<ConstructionSequence>();
+      expect(sequences, hasLength(1));
+      expect(sequences.single.kind, StageTransition.correction);
+      expect(sequences.single.to, BuildingStage.structure);
+      expect(site.inWorld<TruckComponent>(), isEmpty);
+      site.playPast(0.6);
+      expect(building.stage, BuildingStage.structure);
+      expect(site.habit.stage, BuildingStage.structure);
+      site.expectSettled();
+    });
+
+    testWidgets('7.2 a jump shows the new stage at once, with no sequence', (
+      tester,
+    ) async {
+      final site = await pumpSaved(tester, 3);
+      final building = site.building;
+
+      site.publish(habitWith(5));
+      expect(building.stage, BuildingStage.upperFloors);
+      expect(site.inWorld<ConstructionSequence>(), isEmpty);
+      site.expectSettled();
+
+      site.publish(habitWith(3));
+      expect(building.stage, BuildingStage.structure);
+      expect(site.inWorld<ConstructionSequence>(), isEmpty);
+      site.expectSettled();
+    });
+
+    testWidgets('7.2 a jump mid-advance ends it and shows the new stage', (
+      tester,
+    ) async {
+      final site = await pumpSaved(tester, 3);
+      final building = site.building;
+      await site.toggle();
+      site.playTo(0.5);
+
+      site.publish(habitWith(6));
+
+      expect(building.stage, BuildingStage.roofAndGlass);
+      expect(site.inWorld<ConstructionSequence>(), isEmpty);
+      expect(site.inWorld<TruckComponent>(), isEmpty);
+      expect(site.inWorld<DustCloudComponent>(), isEmpty);
+      site.playFor(2);
+      expect(building.stage, BuildingStage.roofAndGlass);
+      site.expectSettled();
+
+      // The next change starts from the jump, not from the ended advance.
+      await site.toggle();
+      expect(site.sequence!.kind, StageTransition.inauguration);
+    });
+
+    testWidgets('7.3 quick taps never stack trucks, dust or sequences', (
+      tester,
+    ) async {
+      final site = await pumpSaved(tester, 3);
+      final building = site.building;
+      void atMostOneOfEach() {
+        expect(site.inWorld<TruckComponent>().length, lessThanOrEqualTo(1));
+        expect(site.inWorld<DustCloudComponent>().length, lessThanOrEqualTo(1));
+        expect(
+          site.inWorld<ConstructionSequence>().length,
+          lessThanOrEqualTo(1),
+        );
+      }
+
+      await site.toggle();
+      site.playTo(0.2, eachStep: atMostOneOfEach);
+      await site.toggle();
+      site.playTo(0.2, eachStep: atMostOneOfEach);
+      await site.toggle();
+      final last = site.sequence!;
+      site.playPast(1.9, eachStep: atMostOneOfEach);
+
+      expect(last.isMounted, isFalse);
+      expect(building.stage, BuildingStage.lowerFloors);
+      expect(site.habit.stage, BuildingStage.lowerFloors);
+      site.expectSettled();
+    });
+
+    testWidgets('7.4 a save failing before any update ends in a correction', (
+      tester,
+    ) async {
+      final site = await pumpSaved(tester, 3);
+      final building = site.building;
+      fake.failNext = true;
+
+      await expectLater(site.toggle(), throwsA(isA<HabitStorageException>()));
+
+      expect(site.habit.completedCount, 3);
+      // The advance ended with finishNow before it was ever mounted.
+      expect(building.stage, BuildingStage.lowerFloors);
+      site.step();
+      final sequences = site.inWorld<ConstructionSequence>();
+      expect(sequences, hasLength(1));
+      expect(sequences.single.kind, StageTransition.correction);
+      expect(sequences.single.to, BuildingStage.structure);
+      site.expectNoTruck();
+      site.playPast(0.6, eachStep: site.expectNoTruck);
+      expect(building.stage, BuildingStage.structure);
+      expect(site.inWorld<ConstructionSequence>(), isEmpty);
+      expect(site.inWorld<DustCloudComponent>(), isEmpty);
+      site.expectSettled();
+    });
+
+    testWidgets('7.4 a save failing mid-advance ends in a correction', (
+      tester,
+    ) async {
+      final site = await pumpSaved(tester, 3);
+      final building = site.building;
+      final pending = fake.pending = Completer<void>();
+
+      final saving = site.toggle();
+      site.playTo(0.5);
+      pending.completeError(const HabitStorageException('test'));
+      await expectLater(saving, throwsA(isA<HabitStorageException>()));
+      site.t = 0;
+
+      expect(building.stage, BuildingStage.lowerFloors);
+      final sequences = site.inWorld<ConstructionSequence>();
+      expect(sequences, hasLength(1));
+      expect(sequences.single.kind, StageTransition.correction);
+      expect(sequences.single.to, BuildingStage.structure);
+      site.expectNoTruck();
+      site.playPast(0.6);
+      expect(building.stage, BuildingStage.structure);
+      expect(site.habit.stage, BuildingStage.structure);
+      site.expectNoSequencePieces();
+      site.expectSettled();
+    });
+
+    testWidgets('3.2 every new inauguration throws its confetti again', (
+      tester,
+    ) async {
+      final site = await pumpSaved(tester, 6);
+      final building = site.building;
+
+      await site.toggle();
+      site.playPast(1.3);
+      expect(site.inWorld<ConfettiComponent>(), hasLength(1));
+      site.playTo(3);
+      expect(site.inWorld<ConfettiComponent>(), isEmpty);
+      expect(site.inWorld<ConstructionSequence>(), isEmpty);
+      expect(building.stage, BuildingStage.inaugurated);
+
+      await site.toggle();
+      void noConfetti() => expect(site.inWorld<ConfettiComponent>(), isEmpty);
+      noConfetti();
+      site.playTo(1, eachStep: noConfetti);
+      expect(building.stage, BuildingStage.roofAndGlass);
+      site.expectSettled();
+
+      await site.toggle();
+      site.playPast(1.3);
+      expect(site.inWorld<ConfettiComponent>(), hasLength(1));
+      site.playTo(3);
+      expect(building.stage, BuildingStage.inaugurated);
+      expect(site.habit.stage, BuildingStage.inaugurated);
+      site.expectNoSequencePieces();
+      site.expectSettled();
+    });
+  });
+}
+
+/// The scene of a saved habit, driven by hand: [t] counts the seconds
+/// played since the last change of the store, step by step like the
+/// sequence does, so both cross every threshold in the same step.
+class _Site {
+  _Site(this.game, this.container);
+
+  final CityGame game;
+  final ProviderContainer container;
+  double t = 0;
+
+  HabitStore get store => container.read(habitStoreProvider.notifier);
+  Habit get habit => container.read(habitStoreProvider)!;
+
+  /// The [T] children of the world, once additions and removals are done.
+  List<T> inWorld<T extends Component>() {
+    game.update(0);
+    return game.world.children.whereType<T>().toList();
+  }
+
+  BuildingComponent get building => inWorld<BuildingComponent>().single;
+
+  /// The only sequence in the world, or null.
+  ConstructionSequence? get sequence =>
+      inWorld<ConstructionSequence>().singleOrNull;
+
+  /// Ticks or unticks today, and restarts [t].
+  Future<void> toggle() {
+    t = 0;
+    return store.toggleToday();
+  }
+
+  /// Publishes [habit] as is, and restarts [t].
+  void publish(Habit habit) {
+    t = 0;
+    store.state = habit;
+  }
+
+  void step() {
+    game.update(0.01);
+    t += 0.01;
+  }
+
+  /// Plays until [seconds], to the nearest step, calling [eachStep] after
+  /// every step.
+  void playTo(double seconds, {void Function()? eachStep}) {
+    while (t < seconds - 0.005) {
+      step();
+      eachStep?.call();
+    }
+  }
+
+  /// Plays up to the step that crosses [seconds], calling [eachStep] after
+  /// every step.
+  void playPast(double seconds, {void Function()? eachStep}) {
+    while (t < seconds) {
+      step();
+      eachStep?.call();
+    }
+  }
+
+  void expectNoTruck() => expect(inWorld<TruckComponent>(), isEmpty);
+
+  /// Plays [seconds] more.
+  void playFor(double seconds) => playTo(t + seconds);
+
+  void expectNoSequencePieces() {
+    expect(inWorld<ConstructionSequence>(), isEmpty);
+    expect(inWorld<TruckComponent>(), isEmpty);
+    expect(inWorld<DustCloudComponent>(), isEmpty);
+    expect(inWorld<ConfettiComponent>(), isEmpty);
+  }
+
+  /// Out of a sequence the only building shows the habit's stage.
+  void expectSettled() {
+    expect(inWorld<ConstructionSequence>(), isEmpty);
+    expect(inWorld<BuildingComponent>(), hasLength(1));
+    expect(building.stage, habit.stage);
+  }
 }

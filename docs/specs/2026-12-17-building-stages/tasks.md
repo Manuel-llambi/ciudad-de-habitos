@@ -50,7 +50,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T22 | `ConstructionSequence`: corrección sin camión | 4.1, 4.2, 4.3 | [x] Hecha |
 | T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5, 2.5 (soporte), 8.3 (soporte) | [x] Hecha |
 | T24 | `ConstructionSequence.finishNow` | 7.1, 7.3 | [x] Hecha |
-| T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.1, 7.2, 3.2 / 7.3 / 7.4 (regresión) | [ ] Pendiente |
+| T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.1, 7.2, 3.2 / 7.3 / 7.4 (regresión) | [x] Hecha |
 | T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3, 3.4 (soporte) | [ ] Pendiente |
 | T27 | Eliminada: fusionada en T25 (sus casos no tenían fase roja propia) | — | Eliminada |
 | T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" | 8.1, 8.3, 3.5 (reducida) | [ ] Pendiente |
@@ -1094,7 +1094,15 @@ Tests en `test/game/plot/habit_site_component_test.dart`, grupo `stage changes`,
 
 **Decision log:**
 
+- 2026-12-20 — Cada cambio que no es la creación va a `_playChange(habit)`, con la guarda `habit != null && _building != null`. La rama de creación quedó igual (la cambia T26) y el estilo es siempre `full` (T28).
+- 2026-12-20 — Los tests usan un ayudante `_Site` con un reloj `t` que se reinicia en cada cambio del store y suma los mismos pasos de 0,01 que la secuencia, así los dos cruzan cada umbral en el mismo paso. Los "inmediatamente, sin `update`" se miran sobre la referencia guardada del edificio: el ayudante `inWorld` hace un `game.update(0)`.
+- 2026-12-20 — Los tests de regresión (7.3, los dos de 7.4 y 3.2) pasaron sin tocar el código.
+- 2026-12-20 — Mutaciones probadas, todas detectadas: `current` desde `building.stage` (fallan 1.4 en curso, 7.1/7.2 y los dos de 7.4), sin `finishNow` (7.1/7.2, salto en curso, 7.3 y los dos de 7.4), `finishNow` también con transición `null` (1.4 en curso), salto animado (los dos de salto) y un edificio nuevo por cambio (todos los de cambio).
+- 2026-12-20 — Sin `_sequence = null` tras `finishNow` no fallaba ningún test: tras un salto quedaba la secuencia vieja ya terminada y el cambio siguiente partía de su `to`. Se agregó al test "salto con avance en curso" un tilde final (6 días + hoy) que tiene que dar `inauguration`; con la mutación da `jump`.
+
 **Outcome:**
+
+Hecha. `HabitSiteComponent` reacciona a cada cambio del store: parte de `_sequence?.to ?? building.stage`, no hace nada si no hay transición, termina la secuencia en curso con `finishNow`, muestra los saltos al instante y arranca una `ConstructionSequence` `full` para el resto, siempre sobre el mismo edificio. Tests: grupo `stage changes` en `habit_site_component_test.dart` (14). `flutter analyze` sin issues; 726 tests pasan.
 
 ## T26 — `HabitSiteComponent`: inicio de obra al crear el hábito
 
