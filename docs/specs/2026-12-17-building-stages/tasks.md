@@ -44,7 +44,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T16 | `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b | 6.1, 6.2, 6.5, 1.3 (soporte) | [x] Hecha |
 | T17 | `reduceMotionProvider` y obreros quietos en la pose a | 8.2 | [x] Hecha |
 | T18 | `TruckComponent`: camión desde la derecha, por el pasto | 2.6, 2.1 (soporte: caja) | [x] Hecha |
-| T19 | `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa | 2.4, 6.3 (soporte), 2.1 (soporte: inicio junto a las ruedas) | [ ] Pendiente |
+| T19 | `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa | 2.4, 6.3 (soporte), 2.1 (soporte: inicio junto a las ruedas) | [x] Hecha |
 | T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
 | T21 | `ConstructionSequence`: avance completo | 2.1, 2.2, 2.3, 2.5, 6.3 (soporte), 6.4, 7.3 (soporte), 9.2 (soporte) | [ ] Pendiente |
 | T22 | `ConstructionSequence`: corrección sin camión | 4.1, 4.2, 4.3 | [ ] Pendiente |
@@ -858,7 +858,19 @@ En los criterios, "zona a cubrir" con `coverHeight` H y `coverCrane` c son: los 
 
 **Decision log:**
 
+- 2026-12-20 — Semillas: `_cloudSeed` 19 para la nube del pico y `_wheelSeed` 7 para el polvo de las ruedas, separadas para que cambiar una no mueva la otra. La semilla decide por círculo el corrimiento, el tamaño base, cuánto sube y el tono; `spread` solo escala y sube esos mismos círculos, así el pico y la disipación comparten cantidad, orden y tonos.
+- 2026-12-20 — Filas del pico: cuatro columnas en x −48, −16, 16 y 48; la fila del suelo en y −4, la más alta 16 px por debajo del borde de arriba de la zona y las del medio repartidas parejo con 40 px de separación como máximo; más dos círculos en y 16 (x ±16) para la esquina delantera del rombo. Corrimiento de hasta ±3 px en x y ±2 px en y: el punto más lejano a un centro queda a lo sumo a hypot(19, 22) = 29,1 px, menos que el radio mínimo (30). Son 10 círculos en los estados bajos sin grúa y 18 con grúa.
+- 2026-12-20 — Con grúa la zona llega a `max(coverHeight, 135,5)` (el borde de arriba de `craneExtent`), así que en `foundations` ↔ `structure` la nube es más alta que el edificio. Es lo que pide el criterio 6.3.
+- 2026-12-20 — Tonos: cada fila mezcla los cuatro con la semilla, así siempre están todos. Se dibuja de arriba hacia abajo: las filas de adelante tapan a las de atrás.
+- 2026-12-20 — Crecimiento lineal: Ø = mínimo de la fase (11, 60 o 70) + hasta 4 px según la semilla + 4 px × `spread`. Subida al disiparse: entre 7,5 y 10,5 px por círculo, con `spread × (2 − spread)` (rápida al principio y lenta al final). Entre el final del pico y el inicio de la disipación el Ø salta 6 px, por los rangos del design-system (60–68 y 70–78).
+- 2026-12-20 — Polvo de las ruedas: 5 círculos sobre el costado visible del camión, en `u` = 2,6 ± 0,1 y `v` cada 0,25 tile alrededor de 0,55 (± 0,05).
+- 2026-12-20 — Rendimiento: el componente arma cada reparto con semilla una sola vez; `apply` calcula los círculos del cuadro y `render` solo los dibuja, con un `Paint` por tono.
+- 2026-12-20 — El `SpyCanvas` ahora registra `drawCircle` con bounds `Rect.fromCircle`. Como en T18, los tests montan con `GameWidget` y `tester.runAsync(game.ready)` en lugar de `game.ensureAdd`.
+- 2026-12-20 — Revisión visual del pico en `upperFloors` → `roofAndGlass`: se lee como una nube y tapa parcela, edificio y grúa; donde hay un solo círculo queda una silueta muy tenue, por la opacidad 0,94.
+
 **Outcome:**
+
+Hecha. `lib/game/building/dust_cloud_component.dart` (`dustCoverHeight`, `dustCoversCrane`, `DustCircle`, `dustCircles`, `DustCloudComponent` con `apply`); 4 tokens de Polvo en `SceneColors`, todos alias. Tests: `dust_cloud_component_test.dart` (15). `flutter analyze` sin issues; 665 tests pasan.
 
 ## T20 — `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas
 

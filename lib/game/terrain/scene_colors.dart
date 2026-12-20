@@ -121,6 +121,13 @@ abstract final class SceneColors {
   static const truckWheelShadow = workerPantsShadow;
   static const truckRim = cream;
 
+  // Dust cloud: two light and two shadow tones, shared with the fence and
+  // the soil.
+  static const dustLight = cream;
+  static const dustLightAlt = fenceShadow;
+  static const dustShadow = soilStripe;
+  static const dustShadowAlt = soil;
+
   // Vegetation, rock and flowers.
   static const treeLight = Color(0xFF7CC672);
   static const tree = Color(0xFF5FAE5C);
