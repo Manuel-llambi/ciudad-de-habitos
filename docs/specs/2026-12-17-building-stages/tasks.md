@@ -65,7 +65,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.1, 7.2, 3.2 / 7.3 / 7.4 (regresión) | [x] Hecha |
 | T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3, 3.4 (soporte) | [x] Hecha |
 | T27 | Eliminada: fusionada en T25 (sus casos no tenían fase roja propia) | — | Eliminada |
-| T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" (antes de T31–T37) | 8.1, 8.3, 3.5 (reducida) | [ ] Pendiente |
+| T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" (antes de T31–T37) | 8.1, 8.3, 3.5 (reducida) | [x] Hecha |
 | T29 | `ReduceMotionSync` en `CityApp` (después de T31–T37) | 8.1, 8.2, 8.3 (soporte) | [ ] Pendiente |
 | T30 | Verificación manual en el A55 | 9.1, 9.2 (en el dispositivo: 1.1, 1.2, 1.5, 2.1–2.10, 3.1–3.3, 3.5, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3) | [ ] Pendiente |
 | T31 | `truckRouteFor`: borde más cercano, carril, aparición, vista y tiempo de viaje | 2.6, 2.7, 2.8, 2.9 (soporte: `view` y `mirrored`), 2.1 (soporte: V) | [ ] Pendiente |
@@ -1195,7 +1195,14 @@ Tests en `test/game/plot/habit_site_component_test.dart`, grupo `reduce motion` 
 
 **Decision log:**
 
+- 2026-12-21 — La expresión `ref.read(reduceMotionProvider) ? SequenceStyle.reduced : SequenceStyle.full` quedó en un método privado `_style()` que usan los dos puntos (creación y `_playChange`), para no repetirla. Se lee al crear cada secuencia, como pide la tarea.
+- 2026-12-21 — Para que el grupo `reduce motion` use el armado de T25, `now`, `habitWith` y el `pumpSaved(tester, days)` del grupo `stage changes` subieron al nivel de `main`; el último se llama ahora `pumpSite` (el grupo `reduce motion` ya tenía su propio `pumpSaved`). Los tests de `stage changes` no cambiaron de expectativas, solo el nombre del ayudante.
+- 2026-12-21 — Rojo: con el código de T25–T26 fallaron 6 de los 7 tests nuevos por la razón esperada (aparece el `TruckComponent` de la secuencia `full`, o la secuencia o el confeti siguen montados después del fin reducido). "Encenderlo a mitad del avance mantiene el `full`" pasaba desde antes: con el estilo fijo en `full` es lo que ya ocurre, y queda como guarda.
+- 2026-12-21 — Mutaciones probadas, las dos detectadas: `full` fijo en la creación (falla "8.1 crear el hábito con inicio reducido") y `full` fijo en `_playChange` (fallan 5: avance, corrección, los dos de 8.3 y "apagarlo a mitad del avance mantiene el `reduced`"). "Encenderlo a mitad" no lo rompe ninguna mutación de `HabitSiteComponent`: el estilo lo fija el constructor de `ConstructionSequence` (T21).
+
 **Outcome:**
+
+Hecha. `HabitSiteComponent` crea cada `ConstructionSequence` (inicio y cambios) con `SequenceStyle.reduced` si `reduceMotionProvider` está en `true` al arrancarla, y `full` si no; una secuencia en curso conserva su estilo. Tests: 7 nuevos en el grupo `reduce motion` de `habit_site_component_test.dart` (avance, corrección, inicio, confeti reducido, duración de 1,65 s y estilo fijado al arrancar en los dos sentidos). `flutter analyze` sin issues; 726 tests pasan.
 
 ## T29 — `ReduceMotionSync` en `CityApp`
 

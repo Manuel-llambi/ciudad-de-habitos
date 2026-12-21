@@ -17,7 +17,7 @@ import '../motion/reduce_motion_provider.dart';
 /// start on it; when it mounts with a saved habit it adds that habit's
 /// building, with no sequence. Every later change of the habit plays its
 /// sequence on that same building. It passes "reduce motion" on to that
-/// building.
+/// building and to every sequence it starts.
 class HabitSiteComponent extends Component
     with HasGameReference<CityGame>, RiverpodComponentMixin {
   BuildingComponent? _building;
@@ -42,7 +42,7 @@ class HabitSiteComponent extends Component
             building: _building!,
             kind: StageTransition.start,
             to: habit.stage,
-            style: SequenceStyle.full,
+            style: _style(),
           );
           game.world.add(sequence);
         } else if (habit != null && _building != null) {
@@ -92,8 +92,14 @@ class HabitSiteComponent extends Component
       building: building,
       kind: kind,
       to: habit.stage,
-      style: SequenceStyle.full,
+      style: _style(),
     );
     game.world.add(sequence);
   }
+
+  /// The style of a sequence starting now. It is read once, when the
+  /// sequence is created: a running one keeps its style.
+  SequenceStyle _style() => ref.read(reduceMotionProvider)
+      ? SequenceStyle.reduced
+      : SequenceStyle.full;
 }
