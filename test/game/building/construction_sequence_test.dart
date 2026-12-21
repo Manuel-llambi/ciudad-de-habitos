@@ -220,6 +220,45 @@ void main() {
       expect(truck.position.y, closeTo(control.position.y, 0.01));
     });
 
+    testWidgets('2.4 the dust follows the truck of its route', (tester) async {
+      final scene = await mountSequence(
+        tester,
+        kind: StageTransition.advance,
+        from: BuildingStage.structure,
+        to: BuildingStage.lowerFloors,
+        plot: const Plot(12, 3),
+      );
+      scene.step();
+      expect(scene.dust.route, scene.sequence.route);
+
+      // Without a truck, the dust has no route.
+      for (final (kind, from, to, style) in [
+        (
+          StageTransition.correction,
+          BuildingStage.lowerFloors,
+          BuildingStage.structure,
+          SequenceStyle.full,
+        ),
+        (
+          StageTransition.advance,
+          BuildingStage.structure,
+          BuildingStage.lowerFloors,
+          SequenceStyle.reduced,
+        ),
+      ]) {
+        final other = await mountSequence(
+          tester,
+          kind: kind,
+          from: from,
+          to: to,
+          style: style,
+        );
+        other.step();
+        expect(other.inWorld<TruckComponent>(), isEmpty, reason: '$kind');
+        expect(other.dust.route, isNull, reason: '$kind $style');
+      }
+    });
+
     testWidgets('2.1 the dust follows the timeline', (tester) async {
       final scene = await mountAdvance(tester);
       Iterable<Shape> circles() =>

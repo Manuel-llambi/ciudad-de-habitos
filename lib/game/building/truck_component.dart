@@ -12,10 +12,6 @@ import '../terrain/scene_colors.dart';
 import 'stages/stage_shapes.dart';
 import 'truck_route.dart';
 
-/// Center of the truck footprint at progress 1: parked on the grass beside
-/// the front-right side of the plot (`u = 2`).
-const truckParkedUV = Offset(2.3, 0.55);
-
 /// A point of the truck at footprint offset `(du, dv)` (tiles, from the
 /// footprint center) and [h] px above the ground.
 Offset _p(double du, double dv, [double h = 0]) =>

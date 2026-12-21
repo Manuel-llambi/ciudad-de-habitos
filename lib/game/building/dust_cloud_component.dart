@@ -15,7 +15,7 @@ import 'crane_component.dart';
 import 'sequence_timeline.dart';
 import 'stages/paint_stage.dart';
 import 'stages/stage_shapes.dart';
-import 'truck_component.dart';
+import 'truck_route.dart';
 
 /// Pixels above the plot diamond center the dust hides between [from] and
 /// [to]: the taller of both stages. No building ([from] null) counts 0.
@@ -53,17 +53,20 @@ class DustCircle {
 
 /// The circles of the cloud at [spread] (0 to 1) of [phase], from back to
 /// front. The peak hides the plot, [coverHeight] px above its center and,
-/// with [coverCrane], the whole crane.
+/// with [coverCrane], the whole crane. With the [route] of the sequence's
+/// truck, the dust rises beside its wheels and the peak also hides it
+/// parked; without one (no truck) nothing rises.
 List<DustCircle> dustCircles(
   DustPhase phase,
   double spread, {
   required double coverHeight,
   required bool coverCrane,
+  TruckRoute? route,
 }) => switch (phase) {
   DustPhase.none => const [],
-  DustPhase.rising => _circlesAt(_wheelPuffs(), phase, spread),
+  DustPhase.rising => _circlesAt(_wheelPuffs(route), phase, spread),
   DustPhase.peak || DustPhase.fading => _circlesAt(
-    _cloudPuffs(coverHeight, coverCrane),
+    _cloudPuffs(coverHeight, coverCrane, route),
     phase,
     spread,
   ),
@@ -74,6 +77,7 @@ typedef _Puff = ({Offset center, double size, double rise, Color color});
 
 const _cloudSeed = 19;
 const _wheelSeed = 7;
+const _truckSeed = 23;
 
 const _tones = [
   SceneColors.dustLight,
@@ -104,9 +108,30 @@ const _frontRowY = 16.0;
 /// How far under the top of the covered zone the highest row is centered.
 const _topInset = 16.0;
 
+// The parked truck seen from the camera. Its 0.5 x 1 tile footprint spans
+// 48 x 24 px along either axis, so every view and mirror fits the same
+// box: 24 px to each side of the footprint center and 12 px above and
+// below it, plus how high it is drawn. The bed raised 18 degrees reaches
+// 32 px above the ground at its highest corner.
+const _truckHalfX = 24.0;
+const _truckHalfY = 12.0;
+const _truckReach = 32.0;
+
+/// The largest gap between the truck circles, in x and in y: the farthest
+/// a point of the box gets from its nearest center is
+/// hypot(24 / 2 + 3, 46 / 2 + 2) = 29.2 px, under the smallest peak radius
+/// (30), jitter included.
+const _truckGapX = 24.0;
+const _truckGapY = 46.0;
+
 /// The circles that stay the same from the peak to the end of the fade:
-/// rows of four from the top down to the ground, then the front corner.
-List<_Puff> _cloudPuffs(double coverHeight, bool coverCrane) {
+/// rows of four from the top down to the ground, then the front corner,
+/// and then, with a [route], the circles over the parked truck.
+List<_Puff> _cloudPuffs(
+  double coverHeight,
+  bool coverCrane,
+  TruckRoute? route,
+) {
   final top = coverCrane
       ? math.max(coverHeight, -craneExtent.top)
       : coverHeight;
@@ -121,6 +146,32 @@ List<_Puff> _cloudPuffs(double coverHeight, bool coverCrane) {
         gaps == 0 ? _groundRowY : lerpDouble(_groundRowY, topRowY, row / gaps)!,
       ),
     ..._rowPuffs(random, const [-16, 16], _frontRowY),
+    if (route != null) ..._truckPuffs(route),
+  ];
+}
+
+/// A grid of circles over the box of the truck parked at the end of
+/// [route], with its own seed so the rest of the cloud stays put.
+List<_Puff> _truckPuffs(TruckRoute route) {
+  final parked = tile(route.parkedUV.dx, route.parkedUV.dy);
+  final box = Rect.fromLTRB(
+    parked.dx - _truckHalfX,
+    parked.dy - _truckHalfY - _truckReach,
+    parked.dx + _truckHalfX,
+    parked.dy + _truckHalfY,
+  );
+  // Each circle sits at the middle of its cell.
+  List<double> centers(double from, double to, double gap) {
+    final cells = ((to - from) / gap).ceil();
+    final cell = (to - from) / cells;
+    return [for (var i = 0; i < cells; i++) from + cell * (i + 0.5)];
+  }
+
+  final columns = centers(box.left, box.right, _truckGapX);
+  final random = SeededRandom(_truckSeed);
+  return [
+    for (final y in centers(box.top, box.bottom, _truckGapY))
+      ..._rowPuffs(random, columns, y),
   ];
 }
 
@@ -148,22 +199,33 @@ List<_Puff> _rowPuffs(SeededRandom random, List<double> columns, double y) {
   ];
 }
 
-/// Five small circles along the visible side of the parked truck, where its
-/// wheels touch the grass.
-List<_Puff> _wheelPuffs() {
+/// Five small circles along the visible side of the truck parked at the
+/// end of [route], where its wheels touch the grass; none without a truck.
+/// The visible side is the one toward the camera: `+u` when the truck
+/// drives along `v` (north-east and south-west), `+v` when it drives along
+/// `u` (north-west and south-east).
+List<_Puff> _wheelPuffs(TruckRoute? route) {
+  if (route == null) return const [];
+  final alongV = switch (route.edge) {
+    MapEdge.northEast || MapEdge.southWest => true,
+    MapEdge.northWest || MapEdge.southEast => false,
+  };
+  final parked = route.parkedUV;
   final random = SeededRandom(_wheelSeed);
-  return [
-    for (var i = 0; i < 5; i++)
-      (
-        center: tile(
-          truckParkedUV.dx + 0.3 + _between(random, -0.1, 0.1),
-          truckParkedUV.dy + (i - 2) * 0.25 + _between(random, -0.05, 0.05),
-        ),
-        size: random.nextDouble(),
-        rise: 0,
-        color: _tones[i % _tones.length],
-      ),
-  ];
+  final puffs = <_Puff>[];
+  for (var i = 0; i < 5; i++) {
+    final across = 0.3 + _between(random, -0.1, 0.1);
+    final along = (i - 2) * 0.25 + _between(random, -0.05, 0.05);
+    puffs.add((
+      center: alongV
+          ? tile(parked.dx + across, parked.dy + along)
+          : tile(parked.dx + along, parked.dy + across),
+      size: random.nextDouble(),
+      rise: 0,
+      color: _tones[i % _tones.length],
+    ));
+  }
+  return puffs;
 }
 
 double _between(SeededRandom random, double min, double max) =>
@@ -187,13 +249,15 @@ List<DustCircle> _circlesAt(List<_Puff> puffs, DustPhase phase, double spread) {
   ];
 }
 
-/// The dust cloud that hides the stage change. It only draws the frame it
-/// is given: the sequence sets its priority, adds and removes it.
+/// The dust cloud that hides the stage change, following the truck of
+/// [route] when the sequence has one. It only draws the frame it is given:
+/// the sequence sets its priority, adds and removes it.
 class DustCloudComponent extends PositionComponent {
   DustCloudComponent({
     required this.plot,
     required BuildingStage? from,
     required BuildingStage to,
+    this.route,
   }) : coverHeight = dustCoverHeight(from, to),
        coverCrane = dustCoversCrane(from, to) {
     final center = tileToWorld(
@@ -204,6 +268,10 @@ class DustCloudComponent extends PositionComponent {
 
   final Plot plot;
 
+  /// The way of the sequence's truck; null when there is no truck.
+  @visibleForTesting
+  final TruckRoute? route;
+
   @visibleForTesting
   final double coverHeight;
 
@@ -212,8 +280,8 @@ class DustCloudComponent extends PositionComponent {
 
   // The seeded layouts never change: they are built once per cloud, and
   // each frame only moves and scales them.
-  late final _wheels = _wheelPuffs();
-  late final _cloud = _cloudPuffs(coverHeight, coverCrane);
+  late final _wheels = _wheelPuffs(route);
+  late final _cloud = _cloudPuffs(coverHeight, coverCrane, route);
 
   /// One paint per tone, shared by its circles.
   final _paints = {for (final tone in _tones) tone: fill(tone)};

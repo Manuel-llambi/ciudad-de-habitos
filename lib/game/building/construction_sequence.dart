@@ -58,11 +58,18 @@ class ConstructionSequence extends Component {
     }
     // The correction and the reduced style have no truck in any frame.
     final first = sequenceFrame(kind, style, 0, travel: route.travelTime);
-    if (first.truckProgress != null) {
+    final hasTruck = first.truckProgress != null;
+    if (hasTruck) {
       _truck = _bring(TruckComponent(plot: building.plot, route: route), 1);
     }
+    // The dust follows the truck, when there is one.
     _dust = _bring(
-      DustCloudComponent(plot: building.plot, from: from, to: to),
+      DustCloudComponent(
+        plot: building.plot,
+        from: from,
+        to: to,
+        route: hasTruck ? route : null,
+      ),
       2,
     );
   }
