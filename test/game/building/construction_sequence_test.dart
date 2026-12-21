@@ -29,7 +29,7 @@ double lengthOf(StageTransition kind) =>
 
 /// A building that records the stages it is asked to show.
 class SpyBuilding extends BuildingComponent {
-  SpyBuilding({super.stage}) : super(plot: plot);
+  SpyBuilding({super.stage, super.plot = const Plot(7, 7)});
 
   final shown = <BuildingStage?>[];
 
@@ -89,12 +89,13 @@ Future<Scene> mountSequence(
   required BuildingStage? from,
   required BuildingStage to,
   SequenceStyle style = SequenceStyle.full,
+  Plot plot = const Plot(7, 7),
 }) async {
   final game = FlameGame();
   await tester.pumpWidget(GameWidget(game: game));
   await tester.runAsync(() => game.loaded);
   game.pauseEngine();
-  final building = SpyBuilding(stage: from);
+  final building = SpyBuilding(stage: from, plot: plot);
   game.world.add(building);
   await tester.runAsync(game.ready);
   final sequence = ConstructionSequence(
@@ -161,7 +162,7 @@ void main() {
 
     testWidgets('2.1 the truck follows the timeline', (tester) async {
       final scene = await mountAdvance(tester);
-      final control = TruckComponent(plot: plot);
+      final control = TruckComponent(plot: plot, route: scene.sequence.route);
 
       for (final seconds in [0.5, travel]) {
         scene.playPast(seconds);
@@ -182,6 +183,41 @@ void main() {
       control.apply(1, 0);
       expect(scene.truck.position.x, closeTo(control.position.x, 0.01));
       expect(scene.truck.position.y, closeTo(control.position.y, 0.01));
+    });
+
+    testWidgets('2.6 / 2.9 the truck drives the route of its plot', (
+      tester,
+    ) async {
+      const southEast = Plot(12, 3);
+      final scene = await mountSequence(
+        tester,
+        kind: StageTransition.advance,
+        from: BuildingStage.structure,
+        to: BuildingStage.lowerFloors,
+        plot: southEast,
+      );
+      final route = scene.sequence.route;
+      final travel = route.travelTime;
+      final control = TruckComponent(plot: southEast, route: route);
+
+      scene.step();
+      final truck = scene.truck;
+      expect(truck.route, route);
+      final frame = sequenceFrame(
+        StageTransition.advance,
+        SequenceStyle.full,
+        0.01,
+        travel: travel,
+      );
+      control.apply(frame.truckProgress!, frame.truckBedTilt);
+      expect(truck.position.x, closeTo(control.position.x, 0.01));
+      expect(truck.position.y, closeTo(control.position.y, 0.01));
+
+      // Parked in the step that crosses V.
+      scene.playPast(travel);
+      control.apply(1, 0);
+      expect(truck.position.x, closeTo(control.position.x, 0.01));
+      expect(truck.position.y, closeTo(control.position.y, 0.01));
     });
 
     testWidgets('2.1 the dust follows the timeline', (tester) async {

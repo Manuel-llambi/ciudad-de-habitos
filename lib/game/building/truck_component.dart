@@ -10,20 +10,11 @@ import '../iso/iso_projection.dart';
 import '../map_config.dart';
 import '../terrain/scene_colors.dart';
 import 'stages/stage_shapes.dart';
-
-/// Center of the truck footprint at progress 0: off the plot, up and to
-/// the right of its right corner (plot `(u, v)`, 0 to 2 per axis).
-const truckStartUV = Offset(2.3, -0.9);
+import 'truck_route.dart';
 
 /// Center of the truck footprint at progress 1: parked on the grass beside
 /// the front-right side of the plot (`u = 2`).
 const truckParkedUV = Offset(2.3, 0.55);
-
-/// Center of the truck footprint at [progress], on the straight line from
-/// [truckStartUV] (0) to [truckParkedUV] (1). It leaves backwards on the
-/// same line when the sequence lowers [progress].
-Offset truckUVAt(double progress) =>
-    Offset.lerp(truckStartUV, truckParkedUV, progress)!;
 
 /// A point of the truck at footprint offset `(du, dv)` (tiles, from the
 /// footprint center) and [h] px above the ground.
@@ -302,41 +293,69 @@ void paintTruckBackBed(Canvas canvas) {
     );
 }
 
-/// The dump truck of the advance sequence. It only draws the frame it is
-/// given: the sequence sets its priority, adds and removes it.
+/// The dump truck of the advance sequence. It drives the [route] of its
+/// [plot] and draws the route's view, mirrored when the route says so. It
+/// only draws the frame it is given: the sequence sets its priority, adds
+/// and removes it.
 class TruckComponent extends PositionComponent {
-  TruckComponent({required this.plot}) {
+  TruckComponent({required this.plot, required this.route})
+    : _bed = _BedComponent(route.view),
+      // The mirror is the component's scale, so it flips the bed child
+      // too, around [position].
+      super(scale: route.mirrored ? Vector2(-1, 1) : null) {
     add(_bed);
     apply(0, 0);
   }
 
   final Plot plot;
-  final _bed = _BedComponent();
+  final TruckRoute route;
+  final _BedComponent _bed;
 
   @visibleForTesting
   PositionComponent get bed => _bed;
 
-  /// Puts the truck at [progress] of its path (0 off the plot, 1 parked)
-  /// with the bed raised [bedTilt] degrees. A positive (clockwise) angle
-  /// lifts the cab end of the bed, which points down and to the left.
+  /// Puts the truck at [progress] of its route (0 at its spawn point, 1
+  /// parked) with the bed raised [bedTilt] degrees. The angle lifts the cab
+  /// end of the bed: clockwise in the front view (the cab is to the left of
+  /// the hinge), counterclockwise in the back view (it is to the right).
+  /// The mirror keeps the sign: it flips the lifted bed, still lifted.
   void apply(double progress, double bedTilt) {
-    _bed.angle = bedTilt * math.pi / 180;
+    final lift = switch (route.view) {
+      TruckView.front => 1,
+      TruckView.back => -1,
+    };
+    _bed.angle = lift * bedTilt * math.pi / 180;
     final center = tileToWorld(
       Point(plot.x + MapConfig.plotSize / 2, plot.y + MapConfig.plotSize / 2),
     );
-    final uv = truckUVAt(progress);
+    final uv = Offset.lerp(route.spawnUV, route.parkedUV, progress)!;
     final offset = tile(uv.dx, uv.dy);
     position.setValues(center.x + offset.dx, center.y + offset.dy);
   }
 
   @override
-  void render(Canvas canvas) => paintTruckBody(canvas);
+  void render(Canvas canvas) => switch (route.view) {
+    TruckView.front => paintTruckBody(canvas),
+    TruckView.back => paintTruckBackBody(canvas),
+  };
 }
 
 class _BedComponent extends PositionComponent {
-  _BedComponent()
-    : super(position: Vector2(truckBedHinge.dx, truckBedHinge.dy));
+  _BedComponent(this.view) : super(position: _hinge(view));
+
+  final TruckView view;
+
+  static Vector2 _hinge(TruckView view) {
+    final hinge = switch (view) {
+      TruckView.front => truckBedHinge,
+      TruckView.back => truckBackBedHinge,
+    };
+    return Vector2(hinge.dx, hinge.dy);
+  }
 
   @override
-  void render(Canvas canvas) => paintTruckBed(canvas);
+  void render(Canvas canvas) => switch (view) {
+    TruckView.front => paintTruckBed(canvas),
+    TruckView.back => paintTruckBackBed(canvas),
+  };
 }

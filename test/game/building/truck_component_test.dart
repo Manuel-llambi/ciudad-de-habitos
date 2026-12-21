@@ -5,36 +5,14 @@ import 'dart:ui';
 
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/game/building/truck_component.dart';
+import 'package:ciudad_de_habitos/game/building/truck_route.dart';
 import 'package:ciudad_de_habitos/game/iso/iso_projection.dart';
 import 'package:ciudad_de_habitos/game/terrain/scene_colors.dart';
+import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'stages/spy_canvas.dart';
-
-/// The 4 `(u, v)` corners of the 0.5 x 1 tile truck footprint at
-/// [progress].
-List<Offset> footprintAt(double progress) {
-  final c = truckUVAt(progress);
-  return [
-    for (final du in [-0.25, 0.25])
-      for (final dv in [-0.5, 0.5]) Offset(c.dx + du, c.dy + dv),
-  ];
-}
-
-/// Projected x of a plot `(u, v)` point, relative to the diamond center.
-double projectedX(Offset uv) => (uv.dx - uv.dy) * 32;
-
-/// Whether the footprint overlaps the plot diamond (u and v in [0, 2]).
-bool stepsOnPlot(List<Offset> corners) {
-  final us = corners.map((c) => c.dx);
-  final vs = corners.map((c) => c.dy);
-  final uMin = us.reduce((a, b) => a < b ? a : b);
-  final uMax = us.reduce((a, b) => a > b ? a : b);
-  final vMin = vs.reduce((a, b) => a < b ? a : b);
-  final vMax = vs.reduce((a, b) => a > b ? a : b);
-  return uMin < 2 && uMax > 0 && vMin < 2 && vMax > 0;
-}
 
 /// Bounds of the bed drawn by [paint] rotated [degrees] (Flame's clockwise
 /// angle) around its origin and moved to its [hinge].
@@ -177,122 +155,247 @@ void main() {
       }
     });
   });
-
-  group('path', () {
-    test('2.6 starts off the plot, right of its right corner', () {
-      for (final c in footprintAt(0)) {
-        expect(c.dx > 2 || c.dy < 0, isTrue, reason: '$c');
-        expect(projectedX(c), greaterThan(64), reason: '$c');
-      }
-      expect(truckUVAt(0), truckStartUV);
-    });
-
-    test('2.6 parks beside the right side of the plot', () {
-      final corners = footprintAt(1);
-      for (final c in corners) {
-        expect(c.dx, greaterThanOrEqualTo(2), reason: '$c');
-        expect(c.dy, inInclusiveRange(0, 2), reason: '$c');
-      }
-      final uMin = corners.map((c) => c.dx).reduce((a, b) => a < b ? a : b);
-      expect(uMin, lessThanOrEqualTo(2.25));
-      expect(truckUVAt(1), truckParkedUV);
-    });
-
-    test('2.6 a straight line over the grass, inside the map', () {
-      const plot = Plot(7, 7);
-      double? lastV;
-      for (var i = 0; i <= 20; i++) {
-        final p = i * 0.05;
-        final uv = truckUVAt(p);
-        expect(uv.dx, truckUVAt(0).dx, reason: '$p');
-        if (lastV != null) expect(uv.dy, greaterThan(lastV), reason: '$p');
-        lastV = uv.dy;
-        final corners = footprintAt(p);
-        expect(stepsOnPlot(corners), isFalse, reason: '$p');
-        for (final c in corners) {
-          expect(plot.x + c.dx, inInclusiveRange(0, 16), reason: '$p $c');
-          expect(plot.y + c.dy, inInclusiveRange(0, 16), reason: '$p $c');
-        }
-      }
-    });
-  });
 }
 
-Future<TruckComponent> mountTruck(WidgetTester tester) async {
+/// One plot per combination of view and mirror (T31's edge table).
+const frontPlot = Plot(7, 7); // north-east: front
+const frontMirroredPlot = Plot(3, 10); // north-west: front, mirrored
+const backMirroredPlot = Plot(12, 3); // south-east: back, mirrored
+const backPlot = Plot(9, 12); // south-west: back
+const plots = [frontPlot, frontMirroredPlot, backMirroredPlot, backPlot];
+
+Future<TruckComponent> mountTruck(
+  WidgetTester tester,
+  Plot plot, {
+  TruckRoute? route,
+}) async {
   final game = FlameGame();
   await tester.pumpWidget(GameWidget(game: game));
   await tester.runAsync(() => game.loaded);
-  final truck = TruckComponent(plot: const Plot(7, 7));
+  final truck = TruckComponent(plot: plot, route: route ?? truckRouteFor(plot));
   game.add(truck);
   await tester.runAsync(game.ready);
   return truck;
 }
 
-/// World position of the truck at [progress] with `Plot(7, 7)`: the plot
-/// diamond center plus the projection of [truckUVAt].
-Vector2 expectedPosition(double progress) {
-  final center = tileToWorld(const Point(8.0, 8.0));
-  final uv = truckUVAt(progress);
+/// [route] with the same way and view, without the mirror.
+TruckRoute unmirrored(TruckRoute route) => TruckRoute(
+  edge: route.edge,
+  spawnUV: route.spawnUV,
+  parkedUV: route.parkedUV,
+  view: route.view,
+  mirrored: false,
+);
+
+/// World position of the truck of [plot] at [progress]: the plot diamond
+/// center plus the projection of the point at [progress] of its route.
+Vector2 expectedPosition(Plot plot, double progress) {
+  final center = tileToWorld(Point(plot.x + 1.0, plot.y + 1.0));
+  final route = truckRouteFor(plot);
+  final uv = Offset.lerp(route.spawnUV, route.parkedUV, progress)!;
   return Vector2(
     center.x + (uv.dx - uv.dy) * 32,
     center.y + (uv.dx + uv.dy) * 16 - 32,
   );
 }
 
-void expectPosition(Vector2 actual, Vector2 expected) {
-  expect(actual.x, closeTo(expected.x, 1e-9));
-  expect(actual.y, closeTo(expected.y, 1e-9));
+void expectPosition(Vector2 actual, Vector2 expected, [String? reason]) {
+  expect(actual.x, closeTo(expected.x, 1e-9), reason: reason);
+  expect(actual.y, closeTo(expected.y, 1e-9), reason: reason);
+}
+
+/// Tolerance for points measured through Flame's transforms: its `Vector2`
+/// and `Matrix4` are float32, about 3e-5 px apart around x = 300 (a wrong
+/// mirror or bed angle moves points by whole px).
+const drawnTolerance = 1e-3;
+
+/// The 4 corners of every bounds drawn by [paint], in its own coordinates.
+List<Offset> localCorners(void Function(Canvas) paint) => [
+  for (final s in spyOf(paint).shapes)
+    for (final c in [
+      s.bounds!.topLeft,
+      s.bounds!.topRight,
+      s.bounds!.bottomLeft,
+      s.bounds!.bottomRight,
+    ])
+      c,
+];
+
+/// Where [component] draws its own corners in the world: through its
+/// transform and its parents' (the mirror and the bed angle included).
+List<Offset> drawnCorners(PositionComponent component) => [
+  for (final c in localCorners(component.render))
+    component.absolutePositionOf(Vector2(c.dx, c.dy)).toOffset(),
+];
+
+/// Index of the bed corner farthest from its hinge (the cab end).
+int farFromHinge(TruckComponent truck) {
+  final corners = localCorners(truck.bed.render);
+  var far = (index: 0, distance: -1.0);
+  for (var i = 0; i < corners.length; i++) {
+    final d = corners[i].distance;
+    if (d > far.distance) far = (index: i, distance: d);
+  }
+  return far.index;
 }
 
 void componentTests() {
-  testWidgets('2.6 follows the path and leaves the way it came', (
-    tester,
-  ) async {
-    final truck = await mountTruck(tester);
-    expectPosition(truck.position, expectedPosition(0));
-    for (final p in [0.0, 0.5, 1.0]) {
-      truck.apply(p, 0);
-      expectPosition(truck.position, expectedPosition(p));
-    }
-    truck
-      ..apply(1, 18)
-      ..apply(0.4, 0);
-    final leaving = truck.position.clone();
-    final fresh = await mountTruck(tester);
-    fresh.apply(0.4, 0);
-    expectPosition(leaving, fresh.position);
+  test('the four plots cover every view and mirror', () {
+    final routes = plots.map(truckRouteFor).toList();
+    expect(
+      [for (final r in routes) (r.view, r.mirrored)],
+      [
+        (TruckView.front, false),
+        (TruckView.front, true),
+        (TruckView.back, true),
+        (TruckView.back, false),
+      ],
+    );
   });
 
-  testWidgets('2.1 the bed tilts 18 degrees around its hinge, not the cab', (
+  testWidgets('2.6 / 2.8 appears at the spawn point of its route', (
     tester,
   ) async {
-    final truck = await mountTruck(tester);
-    expect(truck.bed.position, Vector2(truckBedHinge.dx, truckBedHinge.dy));
-    truck.apply(1, 0);
-    final hinge = truck.bed.absolutePositionOf(Vector2.zero());
-    truck.apply(1, 18);
-    expect(truck.bed.angle.abs(), closeTo(18 * math.pi / 180, 1e-9));
-    expect(truck.angle, 0);
-    final after = truck.bed.absolutePositionOf(Vector2.zero());
-    expect(after.x, closeTo(hinge.x, 1e-9));
-    expect(after.y, closeTo(hinge.y, 1e-9));
-    truck.apply(1, 0);
-    expect(truck.bed.angle, 0);
+    for (final plot in plots) {
+      final truck = await mountTruck(tester, plot);
+      expect(truck.route, truckRouteFor(plot));
+      expectPosition(truck.position, expectedPosition(plot, 0), '$plot');
+    }
   });
 
-  testWidgets('2.1 the far end of the bed (the cab side) goes up', (
+  testWidgets('2.7 a straight line, the same way in and out', (tester) async {
+    for (final plot in plots) {
+      final truck = await mountTruck(tester, plot);
+      for (final p in [0.0, 0.25, 0.5, 1.0]) {
+        truck.apply(p, 0);
+        expectPosition(truck.position, expectedPosition(plot, p), '$plot $p');
+      }
+      truck
+        ..apply(1, 18)
+        ..apply(0.4, 0);
+      final leaving = truck.position.clone();
+      final fresh = await mountTruck(tester, plot);
+      fresh.apply(0.4, 0);
+      expectPosition(leaving, fresh.position, '$plot');
+    }
+  });
+
+  testWidgets('2.9 draws the view of its route', (tester) async {
+    for (final plot in plots) {
+      final truck = await mountTruck(tester, plot);
+      final front = truckRouteFor(plot).view == TruckView.front;
+      expectSameCalls(
+        callsOf(truck.render),
+        callsOf(front ? paintTruckBody : paintTruckBackBody),
+      );
+      expectSameCalls(
+        callsOf(truck.bed.render),
+        callsOf(front ? paintTruckBed : paintTruckBackBed),
+      );
+      final hinge = front ? truckBedHinge : truckBackBedHinge;
+      expect(truck.bed.position, Vector2(hinge.dx, hinge.dy), reason: '$plot');
+    }
+  });
+
+  testWidgets('2.9 mirrored routes draw the mirror of the plain truck', (
     tester,
   ) async {
-    final truck = await mountTruck(tester);
-    truck.apply(1, 18);
-    final flat = bedCorners(paintTruckBed, truckBedHinge, 0);
-    final tilted = bedCorners(paintTruckBed, truckBedHinge, truck.bed.angle);
-    var far = (index: 0, distance: -1.0);
-    for (var i = 0; i < flat.length; i++) {
-      final d = (flat[i] - truckBedHinge).distance;
-      if (d > far.distance) far = (index: i, distance: d);
+    for (final plot in [frontMirroredPlot, backMirroredPlot]) {
+      final mirrored = await mountTruck(tester, plot);
+      final plain = await mountTruck(
+        tester,
+        plot,
+        route: unmirrored(truckRouteFor(plot)),
+      );
+      for (final tilt in [0.0, 18.0]) {
+        mirrored.apply(1, tilt);
+        plain.apply(1, tilt);
+        expect(mirrored.position, plain.position);
+        final x = mirrored.position.x;
+        for (final (drawn, reference) in [
+          (drawnCorners(mirrored), drawnCorners(plain)),
+          (drawnCorners(mirrored.bed), drawnCorners(plain.bed)),
+        ]) {
+          expect(drawn, hasLength(reference.length));
+          for (var i = 0; i < drawn.length; i++) {
+            final reason = '$plot $tilt deg, point $i';
+            expect(
+              drawn[i].dx,
+              closeTo(2 * x - reference[i].dx, drawnTolerance),
+              reason: reason,
+            );
+            expect(
+              drawn[i].dy,
+              closeTo(reference[i].dy, drawnTolerance),
+              reason: reason,
+            );
+          }
+        }
+      }
     }
-    expect(tilted[far.index].dy, lessThan(flat[far.index].dy));
+  });
+
+  testWidgets('2.9 the other routes are not mirrored', (tester) async {
+    for (final plot in [frontPlot, backPlot]) {
+      final truck = await mountTruck(tester, plot);
+      truck.apply(1, 0);
+      final local = localCorners(truck.render);
+      final drawn = drawnCorners(truck);
+      for (var i = 0; i < local.length; i++) {
+        final expected = truck.position.toOffset() + local[i];
+        expect(
+          drawn[i].dx,
+          closeTo(expected.dx, drawnTolerance),
+          reason: '$plot $i',
+        );
+        expect(
+          drawn[i].dy,
+          closeTo(expected.dy, drawnTolerance),
+          reason: '$plot $i',
+        );
+      }
+    }
+  });
+
+  testWidgets('2.1 the sign of the bed angle in each view', (tester) async {
+    const tilt = 18 * math.pi / 180;
+    for (final (plot, angle) in [
+      (frontPlot, tilt),
+      (frontMirroredPlot, tilt),
+      (backMirroredPlot, -tilt),
+      (backPlot, -tilt),
+    ]) {
+      final truck = await mountTruck(tester, plot);
+      truck.apply(1, 18);
+      expect(truck.bed.angle, closeTo(angle, 1e-9), reason: '$plot');
+      expect(truck.angle, 0, reason: '$plot');
+      truck.apply(1, 0);
+      expect(truck.bed.angle, 0, reason: '$plot');
+    }
+  });
+
+  testWidgets('2.1 the cab end of the bed goes up on screen, hinge still', (
+    tester,
+  ) async {
+    for (final plot in plots) {
+      final truck = await mountTruck(tester, plot);
+      final far = farFromHinge(truck);
+      Offset hinge() => truck.bed.absolutePositionOf(Vector2.zero()).toOffset();
+
+      truck.apply(1, 0);
+      final flat = drawnCorners(truck.bed);
+      final flatHinge = hinge();
+      truck.apply(1, 18);
+      final up = drawnCorners(truck.bed);
+      expect(up[far].dy, lessThan(flat[far].dy), reason: '$plot');
+      expect(hinge().dx, closeTo(flatHinge.dx, 1e-6), reason: '$plot');
+      expect(hinge().dy, closeTo(flatHinge.dy, 1e-6), reason: '$plot');
+
+      // The opposite sign lowers it: the sign is not indifferent.
+      truck.bed.angle = -truck.bed.angle;
+      final down = drawnCorners(truck.bed);
+      expect(down[far].dy, greaterThan(flat[far].dy), reason: '$plot');
+    }
   });
 }
 
