@@ -741,7 +741,8 @@ void main() {
   group('checkbox flow', () {
     const errorTitle = 'No pudimos guardar los cambios.';
     const errorDescription = 'Probá de nuevo en un rato.';
-    final tapZone = find.byKey(BuildingBadge.tapZoneKey);
+    // The whole DS chip is the tap target.
+    final tapZone = find.byKey(DsCheckboxChip.pillKey);
     final toast = find.byType(DsToast);
     late DateTime now;
     late FakeHabitRepository repo;

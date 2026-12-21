@@ -14,6 +14,7 @@ import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/building_badge.dart';
 import 'package:ciudad_de_habitos/ui/building_badge_layer.dart';
 import 'package:ciudad_de_habitos/ui/toast_provider.dart';
+import 'package:ds_ui/ds_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,7 +80,8 @@ void main() {
   late ProviderContainer container;
 
   final badgeFinder = find.byType(BuildingBadge);
-  final tapZone = find.byKey(BuildingBadge.tapZoneKey);
+  // The whole DS chip is the tap target.
+  final tapZone = find.byKey(DsCheckboxChip.pillKey);
 
   BuildingBadge badge(WidgetTester tester) =>
       tester.widget<BuildingBadge>(badgeFinder);

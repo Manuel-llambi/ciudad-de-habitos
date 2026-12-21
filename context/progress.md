@@ -1,6 +1,6 @@
 # Progreso
 
-**Última actualización:** 2026-12-19
+**Última actualización:** 2026-12-20
 
 ## Estado actual
 
@@ -25,6 +25,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-17: spec de "Estados 1 a 7 del edificio y animación de avance" aprobado (requirements, design y tasks T1–T30 sin T27, `docs/specs/2026-12-17-building-stages/`, rama `feat/building-stages`). Arte de obrero, camión y polvo agregado al DS; encuadre del edificio a 136 px; mensajes de avance e inauguración van a una feature aparte (`decisions.md`, 2026-12-17).
 - 2026-12-18: building-stages T1–T12 hechas (los 8 estados dibujados). Línea de tiempo pura (`transitionFor`, `sequenceFrame` para `full` y `reduced`) y los dibujos de los estados 0 a 3 en `lib/game/building/stages/` (`paintStage`, `stageTopHeight`, piezas compartidas en `stage_shapes.dart`: `isoBox`, `paintFoundationSlab`, `paintFenceBack` / `paintFenceFront`, huella). 544 tests, `flutter analyze` sin problemas. 602 tests tras T12. Cada estado se renderiza a PNG con un test temporal para compararlo con `Etapas de obra@2x.png`.
 - 2026-12-19: building-stages T13–T16 hechas: `BuildingComponent` contenedor con `StagePictureComponent` y `showStage`, rebote desde la base, `CraneComponent` con pluma que gira y `WorkersComponent` (pose a / b cada 0,5 s, del estado 0 al 6). 638 tests, `flutter analyze` sin problemas.
+- 2026-12-20: el badge del edificio pasa a `DsCheckboxChip` de `ds_ui` (rama `feat/ds-checkbox-chip-building-badge`); se borran el pill, la casilla y el "pop" hechos a mano (`decisions.md`, 2026-12-20). 628 tests, `flutter analyze` sin problemas.
 
 ## Decisiones tácticas
 
@@ -50,7 +51,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - `tasks.md` de habit-form: corregir la mención a `flutter_localizations` (T23) y el número T21→T27 del color del mensaje de error (T17).
 - Cambio de horario a medianoche: no verificado en un dispositivo (ver Outcome de T1).
 - Migrar la tipografía de la app a los tokens del DS (`DsFontSize`, `DsLineHeight`, `DsFontWeight`): `AppTextStyles` y el `TextTheme` de `lib/ui/app_theme.dart`. Los colores ya salen de `DsColors` y `app_colors.dart` se borró (2026-12-19).
-- Reemplazar la casilla de cumplido hecha a mano en `BuildingBadge` por la casilla de `ds_ui` cuando el usuario la construya (todos los componentes salen del DS; ver `decisions.md` 2026-12-14). Ajustar los tests del "pop" a la API que tenga.
+- Revisar en el A55 el badge del edificio como `DsCheckboxChip` (sin sombra sobre el mapa, alto 44 en lugar de 56, sin "pop", todo el chip atenuado al deshabilitarse; `decisions.md` 2026-12-20).
 
 - `AppTextStyles` sin `==`: un tema nuevo con valores iguales dispara la transición de `AnimatedTheme` (ver Decision log de T7 de habit-checkbox).
 - Hacer push de la rama `feat/habit-checkbox-t7-t8` y abrir el PR a `main`.
