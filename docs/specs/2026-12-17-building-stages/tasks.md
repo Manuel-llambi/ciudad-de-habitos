@@ -51,7 +51,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5, 2.5 (soporte), 8.3 (soporte) | [x] Hecha |
 | T24 | `ConstructionSequence.finishNow` | 7.1, 7.3 | [x] Hecha |
 | T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.1, 7.2, 3.2 / 7.3 / 7.4 (regresión) | [x] Hecha |
-| T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3, 3.4 (soporte) | [ ] Pendiente |
+| T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3, 3.4 (soporte) | [x] Hecha |
 | T27 | Eliminada: fusionada en T25 (sus casos no tenían fase roja propia) | — | Eliminada |
 | T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" | 8.1, 8.3, 3.5 (reducida) | [ ] Pendiente |
 | T29 | `ReduceMotionSync` en `CityApp` | 8.1, 8.2, 8.3 (soporte) | [ ] Pendiente |
@@ -1134,7 +1134,14 @@ Tests existentes que hoy esperan `plotMarked` justo después de crear y pasan a 
 
 **Decision log:**
 
+- 2026-12-20 — El grupo `start` reutiliza el ayudante `_Site` de T25 (reloj `t` desde la creación). El "inmediatamente, sin `update`" de 5.2 se mira tras el `tester.pump()` que monta el edificio y antes de cualquier `game.update` del test: el edificio carga en un `onLoad` asíncrono y no está en el mundo antes de ese cuadro.
+- 2026-12-20 — Se agregó un test que no pide ningún criterio pero sí la descripción: tildar a 0,5 s del inicio termina el inicio con `finishNow` (`plotMarked` al instante) y arranca un `advance` hacia `excavation`. Es el único que detecta no guardar el inicio en `_sequence`.
+- 2026-12-20 — Agregar la secuencia antes que el edificio no fallaba ningún test: Flame 1.38.2 asigna el `parent` en `add`, así la secuencia encuentra `building.parent` igual. Lo que cambia es el montaje: con el orden correcto la secuencia espera detrás del edificio que carga, y al revés se monta antes que él. 5.1 ahora mira, tras crear y un `game.update(0)` sin `pump`, que no haya más secuencias que edificios en el mundo.
+- 2026-12-20 — Mutaciones probadas, todas detectadas: edificio nacido en `habit.stage` (5.2), secuencia antes del edificio (5.1), inicio sin guardar en `_sequence` (tildar a mitad del inicio) y un guardado fallido que publica y revierte el hábito (los dos 7.2; con la variante que quita el edificio al revertir, la secuencia huérfana revienta en `onMount`). Las líneas nuevas de los 7.2 no se pudieron aislar como las únicas que fallan: cualquier secuencia en un guardado fallido rompe antes una expectativa existente o el montaje.
+
 **Outcome:**
+
+Hecha. Al crear el hábito, `HabitSiteComponent` limpia la parcela, centra la cámara, agrega el edificio vacío (`_addBuilding(Plot, BuildingStage?)` con `null`) y después la `ConstructionSequence` `start` hacia `plotMarked`, guardada en `_sequence`; un cambio posterior parte de ella. Tests: grupo `start` en `habit_site_component_test.dart` (5); "1.2 creating the habit adds one building on its plot" y "1.2 / 2.2: creating the habit shows building and badge" avanzan el inicio completo antes de sus expectativas, y los dos "7.2 a failed save" miran además que no haya secuencia ni camión. `flutter analyze` sin issues; 731 tests pasan.
 
 ## T27 — Eliminada (fusionada en T25)
 

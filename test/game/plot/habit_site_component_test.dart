@@ -121,6 +121,9 @@ void main() {
 
     expect(decorOf(game), hasLength(45));
     expect(game.camera.viewfinder.position, isVectorCloseTo(0, 256));
+    game.update(0);
+    expect(game.world.children.whereType<ConstructionSequence>(), isEmpty);
+    expect(game.world.children.whereType<TruckComponent>(), isEmpty);
   });
 
   group('building', () {
@@ -150,6 +153,11 @@ void main() {
 
       await createHabit(tester);
       await tester.pump();
+      // The whole start, up to the step that crosses 1.9 s.
+      game.update(0);
+      for (var t = 0.0; t < 1.9; t += 0.01) {
+        game.update(0.01);
+      }
 
       expectOneBuildingOnPlot(game);
     });
@@ -186,6 +194,9 @@ void main() {
       await tester.pump();
 
       expect(buildingsOf(game), isEmpty);
+      game.update(0);
+      expect(game.world.children.whereType<ConstructionSequence>(), isEmpty);
+      expect(game.world.children.whereType<TruckComponent>(), isEmpty);
     });
   });
 
@@ -561,6 +572,122 @@ void main() {
       site.playTo(3);
       expect(building.stage, BuildingStage.inaugurated);
       expect(site.habit.stage, BuildingStage.inaugurated);
+      site.expectNoSequencePieces();
+      site.expectSettled();
+    });
+  });
+
+  group('start', () {
+    /// Creates the habit and pumps the frame that mounts its building; [t]
+    /// starts at the creation.
+    Future<_Site> createSite(WidgetTester tester) async {
+      final game = await pumpGame(tester);
+      await createHabit(tester);
+      // The building mounts one frame after its async onLoad completes.
+      await tester.pump();
+      return _Site(game, containerOf(tester));
+    }
+
+    void expectEmpty(BuildingComponent building) {
+      expect(building.stage, isNull);
+      expect(building.stagePicture.stage, isNull);
+      expect(building.crane, isNull);
+      expect(building.workers, isNull);
+    }
+
+    testWidgets('5.1 creating the habit starts the works on its plot', (
+      tester,
+    ) async {
+      final game = await pumpGame(tester);
+      await createHabit(tester);
+      // While the building loads, its sequence waits behind it: the sequence
+      // is never in the world before its building.
+      game.update(0);
+      expect(
+        game.world.children.whereType<ConstructionSequence>().length,
+        lessThanOrEqualTo(
+          game.world.children.whereType<BuildingComponent>().length,
+        ),
+      );
+      await tester.pump();
+      final site = _Site(game, containerOf(tester));
+      game.update(0);
+
+      expect(decorOf(game).where((c) => touchesPlot(c.decor, plot)), isEmpty);
+      // tileToWorld(13, 4), the middle of the plot.
+      expect(game.camera.viewfinder.position, isVectorCloseTo(288, 272));
+      final buildings = site.inWorld<BuildingComponent>();
+      expect(buildings, hasLength(1));
+      expect(buildings.single.plot, plot);
+      final sequences = site.inWorld<ConstructionSequence>();
+      expect(sequences, hasLength(1));
+      expect(sequences.single.kind, StageTransition.start);
+      expect(sequences.single.to, BuildingStage.plotMarked);
+      site.step();
+      expect(site.inWorld<TruckComponent>(), hasLength(1));
+      expect(site.inWorld<DustCloudComponent>(), hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('5.2 the building is empty until the truck unloads', (
+      tester,
+    ) async {
+      final site = await createSite(tester);
+      // Not updated yet by the test.
+      final building = site.game.world.children
+          .whereType<BuildingComponent>()
+          .single;
+
+      expectEmpty(building);
+      site.playTo(0.5);
+      expectEmpty(building);
+      site.playTo(1.09);
+      expectEmpty(building);
+    });
+
+    testWidgets('5.3 the plot is marked when the truck unloads', (
+      tester,
+    ) async {
+      final site = await createSite(tester);
+      final building = site.building;
+
+      site.playTo(1.11);
+      expect(building.stage, BuildingStage.plotMarked);
+      site.playPast(1.9);
+      expect(site.building, same(building));
+      expect(building.stage, BuildingStage.plotMarked);
+      expect(site.habit.stage, BuildingStage.plotMarked);
+      expect(building.workers, isNotNull);
+      site.expectNoSequencePieces();
+      site.expectSettled();
+    });
+
+    testWidgets('3.4 the start throws no confetti', (tester) async {
+      final site = await createSite(tester);
+      void noConfetti() => expect(site.inWorld<ConfettiComponent>(), isEmpty);
+
+      noConfetti();
+      site.playTo(3, eachStep: noConfetti);
+      site.expectSettled();
+    });
+
+    testWidgets('ticking mid-start starts from the marked plot', (
+      tester,
+    ) async {
+      final site = await createSite(tester);
+      final building = site.building;
+      site.playTo(0.5);
+
+      await site.toggle();
+
+      // finishNow of the start, before any update.
+      expect(building.stage, BuildingStage.plotMarked);
+      final sequences = site.inWorld<ConstructionSequence>();
+      expect(sequences, hasLength(1));
+      expect(sequences.single.kind, StageTransition.advance);
+      expect(sequences.single.to, BuildingStage.excavation);
+      site.playPast(1.9);
+      expect(building.stage, BuildingStage.excavation);
       site.expectNoSequencePieces();
       site.expectSettled();
     });
