@@ -8,7 +8,6 @@ import 'package:ciudad_de_habitos/game/building/truck_component.dart';
 import 'package:ciudad_de_habitos/game/iso/iso_projection.dart';
 import 'package:ciudad_de_habitos/game/terrain/scene_colors.dart';
 import 'package:flame/game.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'stages/spy_canvas.dart';
@@ -37,18 +36,22 @@ bool stepsOnPlot(List<Offset> corners) {
   return uMin < 2 && uMax > 0 && vMin < 2 && vMax > 0;
 }
 
-/// Bounds of [paintTruckBed] rotated [degrees] (Flame's clockwise angle)
-/// around its origin and moved to [truckBedHinge].
-List<Rect> bedBounds(double degrees) {
+/// Bounds of the bed drawn by [paint] rotated [degrees] (Flame's clockwise
+/// angle) around its origin and moved to its [hinge].
+List<Rect> bedBounds(
+  void Function(Canvas) paint,
+  Offset hinge,
+  double degrees,
+) {
   final bed = SpyCanvas();
-  paintTruckBed(bed);
+  paint(bed);
   final a = degrees * math.pi / 180;
   Offset turn(Offset p) =>
       Offset(
         p.dx * math.cos(a) - p.dy * math.sin(a),
         p.dx * math.sin(a) + p.dy * math.cos(a),
       ) +
-      truckBedHinge;
+      hinge;
   return [
     for (final s in bed.shapes)
       Rect.fromPoints(
@@ -118,12 +121,14 @@ void main() {
       paintTruckBody(body);
       final all = [
         ...body.shapes.map((s) => s.bounds!),
-        ...bedBounds(0),
+        ...bedBounds(paintTruckBed, truckBedHinge, 0),
       ].reduce((a, b) => a.expandToInclude(b));
       expect(all.width, inInclusiveRange(44, 52));
       expect(all.height, inInclusiveRange(34, 42));
     });
   });
+
+  group('back view painters', backViewTests);
 
   group('tokens', () {
     test('truck tokens are aliases with the design system values', () {
@@ -280,8 +285,8 @@ void componentTests() {
   ) async {
     final truck = await mountTruck(tester);
     truck.apply(1, 18);
-    final flat = bedCorners(0);
-    final tilted = bedCorners(truck.bed.angle);
+    final flat = bedCorners(paintTruckBed, truckBedHinge, 0);
+    final tilted = bedCorners(paintTruckBed, truckBedHinge, truck.bed.angle);
     var far = (index: 0, distance: -1.0);
     for (var i = 0; i < flat.length; i++) {
       final d = (flat[i] - truckBedHinge).distance;
@@ -291,18 +296,22 @@ void componentTests() {
   });
 }
 
-/// The 4 corners of every bounds of [paintTruckBed], rotated [radians]
-/// (Flame's clockwise angle) around its origin and moved to
-/// [truckBedHinge].
-List<Offset> bedCorners(double radians) {
+/// The 4 corners of every bounds of the bed drawn by [paint], rotated
+/// [radians] (Flame's clockwise angle) around its origin and moved to its
+/// [hinge].
+List<Offset> bedCorners(
+  void Function(Canvas) paint,
+  Offset hinge,
+  double radians,
+) {
   final bed = SpyCanvas();
-  paintTruckBed(bed);
+  paint(bed);
   Offset turn(Offset p) =>
       Offset(
         p.dx * math.cos(radians) - p.dy * math.sin(radians),
         p.dx * math.sin(radians) + p.dy * math.cos(radians),
       ) +
-      truckBedHinge;
+      hinge;
   return [
     for (final s in bed.shapes)
       for (final c in [
@@ -313,4 +322,133 @@ List<Offset> bedCorners(double radians) {
       ])
         turn(c),
   ];
+}
+
+/// Union of [rects].
+Rect union(Iterable<Rect> rects) =>
+    rects.reduce((a, b) => a.expandToInclude(b));
+
+/// Union of the bounds of the calls of [canvas] painted in [colors].
+Rect unionIn(SpyCanvas canvas, List<Color> colors) {
+  final wanted = colors.map(argb).toSet();
+  return union(
+    canvas.shapes.where((s) => wanted.contains(s.color)).map((s) => s.bounds!),
+  );
+}
+
+SpyCanvas spyOf(void Function(Canvas) paint) {
+  final spy = SpyCanvas();
+  paint(spy);
+  return spy;
+}
+
+void backViewTests() {
+  const cab = [SceneColors.truckCab, SceneColors.truckCabShadow];
+  const wheels = [SceneColors.truckWheel, SceneColors.truckWheelShadow];
+
+  test('2.9 the cab is at the back, the bed toward the camera', () {
+    final cabCenter = unionIn(spyOf(paintTruckBackBody), cab).center;
+    final bedCenter = union(bedBounds(paintTruckBackBed, truckBackBedHinge, 0))
+        .center;
+    expect(cabCenter.dx, greaterThan(bedCenter.dx));
+    expect(cabCenter.dy, lessThan(bedCenter.dy));
+
+    // Control: the front view is the other way round.
+    final frontCab = unionIn(spyOf(paintTruckBody), cab).center;
+    final frontBed = union(bedBounds(paintTruckBed, truckBedHinge, 0)).center;
+    expect(frontCab.dx, lessThan(frontBed.dx));
+    expect(frontCab.dy, greaterThan(frontBed.dy));
+  });
+
+  test('2.9 the hinge is at the camera end of the bed', () {
+    final bedCenter = union(bedBounds(paintTruckBackBed, truckBackBedHinge, 0))
+        .center;
+    expect(truckBackBedHinge.dx, lessThan(bedCenter.dx));
+    expect(truckBackBedHinge.dy, greaterThan(bedCenter.dy));
+  });
+
+  test('2.9 same size, wheels on the same ground', () {
+    final body = spyOf(paintTruckBackBody);
+    final all = union([
+      ...body.shapes.map((s) => s.bounds!),
+      ...bedBounds(paintTruckBackBed, truckBackBedHinge, 0),
+    ]);
+    expect(all.width, inInclusiveRange(44, 52));
+    expect(all.height, inInclusiveRange(34, 42));
+
+    final backBottom = unionIn(body, wheels).bottom;
+    final frontBottom = unionIn(spyOf(paintTruckBody), wheels).bottom;
+    expect(backBottom, closeTo(frontBottom, 1));
+  });
+
+  test('2.1 a negative angle lifts the cab end of the bed', () {
+    const tilt = 18 * math.pi / 180;
+    final flat = bedCorners(paintTruckBackBed, truckBackBedHinge, 0);
+    var far = (index: 0, distance: -1.0);
+    for (var i = 0; i < flat.length; i++) {
+      final d = (flat[i] - truckBackBedHinge).distance;
+      if (d > far.distance) far = (index: i, distance: d);
+    }
+    final up = bedCorners(paintTruckBackBed, truckBackBedHinge, -tilt);
+    final down = bedCorners(paintTruckBackBed, truckBackBedHinge, tilt);
+    expect(up[far.index].dy, lessThan(flat[far.index].dy));
+    expect(down[far.index].dy, greaterThan(flat[far.index].dy));
+  });
+
+  test('palette: truck material only, fill only, no new colors', () {
+    final body = spyOf(paintTruckBackBody);
+    final bed = spyOf(paintTruckBackBed);
+    final bodyAllowed = {
+      SceneColors.truckCab,
+      SceneColors.truckCabShadow,
+      SceneColors.truckGlass,
+      SceneColors.truckGlassShadow,
+      SceneColors.truckWheel,
+      SceneColors.truckWheelShadow,
+      SceneColors.truckRim,
+    }.map(argb).toSet();
+    final bedAllowed = {
+      SceneColors.truckBedLight,
+      SceneColors.truckBed,
+      SceneColors.truckBedShadow,
+    }.map(argb).toSet();
+    for (final s in body.shapes) {
+      expect(bodyAllowed, contains(s.color));
+      expect(s.paint!.style, PaintingStyle.fill);
+    }
+    for (final s in bed.shapes) {
+      expect(bedAllowed, contains(s.color));
+      expect(s.paint!.style, PaintingStyle.fill);
+    }
+
+    bool any(SpyCanvas canvas, List<Color> options) => options
+        .map(argb)
+        .any(canvas.shapes.map((s) => s.color).toSet().contains);
+    expect(any(body, cab), isTrue);
+    expect(any(body, wheels), isTrue);
+    expect(any(body, [SceneColors.truckRim]), isTrue);
+    expect(any(bed, [SceneColors.truckBedLight]), isTrue);
+    expect(any(bed, [SceneColors.truckBedShadow]), isTrue);
+
+    final source = File('lib/game/building/truck_component.dart')
+        .readAsStringSync();
+    expect(source, isNot(contains('Color(0x')));
+  });
+
+  test('records a Picture with the bed at 0 and +-18 degrees', () {
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    paintTruckBackBody(canvas);
+    for (final degrees in [0.0, 18.0, -18.0]) {
+      canvas
+        ..save()
+        ..translate(truckBackBedHinge.dx, truckBackBedHinge.dy)
+        ..rotate(degrees * math.pi / 180);
+      paintTruckBackBed(canvas);
+      canvas.restore();
+    }
+    final picture = recorder.endRecording();
+    expect(picture, isA<Picture>());
+    picture.dispose();
+  });
 }

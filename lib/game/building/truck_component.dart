@@ -157,6 +157,151 @@ void paintTruckBed(Canvas canvas) {
     );
 }
 
+// The back view is the front view turned around: the truck heads to -v
+// (up and to the right), so the cab takes the -v end of the same footprint
+// and the bed the +v end, toward the camera. Same sizes as the front view.
+const _backCabFront = -_cabRear;
+const _backBedEnd = -_bedFront;
+
+/// The tailgate end of the back view bed, the one farthest from the cab
+/// and nearest to the camera: the bed turns around it (footprint
+/// coordinates): `_p(0, 0.5, 6)`. A negative (counterclockwise) angle
+/// lifts the cab end, which is to the right of it.
+const truckBackBedHinge = Offset(-16, 2);
+
+/// The truck seen from behind (heading to -v): wheels, chassis and the cab
+/// at the far end, with the origin at the footprint center on the ground.
+/// The visible faces are +u (the side) and +v (the back).
+void paintTruckBackBody(Canvas canvas) {
+  const u = _halfU;
+  canvas
+    // Cab: back wall with its rear window, shadow side and top.
+    ..drawPath(
+      polygon([
+        _p(-u, _backCabFront, _floor),
+        _p(u, _backCabFront, _floor),
+        _p(u, _backCabFront, _top),
+        _p(-u, _backCabFront, _top),
+      ]),
+      fill(SceneColors.truckCab),
+    )
+    ..drawPath(
+      polygon([
+        _p(-0.18, _backCabFront, 11),
+        _p(0.18, _backCabFront, 11),
+        _p(0.18, _backCabFront, 16),
+        _p(-0.18, _backCabFront, 16),
+      ]),
+      fill(SceneColors.truckGlass),
+    )
+    ..drawPath(
+      polygon([
+        _p(u, _rear, _floor),
+        _p(u, _backCabFront, _floor),
+        _p(u, _backCabFront, _top),
+        _p(u, _rear, _top),
+      ]),
+      fill(SceneColors.truckCabShadow),
+    )
+    ..drawPath(
+      polygon([
+        _p(-u, _rear, _top),
+        _p(u, _rear, _top),
+        _p(u, _backCabFront, _top),
+        _p(-u, _backCabFront, _top),
+      ]),
+      fill(SceneColors.truckCab),
+    )
+    // Side window, near the front of the cab.
+    ..drawPath(
+      polygon([
+        _p(u, -0.43, 11),
+        _p(u, -0.22, 11),
+        _p(u, -0.22, 16),
+        _p(u, -0.43, 16),
+      ]),
+      fill(SceneColors.truckGlassShadow),
+    )
+    // Chassis under the bed: the visible side and the rear end.
+    ..drawPath(
+      polygon([
+        _p(u, _backCabFront, _floor),
+        _p(u, _front, _floor),
+        _p(u, _front, _bedBottom),
+        _p(u, _backCabFront, _bedBottom),
+      ]),
+      fill(SceneColors.truckWheelShadow),
+    )
+    ..drawPath(
+      polygon([
+        _p(-u, _front, _floor),
+        _p(u, _front, _floor),
+        _p(u, _front, _bedBottom),
+        _p(-u, _front, _bedBottom),
+      ]),
+      fill(SceneColors.truckWheelShadow),
+    );
+  // Wheels with their rims, touching the ground.
+  for (final dv in [-0.32, 0.3]) {
+    final center = _p(u, dv, 3.5);
+    canvas
+      ..drawOval(
+        Rect.fromCenter(center: center, width: 7, height: 7),
+        fill(SceneColors.truckWheel),
+      )
+      ..drawOval(
+        Rect.fromCenter(center: center, width: 3, height: 3),
+        fill(SceneColors.truckRim),
+      );
+  }
+}
+
+/// The back view bed, with the origin at [truckBackBedHinge]: shadow
+/// side, the tailgate toward the camera, light rim on top and the darker
+/// inside.
+void paintTruckBackBed(Canvas canvas) {
+  const u = _halfU;
+  Offset at(double du, double dv, double h) =>
+      _p(du, dv, h) - truckBackBedHinge;
+  canvas
+    ..drawPath(
+      polygon([
+        at(u, _backBedEnd, _bedBottom),
+        at(u, _front, _bedBottom),
+        at(u, _front, _top),
+        at(u, _backBedEnd, _top),
+      ]),
+      fill(SceneColors.truckBedShadow),
+    )
+    ..drawPath(
+      polygon([
+        at(-u, _front, _bedBottom),
+        at(u, _front, _bedBottom),
+        at(u, _front, _top),
+        at(-u, _front, _top),
+      ]),
+      fill(SceneColors.truckBed),
+    )
+    ..drawPath(
+      polygon([
+        at(-u, _backBedEnd, _top),
+        at(u, _backBedEnd, _top),
+        at(u, _front, _top),
+        at(-u, _front, _top),
+      ]),
+      fill(SceneColors.truckBedLight),
+    )
+    ..drawPath(
+      polygon([
+        at(-0.2, -0.05, _top),
+        at(0.2, -0.05, _top),
+        at(0.2, 0.45, _top),
+        at(-0.2, 0.45, _top),
+      ]),
+      fill(SceneColors.truckBed),
+    );
+}
+
 /// The dump truck of the advance sequence. It only draws the frame it is
 /// given: the sequence sets its priority, adds and removes it.
 class TruckComponent extends PositionComponent {
