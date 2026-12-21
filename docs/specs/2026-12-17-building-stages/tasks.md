@@ -68,7 +68,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" (antes de T31–T37) | 8.1, 8.3, 3.5 (reducida) | [x] Hecha |
 | T29 | `ReduceMotionSync` en `CityApp` (después de T31–T37) | 8.1, 8.2, 8.3 (soporte) | [ ] Pendiente |
 | T30 | Verificación manual en el A55 | 9.1, 9.2 (en el dispositivo: 1.1, 1.2, 1.5, 2.1–2.10, 3.1–3.3, 3.5, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3) | [ ] Pendiente |
-| T31 | `truckRouteFor`: borde más cercano, carril, aparición, vista y tiempo de viaje | 2.6, 2.7, 2.8, 2.9 (soporte: `view` y `mirrored`), 2.1 (soporte: V) | [ ] Pendiente |
+| T31 | `truckRouteFor`: borde más cercano, carril, aparición, vista y tiempo de viaje | 2.6, 2.7, 2.8, 2.9 (soporte: `view` y `mirrored`), 2.1 (soporte: V) | [x] Hecha |
 | T32 | `sequenceFrame` / `sequenceLength` con `travel: V` y `ConstructionSequence` con su ruta | 2.1, 2.2, 2.3, 2.5, 2.7 (soporte: entra y vuelve marcha atrás), 3.1, 3.5, 5.2, 5.3, 6.4 (soporte), 7.1 (regresión) | [ ] Pendiente |
 | T33 | Vista de atrás del camión: `paintTruckBackBody` y `paintTruckBackBed` | 2.9, 2.1 (soporte: la caja) | [ ] Pendiente |
 | T34 | `TruckComponent` con `TruckRoute`: recorrido desde el borde, vista y espejo | 2.6, 2.7, 2.8, 2.9, 2.1 (soporte: la caja en las dos vistas) | [ ] Pendiente |
@@ -1326,7 +1326,15 @@ Crear `lib/game/building/truck_route.dart` (Dart puro: `dart:ui` solo por `Offse
 
 **Decision log:**
 
+- 2026-12-21 — El borde se elige recorriendo `MapEdge.values` (declarado en el orden de empate) y quedándose con el primero de distancia estrictamente menor; así el orden de empate sale del enum y no de una lista aparte. Las distancias usan `MapConfig.size − MapConfig.plotSize` (14) en vez del literal.
+- 2026-12-21 — El carril de adelante se prueba con la huella centrada en él (`laneOrigin + 2,3 ± 0,25` dentro de [0, 16]); la aparición usa la mitad del largo de la huella (0,5) contra el borde. Los valores de la tabla (2,3, −0,3, 0,55, 1,45) quedan como literales/constantes privadas, uno por borde en un `switch`.
+- 2026-12-21 — Rojo: el archivo de test no compiló porque `truck_route.dart` no existía (todos los tests a la vez, incluido el de la tabla de bordes). Además hubo que pasar la tabla de bordes de un `const` mapa a una lista de records: `Plot` redefine `==` y no puede ser clave de un mapa `const`.
+- 2026-12-21 — Los tests de las 225 parcelas calculan la distancia al borde, el ajuste del carril de adelante, la huella y el recorrido (cada 0,05 con `Offset.lerp`) por su cuenta, sin reusar el código de `truck_route.dart`. El test "Dart puro" lee el archivo y busca `package:flame` y `package:flutter`.
+- 2026-12-21 — Mutaciones probadas, todas detectadas: orden de empate (`<` por `<=`: fallan 5 tests, entre ellos la tabla de bordes); distancia al suroeste con `plot.x` (5); siempre el carril de adelante (4); aparición del noreste sin el 0,5 (3) y del sureste a 1 tile del borde (3); estacionamiento del noreste en 0,6 (3); noroeste sin espejo (1) y suroeste de frente (1), los dos en el de vista y espejo; `travelTime` con `length * truckSpeed` (1).
+
 **Outcome:**
+
+Hecha. `lib/game/building/truck_route.dart` (Dart puro, `dart:ui` solo por `Offset`) con `truckSpeed = 3`, `MapEdge`, `TruckView`, `TruckRoute` inmutable con igualdad por valor y `toString`, y `truckRouteFor(Plot)`: borde más cercano con empate noreste, noroeste, sureste, suroeste; carril de adelante salvo que la huella salga del mapa; aparición apoyada en el borde; estacionamiento, vista y espejo según la tabla de design.md; V = largo / 3. Tests: 10 nuevos en `test/game/building/truck_route_test.dart` (tabla de bordes escrita a mano, las 225 parcelas para borde, carril, recorrido sin pisar la parcela, siete lugares, dentro del mapa y apoyado en el borde, vista y espejo, largo y V, igualdad y Dart puro). `truck_component.dart` no cambió. `flutter analyze` sin issues; 736 tests pasan.
 
 ## T32 — `sequenceFrame` / `sequenceLength` con `travel: V` y `ConstructionSequence` con su ruta
 
