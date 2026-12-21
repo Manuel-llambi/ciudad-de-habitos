@@ -1,6 +1,6 @@
 # Tareas — Estados 1 a 7 del edificio y animación de avance
 
-**Estado:** Aprobado (2026-12-17)
+**Estado:** Aprobado (2026-12-21): T31–T37 nuevas y T28 / T30 ajustadas por el cambio "camión desde el borde del mapa" (requirements y design modificados el 2026-12-21). T1–T26 aprobadas (2026-12-17) y hechas.
 **Fecha:** 2026-12-17
 **Requisitos:** ./requirements.md
 **Diseño:** ./design.md
@@ -24,6 +24,18 @@ Punto de partida del código (2026-12-17):
 
 Las curvas de cada tramo de las secuencias (aceleración del camión, forma del rebote, crecimiento del polvo) las elige la implementación y quedan en el Decision log de la tarea que las fija (design.md, `sequenceFrame`).
 
+**Cambio del 2026-12-21 (camión desde el borde del mapa).** requirements 2.1–2.10, 3.1, 3.5 y design.md (`truckRouteFor`, `sequenceFrame` con `travel: V`, `TruckComponent` y prioridades, `ConstructionSequence`) cambiaron después de T1–T26. Punto de partida del código para T31–T37 (tras T26 y T28; T28 solo cambia el estilo que `HabitSiteComponent` pasa a `ConstructionSequence`):
+
+- `sequence_timeline.dart`: `sequenceLength(kind, style)` y `sequenceFrame(kind, style, t)` sin `travel`, con la línea de tiempo fija de T2 (camión 0–0,9 s, cambio a 1,1 s, fin a 1,9 s; inauguración 2,8 s).
+- `truck_component.dart`: `truckStartUV = (2.3, −0.9)`, `truckParkedUV = (2.3, 0.55)`, `truckUVAt`, una sola vista (`paintTruckBody` / `paintTruckBed`, `truckBedHinge`) y `TruckComponent({required Plot plot})`; no fija su prioridad. `dust_cloud_component.dart` usa `truckParkedUV` para el polvo de las ruedas.
+- `construction_sequence.dart`: agrega camión, polvo y confeti con `building.priority + 1`, `+ 2` y `+ 3` (`_bring`); llama `sequenceFrame(kind, style, t)` en `onMount` y en `update`.
+- `habit_site_component.dart` (`lib/game/plot/`) no llama a `sequenceFrame` ni a `sequenceLength`: la firma nueva no lo toca.
+- Tests atados a los tiempos y prioridades viejos: `sequence_timeline_test.dart` (grupo `full advance`), `truck_component_test.dart` (grupo `path` y la posición del componente), `construction_sequence_test.dart` (con `Plot(7, 7)`: V = 7,05 / 3 ≈ 2,35 s), `habit_site_component_test.dart` (con `Plot(12, 3)`: borde sureste, V = 2,05 / 3 ≈ 0,68 s) y `test/ui/city_app_test.dart` (el bucle del inicio, con `Plot(4, 7)`: borde noroeste, V = 4,05 / 3 = 1,35 s). Cada tarea nueva ajusta los que su cambio rompe.
+
+**Orden de ejecución:** T28 → T31 → T32 → T33 → T34 → T37 → T35 → T36 → T29 → T30. Los IDs nuevos van al final para no renumerar (por eso T37 va antes que T35). T28 va primero (decisión del usuario, 2026-12-21) con la línea de tiempo actual; T32 retemporiza su test de `full` junto con el resto. T29 no depende de nada de T31–T37 ni ellas de T29; queda al final, antes de la verificación manual T30, para no intercalar trabajo de `lib/ui/` en la serie del camión.
+
+**Polvo que sigue al camión (resuelto el 2026-12-21):** el hueco que dejó la primera pasada (el polvo de las ruedas anclado a `truckParkedUV`, el estacionamiento del noreste, y la nube del pico sin cubrir la forma del camión estacionado) lo resolvió el usuario: el polvo sigue al camión (design.md, `DustCloudComponent`, y design-system, "Nube de polvo"). Lo implementa T37; `truckParkedUV` se queda hasta esa tarea, que lo borra.
+
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `transitionFor`: clasificación de cada cambio de estado | 1.4, 2.1, 3.1, 3.4, 4.1, 5.1, 7.4 (soporte) | [x] Hecha |
@@ -43,19 +55,26 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T15 | `CraneComponent`: grúa en `structure`, `lowerFloors` y `upperFloors`, `setBoomAngle` y tokens de Grúa | 6.3, 6.4 (soporte), 1.3 | [x] Hecha |
 | T16 | `WorkersComponent`: obreros en los estados 0 a 6 con pose a / b | 6.1, 6.2, 6.5, 1.3 (soporte) | [x] Hecha |
 | T17 | `reduceMotionProvider` y obreros quietos en la pose a | 8.2 | [x] Hecha |
-| T18 | `TruckComponent`: camión desde la derecha, por el pasto | 2.6, 2.1 (soporte: caja) | [ ] Pendiente |
-| T19 | `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa | 2.4, 6.3 (soporte), 2.1 (soporte: inicio junto a las ruedas) | [ ] Pendiente |
-| T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
-| T21 | `ConstructionSequence`: avance completo | 2.1, 2.2, 2.3, 2.5, 6.3 (soporte), 6.4, 7.3 (soporte), 9.2 (soporte) | [ ] Pendiente |
-| T22 | `ConstructionSequence`: corrección sin camión | 4.1, 4.2, 4.3 | [ ] Pendiente |
-| T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5, 2.5 (soporte), 8.3 (soporte) | [ ] Pendiente |
-| T24 | `ConstructionSequence.finishNow` | 7.1, 7.3 | [ ] Pendiente |
-| T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.1, 7.2, 3.2 / 7.3 / 7.4 (regresión) | [ ] Pendiente |
-| T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3, 3.4 (soporte) | [ ] Pendiente |
+| T18 | `TruckComponent`: camión desde la derecha, por el pasto | 2.6, 2.1 (soporte: caja) | [x] Hecha |
+| T19 | `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa | 2.4, 6.3 (soporte), 2.1 (soporte: inicio junto a las ruedas) | [x] Hecha |
+| T20 | `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas | 3.1 (soporte), 3.5 (soporte), 8.3 (soporte) | [x] Hecha |
+| T21 | `ConstructionSequence`: avance completo | 2.1, 2.2, 2.3, 2.5, 6.3 (soporte), 6.4, 7.3 (soporte), 9.2 (soporte) | [x] Hecha |
+| T22 | `ConstructionSequence`: corrección sin camión | 4.1, 4.2, 4.3 | [x] Hecha |
+| T23 | `ConstructionSequence`: confeti solo en la inauguración | 3.1, 3.4, 3.5, 2.5 (soporte), 8.3 (soporte) | [x] Hecha |
+| T24 | `ConstructionSequence.finishNow` | 7.1, 7.3 | [x] Hecha |
+| T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.1, 7.2, 3.2 / 7.3 / 7.4 (regresión) | [x] Hecha |
+| T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3, 3.4 (soporte) | [x] Hecha |
 | T27 | Eliminada: fusionada en T25 (sus casos no tenían fase roja propia) | — | Eliminada |
-| T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" | 8.1, 8.3, 3.5 (reducida) | [ ] Pendiente |
-| T29 | `ReduceMotionSync` en `CityApp` | 8.1, 8.2, 8.3 (soporte) | [ ] Pendiente |
-| T30 | Verificación manual en el A55 | 9.1, 9.2 (en el dispositivo: 1.1, 1.2, 2.1–2.6, 3.1–3.3, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3) | [ ] Pendiente |
+| T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" (antes de T31–T37) | 8.1, 8.3, 3.5 (reducida) | [ ] Pendiente |
+| T29 | `ReduceMotionSync` en `CityApp` (después de T31–T37) | 8.1, 8.2, 8.3 (soporte) | [ ] Pendiente |
+| T30 | Verificación manual en el A55 | 9.1, 9.2 (en el dispositivo: 1.1, 1.2, 1.5, 2.1–2.10, 3.1–3.3, 3.5, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3) | [ ] Pendiente |
+| T31 | `truckRouteFor`: borde más cercano, carril, aparición, vista y tiempo de viaje | 2.6, 2.7, 2.8, 2.9 (soporte: `view` y `mirrored`), 2.1 (soporte: V) | [ ] Pendiente |
+| T32 | `sequenceFrame` / `sequenceLength` con `travel: V` y `ConstructionSequence` con su ruta | 2.1, 2.2, 2.3, 2.5, 2.7 (soporte: entra y vuelve marcha atrás), 3.1, 3.5, 5.2, 5.3, 6.4 (soporte), 7.1 (regresión) | [ ] Pendiente |
+| T33 | Vista de atrás del camión: `paintTruckBackBody` y `paintTruckBackBed` | 2.9, 2.1 (soporte: la caja) | [ ] Pendiente |
+| T34 | `TruckComponent` con `TruckRoute`: recorrido desde el borde, vista y espejo | 2.6, 2.7, 2.8, 2.9, 2.1 (soporte: la caja en las dos vistas) | [ ] Pendiente |
+| T35 | Prioridades del polvo y el confeti sobre el camión estacionado | 2.4, 3.1 (soporte: el confeti delante) | [ ] Pendiente |
+| T36 | Profundidad del camión en su recorrido | 2.10, 2.7 (soporte: el edificio tapa al camión del carril de atrás), 2.4 (el polvo sobre el camión estacionado) | [ ] Pendiente |
+| T37 | `DustCloudComponent` con `TruckRoute`: polvo de las ruedas y nube del pico sobre el camión estacionado | 2.4, 2.1 (soporte: el polvo nace junto a las ruedas, donde sea que estacione) | [ ] Pendiente |
 
 ### Cobertura de requisitos
 
@@ -65,30 +84,34 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | 1.2 | T25 (hábito guardado: edificio en su estado, sin secuencia, camión, polvo ni confeti), T30 |
 | 1.3 | T5–T12 (`stageTopHeight <= 136` y todo el dibujo dentro del encuadre, anclado en el centro del rombo), T13 (misma posición para cualquier estado), T15 (la grúa tampoco supera 136), T16 (soporte: los obreros tampoco) |
 | 1.4 | T1 (mismo estado → `null`), T25 (un hábito nuevo con los mismos días no crea secuencia ni cambia el edificio, tampoco con una secuencia en curso, que sigue sin cortarse) |
-| 1.5 | T13 (la prioridad del contenedor no cambia con el estado; árbol delante y detrás) |
-| 2.1 | T1, T2, T14, T18 (soporte: caja), T19 (soporte: polvo junto a las ruedas), T21, T25, T30 |
-| 2.2 | T2 (`stageSwapped` falso antes de 1,1 s), T21 (el edificio sigue en N a 1,09 s), T30 |
-| 2.3 | T2, T13 (soporte), T21 (N+1 desde 1,11 s), T30 |
-| 2.4 | T19 (`dustCoverHeight` es el `max` calculado de los dos altos y el pico cubre la parcela y ese alto en cada par de la secuencia), T30 |
-| 2.5 | T2 (`done` a 1,9 s, escala 1), T14, T21 (sin camión ni polvo y escala 1 al terminar), T23 (en la inauguración camión y polvo se van a 1,9 s aunque la secuencia siga), T30 |
-| 2.6 | T18 (entra y sale por la derecha, fuera del rombo de la parcela), T30 |
-| 3.1 | T2 (`confettiStarted` desde 1,3 s solo en `inauguration`), T20 (soporte: colores de Confeti y caída desde arriba del edificio), T23, T30 |
+| 1.5 | T13 (la prioridad del contenedor no cambia con el estado; árbol delante y detrás), T30 (cada estado con árboles delante y detrás en el teléfono) |
+| 2.1 | T1, T2, T14, T18 (soporte: caja), T19 (soporte: polvo junto a las ruedas), T21, T25, T31 (soporte: V), T32 (la secuencia con el viaje V), T33 (soporte: caja de la vista de atrás), T34 (soporte: caja en las dos vistas), T37 (soporte: el polvo de las ruedas nace junto al camión en `route.parkedUV`), T30 |
+| 2.2 | T2 y T21 (con los tiempos viejos), T32 (`stageSwapped` falso a V + 0,59 s; en la escena el edificio sigue en N a V + 0,59 s), T30 |
+| 2.3 | T2, T13 (soporte), T21, T32 (N+1 desde V + 0,6 s, en la línea de tiempo y en la escena), T30 |
+| 2.4 | T19 (`dustCoverHeight` es el `max` calculado de los dos altos y el pico cubre la parcela y ese alto en cada par de la secuencia), T35 (el polvo en `top + 1`, sobre el camión estacionado en cualquier carril), T36 (con el camión tomando su profundidad, el polvo sigue encima durante el pico), T37 (la nube del pico cubre lo dibujado del camión estacionado en cada lugar donde puede estacionar, con la caja abajo y levantada; corrección y `reduced` sin cambios), T30 |
+| 2.5 | T2 y T21 (con los tiempos viejos), T14, T23, T32 (`done` en `max(2V + 0,8; V + 1,4)`; en la escena, sin camión ni polvo y escala 1 al terminar, también con el camión llegando tarde a su borde), T30 |
+| 2.6 | T18 (recorrido viejo, reemplazado), T31 (borde más cercano y orden de empate), T34 (el camión sale de `spawnUV` de su ruta), T30 |
+| 2.7 | T31 (carril de adelante o de atrás, nunca sobre la parcela, sobre el pasto; siete lugares de estacionamiento alcanzables), T32 (soporte: ida, estacionado y vuelta marcha atrás en la línea de tiempo), T34 (línea recta, misma posición a la ida y a la vuelta), T36 (soporte: el edificio tapa al camión del carril de atrás), T30 |
+| 2.8 | T31 (`spawnUV` con la huella entera dentro del mapa y apoyada en el borde), T34 (el camión nace y termina en `spawnUV`), T30 |
+| 2.9 | T31 (soporte: `view` y `mirrored` por borde), T33 (dibujo de la vista de atrás), T34 (vista y espejo en la escena), T30 |
+| 2.10 | T36 (`priority = depthPriority` de su huella en cada `apply`; un árbol pasa de taparlo a quedar debajo cuando el camión avanza; en la secuencia, detrás del edificio al salir y delante estacionado en el carril de adelante), T30 |
+| 3.1 | T2 (con los tiempos viejos), T20 (soporte: colores de Confeti y caída desde arriba del edificio), T23, T32 (`confettiStarted` desde V + 0,8 s solo en `inauguration`), T35 (soporte: el confeti en `top + 2`), T30 |
 | 3.2 | T25 (regresión: 7 → 6 → 7 el mismo día, confeti de nuevo), T30 |
 | 3.3 | T25 (hábito guardado con 7 días: sin confeti), T30 |
 | 3.4 | T1 (solo `roofAndGlass → inaugurated` es `inauguration`), T2 (`confettiStarted` siempre falso en `advance` y `start`), T4 (soporte: tampoco con `reduced`), T23, T26 (soporte: el inicio en la escena) |
-| 3.5 | T2 (`done` de la inauguración a 2,8 s), T4 (soporte: `done` de la inauguración reducida a 1,65 s), T20 (se quita a los 1,5 s), T23 (la secuencia y el confeti siguen montados hasta 2,8 s y después se quitan; con `reduced`, hasta 1,65 s), T28 (con `reduced` desde el provider, montada hasta 1,65 s) |
+| 3.5 | T2 (con los tiempos viejos), T4 (soporte: `done` de la inauguración reducida a 1,65 s), T20 (se quita a los 1,5 s), T23 (con `reduced`, hasta 1,65 s), T32 (`done` de la inauguración en `max(2V + 0,8; V + 2,3)`; en la escena, montada hasta que terminan el confeti y el viaje de vuelta), T28 (con `reduced` desde el provider, montada hasta 1,65 s), T30 |
 | 4.1 | T1, T3, T22 (en la escena: cambio a 0,3 s y rebote después), T25, T30 |
 | 4.2 | T3 (`truckProgress` siempre `null`, sin confeti), T22 (nunca se crea un `TruckComponent` ni un `ConfettiComponent`), T30 |
 | 4.3 | T3 (`done` a 0,6 s), T22 (a 0,6 s no queda polvo ni secuencia y el edificio está en N−1) |
 | 5.1 | T1 (`null → plotMarked` es `start`), T26, T30 |
-| 5.2 | T2 (soporte: mismo cuadro que el avance), T13 (soporte: contenedor sin estado no dibuja), T26, T30 |
-| 5.3 | T2, T26, T30 |
+| 5.2 | T2 (soporte: mismo cuadro que el avance), T13 (soporte: contenedor sin estado no dibuja), T26, T32 (el inicio, retemporizado con V), T30 |
+| 5.3 | T2, T26, T32, T30 |
 | 6.1 | T16, T30 |
 | 6.2 | T16, T30 |
 | 6.3 | T15, T19 (soporte: el pico tapa la grúa cuando `from` o `to` la tienen), T21 (soporte: en 5→6 la grúa se va con el cambio, debajo del polvo), T30 |
-| 6.4 | T2 (soporte: `boomAngle` en 1,3–1,9 s), T15 (soporte: `setBoomAngle` rota la pluma; sin grúa no hace nada), T21 (la pluma gira en 2→3 y 3→4; en 5→6 la grúa ya no está cuando llega el giro), T30 |
+| 6.4 | T2 (soporte: `boomAngle` en 1,3–1,9 s; T32 lo corre a V + 0,8 → V + 1,4), T15 (soporte: `setBoomAngle` rota la pluma; sin grúa no hace nada), T21 (la pluma gira en 2→3 y 3→4; en 5→6 la grúa ya no está cuando llega el giro), T30 |
 | 6.5 | T16 (posiciones iguales en ambas poses y a lo largo del tiempo) |
-| 7.1 | T24, T25 (en la escena: destildar a 0,5 s termina el avance al instante y arranca la corrección, sin camión), T30 |
+| 7.1 | T24, T25 (en la escena: destildar a 0,5 s termina el avance al instante y arranca la corrección, sin camión), T32 (regresión: `finishNow` con el camión a mitad del viaje de ida y de vuelta), T30 |
 | 7.2 | T25 (saltos hacia arriba y abajo con `showStage` directo, también con una secuencia en curso; toque encimado, tres toques seguidos y guardado fallido terminan en `habit.stage`) |
 | 7.3 | T21 (soporte: la secuencia quita sus piezas), T24, T25 (regresión: tres toques seguidos, como máximo un camión, una nube y una secuencia en cada paso), T30 |
 | 7.4 | T1 (soporte), T25 (regresión: guardado que falla antes del primer `update` y con el avance en curso), T30 |
@@ -812,7 +835,14 @@ En los criterios, "huella a `progress` p" son las 4 esquinas `(u, v)` del rectá
 
 **Decision log:**
 
+- 2026-12-19 — Recorrido: se quedan los valores de la lámina, `truckStartUV = (2.3, −0.9)` y `truckParkedUV = (2.3, 0.55)`, con `truckUVAt` como `Offset.lerp` lineal. A `progress` 0 la esquina de la huella con menor `x` proyectada queda en x = 78,4 (> 64); a `progress` 1 la huella va de `u` 2,05 a 2,55 y de `v` 0,05 a 1,05. Con `Plot(7, 7)` el recorrido queda entre los tiles 5,6 y 9,55, dentro del mapa.
+- 2026-12-19 — Forma (coordenadas `(du, dv)` desde el centro de la huella y alto `h` sobre el suelo): la cabina mira a +`v` (abajo a la izquierda) y ocupa `dv` 0,15..0,5 con `h` 3..18 (frente `truckCab`, costado `truckCabShadow`, techo `truckCab`, parabrisas `truckGlass` en el frente y ventana `truckGlassShadow` en el costado); chasis `truckWheelShadow` en el costado bajo la caja (`h` 3..6); dos ruedas `truckWheel` de Ø 7 con llanta `truckRim` de Ø 3 en el costado visible, apoyadas en el suelo. Caja en `dv` −0,5..0,1 con `h` 6..18: costado `truckBedShadow`, borde de arriba `truckBedLight` y fondo `truckBed`. Sin sombra de contacto. Medida total con la caja baja: 48 × 39,1 px.
+- 2026-12-19 — Bisagra `truckBedHinge` = (16, −14), el centro del borde de abajo de la parte trasera de la caja (`dv` −0,5, `h` 6). Signo: `bed.angle = +bedTilt × π / 180`; el `angle` positivo de Flame (horario) sube el extremo de la caja que apunta abajo a la izquierda, el de la cabina. Se comprobó que con el signo contrario el test "el extremo de la cabina sube" falla.
+- 2026-12-19 — Como en T15 y T16, en lugar de `game.ensureAdd` los tests montan el camión con `GameWidget` y esperan las altas con `tester.runAsync(game.ready)`. El test del extremo de la caja rota las esquinas con el `bed.angle` real del componente, así el signo elegido es el que se prueba. El test de literales lee `scene_colors.dart` y cuenta las líneas con cada literal (equivale a `rg -c`).
+
 **Outcome:**
+
+Hecha. `lib/game/building/truck_component.dart` (`truckStartUV`, `truckParkedUV`, `truckUVAt`, `truckBedHinge`, `paintTruckBody`, `paintTruckBed`, `TruckComponent` con `bed` y `apply`); 10 tokens de Camión en `SceneColors`, todos alias. Tests: `truck_component_test.dart` (10). `flutter analyze` sin issues; 650 tests pasan.
 
 ## T19 — `DustCloudComponent`: polvo con semilla que tapa la parcela, el alto mayor y la grúa
 
@@ -851,7 +881,19 @@ En los criterios, "zona a cubrir" con `coverHeight` H y `coverCrane` c son: los 
 
 **Decision log:**
 
+- 2026-12-20 — Semillas: `_cloudSeed` 19 para la nube del pico y `_wheelSeed` 7 para el polvo de las ruedas, separadas para que cambiar una no mueva la otra. La semilla decide por círculo el corrimiento, el tamaño base, cuánto sube y el tono; `spread` solo escala y sube esos mismos círculos, así el pico y la disipación comparten cantidad, orden y tonos.
+- 2026-12-20 — Filas del pico: cuatro columnas en x −48, −16, 16 y 48; la fila del suelo en y −4, la más alta 16 px por debajo del borde de arriba de la zona y las del medio repartidas parejo con 40 px de separación como máximo; más dos círculos en y 16 (x ±16) para la esquina delantera del rombo. Corrimiento de hasta ±3 px en x y ±2 px en y: el punto más lejano a un centro queda a lo sumo a hypot(19, 22) = 29,1 px, menos que el radio mínimo (30). Son 10 círculos en los estados bajos sin grúa y 18 con grúa.
+- 2026-12-20 — Con grúa la zona llega a `max(coverHeight, 135,5)` (el borde de arriba de `craneExtent`), así que en `foundations` ↔ `structure` la nube es más alta que el edificio. Es lo que pide el criterio 6.3.
+- 2026-12-20 — Tonos: cada fila mezcla los cuatro con la semilla, así siempre están todos. Se dibuja de arriba hacia abajo: las filas de adelante tapan a las de atrás.
+- 2026-12-20 — Crecimiento lineal: Ø = mínimo de la fase (11, 60 o 70) + hasta 4 px según la semilla + 4 px × `spread`. Subida al disiparse: entre 7,5 y 10,5 px por círculo, con `spread × (2 − spread)` (rápida al principio y lenta al final). Entre el final del pico y el inicio de la disipación el Ø salta 6 px, por los rangos del design-system (60–68 y 70–78).
+- 2026-12-20 — Polvo de las ruedas: 5 círculos sobre el costado visible del camión, en `u` = 2,6 ± 0,1 y `v` cada 0,25 tile alrededor de 0,55 (± 0,05).
+- 2026-12-20 — Rendimiento: el componente arma cada reparto con semilla una sola vez; `apply` calcula los círculos del cuadro y `render` solo los dibuja, con un `Paint` por tono.
+- 2026-12-20 — El `SpyCanvas` ahora registra `drawCircle` con bounds `Rect.fromCircle`. Como en T18, los tests montan con `GameWidget` y `tester.runAsync(game.ready)` en lugar de `game.ensureAdd`.
+- 2026-12-20 — Revisión visual del pico en `upperFloors` → `roofAndGlass`: se lee como una nube y tapa parcela, edificio y grúa; donde hay un solo círculo queda una silueta muy tenue, por la opacidad 0,94.
+
 **Outcome:**
+
+Hecha. `lib/game/building/dust_cloud_component.dart` (`dustCoverHeight`, `dustCoversCrane`, `DustCircle`, `dustCircles`, `DustCloudComponent` con `apply`); 4 tokens de Polvo en `SceneColors`, todos alias. Tests: `dust_cloud_component_test.dart` (15). `flutter analyze` sin issues; 665 tests pasan.
 
 ## T20 — `ConfettiComponent`: piezas que caen 1,5 s y se quitan solas
 
@@ -883,7 +925,18 @@ Tokens nuevos en `SceneColors`, alias con nombre del material Confeti y una sola
 
 **Decision log:**
 
+- 2026-12-20 — Semilla `_seed` 20, una sola para todo el reparto. Las piezas se sacan en orden, así las 12 del confeti reducido son las primeras 12 de las 40.
+- 2026-12-20 — Piezas: rectángulos de 4,5–6,5 × 2,5–4 px que arrancan con un ángulo al azar y giran hasta 270° para cualquiera de los dos lados durante la caída.
+- 2026-12-20 — Caída: cada pieza termina en la mitad delantera del rombo de la parcela (`y` entre 0 y el borde del rombo en su x final), así el confeti cae delante del edificio y no queda fuera de la parcela. `drop` es la distancia de `start` a ese punto: siempre entre H y H + 80.
+- 2026-12-20 — Curva: con p = t / 1,5, baja `drop × p × (1 − k + k × p)`, con `k` (`pickUp`) entre −0,6 y 0,8 según la pieza: unas aceleran y otras frenan. Con `k` entre −1 y 1 la `y` siempre crece. Con un rango más angosto (0,1 a 0,7) las piezas bajaban juntas como una franja.
+- 2026-12-20 — Deriva: hasta ±10 px de corrimiento parejo más un vaivén de hasta ±6 px con 2 a 4 medias oscilaciones, entero para que termine en 0. La x inicial se sortea dejando lugar para las dos cosas, así nunca sale de [−64, 64] y no hace falta acotarla.
+- 2026-12-20 — Rendimiento: el reparto se arma una sola vez por componente; `render` usa un `Paint` por color y un único `Path` que se reinicia en cada pieza (ya rotado, sin transformar el canvas).
+- 2026-12-20 — Como en T18 y T19, los tests montan con `GameWidget` y `tester.runAsync(game.ready)` en lugar de `game.ensureAdd`, y además pausan el motor: solo `game.update(dt)` suma tiempo.
+- 2026-12-20 — Revisión visual a 0; 0,4; 0,8; 1,2 y 1,5 s con 40 y 12 piezas sobre el edificio inaugurado: se lee como confeti. Las piezas naranjas se pierden un poco sobre el techo, del mismo color. Todas llegan al suelo a la vez y desaparecen de golpe a los 1,5 s, como pide el contrato (relleno opaco).
+
 **Outcome:**
+
+Hecha. `lib/game/building/confetti_component.dart` (`confettiPieces`, `reducedConfettiPieces`, `confettiDuration`, `ConfettiPiece`, `confettiLayout`, `confettiPieceAt`, `ConfettiComponent`); 5 tokens de Confeti y la lista `confettiColors` en `SceneColors`, con `#4F8FB0` como único literal nuevo. Tests: `confetti_component_test.dart` (15). `flutter analyze` sin issues; 680 tests pasan.
 
 ## T21 — `ConstructionSequence`: avance completo
 
@@ -916,7 +969,16 @@ Tests en `test/game/building/construction_sequence_test.dart`, grupo `advance`, 
 
 **Decision log:**
 
+- 2026-12-20 — `building`, `from` y `style` también quedan como campos públicos `final`, igual que `kind` y `to`: los parámetros con nombre se asignan directo y no hace falta repetirlos como privados.
+- 2026-12-20 — Orden dentro de `update`: primero el cambio de estado y después rebote y pluma, así `setBoomAngle` ya encuentra la grúa del estado nuevo, o ninguna.
+- 2026-12-20 — La limpieza de `done` vive en `_finish()`. Su `setBounce(1, 1)` y `setBoomAngle(0)` repiten lo que ya aplicó el cuadro final (que viene en reposo): se dejan porque los pide el contrato, pero quitar solo esas dos líneas no hace fallar ningún test. Si el edificio queda de verdad fuera de reposo, el test de 2.5 falla.
+- 2026-12-20 — Los tests suman su `t` paso a paso igual que la secuencia: los dos cruzan 1,3 s y 1,9 s en el mismo paso, sin depender del redondeo de sumar 0,01. Los demás momentos se prueban 10 ms antes y después del umbral.
+- 2026-12-20 — Como en T18 a T20, los tests montan con `GameWidget` y `tester.runAsync(game.ready)` en lugar de `ensureAdd`, con el motor pausado. La espía `SpyBuilding` guarda la lista de estados pedidos a `showStage`; `mountSequence` y `Scene` quedan fuera del grupo `advance` para T22–T24.
+- 2026-12-20 — Revisión visual de `upperFloors → roofAndGlass` a 0,3; 0,8; 1,0; 1,2; 1,5 y 1,9 s: el camión va delante del edificio y el polvo delante de los dos; a 1,0 y 1,2 s el polvo tapa el edificio y la grúa, y solo se adivinan con 0,94 de opacidad.
+
 **Outcome:**
+
+Hecha. `lib/game/building/construction_sequence.dart` (`ConstructionSequence`). Tests: `construction_sequence_test.dart` (12, grupo `advance`). `flutter analyze` sin issues; 692 tests pasan.
 
 ## T22 — `ConstructionSequence`: corrección sin camión
 
@@ -937,7 +999,13 @@ Hacer que `ConstructionSequence` (T21) corra la corrección con `style: full` (d
 
 **Decision log:**
 
+- 2026-12-20 — `_truck` es nulo cuando el primer cuadro de la línea de tiempo no trae camión. La decisión se toma una sola vez; `onMount`, `update` y la limpieza solo preguntan si hay camión.
+- 2026-12-20 — El test rojo fue solo el de 4.2, como preveía la tarea; los de 4.1 y 4.3 ya pasaban con el bucle de T21 y quedan como confirmación en la escena.
+- 2026-12-20 — La escala hasta 0,3 s se compara con 1e-9 de tolerancia: al sumar pasos de 10 ms, el de 0,3 s puede quedar un error de redondeo después del umbral.
+
 **Outcome:**
+
+Hecha. `ConstructionSequence` agrega el camión solo si la línea de tiempo lo trae. Tests: grupo `correction` en `construction_sequence_test.dart` (4). `flutter analyze` sin issues; 696 tests pasan.
 
 ## T23 — `ConstructionSequence`: confeti solo en la inauguración
 
@@ -966,7 +1034,14 @@ Con `style: reduced` el mismo mecanismo da confeti de 12 piezas desde 0,15 s, po
 
 **Decision log:**
 
+- 2026-12-20 — Camión, polvo y confeti son referencias nulas: se llenan al entrar cada pieza (`_bring`, que fija la capa y la agrega al mundo) y vuelven a `null` al quitarla. Reemplaza el `late final` nulo de T22; la regla del camión es la misma.
+- 2026-12-20 — El polvo se quita con `stageSwapped` y `dustPhase == none`: sin la primera condición se iría en el primer cuadro, porque mientras llega el camión tampoco hay polvo.
+- 2026-12-20 — El confeti cuenta su tiempo desde el cuadro siguiente al que lo agrega, así que suele quitarlo la limpieza de `done` y no él mismo. Si se saca esa línea, falla el test de 3.5.
+- 2026-12-20 — Test extra, fuera de los criterios: un solo cuadro de 5 s (un tirón del teléfono) termina en el estado final y no deja piezas sueltas.
+
 **Outcome:**
+
+Hecha. `ConstructionSequence` lanza el confeti con `confettiStarted` y quita camión y polvo apenas el cuadro deja de tenerlos. Tests: grupo `inauguration` en `construction_sequence_test.dart` (6). `flutter analyze` sin issues; 702 tests pasan.
 
 ## T24 — `ConstructionSequence.finishNow`
 
@@ -995,7 +1070,14 @@ Tests en `test/game/building/construction_sequence_test.dart`, grupo `finishNow`
 
 **Decision log:**
 
+- 2026-12-20 — `_finished` lo pone `_finish()`, así `done` y `finishNow` dejan la misma marca. `finishNow` hace el cambio de estado pendiente y llama a la misma limpieza que `done`.
+- 2026-12-20 — Test extra: `finishNow` seguido de un `update` directo no vuelve a tocar escala, pluma ni `showStage`. Es el caso en que otro componente termina la secuencia antes en el mismo tick: el motor la actualiza una vez más antes de sacarla del árbol. Sin ese test, quitar la guarda de `update` no hacía fallar nada.
+- 2026-12-20 — La guarda de `onMount` (se quita sola si ya terminó) queda porque la pide el contrato, pero hoy ningún test llega a ella: en Flame 1.38.2, quitar un componente que todavía no se montó cancela su alta (`_removeChild` → `dequeueAdd`), así que `onMount` nunca corre. Solo se alcanzaría si la secuencia tuviera un `onLoad` asíncrono. El test "sin montar" del criterio pasa por la cancelación del alta.
+- 2026-12-20 — La guarda de `finishNow` también sobrevive a la mutación: una segunda llamada sin ella no cambia nada observable (`_swapped` ya está y las piezas ya son `null`). Se deja para que la segunda llamada no vuelva a fijar escala y pluma.
+
 **Outcome:**
+
+Hecha. `ConstructionSequence.finishNow` deja el edificio en `to` y en reposo y quita todas las piezas en el acto; `update` y `onMount` no hacen nada después. Tests: grupo `finishNow` en `construction_sequence_test.dart` (9). `flutter analyze` sin issues; 712 tests pasan.
 
 ## T25 — `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia
 
@@ -1035,7 +1117,15 @@ Tests en `test/game/plot/habit_site_component_test.dart`, grupo `stage changes`,
 
 **Decision log:**
 
+- 2026-12-20 — Cada cambio que no es la creación va a `_playChange(habit)`, con la guarda `habit != null && _building != null`. La rama de creación quedó igual (la cambia T26) y el estilo es siempre `full` (T28).
+- 2026-12-20 — Los tests usan un ayudante `_Site` con un reloj `t` que se reinicia en cada cambio del store y suma los mismos pasos de 0,01 que la secuencia, así los dos cruzan cada umbral en el mismo paso. Los "inmediatamente, sin `update`" se miran sobre la referencia guardada del edificio: el ayudante `inWorld` hace un `game.update(0)`.
+- 2026-12-20 — Los tests de regresión (7.3, los dos de 7.4 y 3.2) pasaron sin tocar el código.
+- 2026-12-20 — Mutaciones probadas, todas detectadas: `current` desde `building.stage` (fallan 1.4 en curso, 7.1/7.2 y los dos de 7.4), sin `finishNow` (7.1/7.2, salto en curso, 7.3 y los dos de 7.4), `finishNow` también con transición `null` (1.4 en curso), salto animado (los dos de salto) y un edificio nuevo por cambio (todos los de cambio).
+- 2026-12-20 — Sin `_sequence = null` tras `finishNow` no fallaba ningún test: tras un salto quedaba la secuencia vieja ya terminada y el cambio siguiente partía de su `to`. Se agregó al test "salto con avance en curso" un tilde final (6 días + hoy) que tiene que dar `inauguration`; con la mutación da `jump`.
+
 **Outcome:**
+
+Hecha. `HabitSiteComponent` reacciona a cada cambio del store: parte de `_sequence?.to ?? building.stage`, no hace nada si no hay transición, termina la secuencia en curso con `finishNow`, muestra los saltos al instante y arranca una `ConstructionSequence` `full` para el resto, siempre sobre el mismo edificio. Tests: grupo `stage changes` en `habit_site_component_test.dart` (14). `flutter analyze` sin issues; 726 tests pasan.
 
 ## T26 — `HabitSiteComponent`: inicio de obra al crear el hábito
 
@@ -1067,7 +1157,14 @@ Tests existentes que hoy esperan `plotMarked` justo después de crear y pasan a 
 
 **Decision log:**
 
+- 2026-12-20 — El grupo `start` reutiliza el ayudante `_Site` de T25 (reloj `t` desde la creación). El "inmediatamente, sin `update`" de 5.2 se mira tras el `tester.pump()` que monta el edificio y antes de cualquier `game.update` del test: el edificio carga en un `onLoad` asíncrono y no está en el mundo antes de ese cuadro.
+- 2026-12-20 — Se agregó un test que no pide ningún criterio pero sí la descripción: tildar a 0,5 s del inicio termina el inicio con `finishNow` (`plotMarked` al instante) y arranca un `advance` hacia `excavation`. Es el único que detecta no guardar el inicio en `_sequence`.
+- 2026-12-20 — Agregar la secuencia antes que el edificio no fallaba ningún test: Flame 1.38.2 asigna el `parent` en `add`, así la secuencia encuentra `building.parent` igual. Lo que cambia es el montaje: con el orden correcto la secuencia espera detrás del edificio que carga, y al revés se monta antes que él. 5.1 ahora mira, tras crear y un `game.update(0)` sin `pump`, que no haya más secuencias que edificios en el mundo.
+- 2026-12-20 — Mutaciones probadas, todas detectadas: edificio nacido en `habit.stage` (5.2), secuencia antes del edificio (5.1), inicio sin guardar en `_sequence` (tildar a mitad del inicio) y un guardado fallido que publica y revierte el hábito (los dos 7.2; con la variante que quita el edificio al revertir, la secuencia huérfana revienta en `onMount`). Las líneas nuevas de los 7.2 no se pudieron aislar como las únicas que fallan: cualquier secuencia en un guardado fallido rompe antes una expectativa existente o el montaje.
+
 **Outcome:**
+
+Hecha. Al crear el hábito, `HabitSiteComponent` limpia la parcela, centra la cámara, agrega el edificio vacío (`_addBuilding(Plot, BuildingStage?)` con `null`) y después la `ConstructionSequence` `start` hacia `plotMarked`, guardada en `_sequence`; un cambio posterior parte de ella. Tests: grupo `start` en `habit_site_component_test.dart` (5); "1.2 creating the habit adds one building on its plot" y "1.2 / 2.2: creating the habit shows building and badge" avanzan el inicio completo antes de sus expectativas, y los dos "7.2 a failed save" miran además que no haya secuencia ni camión. `flutter analyze` sin issues; 731 tests pasan.
 
 ## T27 — Eliminada (fusionada en T25)
 
@@ -1080,6 +1177,8 @@ Se quitó al iterarla: ninguno de sus casos podía fallar primero. Con el listen
 
 **Descripción:**
 
+Se ejecuta antes de T31–T37 (decisión del usuario, 2026-12-21), con la línea de tiempo actual de `sequence_timeline.dart` (la de T2: camión 0–0,9 s, cambio de estado a 1,1 s, fin del avance a 1,9 s; sin `travel` ni `truck_route.dart`). `HabitSiteComponent` no llama a `sequenceFrame` ni a `sequenceLength` (lo hace `ConstructionSequence`), así que el cambio del camión no toca el código de esta tarea; con `reduced` la línea de tiempo tampoco usará `travel` (T32). Lo único atado a los tiempos de `full` es el test del criterio "estilo fijado al arrancar"; T32 lo retemporiza a V junto con el resto de `habit_site_component_test.dart`.
+
 Conectar `reduceMotionProvider` con el estilo de cada secuencia (design.md, `reduceMotionProvider` y `ReduceMotionSync`: "La secuencia lee el provider al arrancar"). En los dos únicos puntos de `HabitSiteComponent` que crean una `ConstructionSequence` — la rama de cambios (T25) y la creación (T26) — reemplazar `style: SequenceStyle.full` por `ref.read(reduceMotionProvider) ? SequenceStyle.reduced : SequenceStyle.full`, leído al crear la secuencia. Nada más cambia: los saltos siguen con `showStage` directo, el estado de partida sigue siendo `_sequence?.to ?? _building!.stage` y `finishNow` igual; `ConstructionSequence` ya resuelve `reduced` por sí sola (T22–T23). Como el estilo se fija en el constructor, una secuencia en curso no cambia de estilo si el provider cambia a mitad. El test rojo es el de 8.1 (avance): con el código de T25 aparece el camión.
 
 Tests en `test/game/plot/habit_site_component_test.dart`, grupo `reduce motion` (existe desde T17). Para tildar y destildar, el armado de T25 (`pumpCityGame`, `FakeHabitRepository`, `initialHabitProvider` con N fechas de ayer hacia atrás, `clockProvider` fijo, un `tester.pump()` tras montar, `game.update(0)` tras cada cambio del store y pasos de `game.update(0.01)` con el tiempo contado en el test); para crear, el armado de T26 (`pumpGame` y `createHabit`). El provider se fija con `containerOf(tester).read(reduceMotionProvider.notifier).set(...)` antes del cambio del store. "En el mundo" = `game.world.children` tras un `game.update(0)`.
@@ -1091,8 +1190,8 @@ Tests en `test/game/plot/habit_site_component_test.dart`, grupo `reduce motion` 
 - 8.1 (inicio) — con el provider en `true`, crear el hábito: una `ConstructionSequence` con `kind == start` y `to == plotMarked`; en ningún paso hasta 0,5 s hay un `TruckComponent`; a 0,14 s `building.stage == null` y a 0,16 s `plotMarked`, con `building.workers!.reduceMotion == true`; tras el paso que cruza 0,3 s no hay `ConstructionSequence` ni `DustCloudComponent`.
 - 8.3 — con el provider en `true` y 6 días, `toggleToday()`: una `ConstructionSequence` con `kind == inauguration`; en ningún paso hasta 2 s hay un `TruckComponent`; a 0,14 s no hay `ConfettiComponent` y a 0,16 s hay exactamente uno, con `pieces == reducedConfettiPieces`.
 - 8.3 / 3.5 (duración reducida) — en esa inauguración, a 1,64 s siguen montados el `ConfettiComponent` y la `ConstructionSequence`; tras el paso que cruza 1,65 s no hay ninguno de los dos y `building.stage == inaugurated == habit.stage`.
-- Diseño (estilo fijado al arrancar) — con el provider en `false` y 3 días, `toggleToday()` y, a 0,2 s, `set(true)`: el `TruckComponent` sigue en el mundo, a 1,09 s `building.stage == structure`, a 1,11 s `lowerFloors`, y tras el paso que cruza 1,9 s no queda secuencia. A la inversa, con el provider en `true`, `toggleToday()` y a 0,1 s `set(false)`: nunca aparece un `TruckComponent` y tras el paso que cruza 0,3 s no queda secuencia.
-- 8.1 (sin regresión) — con el provider en `false` (por defecto), los grupos `stage changes` (T25, el avance sigue con camión) y `start` (T26) y los tests de T17 del grupo `reduce motion` pasan sin cambiar expectativas; `flutter analyze` sin issues; los tests previos pasan.
+- Diseño (estilo fijado al arrancar) — con los tiempos actuales de la línea de tiempo `full`: con el provider en `false` y 3 días, `toggleToday()` y, a 0,2 s, `set(true)`: el `TruckComponent` sigue en el mundo, a 1,09 s `building.stage == structure`, a 1,11 s `lowerFloors`, y tras el paso que cruza `sequenceLength(StageTransition.advance, SequenceStyle.full)` (leído en el test, no el literal 1,9) no queda secuencia ni camión. A la inversa, con el provider en `true`, `toggleToday()` y a 0,1 s `set(false)`: nunca aparece un `TruckComponent` y tras el paso que cruza 0,3 s no queda secuencia.
+- 8.1 (sin regresión) — con el provider en `false` (por defecto), los grupos `stage changes` (T25, el avance sigue con camión) y `start` (T26) tal como están hoy (línea de tiempo de T2), y los tests de T17 del grupo `reduce motion`, pasan sin cambiar expectativas; `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -1101,21 +1200,21 @@ Tests en `test/game/plot/habit_site_component_test.dart`, grupo `reduce motion` 
 ## T29 — `ReduceMotionSync` en `CityApp`
 
 **Requisitos:** 8.1, 8.2, 8.3 (soporte las tres: "reducir movimiento activo en el sistema" llega a `reduceMotionProvider`)
-**Depende de:** T17 (`reduceMotionProvider` con `set(bool)`)
+**Depende de:** T17 (`reduceMotionProvider` con `set(bool)`); por orden de ejecución, después de T31–T37 y T28 (no usa nada de ellas)
 
 **Descripción:**
 
-Crear `lib/ui/reduce_motion_sync.dart` con `ReduceMotionSync`, `ConsumerStatefulWidget` con `final Widget child` (design.md, `reduceMotionProvider` y `ReduceMotionSync`). `build` devuelve `widget.child` tal cual: no dibuja nada propio. En `didChangeDependencies` lee `MediaQuery.disableAnimationsOf(context)` (se suscribe solo a ese dato del `MediaQuery`) y lo publica en `reduceMotionProvider` con `ref.read(reduceMotionProvider.notifier).set(value)`, **diferido a `WidgetsBinding.instance.addPostFrameCallback`** (con `if (!mounted) return;` dentro). El diferido es obligatorio: flutter_riverpod 3.5.0 no deja modificar un provider dentro de `didChangeDependencies` (lanza "Tried to modify a provider while the widget tree was building.", `provider_scope.dart`); el callback corre al final del mismo cuadro, así que el valor está publicado al terminar el `pump` que lo leyó. Un `set` con el mismo valor no notifica (T17).
+Crear `lib/ui/reduce_motion_sync.dart` con `ReduceMotionSync`, `ConsumerStatefulWidget` con `final Widget child` (design.md, `reduceMotionProvider` y `ReduceMotionSync`), con los mismos imports que el resto de `lib/ui/`: `flutter_riverpod` y `material_ui` (que reexporta `package:flutter/widgets.dart`; en `lib/` no se importa `package:flutter/...` directo). `build` devuelve `widget.child` tal cual: no dibuja nada propio. En `didChangeDependencies` lee `MediaQuery.disableAnimationsOf(context)` (se suscribe solo a ese dato del `MediaQuery`) y lo publica en `reduceMotionProvider` con `ref.read(reduceMotionProvider.notifier).set(value)`, **diferido a `WidgetsBinding.instance.addPostFrameCallback`** (con `if (!mounted) return;` dentro). El diferido es obligatorio: flutter_riverpod 3.5.0 no deja modificar un provider dentro de `didChangeDependencies` (lanza "Tried to modify a provider while the widget tree was building.", `provider_scope.dart`); el callback corre al final del mismo cuadro, así que el valor está publicado al terminar el `pump` que lo leyó. Un `set` con el mismo valor no notifica (T17).
 
-En `CityApp`, envolver solo el `RiverpodAwareGameWidget` del `Stack`: `ReduceMotionSync(child: RiverpodAwareGameWidget(key: _gameKey, game: _game))`. Queda dentro del `MaterialApp`, que es quien arma el `MediaQuery` desde `platformDispatcher.accessibilityFeatures`, y debajo del `ProviderScope`.
+En `CityApp`, envolver solo el `RiverpodAwareGameWidget` del `Stack`: `ReduceMotionSync(child: RiverpodAwareGameWidget(key: _gameKey, game: _game))`. Queda debajo del `ProviderScope` y del `MaterialApp` (que viene de `material_ui`). El `MediaQuery` no lo arma el `MaterialApp` (material_ui 1.12.0, `app.dart`: "MaterialApp never introduces its own MediaQuery; the View widget takes care of that"), sino el `View` raíz con `MediaQuery.fromView`, que toma `disableAnimations` de `platformDispatcher.accessibilityFeatures` y se reconstruye cuando cambia; por eso el `FakeAccessibilityFeatures` del test llega a `ReduceMotionSync`. El resto del `Stack` (`BuildingBadgeLayer` con la insignia `DsCheckboxChip` desde PR #15, `BottomPanel`, `ToastHost`) no se toca: `ReduceMotionSync` solo envuelve la escena.
 
 El test rojo es el primero de `test/ui/reduce_motion_sync_test.dart` (el archivo de `lib/ui/` todavía no existe). Armado: `ProviderScope(child: MediaQuery(data: MediaQueryData(disableAnimations: ...), child: ReduceMotionSync(child: const SizedBox(key: ...))))`, con el `MediaQuery` cambiado reconstruyendo el árbol con otro valor; el container se toma con `ProviderScope.containerOf(tester.element(find.byType(ReduceMotionSync)))`. El de `test/ui/city_app_test.dart` usa `pumpCityApp`, `containerOf(tester)` y `tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true)` antes de montar, con `addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue)`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 8.1 / 8.2 / 8.3 (soporte, publicación) — con `disableAnimations: true`, tras el primer `tester.pump`, `reduceMotionProvider` vale `true` y `tester.takeException()` es `null` (una publicación sincrónica en `didChangeDependencies` haría fallar este punto); al reconstruir con `disableAnimations: false` y un `pump`, vale `false`; al volver a `true` y un `pump`, `true` otra vez.
-- Diseño (sin dibujo propio) — el único hijo del elemento de `ReduceMotionSync` (`visitChildren`) es el elemento del `SizedBox` pasado, `identical` al `child` dado; `find.descendant(of: find.byType(ReduceMotionSync), matching: find.byType(SizedBox))` encuentra exactamente uno.
-- Diseño (en `CityApp`) — con `FakeAccessibilityFeatures(disableAnimations: true)` y `pumpCityApp`, `containerOf(tester).read(reduceMotionProvider)` es `true` y hay exactamente un `ReduceMotionSync`, ancestro del `RiverpodAwareGameWidget<CityGame>`; sin el valor de prueba (por defecto), el provider es `false`. Los tests existentes de `city_app_test.dart` (incluido "the city scene fills the whole screen") pasan sin cambiar expectativas.
+- 8.1 / 8.2 / 8.3 (soporte, publicación) — con `disableAnimations: true`, al terminar el primer `tester.pumpWidget` (sin `pump` extra), `reduceMotionProvider` vale `true` y `tester.takeException()` es `null` (una publicación sincrónica en `didChangeDependencies` haría fallar este punto); al reconstruir con `disableAnimations: false` (otro `pumpWidget` con el mismo árbol), vale `false`; al volver a `true`, `true` otra vez; ningún paso deja excepción.
+- Diseño (sin dibujo propio) — el elemento de `ReduceMotionSync` tiene un solo hijo (`visitChildren`) y el `widget` de ese hijo es `identical` al `SizedBox` pasado como `child`; `find.descendant(of: find.byType(ReduceMotionSync), matching: find.byType(SizedBox))` encuentra exactamente uno.
+- Diseño (en `CityApp`) — con `FakeAccessibilityFeatures(disableAnimations: true)` y `pumpCityApp`, `containerOf(tester).read(reduceMotionProvider)` es `true` y hay exactamente un `ReduceMotionSync`, ancestro del `RiverpodAwareGameWidget<CityGame>`; sin el valor de prueba (por defecto), el provider es `false`. Los tests existentes de `city_app_test.dart` (incluidos "the city scene fills the whole screen" y los de la insignia `DsCheckboxChip`) pasan sin cambiar expectativas.
 - Diseño (capas) — `lib/game/` no importa nada de `lib/ui/` (en particular `reduce_motion_sync.dart`); `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
@@ -1124,8 +1223,8 @@ El test rojo es el primero de `test/ui/reduce_motion_sync_test.dart` (el archivo
 
 ## T30 — Verificación manual en el A55
 
-**Requisitos:** 9.1, 9.2 (y, en el dispositivo, lo que los tests no ven: 1.1, 1.2, 2.1–2.6, 3.1–3.3, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3)
-**Depende de:** T1–T26, T28, T29 (T27 fue eliminada)
+**Requisitos:** 9.1, 9.2 (y, en el dispositivo, lo que los tests no ven: 1.1, 1.2, 1.5, 2.1–2.10, 3.1–3.3, 3.5, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3)
+**Depende de:** T1–T26, T28, T29, T31–T37 (T27 fue eliminada)
 
 **Descripción:**
 
@@ -1136,31 +1235,285 @@ Antes de empezar:
 - **Hábito precargado con fechas pasadas (cambio temporal, sin commitear).** En `lib/main.dart`, una constante `const _preloadDays = -1;` y, si es `>= 0` y hay hábito guardado, reemplazar el `initialHabitProvider` por `Habit.restore(...)` del hábito guardado con `_preloadDays` fechas: de ayer hacia atrás (`CalendarDate.fromLocal(DateTime.now())` menos 1, 2, …). Cambiar el valor y volver a lanzar `flutter run --profile` para abrir con N días (en `--profile` no hay hot reload ni hot restart; los pasos 1–4 y 6–10 se pueden hacer con `flutter run` en debug y `R` si el usuario lo prefiere, pero el paso 5 va siempre en `--profile`). Se deshace al final con `git checkout -- lib/main.dart`.
 - **La prueba ensucia el hábito.** Se empieza y se termina con los datos de la app borrados (Ajustes → Aplicaciones → Ciudad de Hábitos → Almacenamiento → Borrar datos, o `adb shell pm clear com.ciudaddehabitos.ciudad_de_habitos`); si el usuario tiene un hábito real, lo anota para volver a crearlo.
 - "Quitar animaciones" en One UI: Ajustes → Accesibilidad → Mejoras de visibilidad → Quitar animaciones. Anotar cómo está antes de empezar.
+- **Zoom para ver el borde.** Al crear el hábito la cámara se centra en la parcela sin cambiar el zoom (`centeredOnPlot`), y con el zoom inicial (1) el borde por el que entra el camión queda fuera de la pantalla en las parcelas lejos del borde (en la del centro, el punto de aparición queda unos 280 px a la derecha del centro de la pantalla, más que la mitad del ancho del A55). En los pasos 1 y 10, alejar el zoom con dos dedos hasta el mínimo antes de crear el hábito o tildar, para ver el camión desde que aparece hasta que desaparece.
+- **Elegir la parcela.** Cualquier parcela entera dentro del mapa se puede elegir: los árboles no la invalidan (se retiran al crear el hábito; `isPlotValid` solo mira el mapa). Las parcelas se describen por su posición: el borde que gana depende de la distancia exacta, así que si la parcela elegida queda un tile corrida de la que pide el paso (sobre todo en el centro y en las esquinas), el camión puede entrar por otro borde o usar otro carril; en ese caso se borran los datos y se repite, no es una falla.
 
-1. **Inicio de obra (5.1–5.3, 2.6, 6.1).** Borrar los datos, `flutter run --profile`, crear un hábito en una parcela lejos del borde derecho del mapa (el borde se prueba en el paso 10). Se retiran los árboles, la cámara se centra, el camión entra por la derecha sobre el pasto, el polvo tapa la parcela, aparece la parcela marcada debajo del polvo, rebota y el camión se va. Los obreros alternan pose cada medio segundo sin moverse de lugar.
+1. **Inicio de obra (5.1–5.3, 2.1, 2.6–2.10, 6.1).** Borrar los datos, `flutter run --profile`, alejar el zoom y crear un hábito en la parcela del centro exacto del mapa (a la misma distancia de las cuatro puntas del mapa; los bordes se prueban en el paso 10). Se retiran los árboles, la cámara se centra, el camión aparece entero en el borde de arriba a la derecha (noreste: en el centro exacto los cuatro bordes empatan y gana ese; si la parcela quedó corrida y entra por otro borde, se repite), se ve de frente con la cabina adelante, viene en línea recta por el pasto, junto al lado de adelante derecho de la parcela y sin pisarla, pasa delante o detrás de los árboles según cuál esté más cerca de la cámara, frena junto a la parcela y levanta la caja; el polvo nace junto a las ruedas, del lado que se ve, y en el pico tapa la parcela y el camión estacionado, aparece la parcela marcada debajo del polvo, rebota y el camión vuelve marcha atrás por el mismo carril hasta desaparecer entero en el borde. Toda la secuencia dura unos 5,5 s (2V + 0,8 con V = 7,05 / 3 ≈ 2,35 s; el usuario dice si se siente larga; se anota en el Decision log, no hace fallar la tarea). Los obreros alternan pose cada medio segundo sin moverse de lugar.
 2. **Avance, corrección y rebote del suelo (2.1–2.5, 4.1, 4.2).** Tildar: avance 0 → 1 (excavación). Destildar: corrección corta, sin camión ni confeti, vuelve a la parcela marcada y no queda polvo. Tildar de nuevo. En los rebotes de este paso (estados casi todo suelo) mirar el suelo de la parcela: como el rebote escala el dibujo del estado entero desde el centro del rombo (T14), el suelo también se estira apenas (la mitad delantera del rombo baja un 5 % de su distancia al centro y se ensancha un 1,2 %). El usuario dice si se nota como un salto de la parcela; la respuesta se anota en el Decision log como hallazgo a decidir aparte, no hace fallar la tarea.
-3. **Los 8 estados al abrir (1.1, 1.2, 6.2, 6.3).** Con el cambio temporal, abrir con 0 a 7 días (relanzando la app por cada valor): cada estado aparece directamente, sin camión, polvo, rebote ni confeti; grúa solo en 3, 4 y 5; sin obreros en 7; ningún estado se corta arriba ni se sale de la parcela; árboles delante y detrás se ordenan bien.
-4. **Avance en cada estado (2.1, 2.4, 6.4).** Con 1 a 5 días precargados, tildar en cada uno: el polvo del pico tapa todo el edificio (también al pasar a los estados altos); con grúa, la pluma gira y vuelve al disiparse el polvo.
-5. **Inauguración y fps (3.1, 3.2, 9.1).** Con `showPerfOverlay = true` en `lib/ui/city_app.dart` (cambio temporal) y 6 días precargados, tildar: inauguración con confeti al disiparse el polvo; las barras del overlay de la UI y del raster quedan bajo la línea de 16 ms durante toda la secuencia. Destildar y volver a tildar: el confeti sale de nuevo.
+3. **Los 8 estados al abrir (1.1, 1.2, 1.5, 6.2, 6.3).** Con el cambio temporal, abrir con 0 a 7 días (relanzando la app por cada valor): cada estado aparece directamente, sin camión, polvo, rebote ni confeti; grúa solo en 3, 4 y 5; sin obreros en 7; ningún estado se corta arriba ni se sale de la parcela; árboles delante y detrás se ordenan bien.
+4. **Avance en cada estado (2.1, 2.4, 6.4).** Con 1 a 5 días precargados, tildar en cada uno: el polvo del pico tapa todo el edificio (también al pasar a los estados altos) y el camión estacionado; con grúa, la pluma gira y vuelve al disiparse el polvo.
+5. **Inauguración y fps (3.1, 3.2, 3.5, 9.1).** Con `showPerfOverlay = true` en `lib/ui/city_app.dart` (cambio temporal) y 6 días precargados (en la parcela del centro del paso 1, la de viaje más largo), tildar: inauguración con confeti al disiparse el polvo; el confeti cae y desaparece, y la secuencia termina cuando además el camión desapareció en el borde (en el centro el camión vuelve después de que cae el confeti); las barras del overlay de la UI y del raster quedan bajo la línea de 16 ms durante toda la secuencia. Destildar y volver a tildar: el confeti sale de nuevo.
 6. **Inaugurado al reabrir (3.3).** Con 7 días guardados (del paso 5) y `_preloadDays = -1`, cerrar la app del todo y abrirla: el edificio inaugurado aparece sin confeti.
 7. **Toques rápidos y guardado fallido (7.1, 7.3, 7.4).** Con 3 días, tocar la casilla varias veces seguidas: cada toque corta la secuencia anterior al instante y arranca la nueva, nunca hay dos camiones ni dos nubes a la vez, y al final el edificio coincide con la casilla. Con el `throw const HabitStorageException('manual test');` temporal al principio de `SharedPrefsHabitRepository.save` (`lib/data/shared_prefs_habit_repository.dart`, como en habit-checkbox T16), tildar: avance cortado y corrección, termina en el estado anterior con el aviso de error. Deshacer el `throw`.
 8. **Segundo plano (9.2).** Tildar y, en medio del polvo, apretar Inicio; volver desde recientes: la secuencia sigue desde donde quedó y termina en el estado correcto. Repetir apagando la pantalla con el botón lateral.
 9. **Quitar animaciones (8.1–8.3).** Activar "Quitar animaciones", volver a la app: los obreros quedan quietos en la pose a; tildar y destildar: fundido de polvo corto, sin camión, sin rebote ni giro de grúa. Con 6 días, tildar: confeti con pocas piezas (unas 12). Desactivar y comprobar que vuelve el camión.
-10. **Parcela de borde (2.6, limitación aceptada en `decisions.md` 2026-12-17).** Borrar los datos, crear el hábito en una parcela pegada al borde derecho del mapa y tildar: el camión entra y sale por la derecha aunque su recorrido quede fuera del terreno. No es un fallo; se comprueba que la secuencia termina igual (sin camión ni polvo al final, edificio en el estado 1) y se anota en el Decision log cómo se ve.
+10. **Los otros seis lugares de estacionamiento (2.6–2.10; `decisions.md` 2026-12-21, que reemplaza la limitación del 2026-12-17).** El paso 1 ya probó el séptimo (noreste, carril de adelante). Para cada parcela, borrar los datos, alejar el zoom, crear el hábito ahí (el inicio ya trae el camión) y tildar una vez. Entre paréntesis, la parcela de referencia de `truckRouteFor` (T31) para quien guía; al usuario se le describe por su posición:
+    - (a) **Noreste, carril de atrás** — la parcela metida en la punta derecha del mapa, tocando los bordes de arriba a la derecha y de abajo a la derecha (`Plot(14, 0)`): de frente, sin espejo, viaje casi nulo (0,05 tile); estaciona del lado de atrás de la parcela y el edificio lo tapa en parte.
+    - (b) **Noroeste, carril de adelante** — a unos 3 tiles del borde de arriba a la izquierda, en el medio de ese borde (`Plot(3, 7)`): de frente, espejado, viaje de alrededor de 1 s.
+    - (c) **Noroeste, carril de atrás** — la parcela metida en la punta izquierda, tocando los bordes de arriba a la izquierda y de abajo a la izquierda (`Plot(0, 14)`; en esa punta empatan noroeste y suroeste y gana noroeste): de frente, espejado, viaje casi nulo; el edificio lo tapa en parte.
+    - (d) **Sureste, carril de adelante** — a unos 2 tiles del borde de abajo a la derecha, en el medio de ese borde (`Plot(12, 7)`): de atrás (la caja adelante, la cabina al fondo), espejado, viaje de alrededor de 0,7 s.
+    - (e) **Sureste, carril de atrás** — la parcela metida en la punta de abajo, tocando los bordes de abajo a la derecha y de abajo a la izquierda (`Plot(14, 14)`): de atrás, espejado, viaje casi nulo; el edificio lo tapa en parte.
+    - (f) **Suroeste, carril de adelante** — a unos 2 tiles del borde de abajo a la izquierda, en el medio de ese borde (`Plot(7, 12)`): de atrás, sin espejo, viaje de alrededor de 0,7 s. Después, con `_preloadDays = 6` y relanzando, tildar: inauguración en esta parcela.
+
+    En todos: el camión aparece y desaparece entero dentro del mapa, apoyado en el borde, nunca pisa la parcela, se ordena bien con árboles y edificio, el polvo nace junto a sus ruedas del lado que se ve (T37), la nube del pico lo tapa estacionado, y la secuencia termina sin camión ni polvo con el edificio en el estado 1 (en la inauguración de (f), en el 7). Si una parcela quedó un tile corrida y el camión entra por otro borde o carril que el pedido, se repite con la parcela bien puesta.
+
+    **Vuelta hacia la cámara (hallazgo de T36, se anota, no hace fallar la tarea).** En (d) y (f) el camión vuelve marcha atrás hacia la cámara y, mientras el polvo se disipa (de V + 0,8 a V + 1,4, más o menos entre 1,5 y 2,1 s desde el inicio), su profundidad pasa la del polvo y se dibuja por encima del polvo que se disipa y, en la inauguración de (f), por encima del confeti. Es el orden en profundidad correcto (2.10) y 2.4 solo pide que el polvo lo tape en el pico, pero el usuario mira ese momento y dice si se ve raro; la respuesta va al Decision log y, si se ve raro, al Outcome como decisión pendiente para el usuario.
 11. **Cierre.** Deshacer los cambios temporales (`git checkout -- lib/main.dart lib/ui/city_app.dart lib/data/shared_prefs_habit_repository.dart`), dejar "Quitar animaciones" como estaba, borrar los datos de la app y volver a crear el hábito real si lo había. `git status` sin cambios en `lib/`, `test/` ni `android/`. `flutter analyze && flutter test`.
 
 **Criterios de aceptación (trazados desde requirements.md):**
 
-- 1.1 / 1.2 / 6.2 / 6.3 — en el paso 3 el usuario confirma los 8 estados abiertos sin secuencia, con grúa y obreros donde corresponde y sin cortes.
-- 2.1–2.6 / 5.1–5.3 / 6.1 / 6.4 — en los pasos 1, 2 y 4 el usuario confirma el orden camión → polvo → cambio → rebote → salida, el camión por la derecha sobre el pasto, el polvo tapando todo el alto y la pluma girando; en el paso 10, con la parcela de borde, la secuencia termina bien aunque el camión salga del terreno (su aspecto queda anotado, no falla).
+- 1.1 / 1.2 / 1.5 / 6.2 / 6.3 — en el paso 3 el usuario confirma los 8 estados abiertos sin secuencia, con grúa y obreros donde corresponde, sin cortes y bien ordenados con los árboles de delante y de detrás.
+- 2.1–2.5 / 5.1–5.3 / 6.1 / 6.4 — en los pasos 1, 2 y 4 el usuario confirma el orden viaje desde el borde → caja → polvo → cambio → rebote → vuelta marcha atrás, el polvo tapando todo el alto y el camión estacionado, y la pluma girando; la duración del paso 1 (unos 5,5 s en el centro) y si se siente larga quedan anotadas.
+- 2.6–2.10 — en los pasos 1 y 10 el usuario confirma, para los siete lugares de estacionamiento (centro y (a)–(f)), el borde por el que entra, la vista (de frente o de atrás, con o sin espejo), el carril sin pisar la parcela (el de atrás en las tres puntas, tapado en parte por el edificio), que aparece y desaparece entero en el borde, el orden en profundidad con árboles y edificio, y que el polvo de las ruedas nace junto al camión y la nube del pico lo tapa estacionado.
+- 2.10 / 2.4 (vuelta hacia la cámara, hallazgo de T36) — en (d) y (f) del paso 10 queda anotado en el Decision log si el camión que vuelve por encima del polvo que se disipa y del confeti se ve raro; si se ve raro, figura en el Outcome como decisión pendiente para el usuario (no hace fallar la tarea).
 - 4.1 / 4.2 — en el paso 2, la corrección vuelve al estado anterior con polvo y rebote, sin camión ni confeti.
 - 2.1 (rebote del suelo, hallazgo de T14) — en el paso 2 queda anotado en el Decision log si el estiramiento del suelo de la parcela se nota o no; si se nota, figura en el Outcome como decisión pendiente para el usuario.
-- 3.1 / 3.2 / 3.3 — confeti al inaugurar y al re-tildar el mismo día (paso 5), sin confeti al reabrir (paso 6).
+- 3.1 / 3.2 / 3.3 / 3.5 — confeti al inaugurar y al re-tildar el mismo día, que cae y desaparece antes de que termine la secuencia con el camión ya ido (paso 5), sin confeti al reabrir (paso 6).
 - 9.1 — en el paso 5, 60 fps (barras bajo 16 ms) durante toda la inauguración en `--profile`.
 - 7.1 / 7.3 / 7.4 — en el paso 7, cada toque corta la secuencia anterior, nunca hay más de un camión y una nube a la vez, y el estado final es correcto también con el guardado fallido.
 - 9.2 — en el paso 8, la secuencia retoma y termina bien tras segundo plano y tras apagar la pantalla.
 - 8.1 / 8.2 / 8.3 — en el paso 9, la versión reducida completa y la vuelta a la normal al desactivar.
 - Cierre — `flutter analyze && flutter test` pasa; no quedan cambios en `lib/`, `test/` ni `android/`; ajustes del A55 y datos como estaban.
+
+**Decision log:**
+
+**Outcome:**
+
+## T31 — `truckRouteFor`: borde más cercano, carril, aparición, vista y tiempo de viaje
+
+**Requisitos:** 2.6, 2.7, 2.8, 2.9 (soporte: qué vista y si va espejada; el dibujo lo verifican T33 y T34), 2.1 (soporte: V, el tiempo de viaje que consume la línea de tiempo en T32)
+**Depende de:** ninguno (usa `Plot` y `MapConfig`, que ya existen)
+
+**Descripción:**
+
+Crear `lib/game/building/truck_route.dart` (Dart puro: `dart:ui` solo por `Offset`, como `truck_component.dart`; sin Flame ni Flutter) con `const truckSpeed = 3.0`, `enum MapEdge { northEast, northWest, southEast, southWest }`, `enum TruckView { front, back }`, la clase inmutable `TruckRoute` (`edge`, `spawnUV`, `parkedUV`, `view`, `mirrored`, getters `length` y `travelTime`) con igualdad por valor y `toString`, y `TruckRoute truckRouteFor(Plot plot)` (design.md, `truckRouteFor`). Coordenadas `(u, v)` relativas a la esquina de la parcela, de 0 a 2 por eje; en el mapa, `x = plot.x + u` e `y = plot.y + v` (mapa de 0 a `MapConfig.size` = 16 por eje; parcelas válidas con `x` e `y` de 0 a 14). Reglas, todas de design.md:
+
+- **Borde:** noreste `y = 0`, noroeste `x = 0`, sureste `x = 16`, suroeste `y = 16`; distancias `plot.y`, `plot.x`, `14 − plot.x` y `14 − plot.y`. Gana la menor; en un empate, el primero en el orden noreste, noroeste, sureste, suroeste (2.6).
+- **Carril, estacionamiento, vista y espejo** (tabla de design.md):
+
+| Borde | Avanza hacia | Carril de adelante | Carril de atrás | Estaciona en | Vista |
+|---|---|---|---|---|---|
+| Noreste | `+v` | `u = 2,3` | `u = −0,3` | `v = 0,55` | `front` |
+| Noroeste | `+u` | `v = 2,3` | `v = −0,3` | `u = 0,55` | `front`, espejada |
+| Sureste | `−u` | `v = 2,3` | `v = −0,3` | `u = 1,45` | `back`, espejada |
+| Suroeste | `−v` | `u = 2,3` | `u = −0,3` | `v = 1,45` | `back` |
+
+- **Huella:** rectángulo de 1 tile a lo largo del avance y 0,5 tile de ancho, centrado en el punto (en noreste y suroeste, 0,5 en `u` y 1 en `v`; en noroeste y sureste, 1 en `u` y 0,5 en `v`). El carril de adelante se usa si la huella centrada en él queda entera dentro del mapa; si no, el de atrás (2.7). Con las 225 parcelas válidas salen siete lugares de estacionamiento (borde × carril): el carril de atrás del suroeste nunca gana, porque pide `x = 14` y ahí gana el sureste (design.md, `DustCloudComponent`). La regla no lo excluye a mano: sale de la elección de borde.
+- **Aparición (2.8):** sobre el carril, con el centro de la huella a 0,5 tile del borde: noreste `v = 0,5 − plot.y`, noroeste `u = 0,5 − plot.x`, sureste `u = 15,5 − plot.x`, suroeste `v = 15,5 − plot.y`.
+- `length` = distancia entre `spawnUV` y `parkedUV`; `travelTime = length / truckSpeed` (V).
+
+"Recorrido" en los criterios: las huellas centradas en `Offset.lerp(spawnUV, parkedUV, p)` con `p` cada 0,05 de 0 a 1 (la misma interpolación lineal que usa el camión en T34; la curva de velocidad vive en la línea de tiempo, T32). `truck_component.dart` no cambia en esta tarea. Tests en `test/game/building/truck_route_test.dart`; el test rojo es el de la tabla de bordes.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.6 (borde, escrito a mano) — `truckRouteFor(p).edge` vale: `Plot(7, 7)` noreste (empate de los cuatro), `Plot(5, 3)` noreste, `Plot(0, 0)` noreste (empate con noroeste), `Plot(14, 0)` noreste (empate con sureste), `Plot(0, 5)` noroeste, `Plot(3, 10)` noroeste, `Plot(0, 14)` noroeste (empate con suroeste), `Plot(14, 5)` sureste, `Plot(12, 3)` sureste, `Plot(14, 14)` sureste (empate con suroeste), `Plot(5, 14)` suroeste y `Plot(9, 12)` suroeste.
+- 2.6 (todas las parcelas) — para las 225 parcelas válidas, la distancia al borde elegido es la menor de las cuatro y, si hay empate, el elegido es el primero de los empatados en el orden noreste, noroeste, sureste, suroeste.
+- 2.7 / 2.8 (valores, escritos a mano, ±1e−9) — `Plot(7, 7)`: `spawnUV (2,3; −6,5)`, `parkedUV (2,3; 0,55)`, `length` 7,05; `Plot(5, 3)`: `spawnUV (2,3; −2,5)`, `length` 3,05 (el ejemplo de design.md); `Plot(12, 3)`: `spawnUV (3,5; 2,3)`, `parkedUV (1,45; 2,3)`, `length` 2,05; `Plot(3, 10)`: `spawnUV (−2,5; 2,3)`, `parkedUV (0,55; 2,3)`; `Plot(9, 12)`: `spawnUV (2,3; 3,5)`, `parkedUV (2,3; 1,45)`; `Plot(14, 0)`: `spawnUV (−0,3; 0,5)`, `parkedUV (−0,3; 0,55)`, `length` 0,05 (carril de atrás); `Plot(0, 14)`: `parkedUV (0,55; −0,3)`; `Plot(14, 14)`: `spawnUV (1,5; −0,3)`, `parkedUV (1,45; −0,3)`.
+- 2.7 (recta por un carril, sin pisar la parcela) — para las 225 parcelas: `spawnUV` y `parkedUV` comparten la coordenada del carril (`u` en noreste y suroeste, `v` en noroeste y sureste), que vale 2,3 o −0,3; la otra coordenada de `parkedUV` es la de la tabla; ninguna huella del recorrido se superpone con el rombo (`u` y `v` en el abierto (0, 2)); la huella estacionada queda a 0,05 tile del lado de la parcela paralelo al carril.
+- 2.7 (carril de atrás solo si hace falta) — para las 225 parcelas, se usa el carril de atrás si y solo si la huella en el carril de adelante sale del mapa; en particular, carril de atrás en `Plot(14, 0)`, `Plot(0, 14)` y `Plot(14, 14)`, y de adelante en toda parcela con `x` e `y` hasta 13.
+- 2.7 (siete lugares alcanzables) — el conjunto de pares (`edge`, carril) de las 225 parcelas tiene exactamente siete elementos: noreste, noroeste y sureste con los dos carriles, y suroeste solo con el de adelante (`u = 2,3`); ninguna parcela da suroeste con carril de atrás.
+- 2.8 (dentro del mapa y apoyado en el borde) — para las 225 parcelas, las cuatro esquinas de cada huella del recorrido quedan con `plot.x + u` y `plot.y + v` en [0, 16]; la huella en `spawnUV` toca el borde elegido (su lado más cercano a ese borde está exactamente sobre él, ±1e−9).
+- 2.9 (soporte) — `view` es `front` en noreste y noroeste y `back` en sureste y suroeste; `mirrored` es verdadero solo en noroeste y sureste (probado en las parcelas de la tabla escrita a mano).
+- 2.1 (soporte: V) — `truckSpeed == 3`; para las 225 parcelas `length == (spawnUV − parkedUV).distance` y `travelTime == length / 3` (±1e−12); `truckRouteFor(Plot(7, 7)).travelTime` es 2,35 (±1e−9); en una parcela pegada a su borde más cercano (`Plot(0, 5)`, `Plot(14, 5)`, `Plot(5, 14)`, `Plot(0, 0)`) `length` es 0,05.
+- Diseño — dos llamadas con la misma parcela dan rutas `==`; `rg "package:flame|package:flutter" lib/game/building/truck_route.dart` no encuentra nada; `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T32 — `sequenceFrame` / `sequenceLength` con `travel: V` y `ConstructionSequence` con su ruta
+
+**Requisitos:** 2.1, 2.2, 2.3, 2.5, 2.7 (soporte: ida, estacionado y vuelta marcha atrás como datos de la línea de tiempo), 3.1, 3.5, 5.2, 5.3 (el inicio comparte la línea de tiempo), 6.4 (soporte: el giro de la pluma corrido a V + 0,8), 7.1 (regresión: `finishNow` con el camión en viaje)
+**Depende de:** T31 (`truckRouteFor` y `travelTime`); modifica lo de T2–T4 y retemporiza tests de T21–T26 y T28
+
+**Descripción:**
+
+Cambiar la línea de tiempo de `lib/game/building/sequence_timeline.dart` a la de design.md (`sequenceFrame`), con el viaje del camión como parámetro:
+
+```dart
+Duration sequenceLength(StageTransition kind, SequenceStyle style, {required double travel});
+SequenceFrame sequenceFrame(StageTransition kind, SequenceStyle style, double t, {required double travel});
+```
+
+Con `V = travel`, para `advance`, `start` e `inauguration` con `full`: 0 → V el camión viaja de `spawnUV` a `parkedUV` (`truckProgress` de 0 a 1, exactamente 1 a V, frenando en los últimos `min(0,3 s; V)`); V → V + 0,4 estacionado, la caja sube de 0° a 18° y el polvo nace (`rising`); V + 0,4 → V + 0,8 polvo en el pico, `stageSwapped` desde V + 0,6; V + 0,8 → V + 1,4 el polvo se disipa, el edificio rebota, la pluma gira y la caja baja; V + 0,8 → 2V + 0,8 el camión vuelve marcha atrás arrancando despacio (`truckProgress` de 1 a 0) y desde 2V + 0,8 es `null`; el confeti arranca a V + 0,8 solo en `inauguration`. `done` llega a `max(2V + 0,8; V + 1,4)` en avance e inicio y a `max(2V + 0,8; V + 2,3)` en la inauguración. Es la línea de tiempo de T2 con todo lo que pasaba desde 0,5 s corrido V − 0,5 s (0,5 → V, 1,1 → V + 0,6, 1,3 → V + 0,8, 1,9 → V + 1,4, 2,8 → V + 2,3), más el viaje de ida y de vuelta de largo V. La corrección, `jump` y `reduced` no cambian y no usan `travel`. Actualizar el comentario de `truckProgress` ("0 = en `spawnUV`, el borde del mapa"). Las curvas del frenado y del arranque de la vuelta quedan en el Decision log; no pueden cambiar que `truckProgress` sea 1 exactamente a V.
+
+Para que compile, `ConstructionSequence` calcula en su constructor `final TruckRoute route = truckRouteFor(building.plot)` (campo público: los tests leen `route.travelTime`) y pasa `travel: route.travelTime` en sus dos llamadas a `sequenceFrame` (`onMount` y `update`). El camión sigue siendo `TruckComponent(plot: building.plot)` con el recorrido viejo hasta T34.
+
+No se parte en dos: la firma con `travel` obligatorio rompe la compilación de `construction_sequence.dart`, y la línea de tiempo nueva rompe los tests de escena de T21–T26 en el mismo cambio; una mitad sin la otra no deja la suite en verde.
+
+**Tests que esta tarea retemporiza** (sus expectativas sobre qué pasa no cambian, solo cuándo; los umbrales salen de V leído en el test con `truckRouteFor(plot).travelTime` o `sequence.route.travelTime`, nunca como literal). Los instantes "a mitad del avance" que solo piden caer antes del cambio de estado (`playTo(0.2)`, `playTo(0.5)`, el 0,4 s de "9.2 the frame rate…") se quedan como están: con cualquier V siguen antes de V + 0,6.
+
+- `test/game/building/sequence_timeline_test.dart`: el grupo `full advance` se reescribe contra la línea de tiempo nueva (criterios de abajo); los grupos `full correction`, `full jump` (incluido "full is total for every kind") y `reduced` solo agregan `travel:`.
+- `test/game/building/construction_sequence_test.dart` (`Plot(7, 7)`, V ≈ 2,35 s), uno por uno:
+  - grupo `advance`: "2.1 the truck follows the timeline" agrega `travel: V` a su `sequenceFrame` y muestrea a 0,5 s y a V (estacionado a V en lugar de 1,0 s); "2.1 the dust follows the timeline", `none` a 0,3 s y dibujado a V + 0,5; "2.2 / 2.3 swaps the stage once", 1,09 / 1,11 / 2,5 s → V + 0,59 / V + 0,61 / V + 1,4; "2.1 the building bounces…" y "6.4 the jib swings…", la ventana 1,3–1,9 s → V + 0,8 a V + 1,4 (y 1,29 → V + 0,79); "6.3 / 6.4 the crane leaves under the dust", 1,09 / 1,105 / 1,9 → V + 0,59 / V + 0,605 / V + 1,4; "2.5 leaves only the finished building at 1.9 s", 1,89 → el fin − 0,01 y el bucle hasta el paso que cruza `sequenceLength(advance, full, travel: V)`; "9.2 the frame rate does not change it", 1,2 s → V + 0,7 (con 1,2 s el edificio todavía no cambió);
+  - grupo `inauguration`: "3.1 one burst of confetti…" a V + 0,79 / V + 0,81 y su bucle hasta el largo de la inauguración en lugar de 3 s; "2.5 the truck and the dust leave at 1.9 s" se parte: el polvo se va tras V + 1,4 con camión, confeti y secuencia todavía montados, y el camión tras 2V + 0,8; "3.5 ends … at 2.8 s" → tras `sequenceLength(inauguration, full, travel: V)`; "3.5 one very long frame" usa un paso más largo que ese largo; "3.4 no other change has confetti", hasta el largo de cada secuencia en lugar de 3 s; "8.3 reduced…" sin cambios;
+  - grupo `finishNow`: "7.1 before the swap" (0,5 s) queda, ahora con el camión en el viaje de ida; "7.1 in the bounce and the swing" y "7.1 a frame already on its way", 1,5 s → V + 1,0; "7.1 takes the confetti away", 1,5 / 2,2 s → V + 0,9 / V + 1,5 (en los dos con el camión volviendo, así que la expectativa del camión pasa a `hasLength(1)` en ambos; el polvo ya se quitó en el segundo); "7.1 before it is even mounted" y "calling it again, or after the end", el `playTo(2)` que dice "la primera ya terminó" → tras el paso que cruza `sequenceLength(advance, full, travel: V)` (con 2 s la primera secuencia seguiría montada); "7.1 ends a correction" y "7.3 the next sequence…" sin cambios;
+  - grupo `correction` sin cambios.
+- `test/game/plot/habit_site_component_test.dart` (`Plot(12, 3)`, borde sureste, V = 2,05 / 3 ≈ 0,68 s): los `playPast(1.9)` (→ tras `sequenceLength` del tipo), `playTo(1.09)` / `playTo(1.11)` (→ V + 0,59 / V + 0,61), `playPast(1.3)` (→ V + 0,8), los `playTo(3)` (→ el largo de la secuencia) y el bucle "up to the step that crosses 1.9 s" del inicio (~línea 158), con sus equivalentes en V. En el grupo `reduce motion`, el test de T28 "estilo fijado al arrancar" (parte `full`): `playTo(1.09)` / `playTo(1.11)` → V + 0,59 / V + 0,61 y el paso que cruza `sequenceLength(StageTransition.advance, SequenceStyle.full)` → `sequenceLength(..., travel: V)`; el `set(true)` a 0,2 s queda (cae antes de V + 0,6 con cualquier V). Los demás tests de T28 usan `reduced` y no cambian.
+- `test/ui/city_app_test.dart`: el bucle del inicio "up to the step that crosses 1.9 s" (~línea 423, parcela `Plot(4, 7)`, borde noroeste, V = 4,05 / 3 = 1,35 s) avanza hasta `sequenceLength(start, full, travel: V)`.
+
+El test rojo es el primero del grupo `full advance` (los largos con `travel`).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+En los criterios puros, "cada V" es V en {0,05 / 3 (casi nulo, parcela pegada a su borde); 2,05 / 3; 1; 7,05 / 3 (centro del mapa)}, y "el fin" es el `done` esperado de cada tipo.
+
+- 2.1 / 2.5 (largos) — para cada V: `sequenceLength(advance | start, full, travel: V)` es `max(2V + 0,8; V + 1,4)` y `(inauguration, full, travel: V)` es `max(2V + 0,8; V + 2,3)` (en ms redondeados); `done` es falso 10 ms antes del fin y verdadero en el fin; desde el fin el cuadro es el mismo (`==`) para cualquier `t` mayor.
+- 2.1 / 2.7 (ida y frenado) — para cada V: `truckProgress` vale 0 a 0 s, crece en forma estricta en (0, V), vale 1 exactamente a V y en todo [V; V + 0,8]; en los últimos `min(0,3; V)` antes de V, muestreando en 100 pasos iguales, el avance entre muestras seguidas no crece (frena); `truckBedTilt == 0` en [0; V].
+- 2.1 (caja) — para cada V: `truckBedTilt` crece de 0 a 18 en [V; V + 0,4], vale 18 en [V + 0,4; V + 0,8], no crece en [V + 0,8; V + 1,4] y vale 0 desde V + 1,4; siempre en [0; 18].
+- 2.7 (vuelta marcha atrás) — para cada V: `truckProgress` vale 1 a V + 0,8, no crece en [V + 0,8; 2V + 0,8), es menor a 0,05 a 2V + 0,8 − V / 100 y es `null` desde 2V + 0,8 hasta el fin; lo que baja en el primer cuarto de [V + 0,8; 2V + 0,8] es menor que lo que baja en el último cuarto (arranca despacio).
+- 2.2 / 5.2 — para cada V y en los tres tipos, `stageSwapped` es falso a 0 s, V, V + 0,4 y V + 0,59. 2.3 / 5.3 — verdadero a V + 0,6, V + 0,61, V + 0,8, V + 1,4 y en el fin.
+- 2.1 (polvo) — para cada V: `dustPhase` es `none` en [0; V), `rising` en [V; V + 0,4) con opacidad 0,95, `peak` en [V + 0,4; V + 0,8) con opacidad 0,94 y `fading` en [V + 0,8; V + 1,4) con opacidad 0,32 (±0,01) a V + 0,8 que no sube; desde V + 1,4, `none` con opacidad 0; `dustSpread` siempre en [0; 1].
+- 2.1 (rebote) / 6.4 (soporte) — para cada V: los máximos de `bounceY` (1,05 ±0,001), `bounceX` (1,012 ±0,001) y `boomAngle` (12 ±0,1) caen dentro de [V + 0,8; V + 1,4]; fuera de esa ventana las escalas valen 1 y la pluma 0.
+- 2.5 (reposo mientras vuelve el camión) — para V = 7,05 / 3, entre V + 1,4 y 2V + 0,8: `dustPhase == none`, escalas 1, pluma 0, `stageSwapped` verdadero, `truckProgress` no nulo y `done` falso; para V = 0,05 / 3, `truckProgress` es `null` desde 2V + 0,8 mientras el rebote todavía corre.
+- 3.1 / 3.4 — para cada V, `confettiStarted` es falso a V + 0,79 y verdadero desde V + 0,8 en `inauguration`; siempre falso en `advance` y `start`.
+- 3.5 — en la inauguración, con V = 7,05 / 3 el fin es 2V + 0,8 (el camión vuelve después de que cae el confeti) y con V = 2,05 / 3 es V + 2,3.
+- Diseño (sin `travel`) — para `correction`, `jump` y los cinco tipos con `reduced`: `sequenceLength` y los cuadros muestreados cada 10 ms hasta 2 s son iguales (`==`) con `travel` 0, 1 y 7,05 / 3; los tests de los grupos `full correction`, `full jump` y `reduced` pasan sin otro cambio que agregar `travel:`.
+- Escena — `ConstructionSequence(...).route == truckRouteFor(building.plot)`; en el avance `structure → lowerFloors` sobre `Plot(7, 7)`: a V + 0,59 s `building.stage == structure` sin llamadas a `showStage`, a V + 0,61 s `lowerFloors`; a V (el paso que lo cruza) la `position` del camión es la de un `TruckComponent` de control tras `apply(1, 0)` (±0,01); tras el paso que cruza `sequenceLength(advance, full, travel: V)` y un `game.update(0)` solo queda el edificio, en reposo.
+- 7.1 (regresión) — `finishNow()` a 0,5 s (camión en la ida) y a V + 1,0 s (camión volviendo): `building.stage == lowerFloors` al instante y, tras un `game.update(0)`, en el mundo no hay camión, polvo ni secuencia.
+- Retemporizados — todos los tests de la lista de arriba pasan cambiando solo sus tiempos (y, en "7.1 takes the confetti away", la expectativa del camión que la lista indica); ningún umbral de fase del avance, el inicio o la inauguración (llegada, cambio de estado, ventana del rebote y la pluma, confeti, salida del polvo y del camión, fin) queda escrito como segundos absolutos en esos archivos: sale de V; solo quedan literales los instantes "a mitad del avance" anteriores a V + 0,6 que la lista nombra.
+- Diseño — `sequence_timeline.dart` no importa Flame ni Flutter; `flutter analyze` sin issues; los tests previos pasan. Las curvas elegidas quedan en el Decision log.
+
+**Decision log:**
+
+**Outcome:**
+
+## T33 — Vista de atrás del camión: `paintTruckBackBody` y `paintTruckBackBed`
+
+**Requisitos:** 2.9 (desde un borde de abajo se ve de atrás, con la caja adelante y la cabina al fondo), 2.1 (soporte: la caja de esa vista se levanta sobre su bisagra)
+**Depende de:** T18 (vista de frente, tokens de Camión y forma de medir la caja rotada)
+
+**Descripción:**
+
+Agregar a `lib/game/building/truck_component.dart` la vista de atrás del camión (design.md, `TruckComponent`; design-system, "Elementos de obra animados", Camión volcador: "de atrás (la caja adelante, la cabina al fondo, los mismos materiales y medidas, sin colores nuevos)"). Painters puros, testeables con el `SpyCanvas` de T5, con origen en el centro de la huella en el suelo e `y` hacia abajo positiva, como los de T18:
+
+- `void paintTruckBackBody(Canvas canvas)`: ruedas con llanta, chasis y cabina vistas desde atrás. Sin espejo, el camión va hacia `−v` (arriba a la derecha en pantalla, como en el suroeste): la cabina queda en el extremo `−v` de la huella (al fondo) y la caja en el `+v` (hacia la cámara). Las caras visibles son las de `+u` (el costado) y `+v` (atrás).
+- `void paintTruckBackBed(Canvas canvas)`: la caja, con la compuerta trasera (cara `+v`) visible, con origen en `truckBackBedHinge`.
+- `const Offset truckBackBedHinge`: la bisagra, en el extremo `+v` de la caja (el más cercano a la cámara, opuesto a la cabina), en coordenadas de la huella, como `truckBedHinge`.
+
+Reusa los helpers y las medidas privadas de la vista de frente (`_p`, `_halfU`, `_floor`, `_bedBottom`, `_top`, …): misma huella (0,5 × 1 tile) y medidas, solo los tokens de Camión de T18 (sin tokens ni literales de color nuevos). `paintTruckBody`, `paintTruckBed`, `truckBedHinge` y `TruckComponent` no cambian; el espejo y el componente llegan en T34. Como el extremo de la cabina queda a la derecha de la bisagra (`x` mayor), el ángulo que lo levanta es el antihorario en pantalla (negativo en Flame, al revés que en la vista de frente); formas, bisagra y ese signo quedan en el Decision log (T34 lo usa para `bed.angle`).
+
+Tests en `test/game/building/truck_component_test.dart`, grupo nuevo `back view painters`. Los helpers `bedBounds` y `bedCorners` del archivo pasan a recibir el painter de la caja y su bisagra (`paintTruckBed` / `truckBedHinge` en los tests de T18, `paintTruckBackBed` / `truckBackBedHinge` en los nuevos), sin cambiar lo que calculan; "la caja de atrás a α°" en los criterios es lo que dan esos helpers con la vista de atrás. El test rojo es el de 2.9 (cabina al fondo).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.9 (cabina al fondo) — el centro de la unión de los bounds de las llamadas en `truckCab` y `truckCabShadow` de `paintTruckBackBody` tiene `x` mayor e `y` menor que el centro de la unión de los bounds de la caja de atrás a 0° (la cabina queda arriba a la derecha, al fondo; la caja hacia la cámara). En la vista de frente pasa lo contrario (control: el mismo cálculo con `paintTruckBody` y `bedBounds` de frente da `x` menor e `y` mayor).
+- 2.9 (bisagra hacia la cámara) — `truckBackBedHinge` tiene `x` menor e `y` mayor que el centro de la unión de los bounds de la caja de atrás a 0° (está en el extremo `+v`, lejos de la cabina).
+- 2.9 (mismas medidas) — la unión de los bounds de `paintTruckBackBody` y de la caja de atrás a 0° mide de 44 a 52 de ancho y de 34 a 42 de alto; el mayor `bottom` de las llamadas en `truckWheel` / `truckWheelShadow` de `paintTruckBackBody` es el mismo que en `paintTruckBody` (±1: las ruedas apoyan en el suelo igual).
+- 2.1 (caja) — con el ángulo del signo elegido en el Decision log y valor absoluto 18°, en `bedCorners` de la vista de atrás la esquina más lejana a `truckBackBedHinge` (el extremo de la cabina) queda más arriba (`y` menor) que la misma esquina a 0°; con el signo contrario queda más abajo (el signo no es indistinto).
+- Diseño (paleta) — `paintTruckBackBody` usa solo `truckCab`, `truckCabShadow`, `truckGlass`, `truckGlassShadow`, `truckWheel`, `truckWheelShadow` y `truckRim`, con al menos una llamada en `truckCab` o `truckCabShadow`, una en `truckWheel` o `truckWheelShadow` y una en `truckRim`; `paintTruckBackBed` usa solo `truckBedLight`, `truckBed` y `truckBedShadow`, con al menos una en `truckBedLight` y una en `truckBedShadow`; ningún `Paint` con `style == stroke`; el diff de esta tarea no toca `lib/game/terrain/scene_colors.dart` y `rg "Color\(0x" lib/game/building/truck_component.dart` no encuentra nada.
+- Diseño (`Picture`) — `paintTruckBackBody` y `paintTruckBackBed` (esta última con el canvas trasladado a `truckBackBedHinge` y rotado 0° y ±18°) grabados con `PictureRecorder` producen una `Picture` sin errores.
+- Sin regresiones — los tests de T18 (painters de frente, tokens, literales, componente) pasan sin cambiar expectativas (solo la firma de `bedBounds` / `bedCorners`); `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T34 — `TruckComponent` con `TruckRoute`: recorrido desde el borde, vista y espejo
+
+**Requisitos:** 2.6, 2.7, 2.8, 2.9, 2.1 (soporte: la caja sube del lado de la cabina en las dos vistas, con y sin espejo)
+**Depende de:** T31 (`TruckRoute`), T32 (`ConstructionSequence.route`), T33 (painters de la vista de atrás)
+
+**Descripción:**
+
+`TruckComponent` pasa a recorrer la ruta de su parcela (design.md, `TruckComponent`): `TruckComponent({required Plot plot, required TruckRoute route})` (`plot` da el centro del rombo, como hoy; `route` el recorrido y la vista). `apply(progress, bedTilt)` ubica la huella en `Offset.lerp(route.spawnUV, route.parkedUV, progress)`: `position` = centro del rombo de la parcela en el mundo + `tile(u, v)` de ese punto; nace con `apply(0, 0)`, en `spawnUV`. Dibuja la vista de la ruta: `front` con `paintTruckBody` / `paintTruckBed` y la caja en `truckBedHinge` (T18); `back` con `paintTruckBackBody` / `paintTruckBackBed` y la caja en `truckBackBedHinge` (T33); `bed.angle` toma el signo que levanta el extremo de la cabina en cada vista, medido en el dibujo sin espejo: positivo (horario) en `front`, como en T18, y negativo (antihorario en pantalla) en `back`, el que registró T33 en su Decision log. Con `route.mirrored` todo el dibujo, caja incluida, se espeja en horizontal alrededor de `position` (design.md: `canvas.scale(-1, 1)`; cómo alcanza al hijo de la caja, por ejemplo con la escala del componente, queda en el Decision log, junto con el signo de `bed.angle` que resulta en las vistas espejadas). El espejo invierte el sentido de giro que se ve, así que en las vistas espejadas el sentido de la caja se verifica sobre lo dibujado, no sobre el signo de `bed.angle`. Se borran `truckStartUV` y `truckUVAt` (la ruta los reemplaza); `truckParkedUV` se queda porque todavía lo usa el polvo de las ruedas; lo borra T37, que pasa el polvo a `route.parkedUV`. `ConstructionSequence` crea el camión con `TruckComponent(plot: building.plot, route: route)`.
+
+Tests en `test/game/building/truck_component_test.dart`: el grupo `path` se borra (lo cubre T31 para todas las parcelas), con los helpers que solo él usa (`footprintAt`, `projectedX`, `stepsOnPlot`); `mountTruck` y `expectedPosition` pasan a recibir la parcela y a usar `truckRouteFor`; el grupo `component` se reescribe con una parcela por combinación de vista y espejo: `Plot(7, 7)` (noreste, de frente), `Plot(3, 10)` (noroeste, de frente espejada), `Plot(12, 3)` (sureste, de atrás espejada) y `Plot(9, 12)` (suroeste, de atrás). Las posiciones en pantalla se miden sobre lo dibujado, con el espejo incluido (por ejemplo `absolutePositionOf` de los hijos, o el `SpyCanvas` extendido para aplicar `save` / `restore` / `translate` / `scale` / `rotate` sin cambiar lo que ya registra; queda en el Decision log). El armado de `construction_sequence_test.dart` (`mountSequence` y `SpyBuilding`) gana un parámetro `plot`, `Plot(7, 7)` por defecto (lo usan también T35 y T36), y el `TruckComponent` de control del test de escena de T32 (hoy `TruckComponent(plot: plot)`) pasa a recibir `route: sequence.route`, sin cambiar lo que espera. El test rojo es el de 2.6 / 2.8.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.6 / 2.8 (aparece en su borde) — en las cuatro parcelas, recién creado, `position` es el centro del rombo (`tileToWorld(Point(plot.x + 1, plot.y + 1))`) más `tile` de `route.spawnUV` (±1e−9).
+- 2.7 (recta, ida y vuelta por el mismo carril) — en las cuatro parcelas, tras `apply(p, 0)` con `p` en 0, 0,25, 0,5 y 1, `position` es el centro del rombo más `tile` de `Offset.lerp(spawnUV, parkedUV, p)` (±1e−9); `apply(0.4, 0)` después de `apply(1, 18)` da la misma `position` que `apply(0.4, 0)` desde el inicio.
+- 2.9 (vista) — en `Plot(7, 7)` y `Plot(3, 10)` el cuerpo dibuja la secuencia de llamadas de `paintTruckBody` y la caja la de `paintTruckBed`; en `Plot(12, 3)` y `Plot(9, 12)`, las de `paintTruckBackBody` y `paintTruckBackBed` (mismos métodos y colores en el mismo orden).
+- 2.9 (espejo) — en `Plot(3, 10)` y `Plot(12, 3)`, cada punto dibujado (cuerpo y caja, con la caja a 0° y a 18°) es el espejo horizontal, alrededor de `position.x`, del mismo punto de un camión con la misma vista, la misma `position` y sin espejo (±1e−6); en `Plot(7, 7)` y `Plot(9, 12)` no hay espejo.
+- 2.1 (caja, signo sin espejo) — tras `apply(1, 18)`: en `Plot(7, 7)` (de frente) `bed.angle == 18 × π / 180` y en `Plot(9, 12)` (de atrás) `bed.angle == −18 × π / 180` (±1e−9, el signo de T33); en `Plot(3, 10)` y `Plot(12, 3)` (espejadas) el valor absoluto es 18 × π / 180 con el signo del Decision log. En las cuatro, el `angle` del componente es 0 y `apply(1, 0)` deja `bed.angle == 0` exactamente.
+- 2.1 (caja, sobre lo dibujado) — en las cuatro parcelas, midiendo los puntos dibujados con el espejo incluido (como en 2.9 espejo): tras `apply(1, 18)`, la esquina de la caja más lejana a la bisagra (el extremo de la cabina) queda más arriba en pantalla (`y` menor) que tras `apply(1, 0)`, y la bisagra dibujada no se mueve (±1e−6); con `bed.angle` forzado al signo contrario y el mismo valor absoluto, esa esquina queda más abajo (`y` mayor) que a 0° (el signo no es indistinto, tampoco en las espejadas).
+- Escena — en un avance `structure → lowerFloors` sobre `Plot(12, 3)` (`mountSequence` con `plot`): el camión del mundo tiene `route == sequence.route`; tras el primer `game.update(0.01)` su `position` es la de un `TruckComponent` de control con la misma ruta tras `apply` con `truckProgress` y `truckBedTilt` de `sequenceFrame(advance, full, 0.01, travel: V)` (±0,01); en el paso que cruza V, la de `apply(1, 0)` del control (estacionado).
+- Diseño — `rg "truckStartUV|truckUVAt" lib test` no encuentra nada; los tests de T18 de painters, tokens y literales y los de `dust_cloud_component_test.dart` pasan sin cambiar expectativas; los grupos de `construction_sequence_test.dart` (tal como quedaron tras T32) pasan; `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T35 — Prioridades del polvo y el confeti sobre el camión estacionado
+
+**Requisitos:** 2.4 (el polvo tapa al camión estacionado y al edificio, sea cual sea el carril), 3.1 (soporte: el confeti va por encima de los dos)
+**Depende de:** T31 (`parkedUV`), T32 (`ConstructionSequence.route`), T34 (armado de tests con `plot`)
+
+**Descripción:**
+
+Cambiar las capas que pone `ConstructionSequence` (design.md, `TruckComponent`, `DustCloudComponent`, `ConfettiComponent`: "Prioridades"): con `top = max(building.priority, depthPriority(Point(plot.x + route.parkedUV.dx, plot.y + route.parkedUV.dy)))` (`depthPriority` de `lib/game/scatter/scatter.dart`, la misma regla del edificio y la decoración), el polvo va en `top + 1` y el confeti en `top + 2`, en lugar de `building.priority + 2` y `+ 3`. Vale para todo tipo (la corrección no tiene camión, pero el polvo usa la misma regla). El camión sigue en `building.priority + 1` hasta T36; esta tarea va antes para que, cuando el camión tome su profundidad, el polvo ya esté por encima. Tests en `test/game/building/construction_sequence_test.dart`: se actualizan las expectativas de prioridad del polvo (grupos `advance` y `correction`) y del confeti (grupo `inauguration`), calculando `top` en el test con la fórmula y `truckRouteFor(plot).parkedUV`, más un literal por parcela como ancla (así un error compartido entre test e implementación, por ejemplo olvidar sumar `plot.x` / `plot.y`, no pasa). La expectativa del camión (`truck.priority == building.priority + 1`, T21) no cambia. El test rojo es el del polvo en `Plot(7, 7)`: el estacionamiento (9,3; 7,55) tiene profundidad 16 850, mayor que la del edificio (16 000), y hoy el polvo queda en 16 002.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.4 (carril de adelante) — en un avance sobre `Plot(7, 7)` (noreste, estaciona en (9,3; 7,55) del mapa) y sobre `Plot(12, 3)` (sureste, en (13,45; 5,3)): `dust.priority == depthPriority(estacionamiento en el mapa) + 1` (16 851 y 18 751), mayor que `building.priority` (16 000 y 17 000) y que la profundidad del estacionamiento.
+- 2.4 (carril de atrás) — en un avance sobre `Plot(14, 0)` (noreste, carril `u = −0,3`, estaciona en (13,7; 0,55)): la profundidad del estacionamiento (14 250) es menor que `building.priority` (16 000), así `top == building.priority` y `dust.priority == building.priority + 1` (16 001).
+- 3.1 (soporte) — en una inauguración `roofAndGlass → inaugurated` sobre `Plot(7, 7)`, con `full` y con `reduced`: `confetti.priority == top + 2` (16 852).
+- Regresión de 4.2 (la corrección usa la misma regla) — en la corrección `lowerFloors → structure` sobre `Plot(7, 7)`: `dust.priority == top + 1` (16 851) y nunca hay camión.
+- Sin regresiones — `truck.priority == building.priority + 1` sigue igual (lo cambia T36); los demás tests de `construction_sequence_test.dart` y de `habit_site_component_test.dart` pasan sin cambiar expectativas; `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T36 — Profundidad del camión en su recorrido
+
+**Requisitos:** 2.10, 2.7 (soporte: en el carril de atrás el edificio tapa al camión), 2.4 (con la profundidad nueva, el polvo sigue por encima del camión estacionado)
+**Depende de:** T34 (`TruckComponent` con ruta), T35 (polvo en `top + 1`)
+
+**Descripción:**
+
+`TruckComponent.apply` fija además `priority = depthPriority(Point(plot.x + uv.dx, plot.y + uv.dy))` (`depthPriority` de `lib/game/scatter/scatter.dart`, la misma regla del edificio y de `DecorComponent`), con `uv` el centro de la huella en ese `progress`, el mismo `Offset.lerp(route.spawnUV, route.parkedUV, progress)` que ya usa para `position` (design.md, "Profundidad (2.10)"); como nace con `apply(0, 0)` (T34), arranca con la profundidad de `spawnUV`. Con el camión montado, Flame encola el cambio de prioridad y reordena a los hijos del mundo en el siguiente ciclo del juego (`Component.priority` → `enqueuePriorityChange`, Flame 1.38.2): por eso los criterios miran el orden tras un `game.update`. `ConstructionSequence` deja de asignarle prioridad al camión (hoy `_bring(..., 1)` la pisa con `building.priority + 1`; T35 la deja así): lo agrega con la suya; polvo y confeti siguen con `top + 1` y `top + 2` (T35). Se actualiza el comentario de `TruckComponent` ("the sequence sets its priority" → la toma de su huella en cada `apply`).
+
+Tests en `test/game/building/truck_component_test.dart` (regla y árboles, con el armado de T34) y `test/game/building/construction_sequence_test.dart` (en la secuencia, con `mountSequence` y su `plot` de T34; la expectativa `truck.priority == priority + 1` de "2.1 brings one truck and one dust cloud, in front" (T21) se reemplaza por la del camión de control de abajo, y el nombre del test deja de decir que el camión va adelante: al arrancar en `Plot(7, 7)` está detrás del edificio). Los árboles son `DecorComponent(Decor(DecorKind.roundTree, Point(x, y)), pictures)` con `DecorPictures()` (como en `building_component_test.dart`, grupo `depth`), agregados al mundo del test. "Camión de control" en un instante: un `TruckComponent(plot: plot, route: sequence.route)` aparte tras `apply(frame.truckProgress!, frame.truckBedTilt)` con `frame = sequenceFrame(advance, full, scene.t, travel: V)` (el tiempo acumulado del `Scene`, como el control de T32 / T34). El test rojo es el de la regla en el componente.
+
+Valores de referencia (calculados con la misma aritmética de `double`): en `Plot(7, 7)` (noreste, carril `u = 2,3`) el centro de la huella pasa por (9,3; 0,5) del mapa en `spawnUV` → 9 800, (9,3; 4,025) a `progress` 0,5 → 13 325 y (9,3; 7,55) estacionado → 16 850, con el edificio en 16 000; en `Plot(14, 0)` (carril de atrás `u = −0,3`) estaciona en (13,7; 0,55) → 14 250, con el edificio en 16 000.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.10 (regla) — en las cuatro parcelas de T34 (`Plot(7, 7)`, `Plot(3, 10)`, `Plot(12, 3)`, `Plot(9, 12)`), recién creado y tras `apply(p, 0)` con `p` en 0, 0,5 y 1 (y `apply(0.5, 0)` después de `apply(1, 18)`, la vuelta): `truck.priority == depthPriority(Point(plot.x + uv.dx, plot.y + uv.dy))` con `uv = Offset.lerp(route.spawnUV, route.parkedUV, p)`; en `Plot(7, 7)`, además, como anclas escritas a mano, 9 800, 13 325 y 16 850 para `p` 0, 0,5 y 1.
+- 2.10 (árboles, el orden cambia al moverse) — en un mundo con el camión de `Plot(7, 7)` recién creado y tres árboles: lejano en (4, 4) (8 000), intermedio en (6, 5) (11 000) y cercano en (9, 8) (17 000). Tras `game.update(0)`, el orden en `game.world.children` es lejano, camión, intermedio, cercano; tras `apply(0.5, 0)` y otro `game.update(0)`, es lejano, intermedio, camión, cercano (el intermedio pasa de dibujarse encima del camión a dibujarse debajo; el cercano siempre encima, el lejano siempre debajo).
+- 2.10 (en la secuencia) — en avances sobre `Plot(7, 7)` y `Plot(12, 3)` (sureste, donde la vuelta sube la profundidad): en cada paso de 10 ms desde el primero hasta el último en que hay camión, `truck.priority` es la del camión de control de ese instante; en `Plot(7, 7)` vale menos que `building.priority` en el primer paso (sale de atrás) y más en el paso que cruza V (estacionado en el carril de adelante, tapa al edificio), así que no es constante.
+- 2.7 (soporte: carril de atrás) — en un avance sobre `Plot(14, 0)`, en el paso que cruza V (estacionado): `truck.priority == 14250 < building.priority` (16 000; el edificio lo tapa en parte); en todos los pasos con camión `truck.priority < building.priority`.
+- 2.4 — en avances sobre `Plot(7, 7)`, `Plot(12, 3)` y `Plot(14, 0)`, en todos los pasos de 10 ms del pico [V + 0,4; V + 0,8): `dust.priority` es mayor que `truck.priority` y que `building.priority`.
+- Diseño — en `construction_sequence.dart` el camión se agrega sin tocar su `priority` (solo polvo y confeti la reciben de la secuencia); los tests de T35 (prioridad del polvo y el confeti) y los grupos `correction`, `inauguration` y `finishNow` pasan sin cambiar expectativas; los tests de T34 de `truck_component_test.dart` pasan sin cambiar expectativas; `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T37 — `DustCloudComponent` con `TruckRoute`: polvo de las ruedas y nube del pico sobre el camión estacionado
+
+**Requisitos:** 2.4 (la nube del pico tapa al camión estacionado en cualquiera de los lugares donde puede estacionar, además de la parcela y el alto mayor), 2.1 (soporte: el polvo nace junto a las ruedas del camión estacionado, donde sea que estacione)
+**Depende de:** T19 (`dustCircles`, `DustCloudComponent`, "zona a cubrir" y la forma de medir cobertura), T31 (`TruckRoute`, `parkedUV`, `truckRouteFor`), T32 (`ConstructionSequence.route`), T34 (`TruckComponent` con ruta, para medir lo dibujado del camión estacionado; `mountSequence` con `plot`; `truckParkedUV` todavía en pie)
+
+**Descripción:**
+
+El polvo sigue al camión (design.md, `DustCloudComponent`; design-system, "Nube de polvo"). En `lib/game/building/dust_cloud_component.dart`:
+
+- `dustCircles(phase, spread, {required double coverHeight, required bool coverCrane, TruckRoute? route})`: `route` es el recorrido del camión de la secuencia, `null` cuando no hay camión (corrección y `reduced`).
+- **`rising`:** el polvo de las ruedas (hoy `_wheelPuffs`, 5 círculos en `truckParkedUV.dx + 0,3 ± 0,1` y `truckParkedUV.dy + (i − 2) · 0,25 ± 0,05`) pasa a salir de `route.parkedUV`, a lo largo del eje largo de la huella (`v` en noreste y suroeste, `u` en noroeste y sureste) y sobre su costado visible, el de la coordenada perpendicular mayor (hacia la cámara: `+u` si el camión avanza por `v`, `+v` si avanza por `u`; con `tile(u, v)` = `((u − v) · 32, (u + v − 2) · 16)`, subir `u` o `v` baja en pantalla, hacia la cámara, y son las caras `+u` / `+v` que T33 dibuja como visibles). Es la regla de hoy generalizada: en el noreste da el mismo `u + 0,3` alrededor de `parkedUV`, en los dos carriles (en el de atrás, `u = −0,3`, el costado visible es el que mira a la parcela). Con `route == null` la lista es vacía (ninguna secuencia sin camión tiene `rising`, T3 / T4).
+- **`peak` y `fading`:** con `route`, los círculos de hoy (misma semilla `_cloudSeed`, mismo orden, mismas posiciones) y después círculos que cubren lo dibujado del camión estacionado en `route.parkedUV` (su vista, su espejo y la caja de 0° a 18°), con una semilla propia para no mover la nube; mismos diámetros por fase que el resto. `fading` usa los mismos círculos que el pico. Con `route == null`, exactamente la lista de hoy.
+- `DustCloudComponent({required Plot plot, required BuildingStage? from, required BuildingStage to, TruckRoute? route})` guarda `route` (`@visibleForTesting`), arma sus listas con ella y sigue con `position` en el centro del rombo.
+- `ConstructionSequence` le pasa `route` solo cuando trae camión (la misma condición con la que crea el `TruckComponent`) y `null` en la corrección y con `reduced`.
+- Se borra `truckParkedUV` de `truck_component.dart` (T34 lo dejó solo para el polvo).
+
+Reparto, semilla y cantidad de los círculos del camión quedan en el Decision log. Tests en `test/game/building/dust_cloud_component_test.dart` (el test `rising` de T19 se reescribe contra la ruta) y `test/game/building/construction_sequence_test.dart` (escena). El test rojo es el del polvo de las ruedas en `Plot(12, 3)` (sureste, estaciona en `(1,45; 2,3)`): hoy nace junto a `(2,3; 0,55)`.
+
+En los criterios:
+
+- "Los siete lugares" son las rutas de `truckRouteFor` en `Plot(7, 7)` (noreste, adelante), `Plot(14, 0)` (noreste, atrás), `Plot(3, 10)` (noroeste, adelante), `Plot(0, 14)` (noroeste, atrás), `Plot(12, 3)` (sureste, adelante), `Plot(14, 14)` (sureste, atrás) y `Plot(9, 12)` (suroeste, adelante): los siete pares (borde, carril) alcanzables de design.md, que T31 prueba que son todos. No se prueba una ruta armada a mano para el suroeste con carril de atrás: ninguna parcela la produce, `ConstructionSequence` nunca se la pasa al polvo, y no ejercita nada que los siete no cubran (la regla del costado depende solo del eje de avance, que comparte con el noreste en los dos carriles, y la vista de atrás sin espejo ya la mide `Plot(9, 12)`).
+- "Zona del camión" de una ruta: con un `TruckComponent(plot, route)` tras `apply(1, 0)` y, aparte, tras `apply(1, 18)`, renderizado con el `SpyCanvas` (espejo incluido, como lo mide T34), la unión de los bounds de todas sus llamadas, llevada a coordenadas con origen en el centro del rombo (el origen del polvo: se resta el centro del rombo de la parcela del componente); los puntos de una grilla cada 8 px dentro de ese rectángulo, bordes incluidos, más sus 4 esquinas. "Cubierto" y "pares de la secuencia" como en T19.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.1 (soporte: junto a las ruedas) — para cada uno de los siete lugares, `dustCircles(rising, s, ..., route: r)` con `s` en 0, 0,5 y 1 tiene de 4 a 6 círculos, la misma cantidad en los tres, con Ø en [11, 19]; el `(u, v)` del centro de cada uno (la inversa de `tile`, como en T19) queda dentro de la huella estacionada (0,5 de ancho por 1 de largo, orientada según el borde, centrada en `r.parkedUV`) agrandada 0,25 tile por lado, y su coordenada perpendicular al avance (`u` en noreste y suroeste, `v` en noroeste y sureste) es mayor que la de `r.parkedUV` (costado visible, hacia la cámara).
+- 2.4 (el pico tapa al camión) — para cada uno de los siete lugares y cada par de la secuencia, `dustCircles(peak, s, coverHeight: dustCoverHeight(par), coverCrane: dustCoversCrane(par), route: r)` con `s` en 0, 0,5 y 1 cubre toda la zona del camión de `r` y toda la zona a cubrir de T19.
+- 2.4 (la nube no se mueve) — en esas mismas llamadas, los primeros círculos son exactamente (`==`) la lista con `route: null`, en el mismo orden; con `fading` y `s` cada 0,1, la cantidad, el orden y los tonos son los del pico con la misma ruta.
+- Sin camión, sin cambios (regresión de 4.2 / 8.1) — con `route: null`, `rising` da una lista vacía; los demás tests de `dust_cloud_component_test.dart` de T19 (alto mayor, pico tapa, grúa, disipación, componente) pasan sin cambiar expectativas.
+- 2.4 / 2.1 (componente) — montado con `Plot(12, 3)`, `from: structure`, `to: lowerFloors` y `route: truckRouteFor(Plot(12, 3))`: tras `apply(rising, 0.5, 0.95)` y, aparte, tras `apply(peak, 0.5, 0.94)`, el render registra una llamada `drawCircle` por círculo de `dustCircles` de esa fase con la misma ruta, con los mismos centros, radios y tonos (±0,01).
+- Escena — con `mountSequence`: en un avance `structure → lowerFloors` sobre `Plot(12, 3)`, `dust.route == sequence.route`; en la corrección `lowerFloors → structure` sobre `Plot(7, 7)` y en un avance con `reduced`, `dust.route == null`.
+- Diseño — `rg "truckParkedUV" lib test` no encuentra nada; los tests de `truck_component_test.dart` y `construction_sequence_test.dart` (tal como quedaron tras T34) pasan sin cambiar expectativas; `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 

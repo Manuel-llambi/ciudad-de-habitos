@@ -418,6 +418,11 @@ void main() {
       );
 
       await createWithTaps(tester);
+      // The whole start, up to the step that crosses 1.9 s.
+      game.update(0);
+      for (var t = 0.0; t < 1.9; t += 0.01) {
+        game.update(0.01);
+      }
 
       final building = buildingsOf(game).single;
       expect(building.plot, const Plot(4, 7));

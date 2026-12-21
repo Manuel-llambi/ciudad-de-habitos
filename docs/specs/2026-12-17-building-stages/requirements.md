@@ -1,6 +1,6 @@
 # Requirements: Estados 1 a 7 del edificio y animación de avance
 
-**Estado:** Aprobado (2026-12-17)
+**Estado:** Aprobado (2026-12-17); modificado y aprobado el 2026-12-21 (camión desde el borde del mapa)
 **Fecha:** 2026-12-17
 
 ## Resumen
@@ -37,12 +37,18 @@ El edificio del hábito pasa a mostrar el estado que le corresponde según los d
 
 **Criterios de aceptación:**
 
-- 2.1 **Dado** el edificio en el estado N (N de 0 a 5), **cuando** se tilda la casilla y el hábito pasa a N+1 días, **entonces** corre la secuencia de avance de 1,9 s de "Secuencias de cambio de estado": camión que llega, polvo, cambio de estado en el pico del polvo, rebote y camión que se va.
-- 2.2 **Dado** la secuencia de avance en curso, **cuando** todavía no llegó el pico del polvo (antes de 0,9 s), **entonces** el edificio sigue mostrando el estado N.
-- 2.3 **Dado** la secuencia de avance en curso, **cuando** pasa el pico del polvo (desde 1,3 s), **entonces** el edificio muestra el estado N+1.
-- 2.4 **Dado** la secuencia de avance, **cuando** el polvo está en su pico, **entonces** la nube tapa la parcela y todo el alto del edificio, el mayor entre el estado N y el N+1.
-- 2.5 **Dado** la secuencia de avance, **cuando** termina (1,9 s), **entonces** no quedan en la escena ni el camión ni el polvo, y el edificio queda en su tamaño normal.
-- 2.6 **Dado** el camión de la secuencia, **cuando** se mueve, **entonces** entra y sale por el lado derecho de la parcela, sobre el pasto, sin camino. Si la parcela está pegada al borde del mapa, el recorrido puede quedar fuera del terreno (limitación aceptada, `decisions.md` 2026-12-17).
+En estos criterios, **V** es el tiempo de viaje del camión: la distancia en línea recta desde el punto donde aparece, en el borde del mapa, hasta donde estaciona junto a la parcela, recorrida a 3 tiles por segundo. Depende solo de la parcela: para una misma parcela, V es siempre el mismo.
+
+- 2.1 **Dado** el edificio en el estado N (N de 0 a 5), **cuando** se tilda la casilla y el hábito pasa a N+1 días, **entonces** corre la secuencia de avance de "Secuencias de cambio de estado": el camión viaja desde el borde del mapa hasta estacionar junto a la parcela, levanta la caja, sale el polvo, el estado cambia en el pico del polvo, el edificio rebota y el camión vuelve marcha atrás hasta desaparecer en el borde.
+- 2.2 **Dado** la secuencia de avance en curso, **cuando** todavía no pasaron V + 0,6 s, **entonces** el edificio sigue mostrando el estado N.
+- 2.3 **Dado** la secuencia de avance en curso, **cuando** pasaron V + 0,6 s, **entonces** el edificio muestra el estado N+1.
+- 2.4 **Dado** la secuencia de avance, **cuando** el polvo está en su pico, **entonces** la nube tapa la parcela, todo el alto del edificio (el mayor entre el estado N y el N+1) y el camión estacionado.
+- 2.5 **Dado** la secuencia de avance, **cuando** el camión desapareció en el borde y el polvo se disipó, **entonces** la secuencia terminó: no quedan en la escena ni el camión ni el polvo, y el edificio queda en su tamaño normal.
+- 2.6 **Dado** una parcela, **cuando** corre una secuencia con camión, **entonces** el camión entra por el borde del mapa más cercano a la parcela. Si hay empate, el orden es noreste (el borde de arriba a la derecha en pantalla), noroeste, sureste y suroeste.
+- 2.7 **Dado** el camión de la secuencia, **cuando** se mueve, **entonces** va en línea recta a 3 tiles por segundo por un carril paralelo a uno de los dos lados de adelante de la parcela (los que miran a la cámara), sobre el pasto, sin camino y sin pisar la parcela; entra de frente y sale marcha atrás por el mismo carril. Si el lado de adelante toca el borde del mapa y el carril no entra en el pasto, usa el carril del lado de atrás paralelo, y el edificio lo tapa en parte según el orden en profundidad (2.10).
+- 2.8 **Dado** el camión de la secuencia, **cuando** aparece y cuando desaparece, **entonces** está entero dentro del mapa, apoyado en el borde por el que entra.
+- 2.9 **Dado** el camión de la secuencia, **cuando** entra por un borde de arriba (noreste o noroeste), **entonces** se ve de frente, con la cabina adelante; **cuando** entra por un borde de abajo (sureste o suroeste), **entonces** se ve de atrás, con la caja adelante y la cabina al fondo.
+- 2.10 **Dado** el camión en su recorrido, **cuando** pasa cerca de un árbol, de la decoración o del edificio, **entonces** se ordena en profundidad con ellos como el edificio: lo que está más cerca de la cámara tapa a lo que está más lejos.
 
 ### Requirement 3: Inauguración con confeti
 
@@ -50,11 +56,11 @@ El edificio del hábito pasa a mostrar el estado que le corresponde según los d
 
 **Criterios de aceptación:**
 
-- 3.1 **Dado** el edificio en el estado 6, **cuando** se tilda la casilla y el hábito pasa a 7 días, **entonces** corre la secuencia de avance hacia el estado 7 y, al disiparse el polvo, sale el confeti con los colores del material Confeti.
+- 3.1 **Dado** el edificio en el estado 6, **cuando** se tilda la casilla y el hábito pasa a 7 días, **entonces** corre la secuencia de avance hacia el estado 7 y, al disiparse el polvo (V + 0,8 s), sale el confeti con los colores del material Confeti.
 - 3.2 **Dado** un hábito que se inauguró hoy, **cuando** se destilda y se vuelve a tildar el mismo día, **entonces** el confeti sale de nuevo.
 - 3.3 **Dado** un hábito guardado con 7 días, **cuando** se abre la app, **entonces** no sale confeti.
 - 3.4 **Dado** cualquier paso que no sea de 6 a 7, **cuando** corre su secuencia, **entonces** no sale confeti.
-- 3.5 **Dado** el confeti, **cuando** termina su caída (1,5 s después de empezar: 2,8 s desde el inicio de la secuencia, o 1,65 s con "reducir movimiento"), **entonces** sus piezas ya no están en la escena y la secuencia terminó.
+- 3.5 **Dado** el confeti, **cuando** termina su caída (1,5 s después de empezar: V + 2,3 s desde el inicio de la secuencia, o 1,65 s con "reducir movimiento"), **entonces** sus piezas ya no están en la escena; la secuencia termina cuando además el camión desapareció en el borde.
 
 ### Requirement 4: Corrección al destildar
 
