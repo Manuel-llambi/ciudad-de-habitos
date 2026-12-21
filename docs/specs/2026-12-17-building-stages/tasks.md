@@ -24,7 +24,7 @@ Punto de partida del código (2026-12-17):
 
 Las curvas de cada tramo de las secuencias (aceleración del camión, forma del rebote, crecimiento del polvo) las elige la implementación y quedan en el Decision log de la tarea que las fija (design.md, `sequenceFrame`).
 
-**Cambio del 2026-12-21 (camión desde el borde del mapa).** requirements 2.1–2.10, 3.1, 3.5 y design.md (`truckRouteFor`, `sequenceFrame` con `travel: V`, `TruckComponent` y prioridades, `ConstructionSequence`) cambiaron después de T1–T26. Punto de partida del código para T31–T37 (tras T26):
+**Cambio del 2026-12-21 (camión desde el borde del mapa).** requirements 2.1–2.10, 3.1, 3.5 y design.md (`truckRouteFor`, `sequenceFrame` con `travel: V`, `TruckComponent` y prioridades, `ConstructionSequence`) cambiaron después de T1–T26. Punto de partida del código para T31–T37 (tras T26 y T28; T28 solo cambia el estilo que `HabitSiteComponent` pasa a `ConstructionSequence`):
 
 - `sequence_timeline.dart`: `sequenceLength(kind, style)` y `sequenceFrame(kind, style, t)` sin `travel`, con la línea de tiempo fija de T2 (camión 0–0,9 s, cambio a 1,1 s, fin a 1,9 s; inauguración 2,8 s).
 - `truck_component.dart`: `truckStartUV = (2.3, −0.9)`, `truckParkedUV = (2.3, 0.55)`, `truckUVAt`, una sola vista (`paintTruckBody` / `paintTruckBed`, `truckBedHinge`) y `TruckComponent({required Plot plot})`; no fija su prioridad. `dust_cloud_component.dart` usa `truckParkedUV` para el polvo de las ruedas.
@@ -32,7 +32,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 - `habit_site_component.dart` (`lib/game/plot/`) no llama a `sequenceFrame` ni a `sequenceLength`: la firma nueva no lo toca.
 - Tests atados a los tiempos y prioridades viejos: `sequence_timeline_test.dart` (grupo `full advance`), `truck_component_test.dart` (grupo `path` y la posición del componente), `construction_sequence_test.dart` (con `Plot(7, 7)`: V = 7,05 / 3 ≈ 2,35 s), `habit_site_component_test.dart` (con `Plot(12, 3)`: borde sureste, V = 2,05 / 3 ≈ 0,68 s) y `test/ui/city_app_test.dart` (el bucle del inicio, con `Plot(4, 7)`: borde noroeste, V = 4,05 / 3 = 1,35 s). Cada tarea nueva ajusta los que su cambio rompe.
 
-**Orden de ejecución:** T31 → T32 → T33 → T34 → T37 → T35 → T36, y recién después T28 → T29 → T30. Los IDs nuevos van al final para no renumerar (por eso T37 va antes que T35); T28–T30 van después de T31–T37 (ver sus "Depende de").
+**Orden de ejecución:** T28 → T31 → T32 → T33 → T34 → T37 → T35 → T36 → T29 → T30. Los IDs nuevos van al final para no renumerar (por eso T37 va antes que T35). T28 va primero (decisión del usuario, 2026-12-21) con la línea de tiempo actual; T32 retemporiza su test de `full` junto con el resto. T29 no depende de nada de T31–T37 ni ellas de T29; queda al final, antes de la verificación manual T30, para no intercalar trabajo de `lib/ui/` en la serie del camión.
 
 **Polvo que sigue al camión (resuelto el 2026-12-21):** el hueco que dejó la primera pasada (el polvo de las ruedas anclado a `truckParkedUV`, el estacionamiento del noreste, y la nube del pico sin cubrir la forma del camión estacionado) lo resolvió el usuario: el polvo sigue al camión (design.md, `DustCloudComponent`, y design-system, "Nube de polvo"). Lo implementa T37; `truckParkedUV` se queda hasta esa tarea, que lo borra.
 
@@ -65,7 +65,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T25 | `HabitSiteComponent`: hábito guardado sin secuencia y cada cambio con su secuencia | 1.2, 1.4, 2.1, 3.3, 4.1, 7.1, 7.2, 3.2 / 7.3 / 7.4 (regresión) | [x] Hecha |
 | T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3, 3.4 (soporte) | [x] Hecha |
 | T27 | Eliminada: fusionada en T25 (sus casos no tenían fase roja propia) | — | Eliminada |
-| T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" (después de T31–T37) | 8.1, 8.3, 3.5 (reducida) | [ ] Pendiente |
+| T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" (antes de T31–T37) | 8.1, 8.3, 3.5 (reducida) | [ ] Pendiente |
 | T29 | `ReduceMotionSync` en `CityApp` (después de T31–T37) | 8.1, 8.2, 8.3 (soporte) | [ ] Pendiente |
 | T30 | Verificación manual en el A55 | 9.1, 9.2 (en el dispositivo: 1.1, 1.2, 1.5, 2.1–2.10, 3.1–3.3, 3.5, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3) | [ ] Pendiente |
 | T31 | `truckRouteFor`: borde más cercano, carril, aparición, vista y tiempo de viaje | 2.6, 2.7, 2.8, 2.9 (soporte: `view` y `mirrored`), 2.1 (soporte: V) | [ ] Pendiente |
@@ -1173,11 +1173,11 @@ Se quitó al iterarla: ninguno de sus casos podía fallar primero. Con el listen
 ## T28 — `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento"
 
 **Requisitos:** 8.1, 8.3, 3.5 (la inauguración reducida dura 1,65 s, en la escena)
-**Depende de:** T17 (`reduceMotionProvider` y su lectura en `HabitSiteComponent`), T23 (con `reduced`, `ConstructionSequence` ya da: sin camión por T22, confeti de 12 piezas y `done` a 1,65 s por T4), T25 (rama de cambios, hoy con `SequenceStyle.full` fijo), T26 (rama de creación, hoy con `SequenceStyle.full` fijo), T32 (línea de tiempo con `travel: V` y tests de `habit_site_component_test.dart` retemporizados); por orden de ejecución, después de T31–T37
+**Depende de:** T17 (`reduceMotionProvider` y su lectura en `HabitSiteComponent`), T23 (con `reduced`, `ConstructionSequence` ya da: sin camión por T22, confeti de 12 piezas y `done` a 1,65 s por T4), T25 (rama de cambios, hoy con `SequenceStyle.full` fijo), T26 (rama de creación, hoy con `SequenceStyle.full` fijo)
 
 **Descripción:**
 
-Revisada el 2026-12-21 por el cambio del camión: `HabitSiteComponent` no llama a `sequenceFrame` ni a `sequenceLength` (lo hace `ConstructionSequence`, que desde T32 pasa `travel: route.travelTime`), así que la firma nueva no cambia lo que hace esta tarea; con `reduced` la línea de tiempo no usa `travel` y no hay camión (T32). Solo cambia el criterio "estilo fijado al arrancar", cuya parte `full` ahora depende de V.
+Se ejecuta antes de T31–T37 (decisión del usuario, 2026-12-21), con la línea de tiempo actual de `sequence_timeline.dart` (la de T2: camión 0–0,9 s, cambio de estado a 1,1 s, fin del avance a 1,9 s; sin `travel` ni `truck_route.dart`). `HabitSiteComponent` no llama a `sequenceFrame` ni a `sequenceLength` (lo hace `ConstructionSequence`), así que el cambio del camión no toca el código de esta tarea; con `reduced` la línea de tiempo tampoco usará `travel` (T32). Lo único atado a los tiempos de `full` es el test del criterio "estilo fijado al arrancar"; T32 lo retemporiza a V junto con el resto de `habit_site_component_test.dart`.
 
 Conectar `reduceMotionProvider` con el estilo de cada secuencia (design.md, `reduceMotionProvider` y `ReduceMotionSync`: "La secuencia lee el provider al arrancar"). En los dos únicos puntos de `HabitSiteComponent` que crean una `ConstructionSequence` — la rama de cambios (T25) y la creación (T26) — reemplazar `style: SequenceStyle.full` por `ref.read(reduceMotionProvider) ? SequenceStyle.reduced : SequenceStyle.full`, leído al crear la secuencia. Nada más cambia: los saltos siguen con `showStage` directo, el estado de partida sigue siendo `_sequence?.to ?? _building!.stage` y `finishNow` igual; `ConstructionSequence` ya resuelve `reduced` por sí sola (T22–T23). Como el estilo se fija en el constructor, una secuencia en curso no cambia de estilo si el provider cambia a mitad. El test rojo es el de 8.1 (avance): con el código de T25 aparece el camión.
 
@@ -1190,8 +1190,8 @@ Tests en `test/game/plot/habit_site_component_test.dart`, grupo `reduce motion` 
 - 8.1 (inicio) — con el provider en `true`, crear el hábito: una `ConstructionSequence` con `kind == start` y `to == plotMarked`; en ningún paso hasta 0,5 s hay un `TruckComponent`; a 0,14 s `building.stage == null` y a 0,16 s `plotMarked`, con `building.workers!.reduceMotion == true`; tras el paso que cruza 0,3 s no hay `ConstructionSequence` ni `DustCloudComponent`.
 - 8.3 — con el provider en `true` y 6 días, `toggleToday()`: una `ConstructionSequence` con `kind == inauguration`; en ningún paso hasta 2 s hay un `TruckComponent`; a 0,14 s no hay `ConfettiComponent` y a 0,16 s hay exactamente uno, con `pieces == reducedConfettiPieces`.
 - 8.3 / 3.5 (duración reducida) — en esa inauguración, a 1,64 s siguen montados el `ConfettiComponent` y la `ConstructionSequence`; tras el paso que cruza 1,65 s no hay ninguno de los dos y `building.stage == inaugurated == habit.stage`.
-- Diseño (estilo fijado al arrancar) — con `V = truckRouteFor(plot).travelTime` leído en el test (la parcela del archivo, sin copiar el número): con el provider en `false` y 3 días, `toggleToday()` y, a 0,2 s, `set(true)`: el `TruckComponent` sigue en el mundo, a V + 0,59 s `building.stage == structure`, a V + 0,61 s `lowerFloors`, y tras el paso que cruza `sequenceLength(advance, full, travel: V)` no queda secuencia ni camión. A la inversa, con el provider en `true`, `toggleToday()` y a 0,1 s `set(false)`: nunca aparece un `TruckComponent` y tras el paso que cruza 0,3 s no queda secuencia.
-- 8.1 (sin regresión) — con el provider en `false` (por defecto), los grupos `stage changes` (T25, el avance sigue con camión) y `start` (T26), tal como quedaron retemporizados en T32, y los tests de T17 del grupo `reduce motion` pasan sin cambiar expectativas; `flutter analyze` sin issues; los tests previos pasan.
+- Diseño (estilo fijado al arrancar) — con los tiempos actuales de la línea de tiempo `full`: con el provider en `false` y 3 días, `toggleToday()` y, a 0,2 s, `set(true)`: el `TruckComponent` sigue en el mundo, a 1,09 s `building.stage == structure`, a 1,11 s `lowerFloors`, y tras el paso que cruza `sequenceLength(StageTransition.advance, SequenceStyle.full)` (leído en el test, no el literal 1,9) no queda secuencia ni camión. A la inversa, con el provider en `true`, `toggleToday()` y a 0,1 s `set(false)`: nunca aparece un `TruckComponent` y tras el paso que cruza 0,3 s no queda secuencia.
+- 8.1 (sin regresión) — con el provider en `false` (por defecto), los grupos `stage changes` (T25, el avance sigue con camión) y `start` (T26) tal como están hoy (línea de tiempo de T2), y los tests de T17 del grupo `reduce motion`, pasan sin cambiar expectativas; `flutter analyze` sin issues; los tests previos pasan.
 
 **Decision log:**
 
@@ -1324,7 +1324,7 @@ Crear `lib/game/building/truck_route.dart` (Dart puro: `dart:ui` solo por `Offse
 ## T32 — `sequenceFrame` / `sequenceLength` con `travel: V` y `ConstructionSequence` con su ruta
 
 **Requisitos:** 2.1, 2.2, 2.3, 2.5, 2.7 (soporte: ida, estacionado y vuelta marcha atrás como datos de la línea de tiempo), 3.1, 3.5, 5.2, 5.3 (el inicio comparte la línea de tiempo), 6.4 (soporte: el giro de la pluma corrido a V + 0,8), 7.1 (regresión: `finishNow` con el camión en viaje)
-**Depende de:** T31 (`truckRouteFor` y `travelTime`); modifica lo de T2–T4 y retemporiza tests de T21–T26
+**Depende de:** T31 (`truckRouteFor` y `travelTime`); modifica lo de T2–T4 y retemporiza tests de T21–T26 y T28
 
 **Descripción:**
 
@@ -1349,7 +1349,7 @@ No se parte en dos: la firma con `travel` obligatorio rompe la compilación de `
   - grupo `inauguration`: "3.1 one burst of confetti…" a V + 0,79 / V + 0,81 y su bucle hasta el largo de la inauguración en lugar de 3 s; "2.5 the truck and the dust leave at 1.9 s" se parte: el polvo se va tras V + 1,4 con camión, confeti y secuencia todavía montados, y el camión tras 2V + 0,8; "3.5 ends … at 2.8 s" → tras `sequenceLength(inauguration, full, travel: V)`; "3.5 one very long frame" usa un paso más largo que ese largo; "3.4 no other change has confetti", hasta el largo de cada secuencia en lugar de 3 s; "8.3 reduced…" sin cambios;
   - grupo `finishNow`: "7.1 before the swap" (0,5 s) queda, ahora con el camión en el viaje de ida; "7.1 in the bounce and the swing" y "7.1 a frame already on its way", 1,5 s → V + 1,0; "7.1 takes the confetti away", 1,5 / 2,2 s → V + 0,9 / V + 1,5 (en los dos con el camión volviendo, así que la expectativa del camión pasa a `hasLength(1)` en ambos; el polvo ya se quitó en el segundo); "7.1 before it is even mounted" y "calling it again, or after the end", el `playTo(2)` que dice "la primera ya terminó" → tras el paso que cruza `sequenceLength(advance, full, travel: V)` (con 2 s la primera secuencia seguiría montada); "7.1 ends a correction" y "7.3 the next sequence…" sin cambios;
   - grupo `correction` sin cambios.
-- `test/game/plot/habit_site_component_test.dart` (`Plot(12, 3)`, borde sureste, V = 2,05 / 3 ≈ 0,68 s): los `playPast(1.9)` (→ tras `sequenceLength` del tipo), `playTo(1.09)` / `playTo(1.11)` (→ V + 0,59 / V + 0,61), `playPast(1.3)` (→ V + 0,8), los `playTo(3)` (→ el largo de la secuencia) y el bucle "up to the step that crosses 1.9 s" del inicio (~línea 158), con sus equivalentes en V.
+- `test/game/plot/habit_site_component_test.dart` (`Plot(12, 3)`, borde sureste, V = 2,05 / 3 ≈ 0,68 s): los `playPast(1.9)` (→ tras `sequenceLength` del tipo), `playTo(1.09)` / `playTo(1.11)` (→ V + 0,59 / V + 0,61), `playPast(1.3)` (→ V + 0,8), los `playTo(3)` (→ el largo de la secuencia) y el bucle "up to the step that crosses 1.9 s" del inicio (~línea 158), con sus equivalentes en V. En el grupo `reduce motion`, el test de T28 "estilo fijado al arrancar" (parte `full`): `playTo(1.09)` / `playTo(1.11)` → V + 0,59 / V + 0,61 y el paso que cruza `sequenceLength(StageTransition.advance, SequenceStyle.full)` → `sequenceLength(..., travel: V)`; el `set(true)` a 0,2 s queda (cae antes de V + 0,6 con cualquier V). Los demás tests de T28 usan `reduced` y no cambian.
 - `test/ui/city_app_test.dart`: el bucle del inicio "up to the step that crosses 1.9 s" (~línea 423, parcela `Plot(4, 7)`, borde noroeste, V = 4,05 / 3 = 1,35 s) avanza hasta `sequenceLength(start, full, travel: V)`.
 
 El test rojo es el primero del grupo `full advance` (los largos con `travel`).
