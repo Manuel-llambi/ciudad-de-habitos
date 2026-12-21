@@ -66,7 +66,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T26 | `HabitSiteComponent`: inicio de obra al crear el hábito | 5.1, 5.2, 5.3, 3.4 (soporte) | [x] Hecha |
 | T27 | Eliminada: fusionada en T25 (sus casos no tenían fase roja propia) | — | Eliminada |
 | T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" (antes de T31–T37) | 8.1, 8.3, 3.5 (reducida) | [x] Hecha |
-| T29 | `ReduceMotionSync` en `CityApp` (después de T31–T37) | 8.1, 8.2, 8.3 (soporte) | [ ] Pendiente |
+| T29 | `ReduceMotionSync` en `CityApp` (después de T31–T37) | 8.1, 8.2, 8.3 (soporte) | [x] Hecha |
 | T30 | Verificación manual en el A55 | 9.1, 9.2 (en el dispositivo: 1.1, 1.2, 1.5, 2.1–2.10, 3.1–3.3, 3.5, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3) | [ ] Pendiente |
 | T31 | `truckRouteFor`: borde más cercano, carril, aparición, vista y tiempo de viaje | 2.6, 2.7, 2.8, 2.9 (soporte: `view` y `mirrored`), 2.1 (soporte: V) | [x] Hecha |
 | T32 | `sequenceFrame` / `sequenceLength` con `travel: V` y `ConstructionSequence` con su ruta | 2.1, 2.2, 2.3, 2.5, 2.7 (soporte: entra y vuelve marcha atrás), 3.1, 3.5, 5.2, 5.3, 6.4 (soporte), 7.1 (regresión) | [x] Hecha |
@@ -1226,7 +1226,15 @@ El test rojo es el primero de `test/ui/reduce_motion_sync_test.dart` (el archivo
 
 **Decision log:**
 
+- 2026-12-21 — `ReduceMotionSync` lee `MediaQuery.disableAnimationsOf(context)` en `didChangeDependencies`, guarda el valor en una variable local y lo publica con `WidgetsBinding.instance.addPostFrameCallback` (`if (!mounted) return;` y después `ref.read(reduceMotionProvider.notifier).set(value)`). `build` devuelve `widget.child`. En `CityApp` el primer hijo del `Stack` pasa a ser `ReduceMotionSync(child: RiverpodAwareGameWidget(key: _gameKey, game: _game))`; el comentario de `CityApp` lo menciona.
+- 2026-12-21 — Tests: `test/ui/reduce_motion_sync_test.dart` con "8.1 publishes the system setting at the end of the frame" (`true` → `false` → `true` con tres `pumpWidget`, sin `pump` extra, `takeException` nulo en cada paso) y "draws nothing of its own: its only child is the given one". En `city_app_test.dart`, grupo `reduce motion`: "8.1 the system setting reaches the provider" (con `FakeAccessibilityFeatures(disableAnimations: true)`) y "stays off when the system does not ask for it".
+- 2026-12-21 — Desvío: el test existente "the badge layer sits between the game and the panel, the toast on top" pedía `stack.children[0]` de tipo `RiverpodAwareGameWidget<CityGame>`, algo que envolver la escena vuelve imposible (la tarea no lo había previsto). Ahora pide un `ReduceMotionSync` cuyo `child` es el `RiverpodAwareGameWidget<CityGame>`: la escena sigue siendo la capa de abajo. Los demás tests de `city_app_test.dart` (incluidos "the city scene fills the whole screen" y los de la insignia `DsCheckboxChip`) pasan sin cambios.
+- 2026-12-21 — Rojo: primero no compiló (sin `lib/ui/reduce_motion_sync.dart`); con un stub que solo devolvía `child` fallaron los dos tests de publicación (provider en `false` en vez de `true`, en el widget suelto y en `CityApp`). El de "sin dibujo propio" pasó con el stub, como corresponde.
+- 2026-12-21 — Mutaciones probadas, una por vez y restauradas: `set` sincrónico en `didChangeDependencies`, sin el diferido (los 30 tests de los dos archivos fallan con "Tried to modify a provider while the widget tree was building."); publicar solo la primera vez (1: 8.1 del widget, no sigue el cambio); leer `platformDispatcher.accessibilityFeatures` en vez del `MediaQuery` (1: 8.1 del widget); `build` envolviendo el hijo en un `SizedBox` (1: sin dibujo propio); en `CityApp`, el `ReduceMotionSync` envolviendo otro hijo y la escena sin envolver (2: 8.1 de `CityApp` y el orden de capas); envolviendo todo el `Stack` (1: el orden de capas). Sobrevive leer y publicar en `build` en vez de `didChangeDependencies`: es equivalente, porque `build` también se vuelve a correr cuando cambia ese dato del `MediaQuery`; se deja en `didChangeDependencies` como pide el diseño.
+
 **Outcome:**
+
+Hecha. `ReduceMotionSync` (`lib/ui/reduce_motion_sync.dart`) lee "reducir movimiento" del sistema con `MediaQuery.disableAnimationsOf` y lo publica en `reduceMotionProvider` al final del mismo cuadro, sin excepciones, y lo vuelve a publicar cuando cambia; no dibuja nada propio. En `CityApp` envuelve solo la escena (`RiverpodAwareGameWidget`); con el sistema en "reducir movimiento" el provider queda en `true` al montar, y en `false` por defecto. `lib/game/` no importa nada de `lib/ui/`. Tests: 4 nuevos (2 en `reduce_motion_sync_test.dart`, 2 en `city_app_test.dart`) y uno existente ajustado al envoltorio (ver Decision log). `flutter analyze` sin issues; 762 tests pasan.
 
 ## T30 — Verificación manual en el A55
 

@@ -7,6 +7,7 @@ import '../game/habit/today_provider.dart';
 import 'app_theme.dart';
 import 'bottom_panel.dart';
 import 'building_badge_layer.dart';
+import 'reduce_motion_sync.dart';
 import 'toast_host.dart';
 
 /// Set to true only while measuring fps on a device (criterion 6.1).
@@ -18,7 +19,9 @@ const bool showPerfOverlay = false;
 /// panel. Neither the badge layer nor the toast host has a background, so
 /// taps outside the badge and the toast still reach the scene. When the app
 /// comes back to the foreground it reads the clock again, so a day that
-/// changed while it was asleep shows up at once.
+/// changed while it was asleep shows up at once. The scene sits inside a
+/// [ReduceMotionSync], which tells it whether the system asks to reduce
+/// motion.
 ///
 /// Must sit below a [ProviderScope].
 class CityApp extends ConsumerStatefulWidget {
@@ -69,7 +72,9 @@ class _CityAppState extends ConsumerState<CityApp> {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     home: Stack(
       children: [
-        RiverpodAwareGameWidget(key: _gameKey, game: _game),
+        ReduceMotionSync(
+          child: RiverpodAwareGameWidget(key: _gameKey, game: _game),
+        ),
         const Positioned.fill(child: BuildingBadgeLayer()),
         const Align(alignment: Alignment.bottomCenter, child: BottomPanel()),
         const ToastHost(),
