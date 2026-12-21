@@ -1,18 +1,36 @@
+import 'dart:math' as math;
+
 import 'package:ciudad_de_habitos/game/building/sequence_timeline.dart';
 import 'package:ciudad_de_habitos/game/building/stage_transition.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const full = SequenceStyle.full;
 
-/// The three kinds that share the 1.9 s advance timeline.
+/// The three kinds that share the advance timeline.
 const advanceLike = [
   StageTransition.advance,
   StageTransition.start,
   StageTransition.inauguration,
 ];
 
-SequenceFrame frameAt(StageTransition kind, double t) =>
-    sequenceFrame(kind, full, t);
+/// Travel times (V): a plot next to its edge, `Plot(12, 3)`, one second and
+/// the middle of the map, `Plot(7, 7)`.
+const travels = [0.05 / 3, 2.05 / 3, 1.0, 7.05 / 3];
+
+/// The travel used by the kinds that have no truck.
+const anyTravel = 1.0;
+
+SequenceFrame frameAt(
+  StageTransition kind,
+  double t, {
+  double travel = anyTravel,
+}) => sequenceFrame(kind, full, t, travel: travel);
+
+/// When [kind] played in full with travel [v] is done.
+double endOf(StageTransition kind, double v) =>
+    kind == StageTransition.inauguration
+    ? math.max(2 * v + 0.8, v + 2.3)
+    : math.max(2 * v + 0.8, v + 1.4);
 
 /// Samples every 10 ms from [from] to [to] (inclusive), with exact `i / 100`.
 Iterable<double> samples(double from, double to) sync* {
@@ -21,177 +39,349 @@ Iterable<double> samples(double from, double to) sync* {
   }
 }
 
+/// [steps] + 1 evenly spaced instants from [from] to [to], both included.
+Iterable<double> between(double from, double to, [int steps = 100]) sync* {
+  for (var i = 0; i <= steps; i++) {
+    yield i == steps ? to : from + (to - from) * i / steps;
+  }
+}
+
 void main() {
   group('full advance', () {
+    test('2.1 / 2.5 lengths: max(2V + 0.8, V + 1.4), inauguration '
+        'max(2V + 0.8, V + 2.3)', () {
+      for (final v in travels) {
+        for (final kind in advanceLike) {
+          final end = endOf(kind, v);
+          final why = '$kind with V $v';
+          expect(
+            sequenceLength(kind, full, travel: v),
+            Duration(milliseconds: (end * 1000).round()),
+            reason: why,
+          );
+          expect(frameAt(kind, end - 0.01, travel: v).done, isFalse);
+          final last = frameAt(kind, end, travel: v);
+          expect(last.done, isTrue, reason: why);
+          for (final t in [end + 0.001, end + 0.5, end + 10]) {
+            expect(frameAt(kind, t, travel: v), last, reason: '$why at $t');
+          }
+        }
+      }
+      // The middle of the map: the stage swaps at 2.95 s, the advance ends
+      // at 5.5 s.
+      expect(
+        sequenceLength(StageTransition.advance, full, travel: 7.05 / 3),
+        const Duration(milliseconds: 5500),
+      );
+    });
+
+    test('2.1 / 2.7 the truck travels to the plot and brakes', () {
+      for (final v in travels) {
+        final brake = math.min(0.3, v);
+        for (final kind in advanceLike) {
+          SequenceFrame at(double t) => frameAt(kind, t, travel: v);
+          final why = '$kind with V $v';
+          expect(at(0).truckProgress, 0, reason: why);
+          double? previous;
+          for (final t in between(0, v)) {
+            final p = at(t).truckProgress!;
+            if (previous != null) {
+              expect(p, greaterThan(previous), reason: '$why at $t');
+            }
+            previous = p;
+          }
+          expect(at(v).truckProgress, 1, reason: why);
+          for (final t in between(v, v + 0.8)) {
+            expect(at(t).truckProgress, 1, reason: '$why at $t');
+          }
+          // Braking: every step covers no more than the one before, and the
+          // last one clearly less than the first.
+          double? step, firstStep;
+          previous = null;
+          for (final t in between(v - brake, v)) {
+            final p = at(t).truckProgress!;
+            if (previous != null) {
+              final now = p - previous;
+              if (step != null) {
+                expect(now, lessThanOrEqualTo(step + 1e-12), reason: '$why $t');
+              }
+              step = now;
+              firstStep ??= now;
+            }
+            previous = p;
+          }
+          expect(step, lessThan(firstStep! / 2), reason: why);
+          for (final t in between(0, v)) {
+            expect(at(t).truckBedTilt, 0, reason: '$why at $t');
+          }
+        }
+      }
+    });
+
+    test('2.1 the bed goes up while parked and down while the dust fades', () {
+      for (final v in travels) {
+        for (final kind in advanceLike) {
+          SequenceFrame at(double t) => frameAt(kind, t, travel: v);
+          final why = '$kind with V $v';
+          double? previous;
+          for (final t in between(v, v + 0.4)) {
+            final tilt = at(t).truckBedTilt;
+            if (previous != null) {
+              expect(tilt, greaterThanOrEqualTo(previous), reason: '$why $t');
+            }
+            previous = tilt;
+          }
+          expect(at(v).truckBedTilt, 0, reason: why);
+          expect(at(v + 0.4).truckBedTilt, closeTo(18, 1e-9), reason: why);
+          for (final t in between(v + 0.4, v + 0.8)) {
+            expect(at(t).truckBedTilt, closeTo(18, 1e-9), reason: '$why $t');
+          }
+          previous = null;
+          for (final t in between(v + 0.8, v + 1.4)) {
+            final tilt = at(t).truckBedTilt;
+            if (previous != null) {
+              expect(tilt, lessThanOrEqualTo(previous), reason: '$why $t');
+            }
+            previous = tilt;
+          }
+          for (final t in between(v + 1.4, endOf(kind, v) + 1)) {
+            expect(at(t).truckBedTilt, 0, reason: '$why at $t');
+          }
+          for (final t in samples(0, 10)) {
+            expect(at(t).truckBedTilt, inInclusiveRange(0, 18), reason: why);
+          }
+        }
+      }
+    });
+
     test(
-      '2.1 lengths: 1.9 s for advance and start, 2.8 s for inauguration',
+      '2.7 the truck backs out, starting slowly, and is gone at 2V + 0.8',
       () {
-        const ms1900 = Duration(milliseconds: 1900);
-        expect(sequenceLength(StageTransition.advance, full), ms1900);
-        expect(sequenceLength(StageTransition.start, full), ms1900);
-        expect(
-          sequenceLength(StageTransition.inauguration, full),
-          const Duration(milliseconds: 2800),
-        );
-        for (final kind in [StageTransition.advance, StageTransition.start]) {
-          expect(frameAt(kind, 1.89).done, isFalse, reason: '$kind');
-          expect(frameAt(kind, 1.9).done, isTrue, reason: '$kind');
+        for (final v in travels) {
+          for (final kind in advanceLike) {
+            SequenceFrame at(double t) => frameAt(kind, t, travel: v);
+            final why = '$kind with V $v';
+            final leave = v + 0.8, gone = 2 * v + 0.8;
+            expect(at(leave).truckProgress, 1, reason: why);
+            double? previous;
+            for (final t in between(leave, gone).take(100)) {
+              final p = at(t).truckProgress!;
+              if (previous != null) {
+                expect(p, lessThanOrEqualTo(previous), reason: '$why at $t');
+              }
+              previous = p;
+            }
+            expect(
+              at(gone - v / 100).truckProgress,
+              lessThan(0.05),
+              reason: why,
+            );
+            for (final t in between(gone, endOf(kind, v) + 1)) {
+              expect(at(t).truckProgress, isNull, reason: '$why at $t');
+            }
+            double progress(double share) =>
+                at(leave + v * share).truckProgress!;
+            final firstQuarter = 1 - progress(0.25);
+            final lastQuarter = progress(0.75) - 0;
+            expect(firstQuarter, lessThan(lastQuarter), reason: why);
+          }
         }
       },
     );
 
-    test('2.1 truck arrives, parks with the bed up and leaves', () {
-      for (final kind in advanceLike) {
-        expect(frameAt(kind, 0).truckProgress, 0, reason: '$kind');
-        double? previous;
-        for (final t in samples(0, 0.9)) {
-          final p = frameAt(kind, t).truckProgress!;
-          if (previous != null) {
-            expect(p, greaterThanOrEqualTo(previous), reason: '$kind at $t');
+    test('2.2 / 5.2 the stage is not swapped before V + 0.6 s', () {
+      for (final v in travels) {
+        for (final kind in advanceLike) {
+          for (final t in [0.0, v, v + 0.4, v + 0.59]) {
+            expect(
+              frameAt(kind, t, travel: v).stageSwapped,
+              isFalse,
+              reason: '$kind with V $v at $t',
+            );
           }
-          previous = p;
-        }
-        for (final t in samples(0.9, 1.3)) {
-          expect(frameAt(kind, t).truckProgress, 1, reason: '$kind at $t');
-        }
-        expect(frameAt(kind, 0.9).truckBedTilt, 18, reason: '$kind');
-        previous = null;
-        for (final t in samples(1.3, 1.89)) {
-          final p = frameAt(kind, t).truckProgress!;
-          if (previous != null) {
-            expect(p, lessThan(previous), reason: '$kind at $t');
-          }
-          previous = p;
-        }
-        for (final t in samples(0, 2.8)) {
-          final tilt = frameAt(kind, t).truckBedTilt;
-          expect(tilt, inInclusiveRange(0, 18), reason: '$kind at $t');
-          if (t < 0.5) expect(tilt, 0, reason: '$kind at $t');
         }
       }
     });
 
-    test('2.2 / 5.2 the stage is not swapped before 1.1 s', () {
-      for (final kind in advanceLike) {
-        for (final t in [0.0, 0.5, 0.9, 1.09]) {
-          expect(frameAt(kind, t).stageSwapped, isFalse, reason: '$kind $t');
-        }
-      }
-    });
-
-    test('2.3 / 5.3 the stage is swapped from 1.1 s on', () {
-      for (final kind in advanceLike) {
-        for (final t in [1.11, 1.3, 1.5, 1.9]) {
-          expect(frameAt(kind, t).stageSwapped, isTrue, reason: '$kind $t');
+    test('2.3 / 5.3 the stage is swapped from V + 0.6 s on', () {
+      for (final v in travels) {
+        for (final kind in advanceLike) {
+          for (final t in [
+            v + 0.6,
+            v + 0.61,
+            v + 0.8,
+            v + 1.4,
+            endOf(kind, v),
+          ]) {
+            expect(
+              frameAt(kind, t, travel: v).stageSwapped,
+              isTrue,
+              reason: '$kind with V $v at $t',
+            );
+          }
         }
       }
     });
 
     test('2.1 dust phases and opacity', () {
-      for (final kind in advanceLike) {
-        double? previousFading;
-        for (final t in samples(0, 1.89)) {
-          final f = frameAt(kind, t);
-          final why = '$kind at $t';
-          expect(f.dustSpread, inInclusiveRange(0, 1), reason: why);
-          if (t < 0.5) {
-            expect(f.dustPhase, DustPhase.none, reason: why);
-          } else if (t < 0.9) {
-            expect(f.dustPhase, DustPhase.rising, reason: why);
-            expect(f.dustOpacity, 0.95, reason: why);
-          } else if (t < 1.3) {
-            expect(f.dustPhase, DustPhase.peak, reason: why);
-            expect(f.dustOpacity, 0.94, reason: why);
-          } else {
-            expect(f.dustPhase, DustPhase.fading, reason: why);
-            if (previousFading != null) {
-              expect(
-                f.dustOpacity,
-                lessThanOrEqualTo(previousFading),
-                reason: why,
-              );
+      for (final v in travels) {
+        for (final kind in advanceLike) {
+          double? previousFading;
+          for (final t in [
+            ...between(0, v + 1.4, 400),
+            ...between(v + 1.4, endOf(kind, v) + 1),
+          ]) {
+            final f = frameAt(kind, t, travel: v);
+            final why = '$kind with V $v at $t';
+            expect(f.dustSpread, inInclusiveRange(0, 1), reason: why);
+            if (t < v) {
+              expect(f.dustPhase, DustPhase.none, reason: why);
+            } else if (t < v + 0.4) {
+              expect(f.dustPhase, DustPhase.rising, reason: why);
+              expect(f.dustOpacity, 0.95, reason: why);
+            } else if (t < v + 0.8) {
+              expect(f.dustPhase, DustPhase.peak, reason: why);
+              expect(f.dustOpacity, 0.94, reason: why);
+            } else if (t < v + 1.4) {
+              expect(f.dustPhase, DustPhase.fading, reason: why);
+              if (previousFading != null) {
+                expect(
+                  f.dustOpacity,
+                  lessThanOrEqualTo(previousFading),
+                  reason: why,
+                );
+              }
+              previousFading = f.dustOpacity;
+            } else {
+              expect(f.dustPhase, DustPhase.none, reason: why);
+              expect(f.dustOpacity, 0, reason: why);
             }
-            previousFading = f.dustOpacity;
           }
+          expect(
+            frameAt(kind, v + 0.8, travel: v).dustOpacity,
+            closeTo(0.32, 0.01),
+          );
         }
-        expect(frameAt(kind, 1.3).dustOpacity, closeTo(0.32, 0.01));
-        expect(frameAt(kind, 1.9).dustOpacity, 0);
       }
     });
 
-    test('2.1 bounce peaks inside 1.3–1.9 s and is 1 outside', () {
-      for (final kind in advanceLike) {
-        var maxY = 0.0, maxX = 0.0, atY = 0.0, atX = 0.0;
-        for (final t in samples(0, 2.8)) {
-          final f = frameAt(kind, t);
-          if (f.bounceY > maxY) (maxY, atY) = (f.bounceY, t);
-          if (f.bounceX > maxX) (maxX, atX) = (f.bounceX, t);
-          if (t < 1.3 || t > 1.9) {
-            expect(f.bounceY, 1, reason: '$kind at $t');
-            expect(f.bounceX, 1, reason: '$kind at $t');
+    test('2.1 bounce and 6.4 (support) boom peak inside V + 0.8 – V + 1.4 s '
+        'and rest outside', () {
+      for (final v in travels) {
+        for (final kind in advanceLike) {
+          final why = '$kind with V $v';
+          var maxY = 0.0, maxX = 0.0, maxBoom = 0.0;
+          var atY = 0.0, atX = 0.0, atBoom = 0.0;
+          for (final t in [
+            ...between(0, v + 0.8),
+            ...between(v + 0.8, v + 1.4, 600),
+            ...between(v + 1.4, endOf(kind, v) + 1),
+          ]) {
+            final f = frameAt(kind, t, travel: v);
+            if (f.bounceY > maxY) (maxY, atY) = (f.bounceY, t);
+            if (f.bounceX > maxX) (maxX, atX) = (f.bounceX, t);
+            if (f.boomAngle > maxBoom) (maxBoom, atBoom) = (f.boomAngle, t);
+            if (t < v + 0.8 || t > v + 1.4) {
+              expect(f.bounceY, 1, reason: '$why at $t');
+              expect(f.bounceX, 1, reason: '$why at $t');
+              expect(f.boomAngle, 0, reason: '$why at $t');
+            }
+          }
+          expect(maxY, closeTo(1.05, 0.001), reason: why);
+          expect(maxX, closeTo(1.012, 0.001), reason: why);
+          expect(maxBoom, closeTo(12, 0.1), reason: why);
+          for (final at in [atY, atX, atBoom]) {
+            expect(at, inInclusiveRange(v + 0.8, v + 1.4), reason: why);
           }
         }
-        expect(maxY, closeTo(1.05, 0.001), reason: '$kind');
-        expect(maxX, closeTo(1.012, 0.001), reason: '$kind');
-        expect(atY, inInclusiveRange(1.3, 1.9), reason: '$kind');
-        expect(atX, inInclusiveRange(1.3, 1.9), reason: '$kind');
       }
     });
 
-    test('2.5 at rest from 1.9 s on', () {
+    test('2.5 at rest while the truck backs out', () {
+      const v = 7.05 / 3;
       for (final kind in advanceLike) {
-        for (final t in [1.9, 2.0, 2.5, 3.0, 10.0]) {
-          final f = frameAt(kind, t);
+        for (final t in between(v + 1.4, 2 * v + 0.8).take(100)) {
+          final f = frameAt(kind, t, travel: v);
           final why = '$kind at $t';
-          expect(f.truckProgress, isNull, reason: why);
           expect(f.dustPhase, DustPhase.none, reason: why);
           expect(f.bounceX, 1, reason: why);
           expect(f.bounceY, 1, reason: why);
           expect(f.boomAngle, 0, reason: why);
+          expect(f.stageSwapped, isTrue, reason: why);
+          expect(f.truckProgress, isNotNull, reason: why);
+          expect(f.done, isFalse, reason: why);
         }
       }
-      for (final kind in [StageTransition.advance, StageTransition.start]) {
-        final rest = frameAt(kind, 1.9);
-        for (final t in [1.95, 2.5, 10.0]) {
-          expect(frameAt(kind, t), rest, reason: '$kind at $t');
-        }
-      }
-    });
-
-    test('6.4 (support) boom swings up to 12 inside 1.3–1.9 s', () {
+      // A truck next to its edge is gone while the building still bounces.
+      const short = 0.05 / 3;
       for (final kind in advanceLike) {
-        var max = 0.0, at = 0.0;
-        for (final t in samples(0, 2.8)) {
-          final angle = frameAt(kind, t).boomAngle;
-          if (angle > max) (max, at) = (angle, t);
+        final f = frameAt(kind, 2 * short + 0.8, travel: short);
+        expect(f.truckProgress, isNull, reason: '$kind');
+        expect(f.bounceY, greaterThan(1), reason: '$kind');
+        expect(f.done, isFalse, reason: '$kind');
+      }
+    });
+
+    test('3.1 / 3.4 confetti starts at V + 0.8 s only in the inauguration', () {
+      for (final v in travels) {
+        SequenceFrame at(StageTransition kind, double t) =>
+            frameAt(kind, t, travel: v);
+        const inauguration = StageTransition.inauguration;
+        expect(at(inauguration, v + 0.79).confettiStarted, isFalse);
+        for (final t in between(0, endOf(inauguration, v) + 1, 400)) {
+          expect(
+            at(inauguration, t).confettiStarted,
+            t >= v + 0.8,
+            reason: 'inauguration with V $v at $t',
+          );
+          for (final kind in [StageTransition.advance, StageTransition.start]) {
+            expect(at(kind, t).confettiStarted, isFalse, reason: '$kind $t');
+          }
         }
-        expect(max, closeTo(12, 0.001), reason: '$kind');
-        expect(at, inInclusiveRange(1.3, 1.9), reason: '$kind');
-        expect(frameAt(kind, 1.3).boomAngle, 0, reason: '$kind');
-        expect(frameAt(kind, 1.9).boomAngle, 0, reason: '$kind');
       }
     });
 
-    test('3.1 / 3.4 confetti starts at 1.3 s only in the inauguration', () {
-      for (final t in samples(0, 2.8)) {
-        expect(
-          frameAt(StageTransition.inauguration, t).confettiStarted,
-          t >= 1.3,
-          reason: 'inauguration at $t',
-        );
-        expect(frameAt(StageTransition.advance, t).confettiStarted, isFalse);
-        expect(frameAt(StageTransition.start, t).confettiStarted, isFalse);
-      }
-    });
-
-    test('3.5 (support) the inauguration is done at 2.8 s', () {
+    test('3.5 (support) the inauguration waits for the truck or the '
+        'confetti', () {
       const kind = StageTransition.inauguration;
-      expect(frameAt(kind, 1.9).done, isFalse);
-      expect(frameAt(kind, 2.79).done, isFalse);
-      expect(frameAt(kind, 2.8).done, isTrue);
-      final end = frameAt(kind, 2.8);
-      for (final t in [2.85, 3.5, 10.0]) {
-        expect(frameAt(kind, t), end, reason: 'at $t');
+      const far = 7.05 / 3, near = 2.05 / 3;
+      expect(
+        sequenceLength(kind, full, travel: far),
+        Duration(milliseconds: ((2 * far + 0.8) * 1000).round()),
+      );
+      expect(frameAt(kind, 2 * far + 0.79, travel: far).done, isFalse);
+      expect(frameAt(kind, 2 * far + 0.8, travel: far).done, isTrue);
+      expect(
+        sequenceLength(kind, full, travel: near),
+        Duration(milliseconds: ((near + 2.3) * 1000).round()),
+      );
+      expect(frameAt(kind, near + 2.29, travel: near).done, isFalse);
+      expect(frameAt(kind, near + 2.3, travel: near).done, isTrue);
+    });
+
+    test('the truck-less kinds do not use the travel', () {
+      final kinds = [
+        for (final kind in StageTransition.values)
+          (kind, SequenceStyle.reduced),
+        (StageTransition.correction, full),
+        (StageTransition.jump, full),
+      ];
+      for (final (kind, style) in kinds) {
+        final why = '$kind $style';
+        final length = sequenceLength(kind, style, travel: 0);
+        for (final v in [1.0, 7.05 / 3]) {
+          expect(sequenceLength(kind, style, travel: v), length, reason: why);
+        }
+        for (final t in samples(0, 2)) {
+          final frame = sequenceFrame(kind, style, t, travel: 0);
+          for (final v in [1.0, 7.05 / 3]) {
+            expect(
+              sequenceFrame(kind, style, t, travel: v),
+              frame,
+              reason: '$why at $t',
+            );
+          }
+        }
       }
     });
 
@@ -226,7 +416,10 @@ void main() {
     const kind = StageTransition.correction;
 
     test('4.1 lasts 0.6 s and swaps at 0.3 s under the peak', () {
-      expect(sequenceLength(kind, full), const Duration(milliseconds: 600));
+      expect(
+        sequenceLength(kind, full, travel: anyTravel),
+        const Duration(milliseconds: 600),
+      );
       for (final t in [0.0, 0.29]) {
         expect(frameAt(kind, t).stageSwapped, isFalse, reason: 'at $t');
       }
@@ -314,7 +507,10 @@ void main() {
 
   group('full jump', () {
     test('a jump is not animated', () {
-      expect(sequenceLength(StageTransition.jump, full), Duration.zero);
+      expect(
+        sequenceLength(StageTransition.jump, full, travel: anyTravel),
+        Duration.zero,
+      );
       final f = frameAt(StageTransition.jump, 0);
       expect(f.done, isTrue);
       expect(f.stageSwapped, isTrue);
@@ -331,7 +527,10 @@ void main() {
         for (final t in [0.0, 0.3, 1.0, 3.0]) {
           expect(() => frameAt(kind, t), returnsNormally, reason: '$kind $t');
         }
-        expect(() => sequenceLength(kind, full), returnsNormally);
+        expect(
+          () => sequenceLength(kind, full, travel: anyTravel),
+          returnsNormally,
+        );
       }
     });
   });
@@ -350,9 +549,9 @@ void main() {
       StageTransition.correction,
     ];
     SequenceFrame at(StageTransition kind, double t) =>
-        sequenceFrame(kind, reduced, t);
+        sequenceFrame(kind, reduced, t, travel: anyTravel);
     double lengthOf(StageTransition kind) =>
-        sequenceLength(kind, reduced).inMilliseconds / 1000;
+        sequenceLength(kind, reduced, travel: anyTravel).inMilliseconds / 1000;
 
     test('8.1 no truck, bounce or boom swing', () {
       for (final kind in animated) {
@@ -417,7 +616,7 @@ void main() {
     test('8.1 start, advance and correction last 0.3 s', () {
       for (final kind in short) {
         expect(
-          sequenceLength(kind, reduced),
+          sequenceLength(kind, reduced, travel: anyTravel),
           const Duration(milliseconds: 300),
         );
         expect(at(kind, 0.29).done, isFalse, reason: '$kind');
@@ -431,7 +630,10 @@ void main() {
 
     test('8.3 / 3.5 the reduced inauguration lasts 1.65 s', () {
       const kind = StageTransition.inauguration;
-      expect(sequenceLength(kind, reduced), const Duration(milliseconds: 1650));
+      expect(
+        sequenceLength(kind, reduced, travel: anyTravel),
+        const Duration(milliseconds: 1650),
+      );
       expect(at(kind, 0.14).confettiStarted, isFalse);
       for (final t in [0.15, 0.3, 1.0, 1.65]) {
         expect(at(kind, t).confettiStarted, isTrue, reason: 'at $t');
@@ -459,7 +661,10 @@ void main() {
     });
 
     test('a reduced jump is the same as a full jump', () {
-      expect(sequenceLength(StageTransition.jump, reduced), Duration.zero);
+      expect(
+        sequenceLength(StageTransition.jump, reduced, travel: anyTravel),
+        Duration.zero,
+      );
       expect(at(StageTransition.jump, 0), frameAt(StageTransition.jump, 0));
     });
 
@@ -468,12 +673,15 @@ void main() {
         for (final kind in StageTransition.values) {
           for (final t in [0.0, 0.15, 1.0, 3.0]) {
             expect(
-              () => sequenceFrame(kind, style, t),
+              () => sequenceFrame(kind, style, t, travel: anyTravel),
               returnsNormally,
               reason: '$kind $style $t',
             );
           }
-          expect(() => sequenceLength(kind, style), returnsNormally);
+          expect(
+            () => sequenceLength(kind, style, travel: anyTravel),
+            returnsNormally,
+          );
         }
       }
     });

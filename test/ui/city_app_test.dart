@@ -4,10 +4,14 @@ import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/building/building_component.dart';
+import 'package:ciudad_de_habitos/game/building/sequence_timeline.dart';
+import 'package:ciudad_de_habitos/game/building/stage_transition.dart';
+import 'package:ciudad_de_habitos/game/building/truck_route.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
 import 'package:ciudad_de_habitos/game/map_config.dart';
+import 'package:ciudad_de_habitos/game/motion/reduce_motion_provider.dart';
 import 'package:ciudad_de_habitos/game/plot/ghost_plot_component.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/game/scatter/plot_clearing.dart';
@@ -18,6 +22,7 @@ import 'package:ciudad_de_habitos/ui/building_badge_layer.dart';
 import 'package:ciudad_de_habitos/ui/city_app.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:ciudad_de_habitos/ui/plot_card.dart';
+import 'package:ciudad_de_habitos/ui/reduce_motion_sync.dart';
 import 'package:ciudad_de_habitos/ui/toast_host.dart';
 import 'package:ciudad_de_habitos/ui/toast_provider.dart';
 import 'package:ds_tokens/ds_tokens.dart';
@@ -418,9 +423,16 @@ void main() {
       );
 
       await createWithTaps(tester);
-      // The whole start, up to the step that crosses 1.9 s.
+      // The whole start, up to the step that crosses its end.
+      final travel = truckRouteFor(const Plot(4, 7)).travelTime;
+      final start = sequenceLength(
+        StageTransition.start,
+        SequenceStyle.full,
+        travel: travel,
+      );
+      final end = start.inMicroseconds / Duration.microsecondsPerSecond;
       game.update(0);
-      for (var t = 0.0; t < 1.9; t += 0.01) {
+      for (var t = 0.0; t < end; t += 0.01) {
         game.update(0.01);
       }
 
@@ -508,7 +520,14 @@ void main() {
               .first,
         );
         expect(stack.children, hasLength(4));
-        expect(stack.children[0], isA<RiverpodAwareGameWidget<CityGame>>());
+        expect(
+          stack.children[0],
+          isA<ReduceMotionSync>().having(
+            (s) => s.child,
+            'child',
+            isA<RiverpodAwareGameWidget<CityGame>>(),
+          ),
+        );
         expect(
           stack.children[1],
           isA<Positioned>().having(
@@ -871,6 +890,35 @@ void main() {
       expect(badgeOf(tester).checked, isTrue);
       expect(badgeOf(tester).onToggle, isNotNull);
       expect(repo.saveCount, 0);
+    });
+  });
+
+  group('reduce motion', () {
+    testWidgets('8.1 the system setting reaches the provider', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpCityApp(tester);
+
+      expect(containerOf(tester).read(reduceMotionProvider), isTrue);
+      expect(find.byType(ReduceMotionSync), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.byType(RiverpodAwareGameWidget<CityGame>),
+          matching: find.byType(ReduceMotionSync),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('stays off when the system does not ask for it', (
+      tester,
+    ) async {
+      await pumpCityApp(tester);
+
+      expect(containerOf(tester).read(reduceMotionProvider), isFalse);
     });
   });
 }

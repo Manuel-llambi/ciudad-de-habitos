@@ -24,7 +24,7 @@ class SequenceFrame {
     required this.done,
   });
 
-  /// Null: no truck. 0 = off-plot to the right, 1 = parked.
+  /// Null: no truck. 0 = at `spawnUV`, the map edge; 1 = parked.
   final double? truckProgress;
 
   /// Degrees, 0..18.
@@ -91,14 +91,19 @@ class SequenceFrame {
       'boom: $boomAngle, confetti: $confettiStarted, done: $done)';
 }
 
-// Advance timeline (design-system, "Secuencias de cambio de estado").
-const _arrivedAt = 0.5;
-const _parkedAt = 0.9;
-const _swapAt = 1.1;
-const _leaveAt = 1.3;
-const _advanceEnd = 1.9;
+// Advance timeline (design-system, "Secuencias de cambio de estado"), in
+// seconds after the truck parks: it takes the travel time V to get there and
+// the same V to back out from [_leaveAfter].
+const _bedUpAfter = 0.4;
+const _swapAfter = 0.6;
+const _leaveAfter = 0.8;
+const _bounceEndAfter = 1.4;
 const _confettiFall = 1.5;
-const _inaugurationEnd = _leaveAt + _confettiFall;
+const _confettiEndAfter = _leaveAfter + _confettiFall;
+
+/// The truck brakes over the last [_brakeTime] of its trip (or the whole trip
+/// when it is shorter).
+const _brakeTime = 0.3;
 
 // Correction timeline: no truck, peak then fade.
 const _correctionSwapAt = 0.3;
@@ -118,84 +123,124 @@ const _maxBounceX = 0.012;
 const _maxBoomAngle = 12.0;
 
 /// How long [kind] plays with [style].
-Duration sequenceLength(StageTransition kind, SequenceStyle style) {
-  return Duration(milliseconds: (_endOf(kind, style) * 1000).round());
+Duration sequenceLength(
+  StageTransition kind,
+  SequenceStyle style, {
+  required double travel,
+}) {
+  return Duration(milliseconds: (_endOf(kind, style, travel) * 1000).round());
 }
 
-/// Seconds until [kind] played with [style] is done.
-double _endOf(StageTransition kind, SequenceStyle style) =>
+/// Seconds until [kind] played with [style] is done; [travel] only counts
+/// for the kinds with a truck.
+double _endOf(StageTransition kind, SequenceStyle style, double travel) =>
     switch ((kind, style)) {
       (StageTransition.jump, _) => 0,
       (StageTransition.inauguration, SequenceStyle.reduced) =>
         _reducedInaugurationEnd,
       (_, SequenceStyle.reduced) => _reducedEnd,
-      (StageTransition.start || StageTransition.advance, _) => _advanceEnd,
-      (StageTransition.inauguration, _) => _inaugurationEnd,
+      (StageTransition.start || StageTransition.advance, _) => math.max(
+        2 * travel + _leaveAfter,
+        travel + _bounceEndAfter,
+      ),
+      (StageTransition.inauguration, _) => math.max(
+        2 * travel + _leaveAfter,
+        travel + _confettiEndAfter,
+      ),
       (StageTransition.correction, _) => _correctionEnd,
     };
 
 /// The frame of [kind] played with [style], [t] seconds after it started.
+/// [travel] is the route's travel time (V); the correction, the jump and the
+/// reduced style have no truck and ignore it.
 SequenceFrame sequenceFrame(
   StageTransition kind,
   SequenceStyle style,
-  double t,
-) {
+  double t, {
+  required double travel,
+}) {
   if (kind == StageTransition.jump) {
     return _rest(confettiStarted: false, done: true);
   }
   if (style == SequenceStyle.reduced) return _reducedFrame(kind, t);
   if (kind == StageTransition.correction) return _correctionFrame(t);
+  return _advanceFrame(kind, t, travel);
+}
 
-  final confetti = kind == StageTransition.inauguration && t >= _leaveAt;
-  if (t >= _advanceEnd) {
-    return _rest(confettiStarted: confetti, done: t >= _endOf(kind, style));
-  }
+/// Advance, start and inauguration: the truck travels for [travel] seconds,
+/// parks, raises its bed under the rising dust, the stage swaps at the peak,
+/// and while the dust fades the building bounces, the boom swings and the
+/// truck backs out the way it came.
+SequenceFrame _advanceFrame(StageTransition kind, double t, double travel) {
+  final parked = travel;
+  final bedUp = travel + _bedUpAfter;
+  final leave = travel + _leaveAfter;
+  final bounceEnd = travel + _bounceEndAfter;
+  final gone = 2 * travel + _leaveAfter;
+  final confetti = kind == StageTransition.inauguration && t >= leave;
+  final end = _endOf(kind, SequenceStyle.full, travel);
+  if (t >= end) return _rest(confettiStarted: confetti, done: true);
 
-  final swapped = t >= _swapAt;
-  if (t < _leaveAt) {
-    // Arriving (eases out until it parks at 0.9 s), then parked.
-    final truck = t < _parkedAt ? _easeOutCubic(t / _parkedAt) : 1.0;
-    final tilt = t < _arrivedAt
-        ? 0.0
-        : t < _parkedAt
-        ? _maxBedTilt * _phase(t, _arrivedAt, _parkedAt)
-        : _maxBedTilt;
-    final (DustPhase dust, double spread, double opacity) = t < _arrivedAt
-        ? (DustPhase.none, 0.0, 0.0)
-        : t < _parkedAt
-        ? (DustPhase.rising, _phase(t, _arrivedAt, _parkedAt), _risingOpacity)
-        : (DustPhase.peak, _phase(t, _parkedAt, _leaveAt), _peakOpacity);
-    return SequenceFrame(
-      truckProgress: truck,
-      truckBedTilt: tilt,
-      dustPhase: dust,
-      dustSpread: spread,
-      dustOpacity: opacity,
-      stageSwapped: swapped,
-      bounceY: 1,
-      bounceX: 1,
-      boomAngle: 0,
-      confettiStarted: confetti,
-      done: false,
-    );
-  }
-
-  // Leaving: dust fades, the building bounces and the boom swings.
-  final p = _phase(t, _leaveAt, _advanceEnd);
-  final hump = math.sin(math.pi * p);
+  final double? truck = t < leave
+      ? _trip(t, travel)
+      : t < gone
+      // Backing out is the trip played backwards: it starts slowly.
+      ? _trip(travel - (t - leave), travel)
+      : null;
+  final tilt = t < parked
+      ? 0.0
+      : t < bedUp
+      ? _maxBedTilt * _phase(t, parked, bedUp)
+      : t < leave
+      ? _maxBedTilt
+      : t < bounceEnd
+      ? _maxBedTilt * (1 - _phase(t, leave, bounceEnd))
+      : 0.0;
+  final (DustPhase dust, double spread, double opacity) = t < parked
+      ? (DustPhase.none, 0.0, 0.0)
+      : t < bedUp
+      ? (DustPhase.rising, _phase(t, parked, bedUp), _risingOpacity)
+      : t < leave
+      ? (DustPhase.peak, _phase(t, bedUp, leave), _peakOpacity)
+      : t < bounceEnd
+      ? (
+          DustPhase.fading,
+          _phase(t, leave, bounceEnd),
+          _fadingOpacity * (1 - _phase(t, leave, bounceEnd)),
+        )
+      : (DustPhase.none, 0.0, 0.0);
+  // The building bounces and the boom swings while the dust fades.
+  final hump = t >= leave && t < bounceEnd
+      ? math.sin(math.pi * _phase(t, leave, bounceEnd))
+      : 0.0;
   return SequenceFrame(
-    truckProgress: 1 - p * p,
-    truckBedTilt: _maxBedTilt * (1 - p),
-    dustPhase: DustPhase.fading,
-    dustSpread: p,
-    dustOpacity: _fadingOpacity * (1 - p),
-    stageSwapped: swapped,
+    truckProgress: truck,
+    truckBedTilt: tilt,
+    dustPhase: dust,
+    dustSpread: spread,
+    dustOpacity: opacity,
+    stageSwapped: t >= travel + _swapAfter,
     bounceY: 1 + _maxBounceY * hump,
     bounceX: 1 + _maxBounceX * hump,
     boomAngle: _maxBoomAngle * hump,
     confettiStarted: confetti,
     done: false,
   );
+}
+
+/// How far along its trip of [travel] seconds the truck is after [t] seconds:
+/// constant speed, then a constant deceleration to a stop over the last
+/// `min(0.3 s, travel)`, so it is exactly 1 at [travel].
+double _trip(double t, double travel) {
+  if (t >= travel) return 1;
+  if (t <= 0) return 0;
+  final brake = math.min(_brakeTime, travel);
+  // Cruise speed that covers the whole trip (1) in [travel] seconds.
+  final speed = 1 / (travel - brake / 2);
+  final cruise = travel - brake;
+  if (t <= cruise) return speed * t;
+  final s = t - cruise;
+  return speed * (cruise + s - s * s / (2 * brake));
 }
 
 /// Correction: the dust grows to the peak, the stage swaps at 0.3 s, then the
@@ -242,7 +287,7 @@ SequenceFrame _reducedFrame(StageTransition kind, double t) {
   if (t >= _reducedEnd) {
     return _rest(
       confettiStarted: confetti,
-      done: t >= _endOf(kind, SequenceStyle.reduced),
+      done: t >= _endOf(kind, SequenceStyle.reduced, 0),
     );
   }
   final rising = t <= _reducedSwapAt;
