@@ -11,6 +11,7 @@ import 'package:ciudad_de_habitos/game/building/sequence_timeline.dart';
 import 'package:ciudad_de_habitos/game/building/stage_transition.dart';
 import 'package:ciudad_de_habitos/game/building/truck_component.dart';
 import 'package:ciudad_de_habitos/game/building/truck_route.dart';
+import 'package:ciudad_de_habitos/game/scatter/scatter.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,6 +110,17 @@ Future<Scene> mountSequence(
   return Scene(game, building, sequence);
 }
 
+/// The layer the dust and the confetti go over: the building's or the parked
+/// truck's on the map, whichever is in front.
+int topOf(BuildingComponent building) {
+  final plot = building.plot;
+  final parked = truckRouteFor(plot).parkedUV;
+  return math.max(
+    building.priority,
+    depthPriority(math.Point(plot.x + parked.dx, plot.y + parked.dy)),
+  );
+}
+
 /// The sequence is over: its pieces and itself are gone.
 void expectOnlyTheBuilding(Scene scene) {
   expect(scene.inWorld<Component>(), [scene.building]);
@@ -151,13 +163,47 @@ void main() {
       expect(scene.truck.plot, plot);
 
       expect(scene.inWorld<DustCloudComponent>(), hasLength(1));
-      expect(scene.dust.priority, priority + 2);
+      // Parked at (9.3, 7.55) of the map: 16 850, in front of the building.
+      expect(priority, 16000);
+      expect(scene.dust.priority, topOf(scene.building) + 1);
+      expect(scene.dust.priority, 16851);
       expect(scene.dust.plot, plot);
       expect(
         scene.dust.coverHeight,
         dustCoverHeight(BuildingStage.structure, BuildingStage.lowerFloors),
       );
       expect(scene.dust.coverCrane, isTrue);
+    });
+
+    testWidgets('2.4 the dust goes over the parked truck, on either lane', (
+      tester,
+    ) async {
+      // (plot, building, parked depth, dust): the front lane parks in front
+      // of the building; the back lane (Plot(14, 0)) parks behind it.
+      for (final (plot, building, parked, dust) in [
+        (const Plot(7, 7), 16000, 16850, 16851),
+        (const Plot(12, 3), 17000, 18750, 18751),
+        (const Plot(14, 0), 16000, 14250, 16001),
+      ]) {
+        final scene = await mountSequence(
+          tester,
+          kind: StageTransition.advance,
+          from: BuildingStage.structure,
+          to: BuildingStage.lowerFloors,
+          plot: plot,
+        );
+        scene.step();
+        final uv = truckRouteFor(plot).parkedUV;
+        final depth = depthPriority(math.Point(plot.x + uv.dx, plot.y + uv.dy));
+        expect(scene.building.priority, building, reason: '$plot');
+        expect(depth, parked, reason: '$plot');
+        expect(scene.dust.priority, topOf(scene.building) + 1, reason: '$plot');
+        expect(scene.dust.priority, dust, reason: '$plot');
+        expect(scene.dust.priority, greaterThan(building), reason: '$plot');
+        expect(scene.dust.priority, greaterThan(depth), reason: '$plot');
+        // The truck keeps its layer until it takes its own depth.
+        expect(scene.truck.priority, building + 1, reason: '$plot');
+      }
     });
 
     testWidgets('2.1 the truck follows the timeline', (tester) async {
@@ -416,7 +462,9 @@ void main() {
       final scene = await mountCorrection(tester);
       scene.step();
       expect(scene.inWorld<DustCloudComponent>(), hasLength(1));
-      expect(scene.dust.priority, scene.building.priority + 2);
+      // The same rule as with a truck, though there is none.
+      expect(scene.dust.priority, topOf(scene.building) + 1);
+      expect(scene.dust.priority, 16851);
       expect(scene.dust.coverCrane, isTrue);
 
       while (scene.t < 0.7) {
@@ -505,7 +553,8 @@ void main() {
       final confetti = scene.inWorld<ConfettiComponent>().single;
       expect(confetti.pieces, confettiPieces);
       expect(confetti.plot, plot);
-      expect(confetti.priority, scene.building.priority + 3);
+      expect(confetti.priority, topOf(scene.building) + 2);
+      expect(confetti.priority, 16852);
       expect(scene.building.stage, BuildingStage.inaugurated);
 
       while (scene.t < lengthOf(StageTransition.inauguration)) {
@@ -609,10 +658,10 @@ void main() {
       play(0.14);
       expect(scene.inWorld<ConfettiComponent>(), isEmpty);
       play(0.16);
-      expect(
-        scene.inWorld<ConfettiComponent>().single.pieces,
-        reducedConfettiPieces,
-      );
+      final confetti = scene.inWorld<ConfettiComponent>().single;
+      expect(confetti.pieces, reducedConfettiPieces);
+      expect(confetti.priority, topOf(scene.building) + 2);
+      expect(confetti.priority, 16852);
       play(0.29);
       expect(scene.inWorld<DustCloudComponent>(), hasLength(1));
       play(0.31);

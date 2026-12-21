@@ -1,6 +1,9 @@
+import 'dart:math';
+
 import 'package:flame/components.dart';
 
 import '../../domain/building_stage.dart';
+import '../scatter/scatter.dart';
 import 'building_component.dart';
 import 'confetti_component.dart';
 import 'dust_cloud_component.dart';
@@ -60,7 +63,10 @@ class ConstructionSequence extends Component {
     final first = sequenceFrame(kind, style, 0, travel: route.travelTime);
     final hasTruck = first.truckProgress != null;
     if (hasTruck) {
-      _truck = _bring(TruckComponent(plot: building.plot, route: route), 1);
+      _truck = _bring(
+        TruckComponent(plot: building.plot, route: route),
+        building.priority + 1,
+      );
     }
     // The dust follows the truck, when there is one.
     _dust = _bring(
@@ -70,13 +76,25 @@ class ConstructionSequence extends Component {
         to: to,
         route: hasTruck ? route : null,
       ),
-      2,
+      _top + 1,
     );
   }
 
-  /// Adds [piece] next to the building, [layer] steps in front of it.
-  T _bring<T extends Component>(T piece, int layer) {
-    building.parent!.add(piece..priority = building.priority + layer);
+  /// The layer the dust and the confetti go over: the building's or the
+  /// parked truck's on the map, whichever is in front. The correction uses
+  /// it too, though it has no truck.
+  int get _top {
+    final plot = building.plot;
+    final parked = route.parkedUV;
+    return max(
+      building.priority,
+      depthPriority(Point(plot.x + parked.dx, plot.y + parked.dy)),
+    );
+  }
+
+  /// Adds [piece] next to the building, at [priority].
+  T _bring<T extends Component>(T piece, int priority) {
+    building.parent!.add(piece..priority = priority);
     return piece;
   }
 
@@ -112,7 +130,7 @@ class ConstructionSequence extends Component {
             SequenceStyle.reduced => reducedConfettiPieces,
           },
         ),
-        3,
+        _top + 2,
       );
     }
     if (frame.done) _finish();

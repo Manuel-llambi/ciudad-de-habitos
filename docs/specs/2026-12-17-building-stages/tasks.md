@@ -72,7 +72,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T32 | `sequenceFrame` / `sequenceLength` con `travel: V` y `ConstructionSequence` con su ruta | 2.1, 2.2, 2.3, 2.5, 2.7 (soporte: entra y vuelve marcha atrás), 3.1, 3.5, 5.2, 5.3, 6.4 (soporte), 7.1 (regresión) | [x] Hecha |
 | T33 | Vista de atrás del camión: `paintTruckBackBody` y `paintTruckBackBed` | 2.9, 2.1 (soporte: la caja) | [x] Hecha |
 | T34 | `TruckComponent` con `TruckRoute`: recorrido desde el borde, vista y espejo | 2.6, 2.7, 2.8, 2.9, 2.1 (soporte: la caja en las dos vistas) | [x] Hecha |
-| T35 | Prioridades del polvo y el confeti sobre el camión estacionado | 2.4, 3.1 (soporte: el confeti delante) | [ ] Pendiente |
+| T35 | Prioridades del polvo y el confeti sobre el camión estacionado | 2.4, 3.1 (soporte: el confeti delante) | [x] Hecha |
 | T36 | Profundidad del camión en su recorrido | 2.10, 2.7 (soporte: el edificio tapa al camión del carril de atrás), 2.4 (el polvo sobre el camión estacionado) | [ ] Pendiente |
 | T37 | `DustCloudComponent` con `TruckRoute`: polvo de las ruedas y nube del pico sobre el camión estacionado | 2.4, 2.1 (soporte: el polvo nace junto a las ruedas, donde sea que estacione) | [x] Hecha |
 
@@ -1501,7 +1501,14 @@ Cambiar las capas que pone `ConstructionSequence` (design.md, `TruckComponent`, 
 
 **Decision log:**
 
+- 2026-12-21 — `ConstructionSequence` gana un getter privado `_top` = `max(building.priority, depthPriority(Point(plot.x + route.parkedUV.dx, plot.y + route.parkedUV.dy)))`, con `depthPriority` de `lib/game/scatter/scatter.dart`. Se calcula siempre con `route` (que la secuencia arma desde el constructor), así la corrección, sin camión, usa la misma regla. `_bring(piece, priority)` pasa a recibir la prioridad final en vez de un "paso delante del edificio": el camión con `building.priority + 1` (sin cambios hasta T36), el polvo con `_top + 1` y el confeti con `_top + 2`.
+- 2026-12-21 — Tests en `construction_sequence_test.dart`: un helper `topOf(building)` con la misma fórmula y `truckRouteFor(plot).parkedUV`, siempre acompañado de un literal como ancla. "2.1 brings one truck and one dust cloud" pasa a esperar el polvo en `topOf + 1` y 16 851 (y el edificio en 16 000); el camión sigue en `building.priority + 1`. Nuevo "2.4 the dust goes over the parked truck, on either lane": `Plot(7, 7)` (edificio 16 000, estacionamiento 16 850, polvo 16 851), `Plot(12, 3)` (17 000, 18 750, 18 751) y `Plot(14, 0)` (carril de atrás: 16 000, 14 250, 16 001), con el polvo mayor que el edificio y que el estacionamiento y el camión en `building.priority + 1`. Corrección: polvo en `topOf + 1` y 16 851. Inauguración: confeti en `topOf + 2` y 16 852 con `full` y, agregado al test 8.3, con `reduced`. Las anclas escritas a mano coinciden con la aritmética de `double` (ningún `floor` cae un número abajo).
+- 2026-12-21 — Rojo: 5 tests fallaron por la razón esperada (las anclas del edificio y del estacionamiento ya pasaban): el polvo en 16 002 en vez de 16 851 (2.1, 2.4 y la corrección) y el confeti en 16 003 en vez de 16 852 (`full` y `reduced`).
+- 2026-12-21 — Mutaciones probadas, una por vez, todas detectadas y restauradas: sin sumar el origen de la parcela (5 tests: 2.1, 2.4, corrección y los dos de confeti); solo el edificio (5, los mismos); solo el estacionamiento (1: 2.4, por el carril de atrás de `Plot(14, 0)`); `+1` / `+2` intercambiados (5); confeti en `top + 1` (2: los dos de confeti).
+
 **Outcome:**
+
+Hecha. `ConstructionSequence` pone el polvo en `top + 1` y el confeti en `top + 2`, con `top` la mayor entre la prioridad del edificio y la profundidad del camión estacionado en el mapa (`depthPriority` de `route.parkedUV` más el origen de la parcela); la corrección usa la misma regla. El camión sigue en `building.priority + 1` hasta T36. En `Plot(7, 7)` el polvo queda en 16 851 y el confeti en 16 852; en `Plot(12, 3)` el polvo en 18 751; en el carril de atrás (`Plot(14, 0)`) en 16 001. `flutter analyze` sin issues; 753 tests pasan.
 
 ## T36 — Profundidad del camión en su recorrido
 
