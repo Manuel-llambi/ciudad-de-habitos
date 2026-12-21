@@ -67,7 +67,7 @@ Las curvas de cada tramo de las secuencias (aceleración del camión, forma del 
 | T27 | Eliminada: fusionada en T25 (sus casos no tenían fase roja propia) | — | Eliminada |
 | T28 | `HabitSiteComponent`: secuencia `reduced` con "reducir movimiento" (antes de T31–T37) | 8.1, 8.3, 3.5 (reducida) | [x] Hecha |
 | T29 | `ReduceMotionSync` en `CityApp` (después de T31–T37) | 8.1, 8.2, 8.3 (soporte) | [x] Hecha |
-| T30 | Verificación manual en el A55 | 9.1, 9.2 (en el dispositivo: 1.1, 1.2, 1.5, 2.1–2.10, 3.1–3.3, 3.5, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3) | [ ] Pendiente |
+| T30 | Verificación manual en el A55 | 9.1, 9.2 (en el dispositivo: 1.1, 1.2, 1.5, 2.1–2.10, 3.1–3.3, 3.5, 4.1, 4.2, 5.1–5.3, 6.1–6.4, 7.1, 7.3, 7.4, 8.1–8.3) | [x] Hecha |
 | T31 | `truckRouteFor`: borde más cercano, carril, aparición, vista y tiempo de viaje | 2.6, 2.7, 2.8, 2.9 (soporte: `view` y `mirrored`), 2.1 (soporte: V) | [x] Hecha |
 | T32 | `sequenceFrame` / `sequenceLength` con `travel: V` y `ConstructionSequence` con su ruta | 2.1, 2.2, 2.3, 2.5, 2.7 (soporte: entra y vuelve marcha atrás), 3.1, 3.5, 5.2, 5.3, 6.4 (soporte), 7.1 (regresión) | [x] Hecha |
 | T33 | Vista de atrás del camión: `paintTruckBackBody` y `paintTruckBackBed` | 2.9, 2.1 (soporte: la caja) | [x] Hecha |
@@ -1292,7 +1292,22 @@ Antes de empezar:
 
 **Decision log:**
 
+- 2026-12-21 — Desvío en la preparación: en lugar del cambio temporal `_preloadDays` en `lib/main.dart` (que pedía recompilar por cada valor), los días y la parcela se cargaron escribiendo el hábito guardado en `shared_prefs/FlutterSharedPreferences.xml` con `adb shell run-as` (script fuera del repo, en el scratchpad), con la app cerrada (`am force-stop`) y relanzándola. Mismo efecto (`repo.load()` al abrir, `decorOutsidePlot` retira los árboles de la parcela) sin tocar `lib/`. En el paso 10 la parcela se movió así en vez de borrar datos y crear el hábito: se probó el avance 0 → 1 (misma ruta y mismo camión que el inicio), no la secuencia de inicio en cada lugar.
+- Paso 1 — Inicio de obra confirmado: camión desde el borde noreste, de frente, por el pasto, polvo, rebote y vuelta marcha atrás hasta el borde. La parcela elegida quedó en `Plot(6, 4)` (no el centro exacto): también noreste, V = 4,05 / 3 = 1,35 s, unos 3,5 s en total. El usuario no la sintió larga. La secuencia del centro exacto (`Plot(7, 7)`, unos 5,5 s) se vio en el paso 5.
+- Paso 2 — Avance, corrección y re-tildado bien. Hallazgo de T14 (estiramiento del suelo en el rebote): el usuario dice que no se nota. Se cierra sin cambios.
+- Paso 3 — Los 8 estados (0 a 7 días) al abrir, sin secuencia, con grúa solo en 3–5, sin obreros en 7, sin cortes y bien ordenados con los árboles. Con 7 días no sale confeti (cubre también el paso 6).
+- Paso 4 — Avances 1→2 a 5→6: el polvo del pico tapa todo el edificio y el camión; la pluma gira en los pasos con grúa y la grúa se va debajo del polvo en 5→6.
+- Paso 5 — En `--profile` con `showPerfOverlay = true` (temporal) y 6 días en `Plot(7, 7)`: inauguración con confeti al disiparse el polvo, el camión vuelve después de que cae el confeti; barras del overlay bajo la línea de 16 ms durante toda la secuencia; el confeti sale de nuevo al destildar y volver a tildar. El primer `flutter build apk --profile` falló de forma pasajera (probable falta de memoria) y `adb install` instaló un APK viejo del 2026-12-16; se detectó por la fecha del archivo, se recompiló (salió bien) y se reinstaló antes de probar.
+- Paso 6 — Cubierto en el paso 3 (7 días al abrir, sin confeti).
+- Paso 7 — Toques rápidos: cada toque corta la secuencia anterior, nunca dos camiones ni dos nubes, estado final según la casilla. Guardado fallido (con el `throw` temporal): avance cortado, corrección y estado anterior con el aviso, como pide 7.4. **Pedido del usuario:** cuando no se puede guardar no debería aparecer el polvo. Es un cambio de spec (7.4 pide avance y corrección); queda como decisión pendiente, para un brainstorming aparte.
+- Paso 8 — Segundo plano con Inicio y con la pantalla apagada en medio del polvo: la secuencia sigue y termina en el estado correcto.
+- Paso 9 — "Quitar animaciones": obreros quietos, fundido de 0,3 s sin camión, rebote ni pluma; con 6 días, confeti reducido; al desactivarlo vuelven el camión y el martilleo.
+- Paso 10 — Los seis lugares restantes, con `Plot(14, 0)`, `(3, 7)`, `(0, 14)`, `(12, 7)`, `(14, 14)` y `(7, 12)` (más la inauguración en `(7, 12)`): borde, vista, espejo, carril (el de atrás en las tres puntas, tapado en parte por el edificio), aparición y desaparición en el borde, orden en profundidad y polvo de ruedas como se esperaba. Hallazgo de T36 (el camión que vuelve hacia la cámara se dibuja sobre el polvo que se disipa y sobre el confeti): el usuario dice que se ve natural. Se cierra sin cambios.
+- Paso 11 — Cambios temporales deshechos (`git checkout -- lib/ui/city_app.dart lib/data/shared_prefs_habit_repository.dart`), app debug reinstalada con los datos borrados, "Quitar animaciones" desactivado como al empezar. `git status` sin cambios en `lib/`, `test/` ni `android/`. `flutter analyze` sin problemas y `flutter test -j 2` con 762 tests en verde.
+
 **Outcome:**
+
+Hecha. Todos los criterios se confirmaron en el Samsung A55, incluidos 60 fps en la inauguración más larga (9.1) y el segundo plano real (9.2). Los dos hallazgos a mirar (estiramiento del suelo, T14; camión sobre el polvo y el confeti al volver, T36) se cierran sin cambios: no se notan o se ven naturales. Queda una decisión pendiente para el usuario, fuera de esta feature: que el guardado fallido no muestre polvo (hoy 7.4 pide avance y corrección), para un brainstorming aparte. El hábito real ("leer") se borró con la prueba y el usuario lo vuelve a crear.
 
 ## T31 — `truckRouteFor`: borde más cercano, carril, aparición, vista y tiempo de viaje
 
