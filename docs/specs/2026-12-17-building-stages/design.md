@@ -125,7 +125,7 @@ SequenceFrame sequenceFrame(StageTransition kind, SequenceStyle style, double t,
 | V + 0,8 → 2V + 0,8 | El camión vuelve marcha atrás, arrancando despacio (`truckProgress` de 1 a 0); al llegar a 0 deja de estar (`null`) |
 | V + 0,8 | Arranca el confeti, solo en `inauguration`; cae 1,5 s |
 
-- `done` llega cuando terminó todo: `max(2V + 0,8, V + 1,4)` en avance e inicio, y `max(2V + 0,8, V + 2,3)` en la inauguración. En una parcela del centro (V ≈ 2,3 s) el cambio de estado es a ≈ 2,9 s y el avance termina a ≈ 5,4 s.
+- `done` llega cuando terminó todo: `max(2V + 0,8, V + 1,4)` en avance e inicio, y `max(2V + 0,8, V + 2,3)` en la inauguración. En la parcela del centro, `Plot(7, 7)` (V = 7,05 / 3 = 2,35 s), el cambio de estado es a 2,95 s y el avance termina a 5,5 s.
 - Sin cambios: la corrección (0,6 s, cambio a 0,3 s) y `reduced` (0,3 s, o 1,65 s en la inauguración; cambio a 0,15 s), que no tienen camión y no usan `travel`. La pluma gira solo cuando el estado nuevo tiene grúa (`structure`, `lowerFloors`, `upperFloors`); en el paso `upperFloors → roofAndGlass` la grúa se va con el cambio de estado, debajo del polvo.
 - Las curvas de cada tramo (el frenado y el arranque del camión, la forma del rebote) las elige la implementación y quedan en el Decision log. El frenado no puede cambiar que el camión esté en `parkedUV` exactamente a V ni la velocidad media de 3 tiles/s.
 
