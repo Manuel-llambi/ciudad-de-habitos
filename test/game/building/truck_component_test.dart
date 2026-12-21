@@ -7,6 +7,10 @@ import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/game/building/truck_component.dart';
 import 'package:ciudad_de_habitos/game/building/truck_route.dart';
 import 'package:ciudad_de_habitos/game/iso/iso_projection.dart';
+import 'package:ciudad_de_habitos/game/scatter/decor.dart';
+import 'package:ciudad_de_habitos/game/scatter/scatter.dart';
+import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
+import 'package:ciudad_de_habitos/game/terrain/decor_pictures.dart';
 import 'package:ciudad_de_habitos/game/terrain/scene_colors.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
@@ -396,6 +400,69 @@ void componentTests() {
       final down = drawnCorners(truck.bed);
       expect(down[far].dy, greaterThan(flat[far].dy), reason: '$plot');
     }
+  });
+
+  testWidgets('2.10 takes the depth of its footprint at each apply', (
+    tester,
+  ) async {
+    int depthAt(Plot plot, double progress) {
+      final route = truckRouteFor(plot);
+      final uv = Offset.lerp(route.spawnUV, route.parkedUV, progress)!;
+      return depthPriority(Point(plot.x + uv.dx, plot.y + uv.dy));
+    }
+
+    for (final plot in plots) {
+      final truck = await mountTruck(tester, plot);
+      expect(truck.priority, depthAt(plot, 0), reason: '$plot new');
+      for (final p in [0.0, 0.5, 1.0]) {
+        truck.apply(p, 0);
+        expect(truck.priority, depthAt(plot, p), reason: '$plot $p');
+      }
+      // On the way back.
+      truck
+        ..apply(1, 18)
+        ..apply(0.5, 0);
+      expect(truck.priority, depthAt(plot, 0.5), reason: '$plot back');
+    }
+
+    // Plot(7, 7): its footprint center goes through (9.3, 0.5), (9.3, 4.025)
+    // and (9.3, 7.55) of the map.
+    final truck = await mountTruck(tester, frontPlot);
+    for (final (p, depth) in [(0.0, 9800), (0.5, 13325), (1.0, 16850)]) {
+      truck.apply(p, 0);
+      expect(truck.priority, depth, reason: '$p');
+    }
+  });
+
+  testWidgets('2.10 a tree goes from over the truck to under it', (
+    tester,
+  ) async {
+    final pictures = DecorPictures();
+    addTearDown(pictures.dispose);
+    DecorComponent tree(double x, double y) =>
+        DecorComponent(Decor(DecorKind.roundTree, Point(x, y)), pictures);
+
+    final game = FlameGame();
+    await tester.pumpWidget(GameWidget(game: game));
+    await tester.runAsync(() => game.loaded);
+    game.pauseEngine();
+    final far = tree(4, 4);
+    final middle = tree(6, 5);
+    final near = tree(9, 8);
+    expect([far, middle, near].map((t) => t.priority), [8000, 11000, 17000]);
+    final truck = TruckComponent(
+      plot: frontPlot,
+      route: truckRouteFor(frontPlot),
+    );
+    game.world.addAll([near, middle, truck, far]);
+    await tester.runAsync(game.ready);
+
+    game.update(0);
+    expect(game.world.children.toList(), [far, truck, middle, near]);
+
+    truck.apply(0.5, 0);
+    game.update(0);
+    expect(game.world.children.toList(), [far, middle, truck, near]);
   });
 }
 

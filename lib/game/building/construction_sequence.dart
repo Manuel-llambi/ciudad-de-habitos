@@ -63,10 +63,9 @@ class ConstructionSequence extends Component {
     final first = sequenceFrame(kind, style, 0, travel: route.travelTime);
     final hasTruck = first.truckProgress != null;
     if (hasTruck) {
-      _truck = _bring(
-        TruckComponent(plot: building.plot, route: route),
-        building.priority + 1,
-      );
+      // The truck takes its own priority, from its place on the map.
+      _truck = TruckComponent(plot: building.plot, route: route);
+      building.parent!.add(_truck!);
     }
     // The dust follows the truck, when there is one.
     _dust = _bring(

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../../domain/plot.dart';
 import '../iso/iso_projection.dart';
 import '../map_config.dart';
+import '../scatter/scatter.dart';
 import '../terrain/scene_colors.dart';
 import 'stages/stage_shapes.dart';
 import 'truck_route.dart';
@@ -291,8 +292,8 @@ void paintTruckBackBed(Canvas canvas) {
 
 /// The dump truck of the advance sequence. It drives the [route] of its
 /// [plot] and draws the route's view, mirrored when the route says so. It
-/// only draws the frame it is given: the sequence sets its priority, adds
-/// and removes it.
+/// only draws the frame it is given and takes the depth of its footprint
+/// on the map at each [apply]: the sequence adds and removes it.
 class TruckComponent extends PositionComponent {
   TruckComponent({required this.plot, required this.route})
     : _bed = _BedComponent(route.view),
@@ -315,6 +316,8 @@ class TruckComponent extends PositionComponent {
   /// end of the bed: clockwise in the front view (the cab is to the left of
   /// the hinge), counterclockwise in the back view (it is to the right).
   /// The mirror keeps the sign: it flips the lifted bed, still lifted.
+  /// Its priority is the depth of the footprint center on the map, the
+  /// rule of the building and the decor (2.10).
   void apply(double progress, double bedTilt) {
     final lift = switch (route.view) {
       TruckView.front => 1,
@@ -327,6 +330,7 @@ class TruckComponent extends PositionComponent {
     final uv = Offset.lerp(route.spawnUV, route.parkedUV, progress)!;
     final offset = tile(uv.dx, uv.dy);
     position.setValues(center.x + offset.dx, center.y + offset.dy);
+    priority = depthPriority(Point(plot.x + uv.dx, plot.y + uv.dy));
   }
 
   @override

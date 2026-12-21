@@ -121,6 +121,49 @@ int topOf(BuildingComponent building) {
   );
 }
 
+/// An advance from `structure` to `lowerFloors` on [plot], at time 0.
+Future<Scene> mountAdvanceOn(WidgetTester tester, Plot plot) => mountSequence(
+  tester,
+  kind: StageTransition.advance,
+  from: BuildingStage.structure,
+  to: BuildingStage.lowerFloors,
+  plot: plot,
+);
+
+/// A truck of its own, put where the frame of a full advance at the
+/// scene's time puts the sequence's truck.
+TruckComponent controlTruck(Scene scene) {
+  final route = scene.sequence.route;
+  final frame = sequenceFrame(
+    StageTransition.advance,
+    SequenceStyle.full,
+    scene.t,
+    travel: route.travelTime,
+  );
+  return TruckComponent(plot: scene.building.plot, route: route)
+    ..apply(frame.truckProgress!, frame.truckBedTilt);
+}
+
+/// Plays [scene] in 10 ms steps, from the first one until the truck is
+/// gone, and calls [onStep] on each step with a truck; [crossesV] is true
+/// on the step that crosses V (the truck parks).
+void playTheTruck(
+  Scene scene,
+  void Function(TruckComponent truck, bool crossesV) onStep,
+) {
+  final travel = scene.sequence.route.travelTime;
+  var steps = 0;
+  while (true) {
+    final before = scene.t;
+    scene.step();
+    final trucks = scene.inWorld<TruckComponent>();
+    if (trucks.isEmpty) break;
+    steps++;
+    onStep(trucks.single, before < travel && scene.t >= travel);
+  }
+  expect(steps, greaterThan(1));
+}
+
 /// The sequence is over: its pieces and itself are gone.
 void expectOnlyTheBuilding(Scene scene) {
   expect(scene.inWorld<Component>(), [scene.building]);
@@ -151,15 +194,19 @@ void main() {
       expect(sequence.route, truckRouteFor(plot));
     });
 
-    testWidgets('2.1 brings one truck and one dust cloud, in front', (
-      tester,
-    ) async {
+    testWidgets('2.1 brings one truck and one dust cloud', (tester) async {
       final scene = await mountAdvance(tester);
+      // Mounted, before any frame: the depth of its spawn point, (9.3, 0.5)
+      // of the map; the sequence does not give it a layer.
+      final added = scene.game.world.children.whereType<TruckComponent>();
+      expect(added.single.priority, 9800);
       scene.step();
       final priority = scene.building.priority;
 
       expect(scene.inWorld<TruckComponent>(), hasLength(1));
-      expect(scene.truck.priority, priority + 1);
+      // The truck takes the depth of its place: it starts behind.
+      expect(scene.truck.priority, controlTruck(scene).priority);
+      expect(scene.truck.priority, lessThan(priority));
       expect(scene.truck.plot, plot);
 
       expect(scene.inWorld<DustCloudComponent>(), hasLength(1));
@@ -201,8 +248,79 @@ void main() {
         expect(scene.dust.priority, dust, reason: '$plot');
         expect(scene.dust.priority, greaterThan(building), reason: '$plot');
         expect(scene.dust.priority, greaterThan(depth), reason: '$plot');
-        // The truck keeps its layer until it takes its own depth.
-        expect(scene.truck.priority, building + 1, reason: '$plot');
+      }
+    });
+
+    testWidgets('2.10 the truck takes the depth of each place on its way', (
+      tester,
+    ) async {
+      for (final plot in [const Plot(7, 7), const Plot(12, 3)]) {
+        final scene = await mountAdvanceOn(tester, plot);
+        final building = scene.building.priority;
+        final seen = <int>{};
+        playTheTruck(scene, (truck, crossesV) {
+          expect(
+            truck.priority,
+            controlTruck(scene).priority,
+            reason: '$plot ${scene.t}',
+          );
+          if (seen.isEmpty && plot == const Plot(7, 7)) {
+            // It comes out from behind the building.
+            expect(truck.priority, lessThan(building), reason: '$plot');
+          }
+          if (crossesV && plot == const Plot(7, 7)) {
+            // Parked on the front lane: it covers the building.
+            expect(truck.priority, greaterThan(building), reason: '$plot');
+          }
+          seen.add(truck.priority);
+        });
+        expect(seen.length, greaterThan(1), reason: '$plot');
+      }
+    });
+
+    testWidgets('2.7 on the back lane the building covers the truck', (
+      tester,
+    ) async {
+      const plot = Plot(14, 0);
+      final scene = await mountAdvanceOn(tester, plot);
+      final building = scene.building.priority;
+      expect(building, 16000);
+      var parked = false;
+      playTheTruck(scene, (truck, crossesV) {
+        expect(truck.priority, lessThan(building), reason: '${scene.t}');
+        if (crossesV) {
+          parked = true;
+          expect(truck.priority, 14250);
+        }
+      });
+      expect(parked, isTrue);
+    });
+
+    testWidgets('2.4 the dust stays over the truck in the peak', (
+      tester,
+    ) async {
+      for (final plot in [
+        const Plot(7, 7),
+        const Plot(12, 3),
+        const Plot(14, 0),
+      ]) {
+        final scene = await mountAdvanceOn(tester, plot);
+        final travel = scene.sequence.route.travelTime;
+        final building = scene.building.priority;
+        var steps = 0;
+        scene.playTo(travel + 0.4);
+        while (scene.t < travel + 0.8 - 0.005) {
+          final reason = '$plot ${scene.t}';
+          expect(
+            scene.dust.priority,
+            greaterThan(scene.truck.priority),
+            reason: reason,
+          );
+          expect(scene.dust.priority, greaterThan(building), reason: reason);
+          steps++;
+          scene.step();
+        }
+        expect(steps, greaterThanOrEqualTo(39), reason: '$plot');
       }
     });
 
