@@ -4,6 +4,9 @@ import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/building/building_component.dart';
+import 'package:ciudad_de_habitos/game/building/sequence_timeline.dart';
+import 'package:ciudad_de_habitos/game/building/stage_transition.dart';
+import 'package:ciudad_de_habitos/game/building/truck_route.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
@@ -418,9 +421,16 @@ void main() {
       );
 
       await createWithTaps(tester);
-      // The whole start, up to the step that crosses 1.9 s.
+      // The whole start, up to the step that crosses its end.
+      final travel = truckRouteFor(const Plot(4, 7)).travelTime;
+      final start = sequenceLength(
+        StageTransition.start,
+        SequenceStyle.full,
+        travel: travel,
+      );
+      final end = start.inMicroseconds / Duration.microsecondsPerSecond;
       game.update(0);
-      for (var t = 0.0; t < 1.9; t += 0.01) {
+      for (var t = 0.0; t < end; t += 0.01) {
         game.update(0.01);
       }
 

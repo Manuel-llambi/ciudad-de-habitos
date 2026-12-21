@@ -10,6 +10,7 @@ import 'package:ciudad_de_habitos/game/building/dust_cloud_component.dart';
 import 'package:ciudad_de_habitos/game/building/sequence_timeline.dart';
 import 'package:ciudad_de_habitos/game/building/stage_transition.dart';
 import 'package:ciudad_de_habitos/game/building/truck_component.dart';
+import 'package:ciudad_de_habitos/game/building/truck_route.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'stages/spy_canvas.dart';
 
 const plot = Plot(7, 7);
+
+/// The truck's travel time (V) for [plot], the middle of the map: 2.35 s.
+final travel = truckRouteFor(plot).travelTime;
+
+/// Seconds that [kind] lasts in full on [plot].
+double lengthOf(StageTransition kind) =>
+    sequenceLength(kind, SequenceStyle.full, travel: travel).inMicroseconds /
+    Duration.microsecondsPerSecond;
 
 /// A building that records the stages it is asked to show.
 class SpyBuilding extends BuildingComponent {
@@ -53,6 +62,13 @@ class Scene {
   void playTo(double seconds, {double dt = 0.01}) {
     while (t < seconds - dt / 2) {
       step(dt);
+    }
+  }
+
+  /// Plays up to the step that crosses [seconds].
+  void playPast(double seconds) {
+    while (t < seconds) {
+      step();
     }
   }
 
@@ -119,6 +135,7 @@ void main() {
       );
       expect(sequence.kind, StageTransition.advance);
       expect(sequence.to, BuildingStage.lowerFloors);
+      expect(sequence.route, truckRouteFor(plot));
     });
 
     testWidgets('2.1 brings one truck and one dust cloud, in front', (
@@ -146,12 +163,13 @@ void main() {
       final scene = await mountAdvance(tester);
       final control = TruckComponent(plot: plot);
 
-      for (final seconds in [0.5, 1.0]) {
-        scene.playTo(seconds);
+      for (final seconds in [0.5, travel]) {
+        scene.playPast(seconds);
         final frame = sequenceFrame(
           StageTransition.advance,
           SequenceStyle.full,
           scene.t,
+          travel: scene.sequence.route.travelTime,
         );
         control.apply(frame.truckProgress!, frame.truckBedTilt);
         final truck = scene.truck;
@@ -160,7 +178,7 @@ void main() {
         expect(truck.bed.angle, closeTo(control.bed.angle, 0.01));
       }
 
-      // Parked at 1.0 s.
+      // Parked at V.
       control.apply(1, 0);
       expect(scene.truck.position.x, closeTo(control.position.x, 0.01));
       expect(scene.truck.position.y, closeTo(control.position.y, 0.01));
@@ -173,20 +191,20 @@ void main() {
 
       scene.playTo(0.3);
       expect(circles(), isEmpty);
-      scene.playTo(1);
+      scene.playTo(travel + 0.5);
       expect(circles(), isNotEmpty);
     });
 
-    testWidgets('2.2 / 2.3 swaps the stage once, at 1.1 s', (tester) async {
+    testWidgets('2.2 / 2.3 swaps the stage once, at V + 0.6 s', (tester) async {
       final scene = await mountAdvance(tester);
-      scene.playTo(1.09);
+      scene.playTo(travel + 0.59);
       expect(scene.building.stage, BuildingStage.structure);
       expect(scene.building.shown, isEmpty);
 
-      scene.playTo(1.11);
+      scene.playTo(travel + 0.61);
       expect(scene.building.stage, BuildingStage.lowerFloors);
 
-      scene.playTo(2.5);
+      scene.playTo(travel + 1.4);
       expect(scene.building.shown, [BuildingStage.lowerFloors]);
     });
 
@@ -195,10 +213,10 @@ void main() {
     ) async {
       final scene = await mountAdvance(tester);
       var maxX = 0.0, maxY = 0.0;
-      while (scene.t < 1.9) {
+      while (scene.t < travel + 1.4) {
         scene.step();
         final Vector2(:x, :y) = scene.building.stagePicture.scale;
-        if (scene.t < 1.3) {
+        if (scene.t < travel + 0.8) {
           expect((x, y), (1, 1), reason: 'at ${scene.t}');
         } else {
           maxX = math.max(maxX, x);
@@ -217,11 +235,13 @@ void main() {
         tester,
       ) async {
         final scene = await mountAdvance(tester, from, to);
-        scene.playTo(1.29);
+        scene.playTo(travel + 0.79);
         final angles = <double>[];
-        while (scene.t < 1.9) {
+        while (scene.t < travel + 1.4) {
           scene.step();
-          if (scene.t < 1.9) angles.add(scene.building.crane!.jib.angle);
+          if (scene.t < travel + 1.4) {
+            angles.add(scene.building.crane!.jib.angle);
+          }
         }
         final degrees = angles.reduce(math.max) * 180 / math.pi;
         expect(degrees, closeTo(12, 0.1));
@@ -238,14 +258,15 @@ void main() {
         BuildingStage.roofAndGlass,
       );
       final building = scene.building;
-      scene.playTo(1.09);
+      scene.playTo(travel + 0.59);
       expect(scene.dust.coverCrane, isTrue);
       expect(building.crane, isNotNull);
       expect(building.crane!.jib.angle, 0);
 
-      while (scene.t < 1.9) {
+      // Up to the end, while the truck backs out after the bounce.
+      while (scene.t < lengthOf(StageTransition.advance)) {
         scene.step();
-        if (scene.t < 1.105) continue;
+        if (scene.t < travel + 0.605) continue;
         scene.game.update(0);
         expect(building.crane, isNull, reason: 'at ${scene.t}');
         expect(building.children.whereType<CraneComponent>(), isEmpty);
@@ -254,18 +275,18 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('2.5 leaves only the finished building at 1.9 s', (
+    testWidgets('2.5 leaves only the finished building at the end', (
       tester,
     ) async {
       final scene = await mountAdvance(tester);
-      scene.playTo(1.89);
+      final end = lengthOf(StageTransition.advance);
+      scene.playTo(end - 0.01);
       expect(scene.inWorld<TruckComponent>(), hasLength(1));
-      expect(scene.inWorld<DustCloudComponent>(), hasLength(1));
+      // The dust left at V + 1.4 s, while the truck backs out.
+      expect(scene.inWorld<DustCloudComponent>(), isEmpty);
       expect(scene.inWorld<ConstructionSequence>(), [scene.sequence]);
 
-      while (scene.t < 1.9) {
-        scene.step();
-      }
+      scene.playPast(end);
       expect(scene.inWorld<TruckComponent>(), isEmpty);
       expect(scene.inWorld<DustCloudComponent>(), isEmpty);
       expect(scene.inWorld<ConstructionSequence>(), isEmpty);
@@ -299,7 +320,7 @@ void main() {
         final scene = await mountAdvance(tester);
         scene.playTo(0.4, dt: dt);
         positions.add(scene.truck.position.clone());
-        scene.playTo(1.2, dt: dt);
+        scene.playTo(travel + 0.7, dt: dt);
         stages.add(scene.building.stage);
       }
       expect(positions.last.x, closeTo(positions.first.x, 0.01));
@@ -398,59 +419,63 @@ void main() {
       style: style,
     );
 
-    testWidgets('3.1 one burst of confetti, in front, from 1.3 s', (
+    testWidgets('3.1 one burst of confetti, in front, from V + 0.8 s', (
       tester,
     ) async {
       final scene = await mountInauguration(tester);
-      scene.playTo(1.29);
+      scene.playTo(travel + 0.79);
       expect(scene.inWorld<ConfettiComponent>(), isEmpty);
 
-      scene.playTo(1.31);
+      scene.playTo(travel + 0.81);
       final confetti = scene.inWorld<ConfettiComponent>().single;
       expect(confetti.pieces, confettiPieces);
       expect(confetti.plot, plot);
       expect(confetti.priority, scene.building.priority + 3);
       expect(scene.building.stage, BuildingStage.inaugurated);
 
-      while (scene.t < 3) {
+      while (scene.t < lengthOf(StageTransition.inauguration)) {
         scene.step();
         final now = scene.inWorld<ConfettiComponent>();
         expect(now, anyOf(isEmpty, [confetti]), reason: '${scene.t}');
       }
     });
 
-    testWidgets('2.5 the truck and the dust leave at 1.9 s', (tester) async {
+    testWidgets(
+      '2.5 the dust leaves at V + 1.4 s and the truck at 2V + 0.8 s',
+      (tester) async {
+        final scene = await mountInauguration(tester);
+        scene.playTo(travel + 1.39);
+        expect(scene.inWorld<TruckComponent>(), hasLength(1));
+        expect(scene.inWorld<DustCloudComponent>(), hasLength(1));
+
+        scene.playPast(travel + 1.4);
+        expect(scene.inWorld<DustCloudComponent>(), isEmpty);
+        expect(scene.inWorld<TruckComponent>(), hasLength(1));
+        expect(scene.inWorld<ConfettiComponent>(), hasLength(1));
+        expect(scene.inWorld<ConstructionSequence>(), [scene.sequence]);
+        while (scene.t < 2 * travel + 0.8) {
+          expect(
+            scene.building.stagePicture.scale,
+            Vector2(1, 1),
+            reason: '${scene.t}',
+          );
+          scene.step();
+        }
+        expect(scene.inWorld<TruckComponent>(), isEmpty);
+      },
+    );
+
+    testWidgets('3.5 ends once the confetti and the truck are done', (
+      tester,
+    ) async {
       final scene = await mountInauguration(tester);
-      scene.playTo(1.89);
+      final end = lengthOf(StageTransition.inauguration);
+      scene.playTo(end - 0.01);
+      // In the middle of the map the truck backs out after the confetti.
       expect(scene.inWorld<TruckComponent>(), hasLength(1));
-      expect(scene.inWorld<DustCloudComponent>(), hasLength(1));
-
-      while (scene.t < 1.9) {
-        scene.step();
-      }
-      expect(scene.inWorld<TruckComponent>(), isEmpty);
-      expect(scene.inWorld<DustCloudComponent>(), isEmpty);
-      expect(scene.inWorld<ConfettiComponent>(), hasLength(1));
-      expect(scene.inWorld<ConstructionSequence>(), [scene.sequence]);
-      while (scene.t < 3) {
-        expect(
-          scene.building.stagePicture.scale,
-          Vector2(1, 1),
-          reason: '${scene.t}',
-        );
-        scene.step();
-      }
-    });
-
-    testWidgets('3.5 ends with the confetti, at 2.8 s', (tester) async {
-      final scene = await mountInauguration(tester);
-      scene.playTo(2.79);
-      expect(scene.inWorld<ConfettiComponent>(), hasLength(1));
       expect(scene.inWorld<ConstructionSequence>(), [scene.sequence]);
 
-      while (scene.t < 2.8) {
-        scene.step();
-      }
+      scene.playPast(end);
       expectOnlyTheBuilding(scene);
       expect(scene.building.stage, BuildingStage.inaugurated);
       expect(scene.building.shown, [BuildingStage.inaugurated]);
@@ -460,7 +485,7 @@ void main() {
       tester,
     ) async {
       final scene = await mountInauguration(tester);
-      scene.step(5);
+      scene.step(lengthOf(StageTransition.inauguration) + 1);
       expectOnlyTheBuilding(scene);
       expect(scene.building.stage, BuildingStage.inaugurated);
       expect(tester.takeException(), isNull);
@@ -479,7 +504,7 @@ void main() {
           from: from,
           to: to,
         );
-        while (scene.t < 3) {
+        while (scene.t < lengthOf(kind)) {
           scene.step();
           expect(
             scene.inWorld<ConfettiComponent>(),
@@ -548,12 +573,15 @@ void main() {
       tester,
     ) async {
       final scene = await mountAdvance(tester);
-      scene.playTo(1.5);
+      scene.playTo(travel + 1.0);
       final building = scene.building;
       expect(building.stagePicture.scale, isNot(Vector2(1, 1)));
       expect(building.crane!.jib.angle, isNot(0));
+      // The truck is backing out.
+      expect(scene.inWorld<TruckComponent>(), hasLength(1));
 
       scene.sequence.finishNow();
+      expect(building.stage, BuildingStage.lowerFloors);
       expect(building.stagePicture.scale, Vector2(1, 1));
       expect(building.crane!.jib.angle, 0);
 
@@ -564,14 +592,14 @@ void main() {
       expectOnlyTheBuilding(scene);
     });
 
-    for (final seconds in [1.5, 2.2]) {
+    for (final after in [0.9, 1.5]) {
       testWidgets('7.1 a frame already on its way plays nothing', (
         tester,
       ) async {
         // Another component may end it earlier in the same tick: the game
         // still updates it once before taking it out of the tree.
         final scene = await mountAdvance(tester);
-        scene.playTo(1.5);
+        scene.playTo(travel + 1.0);
         scene.sequence
           ..finishNow()
           ..update(0.1);
@@ -580,19 +608,19 @@ void main() {
         expect(scene.building.shown, [BuildingStage.lowerFloors]);
       });
 
-      testWidgets('7.1 takes the confetti away at $seconds s', (tester) async {
+      testWidgets('7.1 takes the confetti away at V + $after s', (
+        tester,
+      ) async {
         final scene = await mountSequence(
           tester,
           kind: StageTransition.inauguration,
           from: BuildingStage.roofAndGlass,
           to: BuildingStage.inaugurated,
         );
-        scene.playTo(seconds);
+        scene.playTo(travel + after);
         expect(scene.inWorld<ConfettiComponent>(), hasLength(1));
-        expect(
-          scene.inWorld<TruckComponent>(),
-          seconds < 1.9 ? hasLength(1) : isEmpty,
-        );
+        // The truck is backing out.
+        expect(scene.inWorld<TruckComponent>(), hasLength(1));
 
         scene.sequence.finishNow();
         expect(scene.building.stage, BuildingStage.inaugurated);
@@ -618,7 +646,7 @@ void main() {
       final scene = await mountAdvance(tester);
       // The first sequence is over; a second one is added and ended
       // before any update mounts it.
-      scene.playTo(2);
+      scene.playPast(lengthOf(StageTransition.advance));
       final sequence = ConstructionSequence(
         building: scene.building,
         kind: StageTransition.advance,
@@ -668,7 +696,7 @@ void main() {
       expect(scene.building.shown, [BuildingStage.lowerFloors]);
 
       final ended = await mountAdvance(tester);
-      ended.playTo(2);
+      ended.playPast(lengthOf(StageTransition.advance));
       ended.sequence.finishNow();
       expect(ended.building.stage, BuildingStage.lowerFloors);
       expect(ended.building.shown, [BuildingStage.lowerFloors]);

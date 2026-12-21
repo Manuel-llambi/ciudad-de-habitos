@@ -13,6 +13,7 @@ import 'package:ciudad_de_habitos/game/building/dust_cloud_component.dart';
 import 'package:ciudad_de_habitos/game/building/sequence_timeline.dart';
 import 'package:ciudad_de_habitos/game/building/stage_transition.dart';
 import 'package:ciudad_de_habitos/game/building/truck_component.dart';
+import 'package:ciudad_de_habitos/game/building/truck_route.dart';
 import 'package:ciudad_de_habitos/game/building/workers_component.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
@@ -44,6 +45,15 @@ Matcher isVectorCloseTo(double x, double y) => isA<Vector2>()
 void main() {
   const plot = Plot(12, 3);
   late FakeHabitRepository fake;
+
+  /// The truck's travel time (V) for [plot], next to the south-east edge:
+  /// 2.05 / 3 s.
+  final travel = truckRouteFor(plot).travelTime;
+
+  /// Seconds that [kind] lasts in full on [plot].
+  double lengthOf(StageTransition kind) =>
+      sequenceLength(kind, SequenceStyle.full, travel: travel).inMicroseconds /
+      Duration.microsecondsPerSecond;
 
   Future<CityGame> pumpGame(WidgetTester tester) {
     fake = FakeHabitRepository();
@@ -185,9 +195,9 @@ void main() {
 
       await createHabit(tester);
       await tester.pump();
-      // The whole start, up to the step that crosses 1.9 s.
+      // The whole start, up to the step that crosses its end.
       game.update(0);
-      for (var t = 0.0; t < 1.9; t += 0.01) {
+      for (var t = 0.0; t < lengthOf(StageTransition.start); t += 0.01) {
         game.update(0.01);
       }
 
@@ -428,11 +438,15 @@ void main() {
       setReduceMotion(tester, true);
 
       expect(site.inWorld<TruckComponent>(), hasLength(1));
-      site.playTo(1.09);
+      site.playTo(travel + 0.59);
       expect(building.stage, BuildingStage.structure);
-      site.playTo(1.11);
+      site.playTo(travel + 0.61);
       expect(building.stage, BuildingStage.lowerFloors);
-      final full = sequenceLength(StageTransition.advance, SequenceStyle.full);
+      final full = sequenceLength(
+        StageTransition.advance,
+        SequenceStyle.full,
+        travel: travel,
+      );
       site.playPast(full.inMicroseconds / Duration.microsecondsPerSecond);
       expect(site.inWorld<ConstructionSequence>(), isEmpty);
       expect(site.inWorld<TruckComponent>(), isEmpty);
@@ -505,7 +519,7 @@ void main() {
       expect(sequence.kind, StageTransition.advance);
       expect(sequence.to, BuildingStage.lowerFloors);
       expect(site.inWorld<TruckComponent>(), hasLength(1));
-      site.playPast(1.9);
+      site.playPast(lengthOf(StageTransition.advance));
       expect(site.building, same(building));
       expect(building.stage, BuildingStage.lowerFloors);
       site.expectNoSequencePieces();
@@ -518,7 +532,7 @@ void main() {
       final site = await pumpSite(tester, 3);
       final building = site.building;
       await site.toggle();
-      site.playPast(1.9);
+      site.playPast(lengthOf(StageTransition.advance));
 
       await site.toggle();
 
@@ -557,10 +571,10 @@ void main() {
 
       expect(site.inWorld<ConstructionSequence>().single, same(sequence));
       expect(building.stage, BuildingStage.structure);
-      site.playTo(1.09);
+      site.playTo(travel + 0.59);
       expect(site.inWorld<ConstructionSequence>().single, same(sequence));
       expect(building.stage, BuildingStage.structure);
-      site.playPast(1.9);
+      site.playPast(lengthOf(StageTransition.advance));
       expect(building.stage, BuildingStage.lowerFloors);
       site.expectNoSequencePieces();
       site.expectSettled();
@@ -649,7 +663,10 @@ void main() {
       site.playTo(0.2, eachStep: atMostOneOfEach);
       await site.toggle();
       final last = site.sequence!;
-      site.playPast(1.9, eachStep: atMostOneOfEach);
+      site.playPast(
+        lengthOf(StageTransition.advance),
+        eachStep: atMostOneOfEach,
+      );
 
       expect(last.isMounted, isFalse);
       expect(building.stage, BuildingStage.lowerFloors);
@@ -715,9 +732,9 @@ void main() {
       final building = site.building;
 
       await site.toggle();
-      site.playPast(1.3);
+      site.playPast(travel + 0.8);
       expect(site.inWorld<ConfettiComponent>(), hasLength(1));
-      site.playTo(3);
+      site.playPast(lengthOf(StageTransition.inauguration));
       expect(site.inWorld<ConfettiComponent>(), isEmpty);
       expect(site.inWorld<ConstructionSequence>(), isEmpty);
       expect(building.stage, BuildingStage.inaugurated);
@@ -730,9 +747,9 @@ void main() {
       site.expectSettled();
 
       await site.toggle();
-      site.playPast(1.3);
+      site.playPast(travel + 0.8);
       expect(site.inWorld<ConfettiComponent>(), hasLength(1));
-      site.playTo(3);
+      site.playPast(lengthOf(StageTransition.inauguration));
       expect(building.stage, BuildingStage.inaugurated);
       expect(site.habit.stage, BuildingStage.inaugurated);
       site.expectNoSequencePieces();
@@ -804,7 +821,7 @@ void main() {
       expectEmpty(building);
       site.playTo(0.5);
       expectEmpty(building);
-      site.playTo(1.09);
+      site.playTo(travel + 0.59);
       expectEmpty(building);
     });
 
@@ -814,9 +831,9 @@ void main() {
       final site = await createSite(tester);
       final building = site.building;
 
-      site.playTo(1.11);
+      site.playTo(travel + 0.61);
       expect(building.stage, BuildingStage.plotMarked);
-      site.playPast(1.9);
+      site.playPast(lengthOf(StageTransition.start));
       expect(site.building, same(building));
       expect(building.stage, BuildingStage.plotMarked);
       expect(site.habit.stage, BuildingStage.plotMarked);
@@ -830,7 +847,7 @@ void main() {
       void noConfetti() => expect(site.inWorld<ConfettiComponent>(), isEmpty);
 
       noConfetti();
-      site.playTo(3, eachStep: noConfetti);
+      site.playPast(lengthOf(StageTransition.start), eachStep: noConfetti);
       site.expectSettled();
     });
 
@@ -849,7 +866,7 @@ void main() {
       expect(sequences, hasLength(1));
       expect(sequences.single.kind, StageTransition.advance);
       expect(sequences.single.to, BuildingStage.excavation);
-      site.playPast(1.9);
+      site.playPast(lengthOf(StageTransition.advance));
       expect(building.stage, BuildingStage.excavation);
       site.expectNoSequencePieces();
       site.expectSettled();

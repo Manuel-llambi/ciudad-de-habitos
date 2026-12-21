@@ -7,6 +7,7 @@ import 'dust_cloud_component.dart';
 import 'sequence_timeline.dart';
 import 'stage_transition.dart';
 import 'truck_component.dart';
+import 'truck_route.dart';
 
 /// Plays the change of [building] to the stage [to]: it adds up its own
 /// time and puts the building, the truck and the dust in the frame of that
@@ -18,7 +19,8 @@ class ConstructionSequence extends Component {
     required this.kind,
     required this.to,
     required this.style,
-  }) : from = building.stage;
+  }) : from = building.stage,
+       route = truckRouteFor(building.plot);
 
   /// Has to be mounted before the sequence: the pieces go to its parent.
   final BuildingComponent building;
@@ -28,6 +30,10 @@ class ConstructionSequence extends Component {
   final BuildingStage? from;
   final BuildingStage to;
   final SequenceStyle style;
+
+  /// The truck's way from its map edge to the plot; its travel time is the
+  /// V of the timeline.
+  final TruckRoute route;
 
   // Each piece is null before it comes in and once it is taken away.
   TruckComponent? _truck;
@@ -51,7 +57,8 @@ class ConstructionSequence extends Component {
       return;
     }
     // The correction and the reduced style have no truck in any frame.
-    if (sequenceFrame(kind, style, 0).truckProgress != null) {
+    final first = sequenceFrame(kind, style, 0, travel: route.travelTime);
+    if (first.truckProgress != null) {
       _truck = _bring(TruckComponent(plot: building.plot), 1);
     }
     _dust = _bring(
@@ -71,7 +78,7 @@ class ConstructionSequence extends Component {
     // Removed but not yet taken out of the tree.
     if (_finished) return;
     _t += dt;
-    final frame = sequenceFrame(kind, style, _t);
+    final frame = sequenceFrame(kind, style, _t, travel: route.travelTime);
     if (frame.stageSwapped && !_swapped) {
       _swapped = true;
       building.showStage(to);
