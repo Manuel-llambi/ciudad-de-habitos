@@ -30,7 +30,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 |----|-------|------------|--------|
 | T1 | `HabitDetail.of`: datos de la tarjeta, estado, progreso y porcentaje | 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.9, 4.11 (soporte) | [x] Hecho |
 | T2 | `HabitDetail.of`: cumplido hoy, tildada y habilitada | 4.7, 4.8, 5.5 (soporte) | [x] Hecho |
-| T3 | `habitDetailProvider`: null sin hábito, se recalcula al tildar y a la medianoche | 1.1 (soporte), 4.10, 5.4 (soporte) | [ ] Pendiente |
+| T3 | `habitDetailProvider`: null sin hábito, se recalcula al tildar y a la medianoche | 1.1 (soporte), 4.10, 5.4 (soporte) | [x] Hecho |
 | T4 | Textos del cajón: título, conteo y etiqueta del lector | 1.2 (soporte), 1.4, 6.1 (soporte) | [ ] Pendiente |
 | T5 | Textos del chip y del porcentaje: `stageLabel` y `percentLabel` | 4.4, 4.5, 4.11 (soporte) | [ ] Pendiente |
 | T6 | Textos del pie: `dayProgressLabel` y `reminderLabel` | 4.7, 4.8, 4.9 (soporte) | [ ] Pendiente |
@@ -182,7 +182,15 @@ Test: en `test/game/habit/habit_detail_test.dart`, grupo nuevo `habitDetailProvi
 
 **Decision log:**
 
+- 2026-12-22 — `habitDetailProvider` es un `Provider<HabitDetail?>` al final de `habit_detail.dart`: observa `habitStoreProvider` y, solo si hay hábito, `todayProvider`, y devuelve `HabitDetail.of(habit, today)`. No guarda ni cachea nada. Imports: `flutter_riverpod`, `lib/domain/` y los vecinos `habit_providers.dart` y `today_provider.dart` (sin import circular: ninguno de los dos importa `habit_detail.dart`).
+- 2026-12-22 — Test: grupo `habitDetailProvider` con 4 casos. Los casos sin medianoche usan `clockProvider` fijo en el mediodía del `today` del archivo (2020-12-15 12:00) y `initialHabitProvider` solo cuando hay hábito. El de medianoche arranca a las 23:59:58 del 2020-12-15 dentro de `fakeAsync`, con el reloj `start.add(async.elapsed)`, avanza 3 segundos y comprueba que el listener recibió un único detalle nuevo.
+- 2026-12-22 — Rojo confirmado: el test no compilaba porque `habitDetailProvider` no existía.
+- 2026-12-22 — Prueba del test (mutaciones, revertidas y archivo verificado idéntico): `ref.read` en vez de `ref.watch` sobre `todayProvider` hace fallar 4.10 (a la medianoche el detalle sigue diciendo "cumplido hoy"); `ref.read` sobre `habitStoreProvider` hace fallar 5.4 (después de destildar, el detalle sigue tildado).
+- 2026-12-22 — Sin imports de `package:flutter/` ni de `lib/ui/` en `habit_detail.dart` (búsqueda).
+
 **Outcome:**
+
+Hecho. `habitDetailProvider` en `lib/game/habit/habit_detail.dart`; 4 tests nuevos en el grupo `habitDetailProvider` (16 en el archivo). `flutter analyze` sin issues; 778 tests pasan.
 
 ## T4 — Textos del cajón: título, conteo y etiqueta del lector
 

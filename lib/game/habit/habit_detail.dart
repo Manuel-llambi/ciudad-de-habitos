@@ -1,7 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../domain/building_stage.dart';
 import '../../domain/calendar_date.dart';
 import '../../domain/habit.dart';
 import '../../domain/reminder_time.dart';
+import 'habit_providers.dart';
+import 'today_provider.dart';
 
 /// Read-only view of the habit for the detail card, derived from the habit
 /// and today. Never stored.
@@ -61,3 +65,11 @@ class HabitDetail {
   /// 71, 86, 100.
   int get percent => (completedDays * 100 / Habit.goalDays).round();
 }
+
+/// The habit's detail, or null without a habit. Recalculated whenever the
+/// habit changes (a toggle) or the date changes (midnight); never cached.
+final habitDetailProvider = Provider<HabitDetail?>((ref) {
+  final habit = ref.watch(habitStoreProvider);
+  if (habit == null) return null;
+  return HabitDetail.of(habit, ref.watch(todayProvider));
+});

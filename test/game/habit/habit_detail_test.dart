@@ -4,7 +4,13 @@ import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_detail.dart';
+import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
+import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fake_habit_repository.dart';
 
 void main() {
   const today = CalendarDate(2020, 12, 15);
@@ -143,6 +149,88 @@ void main() {
       expect(detail.completedToday, isTrue);
       expect(detail.checked, isTrue);
       expect(detail.toggleEnabled, isTrue);
+    });
+  });
+
+  group('habitDetailProvider', () {
+    // Noon of the fixed [today], far from midnight.
+    final noon = DateTime(2020, 12, 15, 12);
+
+    ProviderContainer containerWith(Habit? habit) => ProviderContainer.test(
+      overrides: [
+        habitRepositoryProvider.overrideWithValue(FakeHabitRepository()),
+        if (habit != null) initialHabitProvider.overrideWithValue(habit),
+        clockProvider.overrideWithValue(() => noon),
+      ],
+    );
+
+    test('1.1 is null without a habit', () {
+      expect(containerWith(null).read(habitDetailProvider), isNull);
+    });
+
+    test('with a habit it matches HabitDetail.of(habit, today)', () {
+      final habit = habitWith(completed: 3);
+      final expected = HabitDetail.of(habit, today);
+
+      final detail = containerWith(habit).read(habitDetailProvider);
+
+      expect(detail, isNotNull);
+      expect(detail!.name, expected.name);
+      expect(detail.completedDays, expected.completedDays);
+      expect(detail.stage, expected.stage);
+      expect(detail.completedToday, expected.completedToday);
+      expect(detail.checked, expected.checked);
+      expect(detail.toggleEnabled, expected.toggleEnabled);
+    });
+
+    test('5.4 is recalculated when today is toggled and untoggled', () async {
+      final container = containerWith(habitWith(completed: 3));
+      final store = container.read(habitStoreProvider.notifier);
+
+      await store.toggleToday();
+      final completed = container.read(habitDetailProvider)!;
+      expect(completed.completedToday, isTrue);
+      expect(completed.checked, isTrue);
+      expect(completed.completedDays, 4);
+      expect(completed.stage, BuildingStage.lowerFloors);
+      expect(completed.percent, 57);
+
+      await store.toggleToday();
+      final undone = container.read(habitDetailProvider)!;
+      expect(undone.completedToday, isFalse);
+      expect(undone.completedDays, 3);
+      expect(undone.stage, BuildingStage.structure);
+      expect(undone.percent, 43);
+    });
+
+    test('4.10 at midnight today is no longer completed', () {
+      // Two seconds before the midnight that ends [today]. Container and
+      // first read happen inside fakeAsync so the midnight Timer is fake.
+      final start = DateTime(2020, 12, 15, 23, 59, 58);
+      fakeAsync((async) {
+        final container = ProviderContainer.test(
+          overrides: [
+            habitRepositoryProvider.overrideWithValue(FakeHabitRepository()),
+            initialHabitProvider.overrideWithValue(
+              habitWith(completed: 3, includeToday: true),
+            ),
+            clockProvider.overrideWithValue(() => start.add(async.elapsed)),
+          ],
+        );
+        final notified = <HabitDetail?>[];
+        container.listen(habitDetailProvider, (_, next) => notified.add(next));
+        expect(container.read(habitDetailProvider)!.completedToday, isTrue);
+
+        async.elapse(const Duration(seconds: 3));
+
+        final detail = container.read(habitDetailProvider)!;
+        expect(detail.completedToday, isFalse);
+        expect(detail.checked, isFalse);
+        expect(detail.toggleEnabled, isTrue);
+        expect(detail.completedDays, 3);
+        expect(notified, hasLength(1));
+        expect(notified.single!.completedToday, isFalse);
+      });
     });
   });
 }
