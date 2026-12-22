@@ -39,14 +39,32 @@ ThemeData buildAppTheme({TextTheme? textTheme}) => ThemeData(
   ],
 );
 
-/// Nunito text theme with the roles the app uses.
+/// Nunito text theme with the roles the app uses, from the typography roles
+/// of the design system (context/design-system.md): `titleMedium` is the card
+/// title, `bodyMedium` the body and `labelLarge` the button.
 ///
-/// Each role is a `GoogleFonts.nunito` style with its own weight, so it loads
-/// the font file of that weight (for example `Nunito_800`). Changing the weight
-/// of a GoogleFonts style with `copyWith` keeps the loaded file and renders a
+/// Each role is a GoogleFonts style with its own weight, so it loads the font
+/// file of that weight (for example `Nunito_700`). Changing the weight of a
+/// GoogleFonts style with `copyWith` keeps the loaded file and renders a
 /// synthetic bold instead. Widgets take these roles and only change the color.
-TextTheme _nunitoTextTheme() => GoogleFonts.nunitoTextTheme().copyWith(
-  titleMedium: GoogleFonts.nunito(fontSize: 17, fontWeight: FontWeight.w800),
-  bodyMedium: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w600),
-  labelLarge: GoogleFonts.nunito(fontSize: 15, fontWeight: FontWeight.w800),
-);
+TextTheme _nunitoTextTheme() =>
+    GoogleFonts.getTextTheme(DsFontFamily.sans).copyWith(
+      titleMedium: dsTextStyle(
+        dsSansFont,
+        DsFontSize.f18,
+        DsLineHeight.l24,
+        DsFontWeight.f700,
+      ),
+      bodyMedium: dsTextStyle(
+        dsSansFont,
+        DsFontSize.f14,
+        DsLineHeight.l20,
+        DsFontWeight.f400,
+      ),
+      labelLarge: dsTextStyle(
+        dsSansFont,
+        DsFontSize.f16,
+        DsLineHeight.l24,
+        DsFontWeight.f700,
+      ),
+    );
