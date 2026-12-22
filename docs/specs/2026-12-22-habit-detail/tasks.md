@@ -35,7 +35,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T5 | Textos del chip y del porcentaje: `stageLabel` y `percentLabel` | 4.4, 4.5, 4.11 (soporte) | [x] Hecho |
 | T6 | Textos del pie: `dayProgressLabel` y `reminderLabel` | 4.7, 4.8, 4.9 (soporte) | [x] Hecho |
 | T7 | `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle` | 1.5, 2.1, 2.2, 2.3, 2.4 (soporte) | [x] Hecho |
-| T8 | `toggleTodayOrToast`: sale de `BuildingBadgeLayer` a una función compartida | 5.1, 5.2, 5.6 | [ ] Pendiente |
+| T8 | `toggleTodayOrToast`: sale de `BuildingBadgeLayer` a una función compartida | 5.1, 5.2, 5.6 | [x] Hecho |
 | T9 | `BuildingBadgeLayer`: `checked` y `toggleEnabled` desde `habitDetailProvider` | 5.4 (soporte) | [ ] Pendiente |
 | T25 | `checkTodayLabel`: la etiqueta del lector de la casilla, compartida por badge y tarjeta | 6.2 (soporte), 5.4 (soporte) | [ ] Pendiente |
 | T10 | `HabitCard`: tarjeta, encabezado y motivo | 4.1, 4.2, 4.3 | [ ] Bloqueado (P1, P5) |
@@ -335,7 +335,15 @@ Test nuevo: `test/ui/habit_toggle_test.dart`, grupo `toggleTodayOrToast`. Cada c
 
 **Decision log:**
 
+- 2026-12-22 — `toggleTodayOrToast` es una función de nivel superior con el cuerpo de `_toggle` copiado tal cual: `toggleToday()`, `HabitAlreadyCompletedException` se ignora y `HabitStorageException` muestra el aviso de §7.9 en `toastProvider`. Imports: `flutter_riverpod`, `habit_exceptions.dart`, `habit_providers.dart` y `toast_provider.dart`; sin `material_ui` ni `ds_ui`. `BuildingBadgeLayer` la llama con `onToggle: enabled ? () => toggleTodayOrToast(ref) : null`; se borró `_toggle` y los imports de `habit_exceptions.dart` y `toast_provider.dart` (pasa a importar `habit_toggle.dart`). `checked` y `enabled` quedan como estaban (T9).
+- 2026-12-22 — Test: grupo `toggleTodayOrToast` con 4 casos (5.1 cumple hoy; 5.2 deshace hoy; 5.6 guardado que falla; hábito terminado con 7 días antes de hoy). Cada caso arma su `ProviderContainer.test()` con `FakeHabitRepository`, `initialHabitProvider` y `clockProvider` fijo en 2020-12-15 a las 12, y toma el `ref` de un `Consumer` montado en `UncontrolledProviderScope`. Usa `import 'package:flutter/widgets.dart'` para `SizedBox`, porque el test no necesita `material_ui`.
+- 2026-12-22 — Rojo confirmado: el test no compilaba porque `habit_toggle.dart` no existía (`Method not found: 'toggleTodayOrToast'`).
+- 2026-12-22 — Prueba del test (mutaciones, revertidas y archivo verificado idéntico por hash): no mostrar el aviso con `HabitStorageException` hace fallar 5.6; dejar pasar `HabitAlreadyCompletedException` (`rethrow`) hace fallar el caso del hábito terminado; cambiar la descripción del aviso hace fallar 5.6.
+- 2026-12-22 — `building_badge_layer.dart` ya no tiene `_toggle` ni importa `habit_exceptions.dart` ni `toast_provider.dart`, y `habit_toggle.dart` no importa `material_ui` ni `ds_ui` (búsqueda). `building_badge_layer_test.dart` y `city_app_test.dart` sin cambios (`git diff` vacío) y pasan.
+
 **Outcome:**
+
+Hecho. `lib/ui/habit_toggle.dart` con `toggleTodayOrToast`; `BuildingBadgeLayer` la usa en lugar de `_toggle`. 4 tests en `test/ui/habit_toggle_test.dart` (grupo `toggleTodayOrToast`). `flutter analyze` sin issues; 803 tests pasan.
 
 ## T9 — `BuildingBadgeLayer`: `checked` y `toggleEnabled` desde `habitDetailProvider`
 

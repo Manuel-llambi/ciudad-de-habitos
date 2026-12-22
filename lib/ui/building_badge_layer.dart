@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/habit_exceptions.dart';
 import '../game/camera/camera_view_provider.dart';
 import '../game/habit/habit_providers.dart';
 import '../game/habit/today_provider.dart';
@@ -11,7 +10,7 @@ import '../game/iso/camera_math.dart';
 import '../game/iso/iso_projection.dart';
 import '../game/map_config.dart';
 import 'building_badge.dart';
-import 'toast_provider.dart';
+import 'habit_toggle.dart';
 
 /// Shows the habit's [BuildingBadge] once there is a habit, and nothing
 /// before. The badge floats below the plot, so the building growing upward
@@ -28,25 +27,6 @@ class BuildingBadgeLayer extends ConsumerWidget {
   /// component constant that does not scale with zoom (context/decisions.md,
   /// 2026-12-11).
   static const double gap = 8;
-
-  Future<void> _toggle(WidgetRef ref) async {
-    try {
-      await ref.read(habitStoreProvider.notifier).toggleToday();
-    } on HabitAlreadyCompletedException {
-      // A tap that crossed midnight on a finished habit: nothing to do.
-    } on HabitStorageException {
-      // toggleToday already rolled the box back; tell the user
-      // (Content System, 7.9, "Error al guardar").
-      ref
-          .read(toastProvider.notifier)
-          .show(
-            const ToastMessage(
-              title: 'No pudimos guardar los cambios.',
-              description: 'Probá de nuevo en un rato.',
-            ),
-          );
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,7 +62,7 @@ class BuildingBadgeLayer extends ConsumerWidget {
                 child: BuildingBadge(
                   name: habit.name,
                   checked: checked,
-                  onToggle: enabled ? () => _toggle(ref) : null,
+                  onToggle: enabled ? () => toggleTodayOrToast(ref) : null,
                 ),
               ),
             ),
