@@ -32,7 +32,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T2 | `HabitDetail.of`: cumplido hoy, tildada y habilitada | 4.7, 4.8, 5.5 (soporte) | [x] Hecho |
 | T3 | `habitDetailProvider`: null sin hábito, se recalcula al tildar y a la medianoche | 1.1 (soporte), 4.10, 5.4 (soporte) | [x] Hecho |
 | T4 | Textos del cajón: título, conteo y etiqueta del lector | 1.2 (soporte), 1.4, 6.1 (soporte) | [x] Hecho |
-| T5 | Textos del chip y del porcentaje: `stageLabel` y `percentLabel` | 4.4, 4.5, 4.11 (soporte) | [ ] Pendiente |
+| T5 | Textos del chip y del porcentaje: `stageLabel` y `percentLabel` | 4.4, 4.5, 4.11 (soporte) | [x] Hecho |
 | T6 | Textos del pie: `dayProgressLabel` y `reminderLabel` | 4.7, 4.8, 4.9 (soporte) | [ ] Pendiente |
 | T7 | `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle` | 1.5, 2.1, 2.2, 2.3, 2.4 (soporte) | [ ] Pendiente |
 | T8 | `toggleTodayOrToast`: sale de `BuildingBadgeLayer` a una función compartida | 5.1, 5.2, 5.6 | [ ] Pendiente |
@@ -242,7 +242,15 @@ Test: en `test/ui/habit_detail_texts_test.dart`, grupos nuevos `stageLabel` y `p
 
 **Decision log:**
 
+- 2026-12-22 — `stageLabel` es una expresión `switch` exhaustiva sobre `BuildingStage`, sin rama `default`, con los nombres de `context/spec.md` §5.7. `percentLabel` devuelve `'$percent%'`, sin espacio. El archivo suma un único import relativo, `../domain/building_stage.dart` (como `habit_detail.dart` con `lib/domain/`).
+- 2026-12-22 — Test: grupo `stageLabel` con un caso por estado (8, con el valor del enum y el texto literales) y grupo `percentLabel` con 2 casos (0, 14, 29, 43, 57, 71 y 86; y 100 aparte, por 4.11).
+- 2026-12-22 — Rojo confirmado: el test no compilaba porque `stageLabel` y `percentLabel` no existían.
+- 2026-12-22 — Prueba del test (mutaciones, revertidas y archivo verificado idéntico): intercambiar "Pisos bajos" y "Pisos altos" hace fallar 4.4 (los casos `lowerFloors` y `upperFloors`); un espacio antes de `%` hace fallar 4.5 y 4.11 ("0 %" y "100 %").
+- 2026-12-22 — Sin imports de `package:flutter/` ni de `ds_ui` en `habit_detail_texts.dart`; la palabra `default` solo aparece en el comentario (búsqueda).
+
 **Outcome:**
+
+Hecho. `stageLabel` y `percentLabel` en `lib/ui/habit_detail_texts.dart`; 10 tests nuevos en los grupos `stageLabel` y `percentLabel` (13 en el archivo). `flutter analyze` sin issues; 791 tests pasan.
 
 ## T6 — Textos del pie: `dayProgressLabel` y `reminderLabel`
 
