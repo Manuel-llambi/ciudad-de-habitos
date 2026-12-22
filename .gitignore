@@ -54,3 +54,6 @@ app.*.map.json
 android/key.properties
 .claude/settings.local.json
 node_modules/
+
+# Local path overrides for working on the design system and the app at once
+pubspec_overrides.yaml

@@ -84,16 +84,20 @@ packages:
   ds_tokens:
     dependency: "direct main"
     description:
-      path: "../Prueba-DS-AI/packages/tokens_dart"
-      relative: true
-    source: path
+      path: "packages/tokens_dart"
+      ref: d880359e8cd5f36dd447703c86809ca51ca5ed88
+      resolved-ref: d880359e8cd5f36dd447703c86809ca51ca5ed88
+      url: "https://github.com/Manuel-llambi/DS-propio.git"
+    source: git
     version: "0.0.0"
   ds_ui:
     dependency: "direct main"
     description:
-      path: "../Prueba-DS-AI/packages/ui_dart"
-      relative: true
-    source: path
+      path: "packages/ui_dart"
+      ref: d880359e8cd5f36dd447703c86809ca51ca5ed88
+      resolved-ref: d880359e8cd5f36dd447703c86809ca51ca5ed88
+      url: "https://github.com/Manuel-llambi/DS-propio.git"
+    source: git
     version: "0.0.0"
   fake_async:
     dependency: "direct dev"

@@ -43,13 +43,24 @@ dependencies:
   characters: ^1.4.1
   google_fonts: ^9.0.0
   lucide_icons_flutter: ^4.0.5
-  # Design system tokens (semantic colour roles and DS-named shapes), by path
-  # while the app is developed next to the design-system repository.
+  # Design system, pinned to a release of the design-system repository.
+  # Both packages must use the same full commit SHA: ds_ui depends on
+  # ds_tokens by relative path, and pub resolves that to the full SHA, so a
+  # tag name or short SHA here makes version solving fail.
+  # To work on the DS and the app at once, use a local, uncommitted
+  # pubspec_overrides.yaml with path dependencies.
+  # Design system tokens (semantic colour roles and DS-named shapes).
   ds_tokens:
-    path: ../Prueba-DS-AI/packages/tokens_dart
-  # Design system Flutter widgets (DsButton), by path like ds_tokens.
+    git:
+      url: https://github.com/Manuel-llambi/DS-propio.git
+      path: packages/tokens_dart
+      ref: d880359e8cd5f36dd447703c86809ca51ca5ed88 # ds v1.0.0
+  # Design system Flutter widgets.
   ds_ui:
-    path: ../Prueba-DS-AI/packages/ui_dart
+    git:
+      url: https://github.com/Manuel-llambi/DS-propio.git
+      path: packages/ui_dart
+      ref: d880359e8cd5f36dd447703c86809ca51ca5ed88 # ds v1.0.0
 
 dev_dependencies:
   flutter_test:
