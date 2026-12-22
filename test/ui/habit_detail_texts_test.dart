@@ -1,4 +1,5 @@
 import 'package:ciudad_de_habitos/domain/building_stage.dart';
+import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/ui/habit_detail_texts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -67,6 +68,38 @@ void main() {
 
     test('a finished building shows "100%"', () {
       expect(percentLabel(100), '100%');
+    });
+  });
+
+  group('dayProgressLabel', () {
+    test('a habit completed today says "cumplido hoy"', () {
+      expect(
+        dayProgressLabel(3, completedToday: true),
+        'Día 3 de 7 · cumplido hoy',
+      );
+      expect(
+        dayProgressLabel(7, completedToday: true),
+        'Día 7 de 7 · cumplido hoy',
+      );
+    });
+
+    test('a habit not completed today says "pendiente hoy"', () {
+      expect(
+        dayProgressLabel(3, completedToday: false),
+        'Día 3 de 7 · pendiente hoy',
+      );
+      expect(
+        dayProgressLabel(0, completedToday: false),
+        'Día 0 de 7 · pendiente hoy',
+      );
+    });
+  });
+
+  group('reminderLabel', () {
+    test('the reminder is shown in 24 h with two-digit hour and minute', () {
+      expect(reminderLabel(ReminderTime(8, 0)), '08:00');
+      expect(reminderLabel(ReminderTime(21, 30)), '21:30');
+      expect(reminderLabel(ReminderTime(0, 5)), '00:05');
     });
   });
 }

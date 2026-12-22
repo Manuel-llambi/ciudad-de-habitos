@@ -33,7 +33,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T3 | `habitDetailProvider`: null sin hábito, se recalcula al tildar y a la medianoche | 1.1 (soporte), 4.10, 5.4 (soporte) | [x] Hecho |
 | T4 | Textos del cajón: título, conteo y etiqueta del lector | 1.2 (soporte), 1.4, 6.1 (soporte) | [x] Hecho |
 | T5 | Textos del chip y del porcentaje: `stageLabel` y `percentLabel` | 4.4, 4.5, 4.11 (soporte) | [x] Hecho |
-| T6 | Textos del pie: `dayProgressLabel` y `reminderLabel` | 4.7, 4.8, 4.9 (soporte) | [ ] Pendiente |
+| T6 | Textos del pie: `dayProgressLabel` y `reminderLabel` | 4.7, 4.8, 4.9 (soporte) | [x] Hecho |
 | T7 | `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle` | 1.5, 2.1, 2.2, 2.3, 2.4 (soporte) | [ ] Pendiente |
 | T8 | `toggleTodayOrToast`: sale de `BuildingBadgeLayer` a una función compartida | 5.1, 5.2, 5.6 | [ ] Pendiente |
 | T9 | `BuildingBadgeLayer`: `checked` y `toggleEnabled` desde `habitDetailProvider` | 5.4 (soporte) | [ ] Pendiente |
@@ -272,7 +272,15 @@ Test: en `test/ui/habit_detail_texts_test.dart`, grupos nuevos `dayProgressLabel
 
 **Decision log:**
 
+- 2026-12-22 — `dayProgressLabel` interpola `Habit.goalDays` (sin un 7 literal) y elige "cumplido hoy" o "pendiente hoy" según `completedToday`. `reminderLabel` arma la hora con `hour` y `minute` de `ReminderTime` y `padLeft(2, '0')`, sin llamar a `ReminderTime.toString()`. El archivo suma dos imports relativos, `../domain/habit.dart` y `../domain/reminder_time.dart`.
+- 2026-12-22 — Test: grupo `dayProgressLabel` con 2 casos (cumplido hoy con 3 y 7 días; pendiente hoy con 3 y 0 días) y grupo `reminderLabel` con 1 caso (08:00, 21:30 y 00:05).
+- 2026-12-22 — Rojo confirmado: el test no compilaba porque `dayProgressLabel` y `reminderLabel` no existían.
+- 2026-12-22 — Prueba del test (mutaciones, revertidas y archivo verificado idéntico): intercambiar "cumplido hoy" y "pendiente hoy" hace fallar 4.7 y 4.8; quitar el `padLeft` de los minutos hace fallar 4.9 ("08:0" en vez de "08:00"); poner 8 en lugar de `Habit.goalDays` hace fallar 4.7 y 4.8 ("Día 3 de 8").
+- 2026-12-22 — Sin imports de `package:flutter/` ni de `ds_ui` en `habit_detail_texts.dart`; el 7 solo aparece en un comentario (búsqueda).
+
 **Outcome:**
+
+Hecho. `dayProgressLabel` y `reminderLabel` en `lib/ui/habit_detail_texts.dart`; 3 tests nuevos en los grupos `dayProgressLabel` y `reminderLabel` (16 en el archivo). `flutter analyze` sin issues; 794 tests pasan.
 
 ## T7 — `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle`
 
