@@ -344,7 +344,12 @@ Dónde usa la app cada widget del DS. Es la fuente que lee el DS cuando mergea u
 | Badge del edificio, con la casilla de cumplido | `lib/ui/building_badge.dart` | `CheckboxChip` | `DsCheckboxChip` | conectado (2026-12-20) |
 | Ventana inferior del formulario de hábito | `lib/ui/habit_form_sheet.dart` | `Drawer` | — | pendiente |
 | Etiquetas y error al guardar del formulario | `lib/ui/habit_form_sheet.dart` | `Field` | — | pendiente |
-| Barra de progreso (detalle del hábito) | todavía no existe | `Meter` | — | pendiente |
+| Cajón "Ver mis edificios" | `lib/ui/habit_drawer.dart` (todavía no existe) | `Drawer` | — | pendiente |
+| Botón "Construir nuevo hábito" (deshabilitado) | `lib/ui/habit_drawer.dart` (todavía no existe) | `Button` | `DsButton` | pendiente |
+| Tarjeta del hábito, con borde de estado | `lib/ui/habit_card.dart` (todavía no existe) | no existe en el DS (a definir) | — | pendiente |
+| Casilla grande de la tarjeta | `lib/ui/habit_card.dart` (todavía no existe) | `Checkbox` | — | pendiente |
+| Chip de estado del edificio, con ícono | `lib/ui/habit_card.dart` (todavía no existe) | no existe en el DS (a definir) | — | pendiente |
+| Barra de progreso de la tarjeta | `lib/ui/habit_card.dart` (todavía no existe) | `Meter` | — | pendiente |
 | Aviso de error al guardar la casilla | `lib/ui/toast_host.dart` | `Toast` | `DsToast` | conectado (2026-12-14) |
 
 ## Inventario de componentes
@@ -361,12 +366,12 @@ Todas las piezas son de interfaz y salen del DS, salvo la parcela fantasma, que 
 | Casilla de cumplido | Marca el día | Parte de `DsCheckboxChip` (desde 2026-12-20): caja, check, tildada y vacía los define el DS. Sin "pop" al tildar (el DS no lo tiene). Deshabilitada (hábito completado otro día): el DS atenúa todo el chip, caja y nombre; el toque no hace nada |
 | Aviso de error | Avisa que no se pudo guardar el día | `DsToast` (`Toast` del DS), tipo Danger, sin botón de cerrar ni acción; el estilo lo define el DS. Abajo, centrado, dentro del área segura, con margen `spacing.16`; se va solo a los 4 s; uno por vez (uno nuevo reemplaza al anterior). No bloquea los gestos del mapa. Texto: banco de mensajes 7.9 |
 | Badge de etapa | Nombre del estado del edificio | Pill `brand.subtle`, ícono de `size.16` en trazo `text.default`, texto 12/700. Estado 0 "Parcela marcada": ícono Lucide `flag` |
-| Barra de progreso | Días cumplidos sobre 7 | `Meter` del DS (continuo, no por pasos), con los colores del componente (ver el riel en "Fuera del DS"), porcentaje al lado (14/700) |
-| Detalle del hábito | Panel inferior: nombre, motivo, hora, barra de 7 días, estado actual | Igual que el formulario (`Drawer`); si el hábito está cumplido hoy, el borde pasa a `success.default` |
+| Barra de progreso | Días cumplidos sobre 7 | `Meter` del DS (continuo, no por pasos), con los colores del componente (ver el riel en "Fuera del DS"), porcentaje a la derecha del chip de estado, en la fila de arriba de la barra, sin espacio antes del signo ("57%") |
+| Detalle del hábito | Cajón inferior "Ver mis edificios", solo cuando ya existe el hábito. Plegado: grab handle, título y conteo ("1 edificio"). Desplegado: botón "Construir nuevo hábito" deshabilitado y la tarjeta del hábito: casilla grande, nombre, "Edificio residencial", motivo (se omite si está vacío), chip de estado y porcentaje, barra, pie "Día N de 7 · cumplido hoy / pendiente hoy" y campana con la hora | `Drawer` del DS; se despliega con un toque en el título o arrastrando, y con reducir movimiento cambia sin deslizarse. Botón: `DsButton` deshabilitado con ícono Lucide `plus`. Tarjeta y chip: componentes a definir en el DS. Casilla: `Checkbox` del DS. Barra: `Meter` del DS. Si el hábito está cumplido hoy, el borde de la tarjeta pasa a `success.default`. Ver `sources/screenshots/Home - drawer plegado@2x.png` y `Home - drawer desplegado@2x.png` y `docs/specs/2026-12-22-habit-detail/` |
 | Título del mapa | Nombre de la ciudad y la fecha actual | Arriba a la izquierda, sobre tarjeta `surface.overlay` para asegurar contraste (componente y opacidad: ver "Fuera del DS"); nombre 24/700, fecha 14/400 `text.muted` |
 | Panel de pruebas | Solo en desarrollo | Sin estilo de producto (componentes por defecto del tema) |
 
-Nota: el spec describe una "barra de 7 días" y el DS define barras continuas. Hasta confirmar lo contrario, la barra es continua y se rellena en múltiplos de 1/7.
+Nota: el spec describe una "barra de 7 días" y el DS define barras continuas. Resuelto (2026-12-22): la barra es continua, se rellena en múltiplos de 1/7 y lleva porcentaje (ver `decisions.md`).
 
 ### Reservado para después del MVP
 
