@@ -28,7 +28,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `HabitDetail.of`: datos de la tarjeta, estado, progreso y porcentaje | 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.9, 4.11 (soporte) | [ ] Pendiente |
+| T1 | `HabitDetail.of`: datos de la tarjeta, estado, progreso y porcentaje | 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.9, 4.11 (soporte) | [x] Hecho |
 | T2 | `HabitDetail.of`: cumplido hoy, tildada y habilitada | 4.7, 4.8, 5.5 (soporte) | [ ] Pendiente |
 | T3 | `habitDetailProvider`: null sin hábito, se recalcula al tildar y a la medianoche | 1.1 (soporte), 4.10, 5.4 (soporte) | [ ] Pendiente |
 | T4 | Textos del cajón: título, conteo y etiqueta del lector | 1.2 (soporte), 1.4, 6.1 (soporte) | [ ] Pendiente |
@@ -121,7 +121,14 @@ Test nuevo: `test/game/habit/habit_detail_test.dart`, grupo `HabitDetail.of`. Un
 
 **Decision log:**
 
+- 2026-12-22 — `HabitDetail` tiene un constructor privado `HabitDetail._` y solo se arma con `HabitDetail.of`, para que nadie publique un detalle con valores que no salgan del hábito. Importa solo `lib/domain/` (imports relativos, como `habit_providers.dart`).
+- 2026-12-22 — `today` se recibe y no se lee (comentario en la factory); lo empieza a usar T2.
+- 2026-12-22 — El motivo de 90 caracteres del test se escribe literal y el test verifica `length == 90`, para que no deje de medir 90 si alguien lo edita.
+- 2026-12-22 — Prueba del test (mutaciones, revertidas): `percent` con división entera (`~/`) en vez de `.round()` hace fallar 4.5 (28 en vez de 29 con 2 días); `progress` con `/ 8` hace fallar 4.6. Cambiar `Habit.goalDays` por un `7` literal no hace fallar ningún test (da el mismo número): ese criterio se cumple por lectura del código, como dice la tarea.
+
 **Outcome:**
+
+Hecho. `lib/game/habit/habit_detail.dart` con `HabitDetail`, `HabitDetail.of`, `progress` y `percent`; 8 tests en `test/game/habit/habit_detail_test.dart` (grupo `HabitDetail.of`). `flutter analyze` sin issues; 770 tests pasan.
 
 ## T2 — `HabitDetail.of`: cumplido hoy, tildada y habilitada
 
