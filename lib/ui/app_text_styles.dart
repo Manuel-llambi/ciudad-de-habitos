@@ -1,9 +1,23 @@
+import 'package:ds_tokens/ds_tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The design system sans family ([DsFontFamily.sans]) through GoogleFonts,
+/// with its own font file for [weight].
+TextStyle dsSansFont(FontWeight weight) =>
+    GoogleFonts.getFont(DsFontFamily.sans, fontWeight: weight);
+
+/// A style of the design system typography scale: [font] gives the base style
+/// of [weight], and [lineHeight] is in pixels, as in the DS.
+TextStyle dsTextStyle(
+  TextStyle Function(FontWeight weight) font,
+  double size,
+  double lineHeight,
+  FontWeight weight,
+) => font(weight).copyWith(fontSize: size, height: lineHeight / size);
+
 /// Text styles of the habit form, from the typography of the design system
-/// (context/design-system.md). They live apart from the [TextTheme] roles,
-/// which keep the earlier values.
+/// (context/design-system.md).
 ///
 /// Each style is built with its own weight, never by changing the weight of a
 /// GoogleFonts style with `copyWith` (that renders a synthetic bold). Widgets
@@ -22,20 +36,20 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// Builds every style from [font], which gives the base style of a weight.
   factory AppTextStyles.build(TextStyle Function(FontWeight weight) font) {
     TextStyle style(double size, double lineHeight, FontWeight weight) =>
-        font(weight).copyWith(fontSize: size, height: lineHeight / size);
+        dsTextStyle(font, size, lineHeight, weight);
     return AppTextStyles(
-      drawerTitle: style(20, 28, FontWeight.w700),
-      fieldLabel: style(14, 20, FontWeight.w700),
-      body: style(14, 20, FontWeight.w400),
-      bodyStrong: style(14, 20, FontWeight.w700),
-      button: style(16, 24, FontWeight.w700),
-      error: style(12, 16, FontWeight.w400),
+      drawerTitle: style(DsFontSize.f20, DsLineHeight.l28, DsFontWeight.f700),
+      fieldLabel: style(DsFontSize.f14, DsLineHeight.l20, DsFontWeight.f700),
+      body: style(DsFontSize.f14, DsLineHeight.l20, DsFontWeight.f400),
+      bodyStrong: style(DsFontSize.f14, DsLineHeight.l20, DsFontWeight.f700),
+      button: style(DsFontSize.f16, DsLineHeight.l24, DsFontWeight.f700),
+      error: style(DsFontSize.f12, DsLineHeight.l16, DsFontWeight.f400),
     );
   }
 
-  /// Nunito through GoogleFonts: each weight loads its own font file.
-  factory AppTextStyles.nunito() =>
-      AppTextStyles.build((weight) => GoogleFonts.nunito(fontWeight: weight));
+  /// The design system sans family through GoogleFonts: each weight loads its
+  /// own font file.
+  factory AppTextStyles.nunito() => AppTextStyles.build(dsSansFont);
 
   /// A local [fontFamily], without GoogleFonts (tests).
   factory AppTextStyles.local(String? fontFamily) => AppTextStyles.build(

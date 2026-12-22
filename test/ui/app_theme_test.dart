@@ -174,28 +174,35 @@ void main() {
   group('default text theme', () {
     setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-    test('titleMedium is Nunito 17/800 from the 800 file', () {
+    void expectRole(
+      TextStyle? style,
+      double size,
+      double lineHeight,
+      FontWeight weight,
+      String family,
+    ) {
+      expect(style?.fontSize, size);
+      expect(style?.height, lineHeight / size);
+      expect(style?.fontWeight, weight);
+      expect(style?.fontFamily, family);
+    }
+
+    test('titleMedium is the card title role, Nunito 18/24/700', () {
       final style = buildAppTheme().textTheme.titleMedium;
 
-      expect(style?.fontSize, 17);
-      expect(style?.fontWeight, FontWeight.w800);
-      expect(style?.fontFamily, 'Nunito_800');
+      expectRole(style, 18, 24, FontWeight.w700, 'Nunito_700');
     });
 
-    test('bodyMedium is Nunito 14/600 from the 600 file', () {
+    test('bodyMedium is the body role, Nunito 14/20/400', () {
       final style = buildAppTheme().textTheme.bodyMedium;
 
-      expect(style?.fontSize, 14);
-      expect(style?.fontWeight, FontWeight.w600);
-      expect(style?.fontFamily, 'Nunito_600');
+      expectRole(style, 14, 20, FontWeight.w400, 'Nunito_regular');
     });
 
-    test('labelLarge is Nunito 15/800 from the 800 file', () {
+    test('labelLarge is the button role, Nunito 16/24/700', () {
       final style = buildAppTheme().textTheme.labelLarge;
 
-      expect(style?.fontSize, 15);
-      expect(style?.fontWeight, FontWeight.w800);
-      expect(style?.fontFamily, 'Nunito_800');
+      expectRole(style, 16, 24, FontWeight.w700, 'Nunito_700');
     });
 
     test('form text styles have the DS sizes, line heights and weights', () {
