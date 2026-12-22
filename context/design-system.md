@@ -346,7 +346,7 @@ Dónde usa la app cada widget del DS. Es la fuente que lee el DS cuando mergea u
 | Etiquetas y error al guardar del formulario | `lib/ui/habit_form_sheet.dart` | `Field` | — | pendiente |
 | Cajón "Ver mis edificios" | `lib/ui/habit_drawer.dart` (todavía no existe) | `Drawer` | — | pendiente |
 | Botón "Construir nuevo hábito" (deshabilitado) | `lib/ui/habit_drawer.dart` (todavía no existe) | `Button` | `DsButton` | pendiente |
-| Tarjeta del hábito, con borde de estado | `lib/ui/habit_card.dart` (todavía no existe) | no existe en el DS (a definir) | — | pendiente |
+| Tarjeta del hábito, con borde de estado | `lib/ui/habit_card.dart` (todavía no existe) | `Card` (`outlined`; tono `success` si está cumplido hoy, `neutral` si no) | `DsCard` | pendiente |
 | Casilla grande de la tarjeta | `lib/ui/habit_card.dart` (todavía no existe) | `Checkbox` | — | pendiente |
 | Chip de estado del edificio, con ícono | `lib/ui/habit_card.dart` (todavía no existe) | no existe en el DS (a definir) | — | pendiente |
 | Barra de progreso de la tarjeta | `lib/ui/habit_card.dart` (todavía no existe) | `Meter` | — | pendiente |
