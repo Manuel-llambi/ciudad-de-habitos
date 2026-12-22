@@ -31,7 +31,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T1 | `HabitDetail.of`: datos de la tarjeta, estado, progreso y porcentaje | 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.9, 4.11 (soporte) | [x] Hecho |
 | T2 | `HabitDetail.of`: cumplido hoy, tildada y habilitada | 4.7, 4.8, 5.5 (soporte) | [x] Hecho |
 | T3 | `habitDetailProvider`: null sin hábito, se recalcula al tildar y a la medianoche | 1.1 (soporte), 4.10, 5.4 (soporte) | [x] Hecho |
-| T4 | Textos del cajón: título, conteo y etiqueta del lector | 1.2 (soporte), 1.4, 6.1 (soporte) | [ ] Pendiente |
+| T4 | Textos del cajón: título, conteo y etiqueta del lector | 1.2 (soporte), 1.4, 6.1 (soporte) | [x] Hecho |
 | T5 | Textos del chip y del porcentaje: `stageLabel` y `percentLabel` | 4.4, 4.5, 4.11 (soporte) | [ ] Pendiente |
 | T6 | Textos del pie: `dayProgressLabel` y `reminderLabel` | 4.7, 4.8, 4.9 (soporte) | [ ] Pendiente |
 | T7 | `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle` | 1.5, 2.1, 2.2, 2.3, 2.4 (soporte) | [ ] Pendiente |
@@ -212,7 +212,15 @@ Test nuevo: `test/ui/habit_detail_texts_test.dart`, grupo `drawer texts`. Rojo: 
 
 **Decision log:**
 
+- 2026-12-22 — `lib/ui/habit_detail_texts.dart` es Dart puro, sin ningún import: `const drawerTitle`, `buildingCountLabel` (singular solo con `count == 1`) y `drawerTitleSemantics`, que interpola `drawerTitle` y `buildingCountLabel(count)` sin repetir los literales.
+- 2026-12-22 — Test: grupo `drawer texts` con 3 casos (título; singular y plural del conteo con 1, 0 y 4; etiqueta del lector con 1 y 4).
+- 2026-12-22 — Rojo confirmado: el test no compilaba porque `habit_detail_texts.dart` no existía.
+- 2026-12-22 — Prueba del test (mutaciones, revertidas y archivo verificado idéntico): `count <= 1` en vez de `count == 1` hace fallar 1.4 ("0 edificio" en vez de "0 edificios"); un "1 edificio" fijo en `drawerTitleSemantics` hace fallar 6.1 ("Ver mis edificios, 1 edificio" con 4 edificios).
+- 2026-12-22 — Sin imports de `package:flutter/` ni de `ds_ui` en `habit_detail_texts.dart` (búsqueda).
+
 **Outcome:**
+
+Hecho. `lib/ui/habit_detail_texts.dart` con `drawerTitle`, `buildingCountLabel` y `drawerTitleSemantics`; 3 tests en `test/ui/habit_detail_texts_test.dart` (grupo `drawer texts`). `flutter analyze` sin issues; 781 tests pasan.
 
 ## T5 — Textos del chip y del porcentaje: `stageLabel` y `percentLabel`
 
