@@ -17,7 +17,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 
 **Pendientes previos** (no son ciclos TDD; los resuelve el usuario antes de las tareas que los nombran):
 
-- **P1 — Textos fuera del `Content System`.** Pregunta abierta de requirements.md: "Ver mis edificios", "{n} edificios", "Construir nuevo hábito", "Edificio residencial", "cumplido hoy" y "pendiente hoy" no están en `sources/brief/Content System - Ciudad de Habitos.md`. El usuario decide si se agregan tal cual. Bloquea T10–T21. T4–T6 usan las palabras literales de requirements.md; si P1 cambia alguna, se ajusta solo el texto en `habit_detail_texts.dart` y en su test.
+- **P1 — Textos fuera del `Content System`.** Pregunta abierta de requirements.md: "Ver mis edificios", "{n} edificios", "Construir nuevo hábito", "Edificio residencial", "cumplido hoy" y "pendiente hoy" no están en `sources/brief/Content System - Ciudad de Habitos.md`. El usuario decide si se agregan tal cual. **Resuelto (2026-12-22):** se agregaron tal cual al `Content System` (§7.10). Ya no bloquea. T4–T6 usan las palabras literales de requirements.md; si P1 cambia alguna, se ajusta solo el texto en `habit_detail_texts.dart` y en su test.
 - **P2 — Cajón (`Drawer`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T14–T21.
 - **P3 — Casilla grande (`Checkbox`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T13 y las que dependen de ella (T20, y por ella T23 y T24).
 - **P4 — Barra de progreso (`Meter`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T11 y, a través de ella, T12 (el pie va debajo de la barra).

@@ -109,5 +109,5 @@ Una vez creado el hábito, abajo de la pantalla aparece un cajón "Ver mis edifi
 
 ## Preguntas abiertas
 
-- Textos que no están en el `Content System`: "Ver mis edificios", "{n} edificios", "Construir nuevo hábito" (pedido del usuario), "Edificio residencial", "cumplido hoy" y "pendiente hoy". ¿Se agregan al `Content System` tal cual?
+- ~~Textos que no están en el `Content System`~~ **Resuelto (2026-12-22):** se agregaron al `Content System` como §7.10, por pedido del usuario.
 - Nombres y API de las piezas de `ds_ui` que faltan (cajón, casilla, barra, tarjeta, chip): los define el usuario al construirlas. Hasta entonces, las tareas de interfaz quedan bloqueadas.
