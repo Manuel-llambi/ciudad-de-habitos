@@ -1,0 +1,744 @@
+# Tareas — Detalle del hábito
+
+**Estado:** Aprobado (2026-12-22)
+**Fecha:** 2026-12-22
+**Requisitos:** ./requirements.md
+**Diseño:** ./design.md
+
+## Resumen de tareas
+
+Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa). Verificación de cada tarea: `flutter analyze && flutter test`. Los tests viven en `test/`, espejando `lib/` (`test/game/habit/`, `test/ui/`).
+
+Estado del código al planificar (2026-12-22): el dominio no cambia (`Habit`, `Habit.goalDays`, `Habit.isCompleted`, `Habit.isCompletedOn`, `BuildingStage`, `stageFor`, `ReminderTime`, `CalendarDate` ya existen en `lib/domain/`). Ya existen `habitStoreProvider` y `HabitStore.toggleToday` (`lib/game/habit/habit_providers.dart`), `clockProvider` y `todayProvider` (`lib/game/habit/today_provider.dart`), `reduceMotionProvider` (`lib/game/motion/reduce_motion_provider.dart`), `toastProvider` y `ToastMessage` (`lib/ui/toast_provider.dart`). `BuildingBadgeLayer` calcula hoy `checked` y `enabled` en su `build` y tiene el método privado `_toggle` con el aviso de §7.9. `BottomPanel` devuelve `SizedBox.shrink()` cuando existe el hábito. Todavía no existen `habit_detail.dart`, `habit_detail_texts.dart`, `habit_drawer_provider.dart`, `habit_toggle.dart`, `habit_drawer.dart` ni `habit_card.dart`. Los tests de providers usan `ProviderContainer.test()` y `FakeHabitRepository` (`test/game/habit/fake_habit_repository.dart`, con `failNext` y `pending`); los de widgets, `testTextTheme` (`test/ui/test_text_theme.dart`) y `buildAppTheme`; los de la app, `pumpCityApp` de `test/ui/city_app_test.dart`.
+
+La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y textos y se hacen ya** (T25 se agregó después de numerar el resto, para no renumerar; en la tabla va después de T9 y se hace en ese lugar, antes de T13). **T10–T21 son interfaz y quedan bloqueadas** por los pendientes previos de abajo. Regla del proyecto: `lib/ui/` solo combina widgets de `ds_ui`; nunca se hace a mano un componente que falta. Las tareas de interfaz se planifican contra el comportamiento de design.md; al ejecutarlas se toma la firma real de cada pieza de `ds_ui` y, si difiere solo en nombres, se adaptan la llamada y las lecturas del test sin cambiar la intención de los criterios y se registra en el Decision log (como `DsToast` en T13 de habit-checkbox). Si la pieza real no permite algo que exige un criterio, es un hueco del spec: se frena y se pregunta al usuario.
+
+`context/design-system.md` y `context/decisions.md` ya tienen lo que pide design.md (commit cc46c06: filas **pendiente** en "Adopción de ds_ui" y decisiones del cajón); no hace falta tarea de contexto previa.
+
+**Pendientes previos** (no son ciclos TDD; los resuelve el usuario antes de las tareas que los nombran):
+
+- **P1 — Textos fuera del `Content System`.** Pregunta abierta de requirements.md: "Ver mis edificios", "{n} edificios", "Construir nuevo hábito", "Edificio residencial", "cumplido hoy" y "pendiente hoy" no están en `sources/brief/Content System - Ciudad de Habitos.md`. El usuario decide si se agregan tal cual. Bloquea T10–T21. T4–T6 usan las palabras literales de requirements.md; si P1 cambia alguna, se ajusta solo el texto en `habit_detail_texts.dart` y en su test.
+- **P2 — Cajón (`Drawer`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T14–T21.
+- **P3 — Casilla grande (`Checkbox`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T13 y las que dependen de ella (T20, y por ella T23 y T24).
+- **P4 — Barra de progreso (`Meter`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T11 y, a través de ella, T12 (el pie va debajo de la barra).
+- **P5 — Tarjeta con borde de estado.** No existe en el DS ni en `ds_ui`: primero se define en el DS y después se construye en `ds_ui`. Bloquea T10–T13 (todas montan la tarjeta).
+- **P6 — Chip de estado con ícono.** No existe en el DS ni en `ds_ui`: primero se define en el DS y después se construye en `ds_ui`. Bloquea T11 y, a través de ella, T12.
+
+`DsButton` ya existe en `ds_ui` (lo usan `plot_card.dart` y `habit_form_sheet.dart`).
+
+| ID | Tarea | Requisitos | Estado |
+|----|-------|------------|--------|
+| T1 | `HabitDetail.of`: datos de la tarjeta, estado, progreso y porcentaje | 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.9, 4.11 (soporte) | [ ] Pendiente |
+| T2 | `HabitDetail.of`: cumplido hoy, tildada y habilitada | 4.7, 4.8, 5.5 (soporte) | [ ] Pendiente |
+| T3 | `habitDetailProvider`: null sin hábito, se recalcula al tildar y a la medianoche | 1.1 (soporte), 4.10, 5.4 (soporte) | [ ] Pendiente |
+| T4 | Textos del cajón: título, conteo y etiqueta del lector | 1.2 (soporte), 1.4, 6.1 (soporte) | [ ] Pendiente |
+| T5 | Textos del chip y del porcentaje: `stageLabel` y `percentLabel` | 4.4, 4.5, 4.11 (soporte) | [ ] Pendiente |
+| T6 | Textos del pie: `dayProgressLabel` y `reminderLabel` | 4.7, 4.8, 4.9 (soporte) | [ ] Pendiente |
+| T7 | `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle` | 1.5, 2.1, 2.2, 2.3, 2.4 (soporte) | [ ] Pendiente |
+| T8 | `toggleTodayOrToast`: sale de `BuildingBadgeLayer` a una función compartida | 5.1, 5.2, 5.6 | [ ] Pendiente |
+| T9 | `BuildingBadgeLayer`: `checked` y `toggleEnabled` desde `habitDetailProvider` | 5.4 (soporte) | [ ] Pendiente |
+| T25 | `checkTodayLabel`: la etiqueta del lector de la casilla, compartida por badge y tarjeta | 6.2 (soporte), 5.4 (soporte) | [ ] Pendiente |
+| T10 | `HabitCard`: tarjeta, encabezado y motivo | 4.1, 4.2, 4.3 | [ ] Bloqueado (P1, P5) |
+| T11 | `HabitCard`: chip de estado, porcentaje y barra | 4.4, 4.5, 4.6, 4.11 | [ ] Bloqueado (P1, P4, P5, P6) |
+| T12 | `HabitCard`: pie con día y hora, y borde de estado | 4.7, 4.8, 4.9 | [ ] Bloqueado (P1, P4, P5, P6) |
+| T13 | `HabitCard`: casilla, deshabilitada, semántica y zona táctil | 5.5, 6.2, 6.3, 5.1 / 5.2 (soporte) | [ ] Bloqueado (P1, P3, P5) |
+| T14 | `HabitDrawer` plegado: grab handle, título y conteo | 1.2 | [ ] Bloqueado (P1, P2) |
+| T15 | `BottomPanel`: el cajón aparece con el hábito | 1.1, 1.3, 1.5 | [ ] Bloqueado (P1, P2) |
+| T16 | `HabitDrawer`: tocar la fila del título; semántica y zona táctil | 1.5 (soporte), 2.1, 2.3, 6.1, 6.3 | [ ] Bloqueado (P1, P2) |
+| T17 | `HabitDrawer`: arrastrar para desplegar y plegar | 2.2, 2.4 | [ ] Bloqueado (P1, P2) |
+| T18 | `HabitDrawer` desplegado: botón "Construir nuevo hábito" deshabilitado | 3.1, 3.2, 3.3 | [ ] Bloqueado (P1, P2) |
+| T19 | `HabitDrawer` desplegado: tarjeta desde `habitDetailProvider` y alto del contenido | 2.5, 4.10, 3.1 (ubicación) | [ ] Bloqueado (P1, P2, P4, P5, P6) |
+| T20 | `HabitDrawer`: casilla de la tarjeta a `toggleTodayOrToast` sin plegar | 5.1, 5.2, 5.3, 5.6, 5.5 (soporte) | [ ] Bloqueado (P1–P6, T13) |
+| T21 | `HabitDrawer`: animación y "reducir movimiento" | 2.6, 2.7 | [ ] Bloqueado (P1, P2) |
+| T22 | `CityApp`: el mapa responde por encima del cajón, plegado y desplegado | 2.8 | [ ] Bloqueado (P1, P2, P4, P5, P6) |
+| T23 | `CityApp`: badge y tarjeta muestran el mismo estado | 5.4 | [ ] Bloqueado (P1–P6, T13) |
+| T24 | Verificación en el A55 | 7.1, 7.2 | [ ] Bloqueado (P1–P6, T13) |
+
+### Cobertura de requisitos
+
+| Criterio | Tareas |
+|----------|--------|
+| 1.1 | T3 (soporte), T15 |
+| 1.2 | T4, T14 |
+| 1.3 | T15 |
+| 1.4 | T4 |
+| 1.5 | T7, T15, T16 |
+| 2.1 | T7, T16 |
+| 2.2 | T7, T17 |
+| 2.3 | T7, T16 |
+| 2.4 | T7, T17 |
+| 2.5 | T19 |
+| 2.6 | T21 |
+| 2.7 | T21 |
+| 2.8 | T22 |
+| 3.1 | T18, T19 |
+| 3.2 | T18 |
+| 3.3 | T18 |
+| 4.1 | T1, T10 |
+| 4.2 | T1, T10 |
+| 4.3 | T1, T10 |
+| 4.4 | T1, T5, T11 |
+| 4.5 | T1, T5, T11 |
+| 4.6 | T1, T11 |
+| 4.7 | T2, T6, T12 |
+| 4.8 | T2, T6, T12 |
+| 4.9 | T1, T6, T12 |
+| 4.10 | T3, T19 |
+| 4.11 | T1, T5, T11 |
+| 5.1 | T8, T13 (soporte), T20, T24 (7.1) |
+| 5.2 | T8, T13 (soporte), T20 |
+| 5.3 | T20 |
+| 5.4 | T3, T9, T25 (soporte), T23 |
+| 5.5 | T2, T13, T20 (soporte) |
+| 5.6 | T8, T20 |
+| 6.1 | T4, T16 |
+| 6.2 | T25 (soporte), T13 |
+| 6.3 | T13, T16 |
+| 7.1 | T24 |
+| 7.2 | T24 |
+
+## T1 — `HabitDetail.of`: datos de la tarjeta, estado, progreso y porcentaje
+
+**Requisitos:** 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.9, 4.11 (soporte: la tarjeta muestra estos valores en T10–T12)
+**Depende de:** ninguno
+
+**Descripción:**
+
+Crear `lib/game/habit/habit_detail.dart` con la clase `HabitDetail` y su factory `HabitDetail.of(Habit habit, CalendarDate today)` (design.md, `HabitDetail` y `habitDetailProvider`), con los campos `name`, `purpose`, `reminder`, `completedDays` (`habit.completedCount`), `stage` (`stageFor(completedDays)`) y los getters `progress` (`completedDays / Habit.goalDays`) y `percent` (`(completedDays * 100 / Habit.goalDays).round()`). En esta tarea `completedToday`, `checked` y `toggleEnabled` todavía no existen (los agrega T2), así que `today` se recibe pero todavía no se usa. `HabitDetail` no importa nada de Flutter ni de `lib/ui/`.
+
+Test nuevo: `test/game/habit/habit_detail_test.dart`, grupo `HabitDetail.of`. Un helper arma el hábito con `Habit.restore` (nombre, motivo, `ReminderTime(8, 0)`, `Plot` y `seed` fijos) y N fechas cumplidas **anteriores** a un `today` fijo (`today.addDays(-1)` … `today.addDays(-N)`), para que ninguno de estos casos dependa de "cumplido hoy". Rojo: el test no compila porque `habit_detail.dart` no existe.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 4.1 — `name` es el nombre del hábito.
+- 4.2 — con un motivo de 90 caracteres, `purpose` es ese texto completo, sin cortar; con un motivo con espacios alrededor, `purpose` es el texto recortado (lo recorta `Habit`; `HabitDetail` no lo vuelve a tocar).
+- 4.3 — con motivo vacío, `purpose == ''`.
+- 4.4 / 4.11 — para N = 0..7, `completedDays == N` y `stage` es, en orden, `plotMarked`, `excavation`, `foundations`, `structure`, `lowerFloors`, `upperFloors`, `roofAndGlass` e `inaugurated` (valores literales en el test, no `stageFor(N)`).
+- 4.5 / 4.11 — `percent` para N = 0..7 es 0, 14, 29, 43, 57, 71, 86 y 100.
+- 4.6 / 4.11 — `progress` es N / 7 para N = 0..7 (`closeTo`), con 0.0 en N = 0 y 1.0 en N = 7.
+- 4.9 — `reminder` es la hora del hábito (`ReminderTime(8, 0)`: `hour == 8`, `minute == 0`).
+- Diseño — `habit_detail.dart` no importa `package:flutter/` ni nada de `lib/ui/` (búsqueda, sin test); el 7 sale de `Habit.goalDays`, no de un literal (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T2 — `HabitDetail.of`: cumplido hoy, tildada y habilitada
+
+**Requisitos:** 4.7, 4.8, 5.5 (soporte: la tarjeta y el badge leen estos valores en T9, T12 y T13)
+**Depende de:** T1
+
+**Descripción:**
+
+Agregar a `HabitDetail` los campos `completedToday` (`habit.isCompletedOn(today)`), `checked` (`completedToday || habit.isCompleted`) y `toggleEnabled` (`!habit.isCompleted || completedToday`), con las mismas reglas que hoy calcula `BuildingBadgeLayer.build` (líneas de `completedToday`, `checked` y `enabled`; design.md, `HabitDetail`; invariantes en "Modelos de datos"). `HabitDetail.of` pasa a usar `today`. `BuildingBadgeLayer` no se toca en esta tarea (lo hace T9).
+
+Test: en `test/game/habit/habit_detail_test.dart`, grupo nuevo `HabitDetail.of today`. El helper de T1 suma un parámetro opcional `includeToday` (por defecto `false`, así los casos de T1 no cambian): con `true`, una de las N fechas cumplidas es `today` y las otras N − 1 son anteriores. Rojo: el test no compila porque `completedToday`, `checked` y `toggleEnabled` no existen.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 4.7 — N = 3 con hoy entre las fechas: `completedToday`, `checked` y `toggleEnabled` son verdaderos, y `completedDays == 3` (el día de hoy cuenta en "Día N de 7").
+- 4.8 — N = 3 sin hoy, y N = 0: `completedToday` y `checked` son falsos, `toggleEnabled` es verdadero.
+- 5.5 — N = 7, ninguna fecha es hoy: `completedToday` es falso, `checked` es verdadero y `toggleEnabled` es falso.
+- Séptimo día cumplido hoy (se puede deshacer): N = 7 con hoy entre las fechas: `completedToday`, `checked` y `toggleEnabled` son verdaderos.
+- Diseño — los tests de T1 siguen pasando sin cambios en sus casos; `habit_detail.dart` sigue sin importar `package:flutter/` ni `lib/ui/` (búsqueda, sin test); `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T3 — `habitDetailProvider`: null sin hábito, se recalcula al tildar y a la medianoche
+
+**Requisitos:** 1.1 (soporte: sin detalle no hay cajón), 4.10, 5.4 (soporte: única fuente para badge y tarjeta)
+**Depende de:** T2
+
+**Descripción:**
+
+Agregar `habitDetailProvider` en `lib/game/habit/habit_detail.dart`: `Provider<HabitDetail?>` que observa (`ref.watch`) `habitStoreProvider` y `todayProvider`, devuelve `null` sin hábito y si no `HabitDetail.of(habit, today)` (design.md, interfaz de `habitDetailProvider`). No guarda nada ni cachea el detalle fuera del provider.
+
+Test: en `test/game/habit/habit_detail_test.dart`, grupo nuevo `habitDetailProvider`, con `ProviderContainer.test()` y overrides de `habitRepositoryProvider` (`FakeHabitRepository`), `initialHabitProvider` (hábito armado con el helper de T1/T2) y `clockProvider`. Para los casos sin medianoche, `clockProvider` fijo (un mediodía de una fecha fija). Para la medianoche, como en `today_provider_test.dart`: el contenedor se crea y se lee dentro de `fakeAsync`, el reloj es `start.add(async.elapsed)` con `start` dos segundos antes de la medianoche de una fecha pasada fija de diciembre, y se mantiene escuchado `habitDetailProvider` con `container.listen`. Rojo: el test no compila porque `habitDetailProvider` no existe.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.1 (soporte) — sin `initialHabitProvider`, `habitDetailProvider` es `null`.
+- Con hábito (N = 3 anteriores a hoy), el detalle no es `null` y coincide con `HabitDetail.of(habit, today)` en `name`, `completedDays`, `stage`, `completedToday`, `checked` y `toggleEnabled`.
+- 5.4 (soporte) — con N = 3 anteriores a hoy, después de `await HabitStore.toggleToday()` el detalle tiene `completedToday` y `checked` verdaderos, `completedDays == 4`, `stage == lowerFloors` y `percent == 57`; después de un segundo `await toggleToday()`, `completedToday` falso, `completedDays == 3`, `stage == structure` y `percent == 43`.
+- 4.10 — con N = 3 y hoy entre las fechas (`completedToday` verdadero al empezar), al hacer `async.elapse` más allá de la medianoche, sin llamar a nada más, el detalle tiene `completedToday` y `checked` falsos, `toggleEnabled` verdadero y `completedDays == 3` (el día de ayer sigue contando); el listener recibió el detalle nuevo.
+- Diseño — `habit_detail.dart` sigue sin importar `package:flutter/` (solo `flutter_riverpod`) ni `lib/ui/` (búsqueda, sin test); los tests de T1 y T2 siguen pasando; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T4 — Textos del cajón: título, conteo y etiqueta del lector
+
+**Requisitos:** 1.2 (soporte: el cajón muestra estos textos en T14), 1.4, 6.1 (soporte: la fila del título usa esta etiqueta en T16)
+**Depende de:** ninguno
+
+**Descripción:**
+
+Crear `lib/ui/habit_detail_texts.dart` con `const drawerTitle`, `buildingCountLabel(int count)` y `drawerTitleSemantics(int count)` (design.md, Textos del detalle). Dart puro: funciones y constantes, sin widgets ni imports de Flutter. `drawerTitleSemantics` se arma con `drawerTitle` y `buildingCountLabel(count)`, sin repetir los literales. Los textos son los literales de requirements.md; ver P1. El resto de los textos del archivo llega en T5, T6, T10 y T18.
+
+Test nuevo: `test/ui/habit_detail_texts_test.dart`, grupo `drawer texts`. Rojo: el test no compila porque `habit_detail_texts.dart` no existe.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.2 (soporte) — `drawerTitle == 'Ver mis edificios'`.
+- 1.4 — `buildingCountLabel(1) == '1 edificio'`; `buildingCountLabel(0) == '0 edificios'`; `buildingCountLabel(4) == '4 edificios'`.
+- 6.1 (soporte) — `drawerTitleSemantics(1) == 'Ver mis edificios, 1 edificio'`; `drawerTitleSemantics(4) == 'Ver mis edificios, 4 edificios'` (el conteo sale de `buildingCountLabel`).
+- Diseño — `habit_detail_texts.dart` no importa `package:flutter/` ni `ds_ui` (búsqueda, sin test); `drawerTitleSemantics` usa `drawerTitle` y `buildingCountLabel` (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T5 — Textos del chip y del porcentaje: `stageLabel` y `percentLabel`
+
+**Requisitos:** 4.4, 4.5, 4.11 (soporte: el chip y el porcentaje de T11)
+**Depende de:** T4 (mismo archivo)
+
+**Descripción:**
+
+Agregar a `lib/ui/habit_detail_texts.dart` `stageLabel(BuildingStage stage)` con los nombres de `context/spec.md` §5.7 y `percentLabel(int percent)` con el formato pegado "57%" (design.md, "Decisiones": sin espacio, como la pantalla; requirements.md 4.5 dice lo mismo). `stageLabel` es un `switch` exhaustivo sobre `BuildingStage`, sin rama `default`, para que un estado nuevo no compile sin su nombre. El archivo sigue siendo Dart puro: importa `lib/domain/building_stage.dart`, no Flutter. Hoy ningún archivo de `lib/` tiene estos nombres como texto de interfaz (solo en comentarios de `lib/game/building/stages/`), así que no hay nada que reutilizar.
+
+Test: en `test/ui/habit_detail_texts_test.dart`, grupos nuevos `stageLabel` y `percentLabel`. Rojo: el test no compila porque `stageLabel` y `percentLabel` no existen.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 4.4 — un caso por estado, con el valor del enum y el texto literales en el test: `plotMarked` → "Parcela marcada", `excavation` → "Excavación", `foundations` → "Cimientos", `structure` → "Estructura", `lowerFloors` → "Pisos bajos", `upperFloors` → "Pisos altos", `roofAndGlass` → "Techo y vidrios".
+- 4.11 — `stageLabel(BuildingStage.inaugurated) == 'Inaugurado'` y `percentLabel(100) == '100%'`.
+- 4.5 — `percentLabel` para 0, 14, 29, 43, 57, 71 y 86 da "0%", "14%", "29%", "43%", "57%", "71%" y "86%" (sin espacio antes de `%`).
+- Diseño — `stageLabel` no tiene rama `default` (lectura del código); `habit_detail_texts.dart` sigue sin importar `package:flutter/` ni `ds_ui` (búsqueda, sin test); los tests de T4 siguen pasando; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T6 — Textos del pie: `dayProgressLabel` y `reminderLabel`
+
+**Requisitos:** 4.7, 4.8, 4.9 (soporte: el pie de T12)
+**Depende de:** T4 (mismo archivo)
+
+**Descripción:**
+
+Agregar a `lib/ui/habit_detail_texts.dart` `dayProgressLabel(int completedDays, {required bool completedToday})` y `reminderLabel(ReminderTime reminder)` (design.md, Textos del detalle). `dayProgressLabel` arma "Día {n} de {Habit.goalDays} · " más "cumplido hoy" o "pendiente hoy" (literales de requirements.md; ver P1). `reminderLabel` arma el texto con `hour` y `minute` y `padLeft(2, '0')`; no usa `ReminderTime.toString()`, que su propio comentario marca como formato de depuración. Hoy no hay en `lib/ui/` ningún formateador de hora para reutilizar. El archivo sigue siendo Dart puro: suma imports de `lib/domain/habit.dart` y `lib/domain/reminder_time.dart`, no de Flutter.
+
+Test: en `test/ui/habit_detail_texts_test.dart`, grupos nuevos `dayProgressLabel` y `reminderLabel`. Rojo: el test no compila porque `dayProgressLabel` y `reminderLabel` no existen.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 4.7 — `dayProgressLabel(3, completedToday: true) == 'Día 3 de 7 · cumplido hoy'`; `dayProgressLabel(7, completedToday: true) == 'Día 7 de 7 · cumplido hoy'`.
+- 4.8 — `dayProgressLabel(3, completedToday: false) == 'Día 3 de 7 · pendiente hoy'`; con 0 días, `'Día 0 de 7 · pendiente hoy'`.
+- 4.9 — `reminderLabel(ReminderTime(8, 0)) == '08:00'`; `reminderLabel(ReminderTime(21, 30)) == '21:30'`; `reminderLabel(ReminderTime(0, 5)) == '00:05'`.
+- Diseño — el "7" sale de `Habit.goalDays`, no de un literal (lectura del código); `reminderLabel` no llama a `toString()` de `ReminderTime` (lectura del código); `habit_detail_texts.dart` sigue sin importar `package:flutter/` ni `ds_ui` (búsqueda, sin test); los tests de T4 y T5 siguen pasando; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T7 — `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle`
+
+**Requisitos:** 1.5, 2.1, 2.2, 2.3, 2.4 (soporte: `BottomPanel` lo muestra plegado en T15 y el cajón llama a estos métodos en T16 y T17)
+**Depende de:** ninguno
+
+**Descripción:**
+
+Crear `lib/ui/habit_drawer_provider.dart` con `HabitDrawerNotifier extends Notifier<bool>` (`build()` devuelve `false`, plegado) con `expand()`, `collapse()` y `toggle()`, y `habitDrawerProvider = NotifierProvider<HabitDrawerNotifier, bool>(HabitDrawerNotifier.new)` (design.md, `habitDrawerProvider`). Mismo patrón que `ReduceMotion` en `lib/game/motion/reduce_motion_provider.dart`. Estado en memoria: no se guarda y no es `autoDispose`, para que el cajón no se pliegue solo si por un momento nadie lo escucha. Dart puro más `flutter_riverpod`: sin widgets ni imports de `package:flutter/`.
+
+Test nuevo: `test/ui/habit_drawer_provider_test.dart`, grupo `habitDrawerProvider`, con `ProviderContainer.test()` en `setUp` (como `test/game/motion/reduce_motion_provider_test.dart`). Rojo: el test no compila porque `habit_drawer_provider.dart` no existe.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.5 (soporte) — un `ProviderContainer` nuevo (equivalente a reabrir la app) arranca en `false` (plegado), aunque otro contenedor haya quedado en `true` con `expand()`.
+- 2.1 / 2.3 (soporte) — `toggle()` pasa de `false` a `true` y, llamado otra vez, de `true` a `false`.
+- 2.2 (soporte) — `expand()` deja `true`, desde plegado y desde desplegado.
+- 2.4 (soporte) — `collapse()` deja `false`, desde desplegado y desde plegado.
+- Con un `container.listen` activo, `expand()` con el cajón ya desplegado y `collapse()` con el cajón ya plegado no notifican (el cajón no vuelve a animar sin cambio).
+- Diseño — `habit_drawer_provider.dart` no importa `package:flutter/`, `ds_ui`, `habitRepositoryProvider` ni nada de guardado (búsqueda, sin test); el provider no es `autoDispose` (lectura del código); los tests previos pasan; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T8 — `toggleTodayOrToast`: sale de `BuildingBadgeLayer` a una función compartida
+
+**Requisitos:** 5.1, 5.2, 5.6 (soporte: la casilla de la tarjeta la llama en T20; acá se prueba la función y que el badge sigue igual)
+**Depende de:** ninguno
+
+**Descripción:**
+
+Crear `lib/ui/habit_toggle.dart` con `Future<void> toggleTodayOrToast(WidgetRef ref)`, moviendo el cuerpo de `BuildingBadgeLayer._toggle` sin cambiar su comportamiento (design.md, `toggleTodayOrToast`): llama a `HabitStore.toggleToday()`, ignora `HabitAlreadyCompletedException` y, con `HabitStorageException`, muestra en `toastProvider` el aviso de `Content System` §7.9. `BuildingBadgeLayer` pasa a llamarla (`onToggle: enabled ? () => toggleTodayOrToast(ref) : null`) y se borra `_toggle`; el cálculo de `checked` y `enabled` no se toca acá (lo cambia T9). `habit_toggle.dart` es lógica, no un widget: importa `flutter_riverpod`, `habit_providers.dart`, `habit_exceptions.dart` y `toast_provider.dart`, y no `material_ui` ni `ds_ui`.
+
+Test nuevo: `test/ui/habit_toggle_test.dart`, grupo `toggleTodayOrToast`. Cada caso crea un `ProviderContainer.test()` con overrides de `habitRepositoryProvider` (`FakeHabitRepository`), `initialHabitProvider` y `clockProvider` fijo (un mediodía de una fecha fija), y monta dentro de `UncontrolledProviderScope` un `Consumer` cuyo `builder` guarda `ref` en una variable del test y devuelve `SizedBox.shrink()`. El test hace `await toggleTodayOrToast(ref)` y después `await tester.pump()`. Hábitos armados con `Habit.restore` y fechas relativas al día fijo, como en `building_badge_layer_test.dart`. Rojo: el test no compila porque `habit_toggle.dart` no existe. `test/ui/building_badge_layer_test.dart` no se toca.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 5.1 — hábito con 2 días anteriores y hoy sin cumplir: después de la llamada, el hábito de `habitStoreProvider` tiene hoy cumplido (3 días), `repo.saved` es ese hábito y `toastProvider` sigue en `null`.
+- 5.2 — hábito con hoy cumplido: después de la llamada, hoy ya no está cumplido, `repo.saved` es ese hábito y `toastProvider` sigue en `null`.
+- 5.6 — con `repo.failNext = true` y hoy sin cumplir: la llamada termina sin lanzar, el hábito vuelve a ser el de antes (`same(before)`) y `toastProvider` tiene título "No pudimos guardar los cambios." y descripción "Probá de nuevo en un rato." (literales en el test).
+- Hábito con 7 días cumplidos antes de hoy (el caso del toque que cruzó la medianoche: `toggleToday` lanza `HabitAlreadyCompletedException`): la llamada termina sin lanzar, el hábito sigue siendo `same(h)`, `repo.saveCount == 0` y `toastProvider` sigue en `null`.
+- Diseño — `building_badge_layer.dart` ya no tiene `_toggle` ni importa `habit_exceptions.dart` ni `toast_provider.dart`, y `habit_toggle.dart` no importa `material_ui` ni `ds_ui` (búsqueda, sin test); todos los tests de `building_badge_layer_test.dart` (incluidos los grupos `checkbox` y `save error`) y de `city_app_test.dart` pasan sin cambios; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T9 — `BuildingBadgeLayer`: `checked` y `toggleEnabled` desde `habitDetailProvider`
+
+**Requisitos:** 5.4 (soporte: el badge lee la misma fuente que la tarjeta; la sincronía de las dos casillas en la app completa se prueba en T23)
+**Depende de:** T3, T8
+
+**Descripción:**
+
+`BuildingBadgeLayer.build` deja de calcular `completedToday`, `checked` y `enabled` y los toma de `habitDetailProvider` (design.md, `BuildingBadgeLayer`): `checked: detail.checked`, `onToggle: detail.toggleEnabled ? () => toggleTodayOrToast(ref) : null`. Sigue observando `habitStoreProvider` para la parcela y `name`; si el hábito o el detalle son `null`, devuelve `SizedBox.shrink()` como hoy. Deja de observar `todayProvider` (el cambio de día le llega por `habitDetailProvider`). Se actualiza el comentario de la clase: las reglas de la casilla ya no están acá, vienen de `HabitDetail`. Lo que se ve no cambia.
+
+Test: en `test/ui/building_badge_layer_test.dart`, grupo nuevo `detail source`. Cada caso crea su `ProviderContainer.test()` con overrides de `habitRepositoryProvider` (`FakeHabitRepository`), `initialHabitProvider`, `clockProvider` fijo (2020-12-15 a las 10, como `pumpWith`) y `habitDetailProvider.overrideWithValue(HabitDetail.of(otroHábito, CalendarDate(2020, 12, 15)))`, y lo monta con `pumpLayer`. El hábito guardado se arma con `habitWith` y `december`; el del detalle, con `Habit.restore` con el nombre `'Otro hábito'` y las mismas fechas que pida el caso. Así el detalle publicado contradice a propósito lo que se calcularía del hábito guardado. Rojo: el test compila (T3 ya creó `habitDetailProvider`) y falla porque la capa todavía calcula desde el hábito.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 5.4 (soporte) — hábito guardado sin días y detalle de un hábito con 7 días cumplidos otro día (`december(1, 7)`): el badge sale con `checked` verdadero y `onToggle == null`.
+- 5.4 (soporte) — al revés: hábito guardado con 7 días cumplidos otro día y detalle de un hábito sin días: el badge sale con `checked` falso y `onToggle != null`.
+- En los dos casos el `name` del badge es el del hábito de `habitStoreProvider` (`'Leer 20 minutos'`), no el del detalle.
+- Diseño — `building_badge_layer.dart` no llama a `isCompletedOn` ni a `isCompleted` y no importa `today_provider.dart` (búsqueda, sin test); los tests previos de `building_badge_layer_test.dart` (incluidos `checkbox`, `save error` y los de medianoche) y de `city_app_test.dart` (grupos `building badge`, `day change on resume` y `checkbox flow`) pasan sin cambios; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T25 — `checkTodayLabel`: la etiqueta del lector de la casilla, compartida por badge y tarjeta
+
+**Requisitos:** 6.2 (soporte: la casilla de la tarjeta usa esta etiqueta en T13), 5.4 (soporte: badge y tarjeta se anuncian con el mismo texto porque sale de la misma función)
+**Depende de:** T4 (crea `habit_detail_texts.dart`)
+
+**Descripción:**
+
+Agregar a `lib/ui/habit_detail_texts.dart` `String checkTodayLabel(String name)`, que arma "Cumplir «{name}» hoy" (design.md, Textos del detalle: "shared by the badge and the card … Replaces the literal in building_badge.dart"). El nombre se interpola tal cual, sin recortar ni cortar (el recorte lo hace `Habit`; el corte con "…" es solo visual, del `Text` del badge). Después, `BuildingBadge` deja el literal de `lib/ui/building_badge.dart:41` (`label: 'Cumplir «$name» hoy'`) y pasa a `label: checkTodayLabel(name)`, importando `habit_detail_texts.dart`; nada más cambia en el badge (lo que se ve y lo que se anuncia son iguales). El archivo de textos sigue siendo Dart puro. El texto ya está en uso en la app desde habit-checkbox, así que no depende de P1.
+
+Test: en `test/ui/habit_detail_texts_test.dart`, grupo nuevo `checkTodayLabel`. Rojo: el test no compila porque `checkTodayLabel` no existe. El cambio de `BuildingBadge` es un refactor sobre tests en verde: no tiene test nuevo; lo cubren los del grupo `semantics` de `test/ui/building_badge_test.dart`, que conservan el literal `'Cumplir «Leer 20 minutos» hoy'` y no se tocan (así siguen comprobando el texto, no la función).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 6.2 (soporte) — `checkTodayLabel('Leer 20 minutos') == 'Cumplir «Leer 20 minutos» hoy'`; `checkTodayLabel('Correr') == 'Cumplir «Correr» hoy'` (literales en el test).
+- El nombre va tal cual — con un nombre de 60 caracteres (literal en el test), el resultado es `'Cumplir «' + nombre + '» hoy'` completo, sin "…".
+- 5.4 (soporte) — `building_badge.dart` usa `checkTodayLabel(name)` y ya no contiene el literal "Cumplir" (búsqueda en `lib/`: el único "Cumplir" queda en `habit_detail_texts.dart`); todos los tests de `building_badge_test.dart` (incluido el grupo `semantics`), `building_badge_layer_test.dart` y `city_app_test.dart` pasan sin cambios.
+- Diseño — `habit_detail_texts.dart` sigue sin importar `package:flutter/` ni `ds_ui` (búsqueda, sin test); los tests de T4–T6 siguen pasando; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T10 — `HabitCard`: tarjeta, encabezado y motivo
+
+**Requisitos:** 4.1, 4.2, 4.3
+**Depende de:** T1, T4 (mismo archivo de textos), P1, P5
+
+**Descripción:**
+
+Crear `lib/ui/habit_card.dart` con `HabitCard({super.key, required HabitDetail detail, required VoidCallback? onToggle})` (design.md, `HabitCard`): `StatelessWidget` que no lee providers. En esta tarea monta la tarjeta de `ds_ui` (P5) y, adentro, el encabezado (`detail.name` y debajo `buildingTypeLabel`) y, si `detail.purpose` no está vacío, el motivo debajo del encabezado. El encabezado es un único widget de layout (por ejemplo, el `Column` con el nombre y "Edificio residencial") con la clave pública `HabitCard.headerKey` (`static const headerKey = ValueKey('habitCard.header')`); es solo una clave para ubicar el bloque en los tests, no un componente visual. Todo lo que T13 sume al encabezado (la casilla) va dentro de ese mismo widget con la clave, así su borde de abajo sigue siendo el borde de abajo de todo el encabezado; con motivo vacío no se agrega ningún widget en su lugar (ni `Text('')` ni separación). `onToggle` se recibe pero todavía no se usa (la casilla llega en T13). Agregar `const buildingTypeLabel = 'Edificio residencial'` a `habit_detail_texts.dart` (literal de requirements.md; ver P1). El chip, el porcentaje y la barra llegan en T11; el pie y el borde, en T12. Los estilos de texto y las separaciones son los que defina el DS para la tarjeta (P5); si la tarjeta de `ds_ui` recibe el título, el subtítulo o el cuerpo como propiedades en vez de hijos, se usan esas propiedades y se anota en el Decision log.
+
+Test nuevo: `test/ui/habit_card_test.dart`, grupo `header and purpose`. Un helper `pumpCard(tester, detail)` monta `MaterialApp(theme: buildAppTheme(textTheme: testTextTheme), home: Align(alignment: Alignment.bottomCenter, child: Padding(EdgeInsets.all(DsSpacing.s16), child: HabitCard(detail: detail, onToggle: null))))` con la pantalla en 390×844 (`tester.view.physicalSize` y `devicePixelRatio = 1`, restaurados con `addTearDown`), **sin** `ProviderScope` (si `HabitCard` leyera un provider, el test fallaría). Otro helper local arma el detalle con `HabitDetail.of(Habit.restore(...), today)` con nombre `'Leer 20 minutos'`, el motivo que pida el caso, `ReminderTime(8, 0)` y `Plot` y `seed` fijos (como el helper de T1, sin importarlo de `habit_detail_test.dart`). Rojo: el test no compila porque `habit_card.dart` no existe.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 4.1 — se ven una vez `'Leer 20 minutos'` y `'Edificio residencial'` (literales en el test), y el borde de arriba de "Edificio residencial" está por debajo del borde de abajo del nombre (`tester.getRect`).
+- 4.2 — con un motivo de 90 caracteres (literal en el test), `find.text` encuentra el texto completo, su borde de arriba está por debajo del borde de abajo del encabezado (`tester.getRect(find.byKey(HabitCard.headerKey)).bottom`) y su `RenderParagraph` tiene `didExceedMaxLines == false` (no se corta ni pone elipsis, aunque ocupe más de una línea en 358 de ancho).
+- 4.3 — con motivo vacío, ningún `Text` dentro de la tarjeta (`find.descendant` sobre la tarjeta) tiene el texto vacío o solo espacios, y el motivo del caso con motivo (literal del test) no aparece (`findsNothing`); el chequeo no cuenta cuántos `Text` hay, así sigue valiendo cuando T11 y T12 agregan el chip, el porcentaje y el pie. Y no queda hueco: `alto(tarjeta con motivo) − alto(tarjeta sin motivo) == bottom(motivo) − bottom(encabezado)`, medidos con `tester.getRect`, donde `bottom(encabezado)` es `tester.getRect(find.byKey(HabitCard.headerKey)).bottom` (lo de abajo sube exactamente lo que ocupaban el motivo y su separación). Se mide desde el encabezado y no desde "Edificio residencial" para que la comparación siga valiendo cuando T13 agrega la casilla y el encabezado puede quedar más alto que el nombre más "Edificio residencial". Además, `find.byKey(HabitCard.headerKey)` encuentra un solo widget y contiene (`find.descendant`) al nombre y a "Edificio residencial".
+- Diseño — la tarjeta es el widget de `ds_ui` (P5), sin `Container`, `DecoratedBox`, `Card` ni `BoxDecoration` hechos a mano para el fondo, el radio o el borde (búsqueda, sin test); `habit_card.dart` no importa `flutter_riverpod` ni ningún provider, y usa `buildingTypeLabel`, no el literal (lectura del código); `tester.takeException()` es `null`; los tests previos pasan; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T11 — `HabitCard`: chip de estado, porcentaje y barra
+
+**Requisitos:** 4.4, 4.5, 4.6, 4.11
+**Depende de:** T5 (`stageLabel` y `percentLabel`), T10 (y con ella P1 y P5), P4, P6
+
+**Descripción:**
+
+Agregar a `HabitCard`, debajo del motivo (o del encabezado, si el motivo está vacío), la fila del progreso: a la izquierda el chip de estado de `ds_ui` (P6) con el ícono Lucide `LucideIcons.building` y el texto `stageLabel(detail.stage)`, y a la derecha `percentLabel(detail.percent)`; debajo de la fila, el `Meter` de `ds_ui` (P4) con `detail.progress` (design.md, `HabitCard`, contenido; `context/design-system.md`, filas "Barra de progreso" y "Detalle del hábito"; orden y ubicación como en `sources/screenshots/Home - drawer desplegado@2x.png`: chip con el ícono de edificio a la izquierda, porcentaje alineado a la derecha, barra de todo el ancho debajo). El ícono es el mismo para los 8 estados. La separación entre el bloque de arriba y la fila del chip es una sola, la que defina el DS para la tarjeta (P5), y es la misma haya motivo o no: así se mantiene el criterio 4.3 de T10 (no queda hueco). Los estilos del chip, del porcentaje y de la barra son los de `ds_ui` y del DS; no se definen acá. Si el chip o el `Meter` de `ds_ui` reciben el ícono, el texto o el valor con otros nombres (por ejemplo, un `max` en vez de un valor de 0 a 1), se adaptan la llamada y las lecturas del test sin cambiar la intención de los criterios y se anota en el Decision log.
+
+Test: en `test/ui/habit_card_test.dart`, grupo nuevo `stage, percent and meter`, con `pumpCard` de T10. El helper del detalle de T10 suma un parámetro para N fechas cumplidas **anteriores** a `today` (como el helper de T1), con el motivo que pida el caso. Los textos esperados van literales en el test. Rojo: el test compila (`HabitCard` existe desde T10 y las clases del chip y del `Meter` existen en `ds_ui` por P4 y P6) y falla porque la tarjeta todavía no tiene chip, porcentaje ni barra (`find.byType` del chip no encuentra nada).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 4.4 — con N = 0, 3 y 6 días, hay un solo chip de estado de `ds_ui` y dentro de él (`find.descendant`) se ven "Parcela marcada", "Estructura" y "Techo y vidrios", respectivamente, y el ícono `LucideIcons.building`.
+- 4.5 — con N = 0, 4 y 6 días, se ve una vez "0%", "57%" y "86%", respectivamente.
+- 4.6 — el `Meter` de `ds_ui` recibe `N / 7` como valor para N = 0, 3 y 6 (`closeTo`; se lee la propiedad del widget), y es único en la tarjeta.
+- 4.11 — con N = 7: el chip dice "Inaugurado" (con el mismo ícono), se ve "100%" y el `Meter` recibe 1.0.
+- Ubicación (pantalla) — con `tester.getRect`: el borde izquierdo del porcentaje queda a la derecha del borde derecho del chip, y el centro vertical del porcentaje está dentro del alto del chip (misma fila); el borde derecho del porcentaje coincide con el borde derecho del `Meter`; el borde de arriba del `Meter` está por debajo de los bordes de abajo del chip y del porcentaje.
+- Ubicación respecto del bloque de arriba — con motivo, el borde de arriba del chip está por debajo del borde de abajo del motivo; sin motivo, por debajo del borde de abajo del encabezado (`tester.getRect(find.byKey(HabitCard.headerKey)).bottom`, la clave de T10). Y la separación es la misma en los dos casos: `top(chip con motivo) − bottom(motivo) == top(chip sin motivo) − bottom(encabezado)`, con `bottom(encabezado)` medido igual. Se mide desde el encabezado y no desde "Edificio residencial" para que siga valiendo cuando T13 agrega la casilla dentro del encabezado y este puede quedar más alto que el nombre más "Edificio residencial".
+- Diseño — el chip y la barra son los widgets de `ds_ui` (P6 y P4), sin `LinearProgressIndicator`, `Chip`, `Container`, `DecoratedBox` ni `BoxDecoration` hechos a mano (búsqueda, sin test); `habit_card.dart` usa `stageLabel`, `percentLabel` y `detail.progress`, sin literales de estados, porcentajes ni el 7 (lectura del código), y sigue sin importar `flutter_riverpod` ni ningún provider; los tests de T10 siguen pasando, incluida la comparación de altos de 4.3; `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T12 — `HabitCard`: pie con día y hora, y borde de estado
+
+**Requisitos:** 4.7, 4.8, 4.9
+**Depende de:** T2 (`completedToday`), T6 (`dayProgressLabel` y `reminderLabel`), T11 (y con ella T10, P1, P4, P5 y P6)
+
+**Descripción:**
+
+Agregar a `HabitCard`, debajo del `Meter` de T11 (último bloque de la tarjeta, design.md, `HabitCard`, contenido), el pie: a la izquierda `dayProgressLabel(detail.completedDays, completedToday: detail.completedToday)` y, a la derecha, el ícono Lucide `LucideIcons.bell` seguido de `reminderLabel(detail.reminder)` (el mismo ícono que ya usa `habit_form_sheet.dart` para la hora). El borde de la tarjeta es `success.default` si `detail.completedToday`; si no, el normal de la tarjeta del DS (design.md, `HabitCard`; `context/design-system.md`, "Lista de edificios … con borde `success.default` al cumplir"). El borde se pide a la tarjeta de `ds_ui` (P5) por su propiedad de estado, derivada solo de `detail.completedToday` (no de `detail.checked`: con 7 días cumplidos otro día la casilla está tildada pero hoy no se cumplió, y el borde es el normal); no se pinta a mano. La separación entre la barra y el pie y los estilos del pie son los que defina el DS para la tarjeta (P5). Si la tarjeta de `ds_ui` expresa el borde con otro nombre (por ejemplo, un color en vez de un estado), se pasa el token `success.default` de `ds_tokens`, se adaptan la llamada y la lectura del test sin cambiar la intención de los criterios y se anota en el Decision log. Si P5 no define un borde de estado que dé `success.default`, es un hueco del spec: se frena y se pregunta al usuario.
+
+Test: en `test/ui/habit_card_test.dart`, grupo nuevo `footer and border`, con `pumpCard` de T10. El helper del detalle de T11 suma un parámetro opcional `includeToday` (por defecto `false`, así los casos de T10 y T11 no cambian; con `true`, una de las N fechas cumplidas es `today` y las otras N − 1 son anteriores, como el helper de T2) y otro para la hora del recordatorio (por defecto `ReminderTime(8, 0)`). Los textos esperados van literales en el test; el estado del borde se lee de la propiedad del widget de tarjeta de `ds_ui` (`tester.widget`). Rojo: el test compila (`HabitCard` existe desde T10 y la propiedad de estado de la tarjeta existe en `ds_ui` por P5) y falla porque la tarjeta todavía no tiene pie (`find.text('Día 3 de 7 · cumplido hoy')` no encuentra nada) y su borde sigue en el estado normal.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 4.7 — N = 3 con hoy entre las fechas: se ve una vez "Día 3 de 7 · cumplido hoy" y la tarjeta de `ds_ui` está en su estado de borde de cumplido (`success.default`). N = 7 con hoy entre las fechas: "Día 7 de 7 · cumplido hoy" y el mismo estado de borde.
+- 4.8 — N = 3 sin hoy: se ve "Día 3 de 7 · pendiente hoy" y la tarjeta está en su estado de borde normal; N = 0: "Día 0 de 7 · pendiente hoy" y borde normal. N = 7, ninguna fecha es hoy: "Día 7 de 7 · pendiente hoy" y borde normal (el borde sigue a "cumplido hoy", no a la casilla tildada).
+- 4.9 — con `ReminderTime(8, 0)` hay un solo `Icon` con `LucideIcons.bell` en la tarjeta y se ve "08:00"; con `ReminderTime(21, 30)`, "21:30". Ubicación, con `tester.getRect`: la campana y la hora están en la misma fila que el texto del día (sus centros verticales dentro del alto del texto del día); el borde izquierdo de la campana queda a la derecha del borde derecho del texto del día; el borde izquierdo de la hora queda a la derecha del borde derecho de la campana; el borde derecho de la hora coincide con el borde derecho del `Meter`, y el borde izquierdo del texto del día con el borde izquierdo del `Meter`.
+- Orden — el borde de arriba del texto del día, de la campana y de la hora está por debajo del borde de abajo del `Meter` (el pie es lo último de la tarjeta).
+- Diseño — el borde lo pone la tarjeta de `ds_ui` (P5), sin `Container`, `DecoratedBox`, `Border` ni `BoxDecoration` hechos a mano (búsqueda, sin test); `habit_card.dart` usa `dayProgressLabel`, `reminderLabel` y `detail.completedToday`, sin literales de "cumplido hoy", "pendiente hoy", el 7 ni la hora (lectura del código), y sigue sin importar `flutter_riverpod` ni ningún provider; los tests de T10 y T11 siguen pasando, incluida la comparación de altos de 4.3 y la separación del chip; `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T13 — `HabitCard`: casilla, deshabilitada, semántica y zona táctil
+
+**Requisitos:** 5.5, 6.2, 6.3 (la parte de la casilla; la de la fila del título es de T16), 5.1 / 5.2 (soporte: la casilla llama a `onToggle`; que eso tilde y destilde el hábito lo prueba T20)
+**Depende de:** T2 (`checked` y `toggleEnabled`), T10 (`HabitCard`, `pumpCard` y el helper del detalle; y con ella P1 y P5), T25 (`checkTodayLabel`), P3
+
+**Descripción:**
+
+Agregar al encabezado de `HabitCard` la casilla grande de `ds_ui` (P3, `Checkbox` del DS; `context/design-system.md`, fila "Casilla grande de la tarjeta"), a la izquierda del nombre y de "Edificio residencial" (design.md, `HabitCard`, encabezado; `sources/screenshots/Home - drawer desplegado@2x.png`). Su valor es `detail.checked`; al tocarla llama a `onToggle`; con `onToggle: null` queda deshabilitada. Habilitada o no depende **solo** de `onToggle` (design.md: "null disables the checkbox"), no de `detail.toggleEnabled`: decidir el callback es de quien monta la tarjeta (T20, con la misma regla que el badge desde T9). `HabitCard` sigue sin estado: tocar la casilla no cambia su valor por sí sola; el valor nuevo llega con el próximo `detail`. La etiqueta para el lector es `checkTodayLabel(detail.name)` (T25), la misma función que usa `BuildingBadge`, nunca el literal.
+
+Todo lo visual es de la casilla de `ds_ui`: tamaño, caja, check, colores, anillo de foco, aspecto deshabilitado y zona táctil; la separación entre la casilla y el nombre es la que defina el DS para la tarjeta (P5). La etiqueta se pasa por la propiedad de etiqueta que ofrezca la casilla de `ds_ui`; si no tiene, se envuelve la casilla en un `Semantics(label: checkTodayLabel(detail.name))` (metadato para el lector, no un componente visual), como hace `BuildingBadge`, y se anota en el Decision log. Si la casilla recibe el valor o el callback con otros nombres (por ejemplo `value`/`onChanged(bool)`), se adapta la llamada (`onChanged: onToggle == null ? null : (_) => onToggle()`, como `BuildingBadge`) y las lecturas del test sin cambiar la intención de los criterios, y se anota. Si la casilla de `ds_ui` no expone el estado deshabilitado, o su zona táctil mide menos de 44×44, es un hueco del spec: se frena y se pregunta al usuario; no se agrega `GestureDetector`, `InkWell`, `SizedBox`/`ConstrainedBox` para agrandarla, `Opacity` ni un `Checkbox` de Material a mano.
+
+La casilla va **dentro** del widget del encabezado que tiene la clave `HabitCard.headerKey` (T10): por ejemplo, ese widget pasa a ser una fila con la casilla y, a su derecha, el `Column` con el nombre y "Edificio residencial", y la clave se mueve a la fila. Así el borde de abajo del widget con la clave sigue siendo el borde de abajo de todo el encabezado, aunque la casilla lo haga más alto que el nombre más "Edificio residencial", y la comparación de altos de 4.3 (T10) y la separación del chip (T11), que ya miden desde `find.byKey(HabitCard.headerKey)`, siguen valiendo sin tocar esos tests. La casilla no va fuera del widget con la clave (ni como hermano del encabezado dentro de la tarjeta).
+
+Test: en `test/ui/habit_card_test.dart`, grupo nuevo `checkbox`. `pumpCard` de T10 suma un parámetro opcional `onToggle` (por defecto `null`, así los casos de T10–T12 no cambian). El helper del detalle usa los parámetros de N fechas cumplidas e `includeToday` de T11 y T12 (si T13 se hace antes, los agrega con los mismos valores por defecto). La casilla se busca con `find.descendant(of: find.byType(HabitCard), matching: find.byType(<casilla de ds_ui>))` (o su `Key`), no por su etiqueta; el valor y el callback se leen de sus propiedades (`tester.widget`). Los casos de semántica usan `tester.ensureSemantics()` con `handle.dispose()` al final y el filtro `!isMergedIntoParent`, como el grupo `semantics` de `building_badge_test.dart`. Etiquetas literales en el test (`'Cumplir «Leer 20 minutos» hoy'`). Rojo: el test compila (`HabitCard` existe desde T10, `checkTodayLabel` desde T25 y la clase de la casilla en `ds_ui` por P3) y falla porque la tarjeta todavía no tiene casilla (el `find.descendant` no encuentra nada).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- Valor — hay una sola casilla de `ds_ui` en la tarjeta. Su valor es `true` con N = 3 y hoy entre las fechas, `false` con N = 3 sin hoy y con N = 0, y `true` con N = 7 sin hoy (sigue a `detail.checked`).
+- Ubicación — la casilla está dentro del encabezado: `find.descendant(of: find.byKey(HabitCard.headerKey), matching: <la casilla>)` la encuentra una vez, y `find.byKey(HabitCard.headerKey)` sigue encontrando un solo widget que contiene al nombre y a "Edificio residencial". Con `tester.getRect`: el rect de la casilla queda dentro del rect del encabezado (su borde de arriba no está por encima del borde de arriba del encabezado y su borde de abajo no está por debajo del borde de abajo del encabezado); el borde derecho de la casilla queda a la izquierda de los bordes izquierdos del nombre y de "Edificio residencial"; y la casilla comparte fila con el nombre: su borde de arriba está por encima del borde de abajo del nombre y su borde de abajo, por debajo del borde de arriba del nombre.
+- 5.1 / 5.2 (soporte) — con `onToggle` que cuenta llamadas y N = 3 sin hoy: `await tester.tap(casilla)` y `await tester.pump()` lo llaman una vez; otro toque, dos. El valor de la casilla sigue en `false` después de los toques (la tarjeta no cambia sola). Lo mismo con N = 3 y hoy (valor `true`, sigue en `true`).
+- 5.5 — detalle de N = 7 sin hoy (`checked` verdadero, `toggleEnabled` falso) y `onToggle: null`: la casilla tiene valor `true` y su callback es `null` (deshabilitada según `ds_ui`); `await tester.tap(casilla, warnIfMissed: false)` y `await tester.pump()` no lanzan (`tester.takeException()` es `null`) y el valor sigue en `true`.
+- Habilitada depende solo de `onToggle` — con N = 3 sin hoy (`toggleEnabled` verdadero) y `onToggle: null`, la casilla está deshabilitada; con N = 7 sin hoy (`toggleEnabled` falso) y un `onToggle`, está habilitada y el toque lo llama.
+- 6.2 — habilitada, con N = 3 sin hoy y con hoy: `tester.getSemantics` de la casilla cumple `isSemantics(label: 'Cumplir «Leer 20 minutos» hoy', hasCheckedState: true, isChecked: false/true, hasEnabledState: true, isEnabled: true, hasTapAction: true)`. En el caso de 5.5: `isChecked: true, isEnabled: false, hasTapAction: false`. Entre los nodos que ve el lector dentro de la tarjeta hay uno solo con esa etiqueta y uno solo con acción `tap`, y es el mismo nodo (la tarjeta no agrega otro punto de toque). `tester.semantics.tap(find.semantics.byLabel('Cumplir «Leer 20 minutos» hoy'))` y `await tester.pump()` llaman a `onToggle` una vez.
+- 6.3 — habilitada: el `rect` del nodo de semántica de la casilla mide al menos `DsSize.s44` de ancho y de alto, y `meetsGuideline(iOSTapTargetGuideline)` y `meetsGuideline(androidTapTargetGuideline)` pasan.
+- Diseño — la casilla es la de `ds_ui` (P3), sin `Checkbox` de Material, `GestureDetector`, `InkWell`, `Opacity`, `Container`, `DecoratedBox`, `BoxDecoration` ni cajas que la agranden hechos a mano (búsqueda, sin test); `habit_card.dart` usa `checkTodayLabel(detail.name)` sin el literal "Cumplir", no lee `detail.toggleEnabled` y sigue sin importar `flutter_riverpod` ni ningún provider (lectura del código); los tests de T10, y de T11 y T12 si ya están hechas, siguen pasando sin modificar sus criterios, incluidas la comparación de altos de 4.3 (T10) y la separación del chip con motivo y sin él (T11), que miden desde `HabitCard.headerKey`; los de `building_badge_test.dart` pasan; `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T14 — `HabitDrawer` plegado: grab handle, título y conteo
+
+**Requisitos:** 1.2 (1.1 y 1.3 —cuándo aparece el cajón en la pantalla— son de T15, que lo monta en `BottomPanel`)
+**Depende de:** T3 (`habitDetailProvider`), T4 (`drawerTitle` y `buildingCountLabel`), P1, P2
+
+**Descripción:**
+
+Crear `lib/ui/habit_drawer.dart` con `HabitDrawer` (`ConsumerWidget`, `const HabitDrawer({super.key})`; design.md, `HabitDrawer`). En esta tarea solo existe el estado plegado: observa (`ref.watch`) `habitDetailProvider` y monta el `Drawer` de `ds_ui` (P2) con su grab handle y, debajo, la fila del título: `drawerTitle` a la izquierda y `buildingCountLabel(1)` a la derecha, en la misma fila (como `sources/screenshots/Home - drawer plegado@2x.png`; el conteo es 1 cuando hay detalle, design.md). Si el detalle es `null` devuelve `SizedBox.shrink()`, como `BuildingBadgeLayer`: quien decide mostrar el cajón es `BottomPanel` (T15), pero `HabitDrawer` lee un provider que puede ser `null` y no tiene qué dibujar sin él. Todavía no observa `habitDrawerProvider` ni `reduceMotionProvider`, no responde a toques ni arrastres y no agrega semántica propia (llegan en T16, T17 y T21); el botón y la tarjeta llegan en T18 y T19.
+
+El grab handle es el del `Drawer` de `ds_ui`; no se reutiliza ni se copia `_GrabHandle` de `habit_form_sheet.dart` (ese es de la ventana del formulario, armada a mano y pendiente de pasar al `Drawer`; `context/design-system.md`, "Adopción de ds_ui"). Los estilos del título y del conteo, los paddings y la separación entre el grab handle y la fila son los que defina el `Drawer` del DS (`Drawer.Title` para el título, `context/design-system.md`, Tipografía); no se definen acá. Si el `Drawer` de `ds_ui` recibe el título, el conteo o el grab handle como propiedades en vez de hijos, se usan esas propiedades, se adaptan las lecturas del test sin cambiar la intención de los criterios y se anota en el Decision log. Si el `Drawer` de `ds_ui` no tiene un lugar para un texto a la derecha del título (el conteo), es un hueco del spec: se frena y se pregunta al usuario; no se arma la fila a mano por fuera del `Drawer`.
+
+Test nuevo: `test/ui/habit_drawer_test.dart`, grupo `collapsed`. Un helper `pumpDrawer(tester, container)` monta, como `pumpPanel` de `bottom_panel_test.dart`, `UncontrolledProviderScope(container: container, child: MaterialApp(theme: buildAppTheme(textTheme: testTextTheme), home: const Align(alignment: Alignment.bottomCenter, child: HabitDrawer())))` con la pantalla en 390×844 (`tester.view.physicalSize` y `devicePixelRatio = 1`, restaurados con `addTearDown`) y hace `await tester.pump()`. Cada caso crea su `ProviderContainer.test()` con overrides de `habitRepositoryProvider` (`FakeHabitRepository`), `clockProvider` fijo (2020-12-15 a las 10, como `pumpWith` de `building_badge_layer_test.dart`) y, en los casos con hábito, `initialHabitProvider` con un `Habit.restore` de nombre `'Leer 20 minutos'`, `ReminderTime(8, 0)` y `Plot` y `seed` fijos (helper local del test). El grab handle se busca por el tipo o la `Key` que exponga el `Drawer` de `ds_ui` (P2). Rojo: el test no compila porque `habit_drawer.dart` no existe.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.2 — con hábito: hay un solo `Drawer` de `ds_ui` y, dentro de él (`find.descendant`), se ven una vez el grab handle, "Ver mis edificios" y "1 edificio" (literales en el test).
+- 1.2 (ubicación, con `tester.getRect`) — el borde de abajo del grab handle está por encima de los bordes de arriba del título y del conteo; el centro vertical del conteo está dentro del alto del título (misma fila); el borde izquierdo del conteo queda a la derecha del borde derecho del título; y el borde derecho del conteo queda a la derecha del centro horizontal de la pantalla (195), con el borde izquierdo del título a la izquierda de ese centro (título a la izquierda y conteo a la derecha, como la pantalla).
+- 1.2 (plegado) — con hábito, no hay `HabitCard`, ni `DsButton`, ni texto "Construir nuevo hábito" (`findsNothing`); estos chequeos quedan como guardas del estado plegado para T18 y T19.
+- Sin hábito (sin override de `initialHabitProvider`): no hay `Drawer` de `ds_ui` ni se ven "Ver mis edificios" ni ningún texto de conteo (`find.textContaining('edificio')` no encuentra nada), y `tester.getSize(find.byType(HabitDrawer))` es `Size.zero`.
+- Diseño — el cajón y el grab handle son del `Drawer` de `ds_ui` (P2), sin `Container`, `DecoratedBox`, `BoxDecoration`, `BottomSheet` ni `_GrabHandle` hechos a mano o copiados (búsqueda, sin test); `habit_drawer.dart` usa `drawerTitle` y `buildingCountLabel(1)`, sin los literales "Ver mis edificios" ni "edificio" (lectura del código), y no importa `habit_form_sheet.dart`; `tester.takeException()` es `null`; los tests previos pasan; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T15 — `BottomPanel`: el cajón aparece con el hábito
+
+**Requisitos:** 1.1, 1.3, 1.5 (soporte: la regla "arranca plegado" la prueba T7; acá se comprueba que `BottomPanel` no la rompe)
+**Depende de:** T7 (`habitDrawerProvider`, para el caso de 1.5), T14 (`HabitDrawer` plegado), P1, P2
+
+**Descripción:**
+
+`BottomPanel.build` devuelve `const HabitDrawer()` en lugar de `const SizedBox.shrink()` cuando `habitStoreProvider` no es `null`; sin hábito no cambia nada (tarjeta de parcela, o velo y formulario; design.md, `BottomPanel`). El cajón va solo, sin velo, sin `Material` y sin `Align` propios: `BottomPanel` ya está alineado abajo en el `Stack` de `CityApp` (design.md, Interfaz). `BottomPanel` no observa `habitDrawerProvider` ni `habitDetailProvider`: plegado o desplegado lo decide `HabitDrawer` (T16). Se actualiza el comentario de la clase ("nothing once the habit exists" pasa a decir que muestra el cajón del hábito). No hay piezas de `ds_ui` nuevas acá: el cajón ya lo arma T14 con el `Drawer` de `ds_ui` (P2).
+
+Test: en `test/ui/bottom_panel_test.dart`, con `pumpPanel` tal como está. Como `HabitDrawer` observa `habitDetailProvider` (que lee `todayProvider`), los casos con hábito suman el override `clockProvider.overrideWithValue(() => DateTime(2020, 12, 15, 10))` (como `pumpWith` de `building_badge_layer_test.dart` y T14), para no depender de la fecha real. Cambios:
+
+- `8.2 / 6.8: with a saved habit nothing shows` pasa a llamarse `1.2 / 1.5: with a saved habit the collapsed drawer shows`: conserva sus tres `findsNothing` y agrega los chequeos del criterio 1.5 de abajo.
+- `6.5 / 6.8: creating the habit removes the form` pasa a llamarse `1.3: creating the habit swaps the form for the collapsed drawer`: conserva sus `findsNothing` y agrega los chequeos del criterio 1.3.
+- Grupo nuevo `habit drawer` con el caso de 1.1.
+- `1.1: no veil with a saved habit` (grupo `style`) suma el override del reloj y no cambia sus chequeos.
+
+Los textos esperados van literales en el test. Rojo: el test compila (`HabitDrawer` existe desde T14 y `habitDrawerProvider` desde T7) y los casos de 1.3 y 1.5 fallan porque `BottomPanel` devuelve `SizedBox.shrink()` (`find.byType(HabitDrawer)` no encuentra nada). El caso de 1.1 pasa desde el principio: es la guarda de que el cambio no toca el camino sin hábito.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.1 — sin hábito, en los tres estados de hoy (sin parcela; parcela elegida con `select(const Plot(4, 7))`; parcela confirmada con `confirm()`): no hay `HabitDrawer` ni se ve "Ver mis edificios" (`findsNothing`), y se ve lo de hoy: `PlotCard` en los dos primeros y `HabitFormSheet` en el tercero. Los demás tests del archivo (bienvenida, parcela elegida, formulario y velo) pasan sin cambios en sus chequeos.
+- 1.3 — con la parcela confirmada y el formulario a la vista, después de `await habitStoreProvider.notifier.create(...)` y `await tester.pump()`: no hay `HabitFormSheet`, `PlotCard` ni velo (`bgBackdrop`); hay un solo `HabitDrawer` y dentro de él (`find.descendant`) se ven "Ver mis edificios" y "1 edificio"; y está plegado: no hay `HabitCard` ni texto "Construir nuevo hábito" (`findsNothing`).
+- 1.5 (soporte) — un contenedor A con el hábito guardado queda en `habitDrawerProvider == true` con `expand()` (sin montarlo); después se monta `BottomPanel` con un contenedor B nuevo con el mismo `initialHabitProvider` (equivalente a reabrir la app): `B.read(habitDrawerProvider)` es `false`, hay un solo `HabitDrawer` con "Ver mis edificios" y "1 edificio", y no hay `HabitCard` ni texto "Construir nuevo hábito". Los dos `findsNothing` quedan como guardas del estado plegado para cuando T18 y T19 agreguen el botón y la tarjeta.
+- Ubicación — con hábito, el borde de abajo de `HabitDrawer` coincide con el borde de abajo de la pantalla (`tester.getRect`, contra `tester.view.physicalSize / tester.view.devicePixelRatio`, como el test del velo): `BottomPanel` no le agrega margen ni relleno abajo.
+- Diseño — `bottom_panel.dart` importa `habit_drawer.dart`, no importa `habit_drawer_provider.dart` ni `habit_detail.dart` y no arma ningún contenedor, velo ni `Material` alrededor del cajón (lectura del código); `1.1: no veil with a saved habit` sigue pasando; `tester.takeException()` es `null` en los casos de 1.3 y 1.5; los tests de `city_app_test.dart` pasan (si alguno esperaba que con hábito no hubiera nada abajo, se actualiza para esperar el cajón y se anota en el Decision log); los tests previos pasan; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T16 — `HabitDrawer`: tocar la fila del título; semántica y zona táctil
+
+**Requisitos:** 2.1, 2.3, 6.1, 6.3 (la parte de la fila del título; la de la casilla es de T13), 1.5 (soporte: con el cajón ya conectado a `habitDrawerProvider`, un arranque nuevo lo muestra plegado)
+**Depende de:** T4 (`drawerTitleSemantics`), T7 (`habitDrawerProvider`), T14 (`HabitDrawer` plegado), P1, P2
+
+**Descripción:**
+
+`HabitDrawer` pasa a observar (`ref.watch`) `habitDrawerProvider` y le pasa ese valor al `Drawer` de `ds_ui` (P2) como su estado desplegado o plegado (design.md, `HabitDrawer`: "watches … habitDrawerProvider"). Tocar la fila del título (título y conteo, toda la fila) llama a `ref.read(habitDrawerProvider.notifier).toggle()` (2.1, 2.3). El contenido desplegado (botón y tarjeta) todavía no existe —llega en T18 y T19—, así que en esta tarea lo observable de "desplegado" es la propiedad de estado del `Drawer` de `ds_ui` (por ejemplo `expanded`), leída con `tester.widget`, y la semántica de la fila; nada más cambia en pantalla.
+
+El toque se conecta al callback que el `Drawer` de `ds_ui` exponga para la fila del título (por ejemplo `onTitleTap` o `onToggle`); la semántica de la fila (botón, etiqueta `drawerTitleSemantics(1)` y estado desplegado o plegado) se pasa por las propiedades que el `Drawer` ofrezca. Si el `Drawer` no expone etiqueta o estado desplegado para el lector, se envuelve la fila en un `Semantics(button: true, expanded: …, label: drawerTitleSemantics(1))` que excluye la semántica de sus hijos (es metadato para el lector, no un componente visual) y se anota en el Decision log. Si el `Drawer` de `ds_ui` no tiene propiedad de estado desplegado o no expone el toque de la fila, es un hueco del spec: se frena y se pregunta al usuario; no se agrega un `GestureDetector` ni un `InkWell` a mano (mismo criterio que T17). La zona táctil la da la fila del `Drawer` del DS; si mide menos de 44×44, también se pregunta (no se agranda a mano). Sin detalle, `HabitDrawer` sigue devolviendo `SizedBox.shrink()` (T14).
+
+Test: en `test/ui/habit_drawer_test.dart`, grupos nuevos `title row` y `semantics`, con `pumpDrawer` y el helper de hábito de T14, siempre con hábito. El estado del cajón se lee de la propiedad del `Drawer` de `ds_ui` (`tester.widget`) y de `container.read(habitDrawerProvider)`. Los casos de semántica usan `tester.ensureSemantics()` con `handle.dispose()` al final, como `building_badge_test.dart`. Etiquetas y textos literales en el test. Rojo: el test compila (`HabitDrawer` existe desde T14 y `habitDrawerProvider` desde T7) y falla porque, después de `await tester.tap(find.text('Ver mis edificios'))`, `habitDrawerProvider` sigue en `false` y el `Drawer` sigue plegado.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.1 — plegado, `await tester.tap(find.text('Ver mis edificios'))` y `await tester.pump()`: `habitDrawerProvider` queda en `true` y el `Drawer` de `ds_ui` en desplegado. Lo mismo tocando `find.text('1 edificio')` desde plegado (toca toda la fila, no solo el título).
+- 2.3 — desplegado con un toque previo, tocar otra vez la fila deja `habitDrawerProvider` en `false` y el `Drawer` en plegado. Con dos toques seguidos se vuelve al estado del principio, y la fila sigue visible y tocable desplegado.
+- El cajón sigue al provider — con el cajón montado y plegado, `container.read(habitDrawerProvider.notifier).expand()` y `await tester.pump()` dejan el `Drawer` en desplegado; `collapse()`, en plegado (así T17 puede desplegarlo por el provider).
+- 1.5 (soporte) — un contenedor A con el hábito queda en `habitDrawerProvider == true` con `expand()` (sin montarlo); se monta `HabitDrawer` con un contenedor B nuevo con el mismo `initialHabitProvider`: el `Drawer` de `ds_ui` está plegado y el nodo de la fila dice plegado (`isExpanded: false`).
+- 6.1 — plegado: `tester.getSemantics(find.bySemanticsLabel('Ver mis edificios, 1 edificio'))` cumple `isSemantics(label: 'Ver mis edificios, 1 edificio', isButton: true, hasExpandedState: true, isExpanded: false, hasTapAction: true)`; desplegado, lo mismo con `isExpanded: true`. Entre los nodos que ve el lector (`!isMergedIntoParent`, como el test de `building_badge_test.dart`) hay uno solo con esa etiqueta y uno solo con acción `tap`, y es el mismo nodo (el título y el conteo no se leen dos veces por separado).
+- 6.1 (activar con el lector) — `tester.semantics.tap(find.semantics.byLabel('Ver mis edificios, 1 edificio'))` y `await tester.pump()` despliegan el cajón (`habitDrawerProvider == true`); otra vez, lo pliegan.
+- 6.3 (fila del título) — `tester.getSemantics(...)` de la fila tiene un `rect` de al menos `DsSize.s44` de alto y de ancho, y `meetsGuideline(iOSTapTargetGuideline)` (44×44) pasa, plegado y desplegado.
+- Diseño — `habit_drawer.dart` usa `drawerTitleSemantics(1)`, sin el literal de la etiqueta, y llama a `toggle()`, no a `expand()`/`collapse()`, desde la fila (lectura del código); no agrega `GestureDetector`, `InkWell` ni `Container` hechos a mano para el toque o la zona táctil (búsqueda, sin test); los tests de T14 siguen pasando sin cambios en sus chequeos (arrancan con el provider en `false`, así que siguen viendo el cajón plegado); los de `bottom_panel_test.dart` (T15) pasan; `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T17 — `HabitDrawer`: arrastrar para desplegar y plegar
+
+**Requisitos:** 2.2, 2.4 (el mapa por encima del cajón mientras se arrastra, 2.8, es de T22)
+**Depende de:** T7 (`expand()` y `collapse()`), T16 (`HabitDrawer` ya conectado a `habitDrawerProvider`: el `Drawer` sigue a `expand()`/`collapse()` desde afuera), P1, P2
+
+**Descripción:**
+
+`HabitDrawer` conecta el arrastre del `Drawer` de `ds_ui` (P2): arrastrar hacia arriba llama a `ref.read(habitDrawerProvider.notifier).expand()` (2.2) y arrastrar hacia abajo, a `collapse()` (2.4) (design.md, `HabitDrawer`). Nunca `toggle()`: el sentido del arrastre decide el estado, así un arrastre hacia abajo con el cajón plegado no lo despliega. El estado sigue viniendo de `habitDrawerProvider` (T16); el arrastre solo lo pide, como el toque de la fila.
+
+El arrastre se conecta al callback que el `Drawer` de `ds_ui` exponga (por ejemplo `onDragUp`/`onDragDown`, o un `onExpandedChanged(bool)` que avisa el estado pedido: `true` → `expand()`, `false` → `collapse()`). Cuánto hay que arrastrar, la velocidad mínima y la zona que acepta el arrastre (solo el grab handle o toda la cabecera) son del `Drawer` del DS; no se definen acá. Si el callback tiene otro nombre o forma, se adaptan la llamada y el test sin cambiar la intención de los criterios y se anota en el Decision log. Si el `Drawer` de `ds_ui` no expone el arrastre (o lo resuelve con un estado propio que no avisa afuera), es un hueco del spec: se frena y se pregunta al usuario; no se agrega `GestureDetector`, `Draggable`, `Listener` ni un reconocedor de arrastre a mano (mismo criterio que T16).
+
+Test: en `test/ui/habit_drawer_test.dart`, grupo nuevo `drag`, con `pumpDrawer` y el helper de hábito de T14, siempre con hábito. El grab handle se busca como en T14 (tipo o `Key` del `Drawer` de `ds_ui`). Cada arrastre es `await tester.drag(grabHandle, const Offset(0, -200))` (hacia arriba) o `Offset(0, 200)` (hacia abajo), seguido de `await tester.pumpAndSettle()` (así el test no cambia cuando T21 agrega la animación). Si el `Drawer` del DS exige velocidad en vez de distancia, se usa `tester.fling` con la misma distancia y se anota en el Decision log. El estado se lee de `container.read(habitDrawerProvider)` y de la propiedad de estado del `Drawer` de `ds_ui` (`tester.widget`), como en T16; el cajón desplegado de partida se arma con `container.read(habitDrawerProvider.notifier).expand()` y `await tester.pump()` (criterio "el cajón sigue al provider" de T16). Rojo: el test compila (`HabitDrawer` existe desde T14 y está conectado al provider desde T16) y falla porque, después de arrastrar hacia arriba, `habitDrawerProvider` sigue en `false` (el arrastre no está conectado).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.2 — plegado, arrastrar el grab handle hacia arriba deja `habitDrawerProvider` en `true` y el `Drawer` de `ds_ui` en desplegado; la fila del título sigue visible.
+- 2.4 — desplegado (por `expand()`), arrastrar el grab handle hacia abajo deja `habitDrawerProvider` en `false` y el `Drawer` en plegado. Y desplegado con un arrastre hacia arriba (no por el provider), un arrastre hacia abajo lo pliega: ida y vuelta solo con arrastres.
+- El sentido manda (no es `toggle()`) — plegado, arrastrar hacia abajo lo deja plegado (`false`); desplegado, arrastrar hacia arriba lo deja desplegado (`true`). Con un `container.listen` sobre `habitDrawerProvider` activo, ninguno de estos dos arrastres notifica.
+- Lector — después de desplegar arrastrando, el nodo de la fila del título (`find.bySemanticsLabel('Ver mis edificios, 1 edificio')`) dice `isExpanded: true`; después de plegar arrastrando, `isExpanded: false` (con `tester.ensureSemantics()` y `handle.dispose()`, como T16).
+- Diseño — `habit_drawer.dart` llama a `expand()` y `collapse()` desde el arrastre, y no a `toggle()` (lectura del código); no agrega `GestureDetector`, `Draggable`, `Listener`, `VerticalDragGestureRecognizer` ni `RawGestureDetector` hechos a mano (búsqueda, sin test); los tests de T14 y T16 siguen pasando sin cambios en sus chequeos (incluidos los toques de la fila: el arrastre no se come el toque); los de `bottom_panel_test.dart` (T15) pasan; `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T18 — `HabitDrawer` desplegado: botón "Construir nuevo hábito" deshabilitado
+
+**Requisitos:** 3.1, 3.2, 3.3 (que el botón quede arriba de la tarjeta se completa en T19, cuando llega la tarjeta)
+**Depende de:** T4 (mismo archivo de textos), T14 (`HabitDrawer` y `pumpDrawer`), T16 (`HabitDrawer` sigue a `habitDrawerProvider`: el test lo despliega con `expand()`), P1, P2
+
+**Descripción:**
+
+`HabitDrawer`, desplegado, agrega debajo de la fila del título un `DsButton` de `ds_ui` (ya existe: `Prueba-DS-AI/packages/ui_dart/lib/src/button/ds_button.dart`) con `onPressed: null`, `icon: const Icon(LucideIcons.plus)` y `child: const Text(buildNewHabitLabel)` (design.md, `HabitDrawer`: "El botón es `DsButton` con `onPressed: null`"). Variante `DsButtonVariant.primary` y tamaño `DsButtonSize.lg`: primary es el botón naranja de `sources/screenshots/Home - drawer desplegado@2x.png` y `lg` es el tamaño de botón de `context/design-system.md` (Tipografía, fila "Botón"), como en `plot_card.dart` y `habit_form_sheet.dart`. Ocupa todo el ancho del contenido del cajón, como la pantalla: `DsButton` se achica a su contenido (`Row` con `mainAxisSize.min`), así que se lo estira con el ancho del padre (por ejemplo `SizedBox(width: double.infinity)`), que es disposición y no un componente; no se toca su estilo. El aspecto deshabilitado (`opacity.40`) lo pone `DsButton` solo con `onPressed: null`; no se agrega `Opacity` ni colores a mano. Agregar `const buildNewHabitLabel = 'Construir nuevo hábito'` a `habit_detail_texts.dart` (literal de requirements.md; ver P1).
+
+El botón va en el lugar que el `Drawer` de `ds_ui` (P2) tenga para el contenido desplegado (por ejemplo `child`, `body` o `content`), que en T19 suma la tarjeta debajo. La separación entre la fila del título y el botón y los paddings laterales son los del `Drawer` del DS; no se definen acá. Plegado, el botón no se ve: si el `Drawer` de `ds_ui` desmonta su contenido plegado, alcanza con pasárselo; si lo deja montado y recortado, `HabitDrawer` lo pasa solo cuando `habitDrawerProvider` es `true` (o se adaptan las guardas a `.hitTestable()`) y se anota en el Decision log. Si el `Drawer` de `ds_ui` no tiene un lugar para contenido desplegado, es un hueco del spec: se frena y se pregunta al usuario; no se arma a mano por fuera del `Drawer`.
+
+Test: en `test/ui/habit_drawer_test.dart`, grupo nuevo `build new habit button`, con `pumpDrawer` y el helper de hábito de T14, siempre con hábito. El cajón se despliega con `container.read(habitDrawerProvider.notifier).expand()` seguido de `await tester.pumpAndSettle()` (criterio "el cajón sigue al provider" de T16; `pumpAndSettle` para que el test no cambie cuando T21 agregue la animación). El botón se busca con `find.byType(DsButton)` y el texto literal en el test; el ícono, con `find.descendant(of: find.byType(DsButton), matching: find.byIcon(LucideIcons.plus))`; el aspecto deshabilitado, con los `Opacity` ancestros del texto, como `opacitiesAbove` de `plot_card_test.dart`. Los casos de semántica usan `tester.ensureSemantics()` con `handle.dispose()` al final, como T16. Rojo: el test compila (`HabitDrawer` existe desde T14, está conectado al provider desde T16 y `DsButton` y `LucideIcons` ya están en las dependencias) y falla porque, desplegado, `find.byType(DsButton)` no encuentra nada.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 3.1 — desplegado: hay un solo `DsButton` dentro del `Drawer` de `ds_ui` (`find.descendant`), con el texto "Construir nuevo hábito" (una vez) y el ícono `LucideIcons.plus` dentro de él; `tester.widget<DsButton>` tiene `onPressed == null`, `variant == DsButtonVariant.primary` y `size == DsButtonSize.lg`; entre los `Opacity` ancestros del texto hay uno con `DsOpacity.o40` (aspecto deshabilitado del DS).
+- 3.1 (plegado) — con el cajón plegado (al montar, y otra vez después de `expand()` y `collapse()` con `pumpAndSettle`): no hay `DsButton` ni texto "Construir nuevo hábito" (`findsNothing`), y siguen pasando sin cambios en sus chequeos las guardas de plegado de T14 y T15.
+- 3.1 (ubicación, con `tester.getRect`) — desplegado: el borde de arriba del botón está por debajo de los bordes de abajo del título y del conteo; el borde izquierdo del botón coincide con el borde izquierdo de "Ver mis edificios" y el borde derecho, con el borde derecho de "1 edificio" (ancho del contenido, como la pantalla); y el alto del botón es `DsSize.s44` (tamaño `lg`). Que quede arriba de la tarjeta lo comprueba T19.
+- 3.2 — desplegado, con `final before = container.read(habitStoreProvider)`: `await tester.tap(find.text('Construir nuevo hábito'), warnIfMissed: false)` y `await tester.pumpAndSettle()` no lanzan (`tester.takeException()` es `null`); `habitDrawerProvider` sigue en `true` y el `Drawer` de `ds_ui` sigue desplegado (propiedad de estado, como T16); `toastProvider` sigue en `null`; `habitStoreProvider` sigue siendo `same(before)` y `repo.saveCount == 0`; y siguen viéndose una vez el botón, "Ver mis edificios" y "1 edificio" (la pantalla no cambia).
+- 3.3 — desplegado: `tester.getSemantics(find.bySemanticsLabel('Construir nuevo hábito'))` cumple `isSemantics(label: 'Construir nuevo hábito', isButton: true, hasEnabledState: true, isEnabled: false, hasTapAction: false)`; entre los nodos que ve el lector (`!isMergedIntoParent`, como T16) hay uno solo con esa etiqueta (el ícono no agrega otra lectura).
+- Diseño — el botón es `DsButton` de `ds_ui`, sin `TextButton`, `ElevatedButton`, `ButtonStyle`, `Opacity`, `Container`, `DecoratedBox` ni `BoxDecoration` hechos a mano (búsqueda, sin test); `habit_drawer.dart` usa `buildNewHabitLabel`, sin el literal "Construir nuevo hábito" (lectura del código), y no le pasa un `onPressed` distinto de `null` ni lee `toastProvider`; los tests de T14, T16 y T17 siguen pasando sin cambios en sus chequeos (incluidos los toques y arrastres de la fila: el botón no se come el toque); los de `bottom_panel_test.dart` (T15) pasan; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T19 — `HabitDrawer` desplegado: tarjeta desde `habitDetailProvider` y alto del contenido
+
+**Requisitos:** 2.5, 4.10, 3.1 (la mitad que faltaba de T18: el botón queda arriba de la tarjeta)
+**Depende de:** T3 (`habitDetailProvider`), T12 (`HabitCard` con pie y borde de estado, y con ella T10, T11, P1, P4, P5 y P6), T18 (botón en el contenido desplegado del `Drawer`, y con ella T14, T16 y P2)
+
+**Descripción:**
+
+`HabitDrawer`, desplegado, agrega debajo del `DsButton` de T18 una `HabitCard(detail: detail, onToggle: null)` con el mismo `detail` que ya observa de `habitDetailProvider` desde T14 (design.md, `HabitDrawer`: "Desplegado agrega el botón … y la `HabitCard`"). No calcula `HabitDetail.of` ni observa `habitStoreProvider` ni `todayProvider`: la medianoche le llega por `habitDetailProvider` (T3; design.md, flujo "Medianoche"). En esta tarea `onToggle` es `null`; el toque de la casilla llega en T20. T19 no necesita la casilla (T13): los criterios de abajo no la leen y comparan posiciones y altos entre sí, no contra números fijos, así que valen igual con o sin casilla en el encabezado de la tarjeta.
+
+La tarjeta va en el mismo lugar del `Drawer` de `ds_ui` (P2) que T18 usó para el contenido desplegado, después del botón. La separación entre el botón y la tarjeta es la que defina el `Drawer` del DS para su contenido; si el `Drawer` recibe un solo hijo, el botón y la tarjeta se apilan en un `Column` (disposición, no un componente) con el espacio que defina el DS para el `Drawer`, tomado de `ds_tokens` y nunca como literal, y se anota en el Decision log. Plegado, la tarjeta no se ve, con la misma regla que el botón en T18 (si el `Drawer` deja el contenido montado y recortado, `HabitDrawer` lo pasa solo desplegado).
+
+El alto del cajón es el de su contenido (2.5): no se le fija un alto, ni una fracción de la pantalla, ni un máximo hecho a mano; el `Drawer` de `ds_ui` crece con lo que tiene adentro. Si el `Drawer` de `ds_ui` impone un alto fijo o una fracción de la pantalla para el estado desplegado, es un hueco del spec: se frena y se pregunta al usuario.
+
+Test: en `test/ui/habit_drawer_test.dart`, grupo nuevo `card`, con `pumpDrawer` de T14, siempre con hábito. El helper de hábito de T14 suma, si todavía no los tiene, parámetros opcionales para el motivo (por defecto `''`) y las fechas cumplidas (por defecto ninguna), así los casos de T14–T18 no cambian. Cada caso crea su `ProviderContainer.test()` con `clockProvider.overrideWithValue(() => now)` y `now = DateTime(2020, 12, 15, 10)` en una variable del test, para poder pasar al día siguiente como `passToNextDay` de `building_badge_layer_test.dart` (`now = DateTime(2020, 12, 16)` y `await tester.pump(const Duration(hours: 14))`). El cajón se despliega con `container.read(habitDrawerProvider.notifier).expand()` y `await tester.pumpAndSettle()`, como T18. El estado del borde se lee de la propiedad de la tarjeta de `ds_ui` (P5) dentro de `HabitCard` (`tester.widget` sobre `find.descendant(of: find.byType(HabitCard), matching: …)`), como T12. Textos literales en el test. Rojo: el test compila (`HabitDrawer` y `HabitCard` existen desde T14 y T10) y falla porque, desplegado, `find.byType(HabitCard)` no encuentra nada.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- Desplegado: hay una sola `HabitCard` dentro del `Drawer` de `ds_ui` (`find.descendant`), y `tester.widget<HabitCard>(…).detail` es `same(container.read(habitDetailProvider))`; dentro de ella se ven una vez "Leer 20 minutos" y "Día 0 de 7 · pendiente hoy".
+- Plegado (al montar, y otra vez después de `expand()` y `collapse()` con `pumpAndSettle`): no hay `HabitCard` (`findsNothing`), y siguen pasando sin cambios en sus chequeos las guardas de plegado de T14, T15 y T18.
+- 3.1 (ubicación, con `tester.getRect`) — desplegado: el borde de arriba de la tarjeta está por debajo del borde de abajo del botón (el botón queda arriba de la tarjeta), y los bordes izquierdo y derecho de la tarjeta coinciden con los del botón (mismo ancho de contenido, como `sources/screenshots/Home - drawer desplegado@2x.png`).
+- 2.5 (el cajón mide su contenido) — desplegado, en 390×844, con un motivo de 90 caracteres (literal en el test) y con motivo vacío, en dos montajes: `alto(cajón con motivo) − alto(cajón sin motivo) == alto(tarjeta con motivo) − alto(tarjeta sin motivo)` (el cajón crece exactamente lo que crece la tarjeta); y en el montaje sin motivo, `bottom(cajón) − bottom(tarjeta)` desplegado es igual a `bottom(cajón) − bottom("1 edificio")` plegado (abajo del último elemento queda el mismo margen del `Drawer` en los dos estados, sin relleno extra; si el `Drawer` del DS define márgenes distintos por estado, se compara contra esos y se anota en el Decision log). "Cajón" es el `Rect` del `Drawer` de `ds_ui`.
+- 2.5 (el resto muestra el mapa) — desplegado y con el motivo de 90 caracteres: el borde de abajo del cajón coincide con el borde de abajo de la pantalla y su borde de arriba es mayor que 0 (queda pantalla libre arriba). Que el mapa responda en esa zona lo prueba T22 (2.8).
+- 4.10 — hábito con 2020-12-13, 14 y 15 cumplidos (hoy incluido), desplegado: se ve "Día 3 de 7 · cumplido hoy" y la tarjeta de `ds_ui` está en su estado de borde de cumplido. Después de pasar al día siguiente, sin tocar nada: se ve "Día 3 de 7 · pendiente hoy" (y "Día 3 de 7 · cumplido hoy" ya no, `findsNothing`), la tarjeta vuelve a su estado de borde normal, el `detail` de la tarjeta es `same(container.read(habitDetailProvider))` con `completedToday` falso, y el cajón sigue desplegado (`habitDrawerProvider` en `true` y la tarjeta visible).
+- Diseño — `habit_drawer.dart` le pasa a `HabitCard` el `detail` de `ref.watch(habitDetailProvider)` y `onToggle: null`, no llama a `HabitDetail.of` ni observa `habitStoreProvider` ni `todayProvider` (lectura del código); no fija altos (`SizedBox`/`ConstrainedBox` con alto, `FractionallySizedBox`, `DraggableScrollableSheet`, `MediaQuery…size.height`) ni arma `Container`, `DecoratedBox` o `BoxDecoration` a mano (búsqueda, sin test); los tests de T14–T18 siguen pasando sin cambios en sus chequeos (incluidos los toques y arrastres de la fila); los de `habit_card_test.dart` y `bottom_panel_test.dart` pasan; `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T20 — `HabitDrawer`: casilla de la tarjeta a `toggleTodayOrToast` sin plegar
+
+**Requisitos:** 5.1, 5.2, 5.3, 5.6, 5.5 (soporte: el cajón le pasa `onToggle: null` a la tarjeta; cómo se ve y se anuncia la casilla deshabilitada es de T13)
+**Depende de:** T8 (`toggleTodayOrToast`), T13 (la casilla de la tarjeta, que llama a `onToggle`, y con ella P3), T19 (`HabitCard` en el contenido desplegado, y con ella T10–T12, T14, T16, T18, P1, P2, P4, P5 y P6)
+
+**Descripción:**
+
+`HabitDrawer` deja de pasarle `onToggle: null` a la `HabitCard` de T19 y le pasa `onToggle: detail.toggleEnabled ? () => toggleTodayOrToast(ref) : null`, con el mismo `detail` de `habitDetailProvider` (design.md, flujo "Tildar desde la tarjeta"; es la misma línea que `BuildingBadgeLayer` tiene desde T9, así el badge y la tarjeta hacen exactamente lo mismo, error incluido). El tildado, la vuelta atrás y el aviso de §7.9 los hace `toggleTodayOrToast` (T8); `HabitDrawer` no llama a `HabitStore.toggleToday()`, no atrapa excepciones ni lee `toastProvider`. El toque de la casilla **no** pliega el cajón (5.3; `context/decisions.md`, 2026-12-22: "La casilla de la tarjeta cumple el día igual que la del badge y no pliega el cajón"): el callback no toca `habitDrawerProvider`, y la casilla está en el contenido desplegado del `Drawer` de `ds_ui`, no en la fila del título que llama a `toggle()` (T16). Si el `Drawer` de `ds_ui` (P2) tratara un toque en su contenido como pedido de plegar, es un hueco del spec: se frena y se pregunta al usuario; no se tapa el toque a mano. Con esta tarea deja de valer la lectura de código de T19 "le pasa `onToggle: null`"; el resto de los criterios de T19 sigue igual.
+
+Test: en `test/ui/habit_drawer_test.dart`, grupo nuevo `card checkbox`, con `pumpDrawer` de T14 y el helper de hábito con fechas de T19, siempre con hábito y nombre `'Leer 20 minutos'`. Cada caso crea su `ProviderContainer.test()` con su `FakeHabitRepository` guardado en una variable del test (`repo`, para `failNext`, `pending`, `saved` y `saveCount`) y `clockProvider.overrideWithValue(() => now)` con `now = DateTime(2020, 12, 15, 10)`, como T19, para poder pasar al día siguiente (`now = DateTime(2020, 12, 16)` y `await tester.pump(const Duration(hours: 14))`, como `passToNextDay` de `building_badge_layer_test.dart`). Fechas cumplidas con un helper `december(from, to)` como el de ese archivo. El cajón se despliega con `container.read(habitDrawerProvider.notifier).expand()` y `await tester.pumpAndSettle()`, como T18 y T19. La casilla se busca como en el test de T13 (el tipo o la `Key` de la casilla de `ds_ui`, P3, con `find.descendant(of: find.byType(HabitCard), …)`), no por su etiqueta de semántica; se toca con `await tester.tap(casilla)` seguido de `await tester.pump()`, y su estado tildado se lee de la propiedad de la casilla de `ds_ui` (`tester.widget`), como T13. Los textos del aviso y del pie van literales en el test. Rojo: el test compila (`HabitDrawer`, `HabitCard` con casilla y `toggleTodayOrToast` existen desde T19, T13 y T8) y falla porque, después de tocar la casilla, el hábito de `habitStoreProvider` sigue sin hoy (el cajón todavía le pasa `onToggle: null`).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 5.1 — hábito con `december(13, 14)` y hoy sin cumplir, desplegado: `tester.widget<HabitCard>(…).onToggle` no es `null`; con `repo.pending` sin completar, tocar la casilla deja, antes de que termine el guardado, hoy cumplido en `habitStoreProvider` (`completedCount == 3`), la casilla de `ds_ui` tildada y "Día 3 de 7 · cumplido hoy" a la vista; al completar `repo.pending` y `await tester.pump()`, `repo.saved` es `same(container.read(habitStoreProvider))` y `toastProvider` sigue en `null`.
+- 5.2 — hábito con `december(14, 15)` (hoy cumplido), desplegado: tocar la casilla deja hoy sin cumplir (`completedDates == {2020-12-14}`), la casilla sin tildar, "Día 1 de 7 · pendiente hoy" a la vista, `onToggle` sigue sin ser `null` y `toastProvider` sigue en `null`.
+- 5.3 — en los casos de 5.1 (también mientras el guardado está pendiente), 5.2 y 5.6, con un `container.listen` sobre `habitDrawerProvider` activo desde antes del toque: después del toque `habitDrawerProvider` sigue en `true`, el `Drawer` de `ds_ui` sigue desplegado (propiedad de estado, como T16), se siguen viendo una vez la `HabitCard`, el `DsButton` y "Ver mis edificios", y el listener no recibió ninguna notificación. Con dos toques seguidos (tildar y destildar) el cajón sigue desplegado.
+- 5.6 — hábito con `december(14, 14)`, desplegado, `final before = container.read(habitStoreProvider)` y `repo.failNext = true`: tocar la casilla no lanza (`tester.takeException()` es `null`), el hábito vuelve a ser `same(before)`, la casilla queda sin tildar con `onToggle` no `null`, se ve "Día 1 de 7 · pendiente hoy" y `toastProvider` tiene título "No pudimos guardar los cambios." y descripción "Probá de nuevo en un rato.".
+- El séptimo día de hoy se puede deshacer — hábito con `december(9, 14)`: tocar la casilla deja `completedCount == 7` con `onToggle` no `null`; tocarla otra vez, `completedCount == 6`.
+- 5.5 (soporte) — hábito con `december(8, 14)` (completado otro día), desplegado: `tester.widget<HabitCard>(…).onToggle` es `null`; `await tester.tap(casilla, warnIfMissed: false)` y `await tester.pump()` no lanzan, el hábito sigue siendo `same(h)`, `repo.saveCount == 0`, `toastProvider` sigue en `null` y el cajón sigue desplegado.
+- Toque que cruza la medianoche — hábito con `december(9, 15)`, desplegado: se guarda `final onToggle = tester.widget<HabitCard>(…).onToggle!`, se pasa al día siguiente (la tarjeta pasa a `onToggle == null`) y se llama `onToggle()` con `await tester.pump()`: no lanza, el hábito sigue siendo `same(h)`, `repo.saveCount == 0`, `toastProvider` sigue en `null` y el cajón sigue desplegado.
+- Diseño — `habit_drawer.dart` le pasa a `HabitCard` `onToggle: detail.toggleEnabled ? () => toggleTodayOrToast(ref) : null` con el `detail` de `ref.watch(habitDetailProvider)`, no llama a `toggleToday`, no tiene `try`/`catch`, no lee `toastProvider` y no llama a `expand()`, `collapse()` ni `toggle()` desde ese callback (lectura del código); no agrega `GestureDetector`, `InkWell`, `AbsorbPointer` ni `IgnorePointer` a mano alrededor de la tarjeta o la casilla (búsqueda, sin test); los tests de T14–T19 siguen pasando sin cambios en sus chequeos (incluidos los toques y arrastres de la fila y el cambio de día de 4.10); los de `habit_card_test.dart`, `bottom_panel_test.dart`, `building_badge_layer_test.dart` y `habit_toggle_test.dart` pasan; `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T21 — `HabitDrawer`: animación y "reducir movimiento"
+
+**Requisitos:** 2.6, 2.7
+**Depende de:** T16 (toque de la fila y `Drawer` conectado a `habitDrawerProvider`), T17 (arrastre, para el caso de arrastre), T18 (contenido desplegado: sin él plegado y desplegado miden lo mismo y no hay recorrido que medir), P1, P2
+
+**Descripción:**
+
+`HabitDrawer` pasa a observar (`ref.watch`) `reduceMotionProvider` (`lib/game/motion/reduce_motion_provider.dart`, ya existe; en la app lo publica `ReduceMotionSync` desde `MediaQuery.disableAnimationsOf`) y le pasa al `Drawer` de `ds_ui` (P2) la duración de su animación de desplegar y plegar: `Duration.zero` si el provider es `true` (2.7) y, si no, la duración del `Drawer` del DS (2.6) (design.md, `HabitDrawer`: "watches … reduceMotionProvider"; "se desliza con la duración del `Drawer` del DS, o con `Duration.zero`"). La animación es la del `Drawer` de `ds_ui`: `HabitDrawer` solo elige la duración. Vale igual para las tres formas de cambiar el estado (toque de la fila, arrastre y `expand()`/`collapse()` desde el provider), porque las tres terminan en la propiedad de estado del `Drawer` (T16, T17).
+
+La duración normal sale de `ds_ui`/`ds_tokens`, nunca como literal: si el `Drawer` de `ds_ui` trae su duración por defecto (por ejemplo una constante pública o el valor por defecto de la propiedad), se usa esa; si no, el token `DsDuration` que el DS defina para el `Drawer`. Si el `Drawer` del DS no define duración, es un hueco del spec: se frena y se pregunta al usuario (y el token se agrega primero a `context/design-system.md`, regla del proyecto). Si la propiedad tiene otro nombre o forma (por ejemplo un `bool animate`), se adaptan la llamada y el test sin cambiar la intención de los criterios y se anota en el Decision log. Si el `Drawer` de `ds_ui` no deja elegir la duración ni apagar la animación desde afuera (o solo la apaga leyendo `MediaQuery` por su cuenta), es un hueco del spec: se frena y se pregunta al usuario; no se arma la animación a mano (`AnimatedSize`, `AnimatedContainer`, `AnimatedSlide`, `SlideTransition`, `AnimationController`, `TweenAnimationBuilder`) ni se le pisa el `MediaQuery` al `Drawer`.
+
+Test: en `test/ui/habit_drawer_test.dart`, grupo nuevo `motion`, con `pumpDrawer` y el helper de hábito de T14, siempre con hábito. "Reducir movimiento" se enciende con `container.read(reduceMotionProvider.notifier).set(true)` antes de `pumpDrawer` (o, en el caso de cambio en caliente, con el cajón ya montado, seguido de `await tester.pump()`). La duración esperada `d` se lee de la propiedad de duración del `Drawer` de `ds_ui` (`tester.widget`) con el provider apagado. La posición del cajón se mide con `tester.getRect(find.text('Ver mis edificios')).top` (la fila del título va arriba del cajón y sube al desplegar, se anime el alto o un deslizamiento); `topPlegado` se mide al montar y `topDesplegado` al final del primer despliegue. Rojo: el test compila (`HabitDrawer` existe desde T14 y `reduceMotionProvider` ya existe) y fallan los casos de 2.7 porque, con el provider encendido, el `Drawer` sigue animando (`tester.hasRunningAnimations` es `true` después del toque). Los casos de 2.6 pueden pasar desde el principio si el `Drawer` de `ds_ui` ya anima con su duración por defecto: quedan como guarda de que el cambio no apaga la animación normal.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.6 (desplegar) — apagado, plegado: `tester.widget` del `Drawer` tiene duración `d` mayor que cero, igual a la del `Drawer` del DS (la constante o el token de `ds_ui`/`ds_tokens`, no un literal en el test). `await tester.tap(find.text('Ver mis edificios'))`, `await tester.pump()` y `await tester.pump(d ~/ 2)`: `tester.hasRunningAnimations` es `true` y el `top` del título está estrictamente entre `topPlegado` y `topDesplegado` (a medio camino). `await tester.pump(d ~/ 2)` y `await tester.pump()`: `hasRunningAnimations` es `false` y el `top` es `topDesplegado`, menor que `topPlegado`; un `pumpAndSettle()` posterior no lo cambia (terminó con la duración del `Drawer`).
+- 2.6 (plegar) — desde ahí, otro toque de la fila con los mismos pasos: a mitad de `d` el `top` está estrictamente entre `topDesplegado` y `topPlegado` con la animación corriendo, y al terminar `d` vuelve a `topPlegado` sin animaciones corriendo.
+- 2.6 (arrastre y provider) — apagado: arrastrar el grab handle hacia arriba (como T17) seguido de `await tester.pump()` y `await tester.pump(d ~/ 2)` deja `hasRunningAnimations` en `true` y el `top` del título a medio camino; lo mismo con `container.read(habitDrawerProvider.notifier).expand()` y `collapse()` en vez del gesto.
+- 2.7 — encendido desde antes de montar: `tester.widget` del `Drawer` tiene duración `Duration.zero`. Tocar la fila y un solo `await tester.pump()`: `hasRunningAnimations` es `false` y el `top` del título ya es el desplegado (igual al que deja un `pumpAndSettle()` posterior, y menor que `topPlegado`); tocar otra vez y un solo `pump()`: ya es `topPlegado`, sin animaciones corriendo. Lo mismo arrastrando hacia arriba y hacia abajo, y con `expand()`/`collapse()` desde el provider.
+- 2.7 (cambio en caliente) — con el cajón montado y el provider apagado, `set(true)` y `await tester.pump()`: la duración del `Drawer` pasa a `Duration.zero` y el siguiente toque de la fila cambia en un solo frame; `set(false)` y `pump()`: vuelve a `d` y el siguiente toque anima otra vez (`hasRunningAnimations` en `true` después de un `pump()`).
+- Diseño — `habit_drawer.dart` hace `ref.watch(reduceMotionProvider)` (no `ref.read`), usa `Duration.zero` y la duración de `ds_ui`/`ds_tokens`, sin `Duration(milliseconds: …)` ni otro literal de duración, y no lee `MediaQuery.disableAnimationsOf` (lectura del código); no agrega `AnimatedSize`, `AnimatedContainer`, `AnimatedSlide`, `SlideTransition`, `AnimationController`, `TweenAnimationBuilder` ni `AnimatedPositioned` hechos a mano (búsqueda, sin test); los tests de T14–T20 que ya estén hechos siguen pasando sin cambios en sus chequeos (usan `pump()` para leer estado y `pumpAndSettle()` para leer posiciones); los de `bottom_panel_test.dart` (T15), `reduce_motion_sync_test.dart` y `city_app_test.dart` pasan; `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T22 — `CityApp`: el mapa responde por encima del cajón, plegado y desplegado
+
+**Requisitos:** 2.8
+**Depende de:** T15 (`BottomPanel` muestra el cajón dentro de `CityApp`), T16 (fila del título conectada a `habitDrawerProvider`, para desplegar), T17 (arrastre de la fila, para la guarda de abajo), T19 (contenido desplegado completo: el alto real del cajón con botón y tarjeta; y con ella T10–T12, T14, T18, P1, P2, P4, P5 y P6)
+
+**Descripción:**
+
+Prueba de integración en la app completa: con el cajón plegado y desplegado, arrastrar, pellizcar y tocar el badge en la zona de la pantalla que queda por encima del borde de arriba del cajón llega a la escena y a `BuildingBadgeLayer` como siempre (2.8). No se espera código nuevo: `BottomPanel` está en un `Align(alignment: Alignment.bottomCenter)` del `Stack` de `CityApp`, que solo recibe toques dentro del cajón, y `BuildingBadgeLayer` no tiene fondo (design.md, Interfaz; es el mismo mecanismo que ya prueba `a scene tap goes through while the plot card is shown`). No depende de la casilla de la tarjeta (T13, P3): ningún criterio la toca, así que T22 se puede hacer antes de que exista. Si un caso falla por algo de `HabitDrawer` o `BottomPanel` (por ejemplo, algo que ocupe toda la pantalla), el arreglo va ahí y se anota en el Decision log. Si falla porque el `Drawer` de `ds_ui` (P2) ocupa toda la pantalla o pone un velo que absorbe los toques fuera del cajón, es un hueco del spec: se frena y se pregunta al usuario; no se tapa con `IgnorePointer`, `AbsorbPointer` ni recortes hechos a mano.
+
+Test: en `test/ui/city_app_test.dart`, grupo nuevo `habit drawer`, con `pumpCityApp` (400×800) y un `pumpWith` local como el del grupo `checkbox flow`: overrides de `clockProvider` (`() => now`, `now = DateTime(2020, 12, 15, 10)`), `habitRepositoryProvider` (`FakeHabitRepository` guardado en `repo`) e `initialHabitProvider` con un `Habit.restore` de nombre `'Leer'`, `ReminderTime(21, 0)`, `Plot(12, 3)`, `seed: 1` y dos parámetros con nombre que reutiliza T23: `done` (fechas cumplidas, por defecto `{CalendarDate(2020, 12, 14)}`) y `purpose` (por defecto un motivo de 90 caracteres, literal en el test: el cajón más alto posible, el peor caso para el mapa). Los casos de T22 usan los valores por defecto. Helpers del grupo, que reutiliza T23:
+
+- `drawerRect(tester)`: `tester.getRect` del `Drawer` de `ds_ui` (el mismo finder que T19).
+- `expandDrawer(tester)`: `containerOf(tester).read(habitDrawerProvider.notifier).expand()`, `await tester.pump()` y `await tester.pump(d)`, con `d` la duración del `Drawer` de `ds_ui` (la constante o el token de `ds_ui`/`ds_tokens` que usa T21; si T21 todavía no está hecha, la duración por defecto que exponga el `Drawer`), y comprueba que un `pump` más no cambia `drawerRect`. No se usa `pumpAndSettle`: la escena de Flame pide cuadros sin parar (por eso ningún test de `city_app_test.dart` lo usa).
+- `badgePill`: `find.descendant(of: find.byType(BuildingBadge), matching: find.byKey(DsCheckboxChip.pillKey))` (la zona táctil del badge, como `tapZone` de `checkbox flow`, acotada al badge para no confundirla con la casilla de la tarjeta cuando exista).
+- `liftBadgeAboveDrawer(tester)`: si `tester.getRect(badgePill).bottom` no queda por encima de `drawerRect(tester).top − 16`, arrastra el mapa en vertical desde `Offset(200, drawerRect.top / 2)` hacia arriba lo que falte (`await tester.dragFrom(...)` y `await tester.pump()`, como `3.3: dragging the map moves the badge with the plot`) y comprueba `tester.getRect(badgePill).bottom < drawerRect(tester).top` (todo el badge en la zona libre). Si la cámara topa con el borde del mapa y no deja subir el badge, se elige otra parcela para el hábito del test y se anota en el Decision log.
+
+"Zona libre" es la franja de la pantalla con `y < drawerRect.top`; todos los gestos de 2.8 empiezan y terminan en ella. Rojo: no se espera; es una guarda de integración (como el caso 1.1 de T15). Para comprobar que el test puede fallar se hace una vez, y se deshace, con `BottomPanel` devolviendo temporalmente `SizedBox.expand(child: AbsorbPointer(child: Align(alignment: Alignment.bottomCenter, child: HabitDrawer())))`: los casos de 2.8 tienen que fallar (la cámara no se mueve y el badge no se tilda). Se anota en el Decision log.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- Precondición — plegado, `drawerRect.top` es mayor que el borde de abajo de `badgePill` (el badge ya está en la zona libre sin mover el mapa); desplegado con `expandDrawer`, `drawerRect.top` es mayor que 0 y `containerOf(tester).read(habitDrawerProvider)` es `true`. Los dos estados se prueban en casos separados, cada uno con su `pumpWith`.
+- 2.8 (arrastre) — plegado y desplegado: `tester.dragFrom(Offset(200, drawerRect.top / 2), const Offset(-100, 0))` y `await tester.pump()` cambian el centro de `game.camera.viewfinder` (`isNot(isVectorCloseTo(...))` contra el centro de antes, como el test de 3.3); el cajón sigue en el mismo estado (`habitDrawerProvider` igual que antes y `drawerRect` igual).
+- 2.8 (zoom) — plegado y desplegado: un pellizco con dos dedos en la zona libre (`tester.startGesture` en `Offset(150, y)` y `Offset(250, y)` con `y = drawerRect.top / 2`, cada uno se aleja 50 en horizontal con `moveBy`, `up()` y `await tester.pump()`) deja `game.camera.viewfinder.zoom` mayor que antes. Si Flame no toma el pellizco de dos `TestGesture` en el test, se usa la rueda del mouse en el mismo punto (`PointerScrollEvent` hacia arriba con `tester.sendEventToBinding`, que zoomea como `scrolling up zooms in` de `city_game_test.dart` y también pasa por el hit test) y se anota en el Decision log.
+- 2.8 (casilla del badge) — plegado y desplegado, después de `liftBadgeAboveDrawer`: `await tester.tap(badgePill)` y `await tester.pump()` dejan hoy cumplido en `habitStoreProvider` (`completedDates` contiene 2020-12-15) y `tester.widget<BuildingBadge>(find.byType(BuildingBadge)).checked` en `true`; el cajón sigue en el mismo estado (desplegado: `habitDrawerProvider` sigue en `true`).
+- Guarda (debajo del cajón responde el cajón, no el mapa) — desplegado: arrastrar el grab handle del `Drawer` hacia abajo (como T17) pliega el cajón (`habitDrawerProvider` en `false`) y deja el centro y el zoom de `game.camera.viewfinder` iguales a los de antes del gesto.
+- Diseño — no se agrega código de producción salvo que un caso falle por `HabitDrawer` o `BottomPanel` (Decision log); no se agregan `IgnorePointer`, `AbsorbPointer`, `GestureDetector` ni `Listener` a mano en `city_app.dart`, `bottom_panel.dart` ni `habit_drawer.dart` (búsqueda, sin test); los tests previos de `city_app_test.dart` pasan sin cambios en sus chequeos (incluido `the badge layer sits between the game and the panel, the toast on top`); `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T23 — `CityApp`: badge y tarjeta muestran el mismo estado
+
+**Requisitos:** 5.4
+**Depende de:** T9 (el badge lee `checked` y `toggleEnabled` de `habitDetailProvider`), T20 (casilla de la tarjeta a `toggleTodayOrToast`; y con ella T13, T19, P1–P6), T22 (grupo `habit drawer` y sus helpers `pumpWith`, `expandDrawer`, `badgePill` y `liftBadgeAboveDrawer`)
+
+**Descripción:**
+
+Prueba de integración en la app completa: un toque en la casilla del badge o en la de la tarjeta deja las dos casillas, el chip, el porcentaje, la barra, el pie y el borde de la tarjeta en el mismo estado (5.4; design.md, flujo "Tildar desde la tarjeta", paso 4). No se espera código nuevo: las dos casillas leen el mismo `HabitDetail` de `habitDetailProvider` (T9 y T19) y tildan con el mismo `toggleTodayOrToast` (T8, T9 y T20). Si un caso falla, el arreglo va en `HabitDrawer` o `BuildingBadgeLayer` (los dos tienen que observar `habitDetailProvider` con `ref.watch`) y se anota en el Decision log; no se agrega un estado propio ni un listener que copie el valor de una casilla a la otra. Queda bloqueada por T13 (y por ella P3): sin la casilla de la tarjeta no hay segundo punto de toque.
+
+Test: en `test/ui/city_app_test.dart`, grupo `habit drawer` de T22, con su `pumpWith(tester, done: {CalendarDate(2020, 12, 13), CalendarDate(2020, 12, 14)}, purpose: '')` (hoy 2020-12-15 sin cumplir; motivo vacío, porque T22 ya cubre el cajón más alto), `expandDrawer` y `liftBadgeAboveDrawer` antes de cada toque del badge (desplegado puede taparlo). La casilla de la tarjeta se busca como en T13 y T20 (el tipo o la `Key` de la casilla de `ds_ui`, P3, con `find.descendant(of: find.byType(HabitCard), …)`) y su estado tildado se lee de su propiedad (`tester.widget`); el del badge, de `tester.widget<BuildingBadge>(…).checked`; el chip, la barra y el borde, de las propiedades de los widgets de `ds_ui` dentro de `HabitCard`, como T11, T12 y T19. Textos literales en el test. Cada toque va seguido de `await tester.pump()`. Rojo: no se espera; es una guarda de integración. Para comprobar que el test puede fallar se hace una vez, y se deshace, con `HabitDrawer` leyendo temporalmente `habitDetailProvider` con `ref.read` en vez de `ref.watch`: el caso "badge → tarjeta" tiene que fallar (la tarjeta sigue en "Día 2 de 7 · pendiente hoy"). Se anota en el Decision log.
+
+"Estado de 2 días" es: badge y casilla de la tarjeta sin tildar, chip "Cimientos", "29%", `Meter` en `closeTo(2 / 7)`, "Día 2 de 7 · pendiente hoy" y borde normal. "Estado de 3 días" es: las dos casillas tildadas, chip "Estructura", "43%", `Meter` en `closeTo(3 / 7)`, "Día 3 de 7 · cumplido hoy" (y "Día 2 de 7 · pendiente hoy" con `findsNothing`) y borde de cumplido. En los dos, `tester.widget<HabitCard>(…).detail` es `same(containerOf(tester).read(habitDetailProvider))`.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- Precondición — después de montar y de `expandDrawer` (el cajón arranca plegado): `habitDrawerProvider` en `true` y estado de 2 días.
+- 5.4 (badge → tarjeta) — tocar `badgePill`: estado de 3 días, `habitStoreProvider` con `completedCount == 3` y el cajón sigue desplegado (`habitDrawerProvider` en `true`).
+- 5.4 (tarjeta → badge) — en otro caso, tocar la casilla de la tarjeta: estado de 3 días y `completedCount == 3`.
+- 5.4 (destildar cruzado) — después de tildar con la casilla del badge, tocar la de la tarjeta vuelve al estado de 2 días; y, en otro caso, después de tildar con la de la tarjeta, tocar `badgePill` vuelve al estado de 2 días. En los dos, `completedDates == {2020-12-13, 2020-12-14}`.
+- 5.4 (guardado que falla) — `repo.failNext = true` y tocar la casilla de la tarjeta: estado de 2 días (las dos casillas sin tildar), el hábito es `same` al de antes del toque y se ven "No pudimos guardar los cambios." y "Probá de nuevo en un rato." (literales). Después de `await tester.pump(ToastNotifier.visibleFor)` (el aviso ya no se ve, `find.byType(DsToast)` con `findsNothing`, como `4.2 / 4.3` de `checkbox flow`, para que el aviso no tape el badge), `liftBadgeAboveDrawer` y el siguiente toque de `badgePill` (sin falla) dejan el estado de 3 días.
+- Diseño — no se agrega código de producción salvo que un caso falle (Decision log); `habit_drawer.dart` y `building_badge_layer.dart` observan `habitDetailProvider` con `ref.watch` y ninguno copia el estado de la otra casilla (lectura del código); los tests de T22 y los previos de `city_app_test.dart` pasan sin cambios en sus chequeos; `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T24 — Verificación en el A55
+
+**Requisitos:** 7.1, 7.2 (y el hallazgo a revisar de `context/decisions.md`, 2026-12-22: "la animación de obra puede quedar en parte detrás del cajón (se revisa en el A55)")
+**Depende de:** T1–T23 y T25 (con ellas T13 y P1–P6)
+
+**Descripción:**
+
+Tarea sin test automático (requirements.md, Requirement 7; design.md, Estrategia de testing, "Integración: verificación manual en el A55"). Cubre lo que los tests no pueden ver: el cajón en el teléfono real, comparado con la pantalla del diseño, y cómo convive con la animación de obra del mapa. Los pasos los hace el usuario, que no es desarrollador: quien ejecuta la tarea los guía **de a uno**, en palabras simples (qué tocar y qué mirar), espera la respuesta antes del siguiente, anota cada respuesta en el Decision log y resume en el Outcome. Como en T30 de `docs/specs/2026-12-17-building-stages/tasks.md`.
+
+Antes de empezar (lo hace quien guía, no el usuario):
+
+- **No se pierde el hábito real.** No se borran los datos de la app. Si hace falta cambiar los días del hábito (ver el paso 1), primero se copia el archivo guardado (`shared_prefs/FlutterSharedPreferences.xml`, con `adb shell run-as`, a un archivo del scratchpad, fuera del repo) y al final se restaura con la app cerrada (`am force-stop`), como en el Decision log de T30 de building-stages.
+- **App al día.** `flutter run` en el A55 con la rama de la feature (debug alcanza: no se miden fps). Confirmar que se instaló la versión nueva (el cajón aparece abajo); en T30 de building-stages una vez quedó instalado un APK viejo.
+- **Ningún cambio en `lib/`, `test/` ni `android/`** durante la prueba.
+
+Pasos (entre paréntesis, el criterio; al usuario se le dice solo qué hacer y qué mirar):
+
+1. **Punto de partida.** Abrir la app. Abajo de la pantalla se ve el cajón plegado: una rayita arriba, "Ver mis edificios" a la izquierda y "1 edificio" a la derecha. Preguntar al usuario cuántos días lleva su hábito y si hoy ya lo cumplió. Si hoy ya está cumplido, la prueba lo destilda y lo vuelve a tildar (queda igual que antes). Si el edificio ya está inaugurado (7 días, casilla gris que no responde), con ese hábito no se puede sumar un día: quien guía copia el archivo guardado (ver "Antes de empezar") y le carga al hábito 3 días hasta ayer, y lo restaura en el paso 6.
+2. **Desplegar (7.1).** Tocar "Ver mis edificios". El cajón sube deslizándose (o de golpe, si el teléfono tiene "Quitar animaciones" encendido: se anota cómo está) y muestra el botón "Construir nuevo hábito" y la tarjeta del hábito. El usuario lee en voz alta el chip, el porcentaje y el texto de abajo a la izquierda ("Día N de 7 · …"); se anotan. Si hoy ya estaba cumplido, tocar ahora la casilla grande de la tarjeta para destildarla, comprobar que el texto pasa a "pendiente hoy", y anotar de nuevo los valores.
+3. **Tildar desde la tarjeta (7.1 y hallazgo de `decisions.md`).** Tocar la casilla grande de la tarjeta y **no tocar nada más** durante unos 5 segundos. El usuario mira y responde:
+   - ¿El cajón sigue abierto? (tiene que seguir abierto).
+   - ¿La tarjeta muestra un día más? El texto de abajo pasa a "Día N+1 de 7 · cumplido hoy", el chip y el porcentaje cambian al estado siguiente, la barra crece y el borde de la tarjeta se pone verde.
+   - ¿Se ve el edificio y la animación de obra (camión, polvo, rebote) por encima del cajón, o el cajón la tapa toda o en parte? ¿Se ve la casilla del badge (la etiqueta con el nombre debajo del edificio), tildada? Si algo queda tapado, el usuario dice si le molesta. La respuesta se anota en el Decision log; no hace fallar la tarea (`decisions.md` ya acepta que la animación quede en parte detrás del cajón). Si al usuario le molesta, va al Outcome como decisión pendiente para él, sin cambiar código en esta tarea.
+4. **Plegar y mirar el mapa (7.1).** Tocar "Ver mis edificios" otra vez. El cajón baja. En el mapa, el edificio está en el estado nuevo (el del chip del paso 3) y la casilla del badge está tildada. Si el edificio quedó fuera de la pantalla, el usuario arrastra el mapa con un dedo para encontrarlo.
+5. **Comparar con la pantalla del diseño (7.2).** Desplegar de nuevo y poner al lado la imagen `sources/screenshots/Home - drawer desplegado@2x.png` (quien guía se la muestra o se la manda al teléfono). El usuario confirma, de arriba hacia abajo, que están en el mismo orden y con el mismo estilo: rayita; "Ver mis edificios" y "1 edificio" en la misma fila; botón naranja ancho con "+" y "Construir nuevo hábito", atenuado; tarjeta con la casilla grande a la izquierda del nombre y "Edificio residencial" debajo; el motivo (si el hábito tiene); chip con ícono de edificio y el nombre del estado a la izquierda, porcentaje a la derecha; barra; "Día N de 7 · …" a la izquierda y campana con la hora a la derecha. Diferencias que **no** son fallas (fuera de alcance o decididas el 2026-12-22): no está el botón flotante "+ Crear hábito", no está "Ver en el mapa", hay una sola tarjeta, y la tarjeta suma el motivo y la hora. Tocar el botón "Construir nuevo hábito" no hace nada (3.2). Cualquier otra diferencia se anota en el Decision log y se le pregunta al usuario si es una falla.
+6. **Cierre (lo hace quien guía).** Si en el paso 1 se cambiaron los días, restaurar el archivo guardado con la app cerrada y abrirla: el hábito vuelve a como estaba. Si se usó el hábito real y antes de la prueba hoy no estaba cumplido, preguntar al usuario si quiere dejarlo tildado (lo hizo en el paso 3) o destildarlo. `git status` sin cambios en `lib/`, `test/` ni `android/`. `flutter analyze && flutter test`.
+
+Al cerrar la tarea, si todo lo de arriba pasó, se actualiza `context/` (commits `docs(context): ...` propios, separados del de `tasks.md`; `progress.md` también se commitea):
+
+- `context/design-system.md`, "Adopción de ds_ui": las seis filas de esta feature —"Cajón «Ver mis edificios»", "Botón «Construir nuevo hábito» (deshabilitado)", "Tarjeta del hábito, con borde de estado", "Casilla grande de la tarjeta", "Chip de estado del edificio, con ícono" y "Barra de progreso de la tarjeta"— pasan a "conectado (fecha)"; en cada una, la columna "Widget de `ds_ui`" lleva el nombre real del widget usado (el que quedó en los Decision log de T10–T21), "Archivo" pierde "(todavía no existe)", y en la tarjeta y el chip "Componente del DS" lleva el nombre que les dio el DS (P5, P6). No se tocan "Ventana inferior del formulario de hábito" ni "Etiquetas y error al guardar del formulario": son de otra feature y siguen pendientes. Si la fila "Detalle del hábito" del inventario todavía dice "Tarjeta y chip: componentes a definir en el DS", se reemplaza por los nombres del DS.
+- `context/decisions.md`: en la fila del 2026-12-22 "La casilla de la tarjeta cumple el día igual que la del badge y no pliega el cajón", el "(se revisa en el A55)" se reemplaza por el resultado del paso 3 (por ejemplo "revisado en el A55: no molesta"); si al usuario le molestó, queda como decisión pendiente.
+- `context/spec.md`, sección 8 "Features": fila nueva "Detalle del hábito (cajón «Ver mis edificios»)" con el link `[docs/specs/2026-12-22-habit-detail/](../docs/specs/2026-12-22-habit-detail/) (hecha <fecha>)`, después de "Estados 1 a 7 del edificio y animación de avance".
+- `context/progress.md`: la feature en "Hecho recientemente", "Estado actual" y "Próximo paso al retomar" al día, y en "Pendientes" lo que haya quedado del paso 3 o del 5.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 7.1 — en los pasos 3 y 4 el usuario confirma en el A55: después de tildar la casilla de la tarjeta, el cajón sigue desplegado; la tarjeta muestra un día más ("Día N+1 de 7 · cumplido hoy", chip, porcentaje y barra del estado siguiente, borde verde); y, al plegarlo, el edificio del mapa está en ese estado nuevo con la casilla del badge tildada.
+- 7.2 — en el paso 5 el usuario confirma que el cajón desplegado coincide en orden y estilo con `sources/screenshots/Home - drawer desplegado@2x.png`, salvo lo fuera de alcance ("+ Crear hábito", "Ver en el mapa", varias tarjetas) y lo agregado a propósito (motivo y hora); cualquier otra diferencia queda en el Decision log con la respuesta del usuario.
+- Hallazgo de `decisions.md` (2026-12-22) — en el paso 3 queda anotado en el Decision log si el cajón desplegado tapa la animación de obra o el badge, y si al usuario le molesta; si le molesta, figura en el Outcome como decisión pendiente para el usuario (no hace fallar la tarea).
+- Cierre — el hábito real queda como estaba (o como el usuario eligió en el paso 6), sin datos borrados; `git status` sin cambios en `lib/`, `test/` ni `android/`; `flutter analyze && flutter test` sin issues ni fallas; `context/design-system.md` (seis filas y, si hacía falta, el inventario), `context/decisions.md`, `context/spec.md` y `context/progress.md` actualizados como dice la Descripción, en commits `docs(context): ...`.
+
+**Decision log:**
+
+**Outcome:**
