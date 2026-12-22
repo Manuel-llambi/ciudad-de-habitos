@@ -34,7 +34,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T4 | Textos del cajón: título, conteo y etiqueta del lector | 1.2 (soporte), 1.4, 6.1 (soporte) | [x] Hecho |
 | T5 | Textos del chip y del porcentaje: `stageLabel` y `percentLabel` | 4.4, 4.5, 4.11 (soporte) | [x] Hecho |
 | T6 | Textos del pie: `dayProgressLabel` y `reminderLabel` | 4.7, 4.8, 4.9 (soporte) | [x] Hecho |
-| T7 | `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle` | 1.5, 2.1, 2.2, 2.3, 2.4 (soporte) | [ ] Pendiente |
+| T7 | `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle` | 1.5, 2.1, 2.2, 2.3, 2.4 (soporte) | [x] Hecho |
 | T8 | `toggleTodayOrToast`: sale de `BuildingBadgeLayer` a una función compartida | 5.1, 5.2, 5.6 | [ ] Pendiente |
 | T9 | `BuildingBadgeLayer`: `checked` y `toggleEnabled` desde `habitDetailProvider` | 5.4 (soporte) | [ ] Pendiente |
 | T25 | `checkTodayLabel`: la etiqueta del lector de la casilla, compartida por badge y tarjeta | 6.2 (soporte), 5.4 (soporte) | [ ] Pendiente |
@@ -304,7 +304,15 @@ Test nuevo: `test/ui/habit_drawer_provider_test.dart`, grupo `habitDrawerProvide
 
 **Decision log:**
 
+- 2026-12-22 — `HabitDrawerNotifier` sigue el patrón de `ReduceMotion`: `build()` devuelve `false` (plegado), `expand()` y `collapse()` asignan `true` y `false`, y `toggle()` asigna `!state`. No hace falta comparar antes de asignar: Riverpod no notifica si el valor nuevo es igual al anterior. `habitDrawerProvider` es un `NotifierProvider` común, no `autoDispose`. Único import: `flutter_riverpod`.
+- 2026-12-22 — Test: grupo `habitDrawerProvider` con 5 casos (contenedor nuevo arranca plegado aunque otro quedó desplegado; `toggle` ida y vuelta; `expand` desde plegado y desde desplegado; `collapse` desde desplegado y desde plegado; con `container.listen`, `collapse` plegado y `expand` desplegado no notifican, y los cambios reales notifican una vez cada uno).
+- 2026-12-22 — Rojo confirmado: el test no compilaba porque `habit_drawer_provider.dart` no existía.
+- 2026-12-22 — Prueba del test (mutaciones, revertidas y archivo verificado idéntico): `build()` que devuelve `true` hace fallar 1.5, 2.1/2.3 y el caso de notificaciones; `toggle()` que solo despliega hace fallar 2.1/2.3 (no vuelve a plegar); `collapse()` que notifica siempre (`ref.notifyListeners()`) hace fallar el caso de notificaciones.
+- 2026-12-22 — Sin imports de `package:flutter/`, `ds_ui`, `habitRepositoryProvider` ni de guardado en `habit_drawer_provider.dart`; `autoDispose` solo aparece en el comentario (búsqueda).
+
 **Outcome:**
+
+Hecho. `lib/ui/habit_drawer_provider.dart` con `HabitDrawerNotifier` y `habitDrawerProvider`; 5 tests en `test/ui/habit_drawer_provider_test.dart` (grupo `habitDrawerProvider`). `flutter analyze` sin issues; 799 tests pasan.
 
 ## T8 — `toggleTodayOrToast`: sale de `BuildingBadgeLayer` a una función compartida
 
