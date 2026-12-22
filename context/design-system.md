@@ -1,6 +1,6 @@
 # Design system
 
-**Última actualización:** 2026-12-20
+**Última actualización:** 2026-12-22
 **Origen:** Tokens del DS del proyecto, repositorio `C:/Users/manue/Desktop/Prueba-DS-AI`, carpeta `packages/tokens/tokens/` (DTCG, un archivo por colección), y uso de esos tokens en los componentes de `packages/react/src/`. La escena isométrica sale del lienzo de diseño (artboards "Edificio inaugurado", "Etapas de obra" y "Elementos del terreno"). Lo marcado como **(propuesta)** todavía no está confirmado en `decisions.md`. Desde el 2026-12-09 el DS es la fuente de los tokens de la interfaz (ver `decisions.md`).
 
 ## Regla de origen: interfaz del DS, escena libre
@@ -236,8 +236,6 @@ Lista de deuda, no de excepciones permitidas: lo que hoy existe en la interfaz s
 
 | Valor | Archivo | Reemplazo |
 |---|---|---|
-| Tamaños, altos de línea y pesos en números | `app_text_styles.dart` | `DsFontSize`, `DsLineHeight`, `DsFontWeight` |
-| `TextTheme` en 17, 14 y 15 con pesos 600 y 800 | `app_theme.dart` | Roles de la tabla de Tipografía (el DS no tiene 17, 15 ni peso 800) |
 | Separación de 8 entre parcela y badge | `building_badge_layer.dart` | `DsSpacing.s8` |
 | Ancho máximo 240 alrededor de `DsCheckboxChip` | `building_badge.dart` | El DS no tiene token para el ancho máximo. El badge y la casilla ya son `DsCheckboxChip` (2026-12-20) y el "pop" de 1,15 se borró |
 
@@ -326,7 +324,7 @@ Al abrir la app el edificio aparece en su estado, sin secuencia ni confeti.
 - Fuente de verdad: `Prueba-DS-AI/packages/tokens/tokens/*.tokens.json`, que el DS compila al paquete Dart `ds_tokens`. Si el DS cambia un valor, este archivo no se toca; solo se actualiza (antes que el código) si cambia un rol o un componente que la app usa.
 - Los widgets de `lib/ui/` usan solo roles semánticos, que vienen de `ds_tokens`. Los tokens de la escena van en `lib/game/`, sin compartir estilos entre las dos capas (la escena y la interfaz se comunican por estado de Riverpod).
 - `ThemeData` / `ColorScheme` (en `buildAppTheme`, desde 2026-12-19): `primary` = `brand.default`, `onPrimary` = `brand.on`, `primaryContainer` = `brand.subtle`, `onPrimaryContainer` = `text.default`, `secondary` = `brand-secondary.default`, `onSecondary` = `brand-secondary.on`, `surface` = `surface.overlay`, `onSurface` = `text.default`, `onSurfaceVariant` = `text.muted`, `outline` = `border.default`, `outlineVariant` = `border.subtle`, `error` = `danger.default`, `onError` = `danger.on`. Los valores salen de `DsColors.light`, no de constantes propias. `success` y `warning` quedan fuera del `ColorScheme` y se leen con `context.ds`.
-- `TextTheme`: Nunito con los roles de la tabla de Tipografía (un `GoogleFonts.nunito(fontWeight: …)` por peso, ver `decisions.md`).
+- `TextTheme`: `DsFontFamily.sans` (Nunito) con los roles de la tabla de Tipografía, armados con `DsFontSize`, `DsLineHeight` y `DsFontWeight`: `titleMedium` es el título de tarjeta (18 / 24 / 700), `bodyMedium` el cuerpo (14 / 20 / 400) y `labelLarge` el botón (16 / 24 / 700). Un estilo de GoogleFonts por peso (ver `decisions.md`).
 - Widgets del DS: paquete `ds_ui` (`Prueba-DS-AI/packages/ui_dart`, dependencia por ruta). Los botones del formulario de hábito son `DsButton` (desde 2026-12-11) y sus campos de nombre y "¿Para qué?" son `DsInput` y `DsTextArea` (desde 2026-12-13); la tarjeta de parcela es `DsToast` (desde 2026-12-14); el badge del edificio es `DsCheckboxChip` (desde 2026-12-20); ver `decisions.md`. `DsButton` pide la familia `Nunito` (`DsFontFamily.sans`), que la app empaqueta en `assets/fonts/` (400–700, OFL); el resto del texto sigue con `google_fonts`.
 - Constantes de `spacing`, `size`, `radius`, `border-width`, `opacity`, `duration` y `shadow` con los nombres que genera `ds_tokens` (por ejemplo `DsRadius.r12`, `DsSpacing.s16`, `DsShadow.lg`).
 - Paquete `ds_tokens` (desde 2026-12-10, ver `decisions.md`): la app consume los tokens del DS desde `Prueba-DS-AI/packages/tokens_dart` como dependencia por ruta (`path: ../Prueba-DS-AI/packages/tokens_dart` en `pubspec.yaml`), en lugar de copiarlos a mano. El paquete se genera desde los mismos `*.tokens.json`; nunca se edita desde la app.

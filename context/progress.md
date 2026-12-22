@@ -28,6 +28,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-20: el badge del edificio pasa a `DsCheckboxChip` de `ds_ui` (rama `feat/ds-checkbox-chip-building-badge`); se borran el pill, la casilla y el "pop" hechos a mano (`decisions.md`, 2026-12-20). 628 tests, `flutter analyze` sin problemas.
 - 2026-12-20: building-stages T17–T26 hechas (`reduceMotionProvider`, camión, polvo, confeti, `ConstructionSequence`, `HabitSiteComponent` con cada cambio y el inicio de obra). `origin/main` (PR #15, `DsCheckboxChip`) mergeado en `feat/building-stages`. Fix en el DS (PR #46 de `Prueba-DS-AI`, mergeado): los widgets de `ds_ui` ya no heredan el subrayado amarillo de un ancestro (`DsTextStyleScope`, ADR 0015 regla 10); verificado en el A55.
 - 2026-12-21: cambio de spec de building-stages: el camión entra por el borde del mapa más cercano a 3 tiles/s y vuelve marcha atrás, con vista de atrás nueva y polvo que lo sigue (`decisions.md` 2026-12-21; T31–T37). T28, T29 y T31–T37 hechas por TDD; T30 verificada en el A55. Feature completa.
+- 2026-12-22: tipografía de la app desde los tokens del DS (rama `refactor/ds-typography`, sin spec por pedido del usuario): `AppTextStyles` y el `TextTheme` usan `DsFontFamily`, `DsFontSize`, `DsLineHeight` y `DsFontWeight`. El `TextTheme` pasa a los roles del DS: `titleMedium` 17/800 → 18/24/700, `bodyMedium` 14/600 → 14/20/400, `labelLarge` 15/800 → 16/24/700. Falta verificar en el A55.
 
 ## Decisiones tácticas
 
@@ -52,7 +53,6 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - Paquete de tokens del DS para Dart (lo arma el usuario), que reemplace los valores escritos a mano en `lib/ui/`.
 - `tasks.md` de habit-form: corregir la mención a `flutter_localizations` (T23) y el número T21→T27 del color del mensaje de error (T17).
 - Cambio de horario a medianoche: no verificado en un dispositivo (ver Outcome de T1).
-- Migrar la tipografía de la app a los tokens del DS (`DsFontSize`, `DsLineHeight`, `DsFontWeight`): `AppTextStyles` y el `TextTheme` de `lib/ui/app_theme.dart`. Los colores ya salen de `DsColors` y `app_colors.dart` se borró (2026-12-19).
 - Cambio de spec pedido en T30 de building-stages: cuando falla el guardado, no mostrar polvo (hoy 7.4 pide avance y corrección). Va con su propio brainstorming.
 - `ds_ui` y `ds_tokens` se consumen por ruta (`../Prueba-DS-AI/packages/...`): usan lo que haya en disco. Pasar a dependencia git con `ref` (verificar que pub resuelva la dependencia por ruta de `ds_ui` a `ds_tokens`).
 - Limpieza opcional: los `Material` transparentes que la app agregó alrededor de la tarjeta de parcela y del aviso ya no hacen falta tras el fix del DS (PR #46).
