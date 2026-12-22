@@ -55,6 +55,7 @@
 | 2026-12-22 | El detalle del hábito es un cajón inferior "Ver mis edificios" que aparece solo cuando ya existe el hábito, con una tarjeta del hábito adentro; reemplaza al "panel inferior" del spec §5.9. La tarjeta muestra el motivo y la hora además de lo que trae la pantalla; quedan fuera el botón flotante "+ Crear hábito" y "Ver en el mapa" | Seguir las pantallas `Home - drawer plegado@2x.png` y `Home - drawer desplegado@2x.png`, recortadas al MVP de un hábito | Vigente |
 | 2026-12-22 | El cajón muestra el botón "Construir nuevo hábito", deshabilitado y sin mensaje que lo explique | Pedido del usuario: mostrar hacia dónde va la app sin habilitar varios hábitos (spec §7) | Vigente |
 | 2026-12-22 | La casilla de la tarjeta cumple el día igual que la del badge y no pliega el cajón | Pedido del usuario; la animación de obra puede quedar en parte detrás del cajón (se revisa en el A55) | Vigente |
+| 2026-12-22 | Los textos del detalle del hábito ("Ver mis edificios", "{n} edificios", "Construir nuevo hábito", "Edificio residencial", "cumplido hoy" / "pendiente hoy", "Cumplir «{hábito}» hoy") se agregan al `Content System` como §7.10. Es una excepción a la regla de `sources/` de solo lectura | Pedido explícito del usuario: el banco de mensajes queda en un solo lugar. Si se trae una versión nueva del brief, hay que conservar §7.10 | Vigente |
 
 ## No se delega a la IA
 
