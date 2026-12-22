@@ -38,46 +38,43 @@ class PlotCard extends ConsumerWidget {
     };
     if (icon == null || title == null) return const SizedBox.shrink();
 
-    // A transparent Material gives the texts a DefaultTextStyle without
-    // painting anything or absorbing taps around the card.
+    // The DS widgets set their own text style, so no Material is needed
+    // around the card for a DefaultTextStyle.
     return SafeArea(
-      child: Material(
-        type: MaterialType.transparency,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            DsSpacing.s16,
-            0,
-            DsSpacing.s16,
-            DsSpacing.s16,
-          ),
-          child: DsToast(
-            appearance: DsToastAppearance.card,
-            type: DsToastType.neutral,
-            icon: Icon(icon),
-            title: title,
-            description: description,
-            // The DS card lays the actions out as a second row of equal parts.
-            actions: [
-              if (state is ChoosingPlot) ...[
-                DsButton(
-                  variant: DsButtonVariant.secondary,
-                  size: DsButtonSize.lg,
-                  onPressed: () =>
-                      ref.read(plotSelectionProvider.notifier).cancel(),
-                  child: const Text('Cancelar'),
-                ),
-                // DsButton dims itself to `opacity.40` when disabled.
-                DsButton(
-                  variant: DsButtonVariant.primary,
-                  size: DsButtonSize.lg,
-                  onPressed: state.isValid
-                      ? () => ref.read(plotSelectionProvider.notifier).confirm()
-                      : null,
-                  child: const Text('Construir acá'),
-                ),
-              ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          DsSpacing.s16,
+          0,
+          DsSpacing.s16,
+          DsSpacing.s16,
+        ),
+        child: DsToast(
+          appearance: DsToastAppearance.card,
+          type: DsToastType.neutral,
+          icon: Icon(icon),
+          title: title,
+          description: description,
+          // The DS card lays the actions out as a second row of equal parts.
+          actions: [
+            if (state is ChoosingPlot) ...[
+              DsButton(
+                variant: DsButtonVariant.secondary,
+                size: DsButtonSize.lg,
+                onPressed: () =>
+                    ref.read(plotSelectionProvider.notifier).cancel(),
+                child: const Text('Cancelar'),
+              ),
+              // DsButton dims itself to `opacity.40` when disabled.
+              DsButton(
+                variant: DsButtonVariant.primary,
+                size: DsButtonSize.lg,
+                onPressed: state.isValid
+                    ? () => ref.read(plotSelectionProvider.notifier).confirm()
+                    : null,
+                child: const Text('Construir acá'),
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

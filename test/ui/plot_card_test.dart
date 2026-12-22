@@ -240,33 +240,24 @@ void main() {
       }
     });
 
-    testWidgets('a transparent Material wraps only the card', (tester) async {
+    testWidgets('no Material wraps the card; only the buttons paint one', (
+      tester,
+    ) async {
       await pumpWithPlot(tester, const Plot(4, 7));
 
-      final materials = tester
-          .widgetList<Material>(
-            find.descendant(
-              of: find.byType(PlotCard),
-              matching: find.byType(Material),
-            ),
-          )
-          .toList();
-      final transparent = materials
-          .where((m) => m.type == MaterialType.transparency)
-          .toList();
-      expect(transparent, hasLength(1));
+      // The DS widgets set their own text style (DsTextStyleScope), so the
+      // card needs no transparent Material for a DefaultTextStyle.
+      final materials = tester.widgetList<Material>(
+        find.descendant(
+          of: find.byType(PlotCard),
+          matching: find.byType(Material),
+        ),
+      );
       expect(
-        materials.where((m) => m.type != MaterialType.transparency),
+        materials,
         everyElement(
           isA<Material>().having((m) => m.type, 'type', MaterialType.button),
         ),
-      );
-
-      final cardMaterial = find.byWidget(transparent.single);
-      expect(find.ancestor(of: toast, matching: cardMaterial), findsOneWidget);
-      expect(
-        find.ancestor(of: cardMaterial, matching: find.byType(SafeArea)),
-        findsOneWidget,
       );
     });
   });
