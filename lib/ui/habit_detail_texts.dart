@@ -39,6 +39,11 @@ String dayProgressLabel(int completedDays, {required bool completedToday}) =>
     'Día $completedDays de ${Habit.goalDays} · '
     '${completedToday ? 'cumplido hoy' : 'pendiente hoy'}';
 
+/// Screen reader label of the done checkbox: "Cumplir «Leer» hoy". Shared by
+/// the building badge and the habit card. The name goes in as is: trimming is
+/// done by Habit, and the ellipsis is only visual.
+String checkTodayLabel(String name) => 'Cumplir «$name» hoy';
+
 /// Reminder time in 24 h with two digits: "08:00". Built here instead of
 /// with ReminderTime.toString(), which is a debug format.
 String reminderLabel(ReminderTime reminder) =>

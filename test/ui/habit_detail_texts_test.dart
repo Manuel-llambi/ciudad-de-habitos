@@ -102,4 +102,28 @@ void main() {
       expect(reminderLabel(ReminderTime(0, 5)), '00:05');
     });
   });
+
+  group('checkTodayLabel', () {
+    test(
+      'the label wraps the habit name in «» between "Cumplir" and "hoy"',
+      () {
+        expect(
+          checkTodayLabel('Leer 20 minutos'),
+          'Cumplir «Leer 20 minutos» hoy',
+        );
+        expect(checkTodayLabel('Correr'), 'Cumplir «Correr» hoy');
+      },
+    );
+
+    test('a 60-character name goes in whole, with no ellipsis', () {
+      const name =
+          'Leer veinte minutos de un libro de historia antes de dormir.';
+      expect(name.length, 60);
+      expect(
+        checkTodayLabel(name),
+        'Cumplir «Leer veinte minutos de un libro de historia antes de '
+        'dormir.» hoy',
+      );
+    });
+  });
 }

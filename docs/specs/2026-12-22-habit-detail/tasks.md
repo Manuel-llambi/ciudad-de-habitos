@@ -37,7 +37,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T7 | `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle` | 1.5, 2.1, 2.2, 2.3, 2.4 (soporte) | [x] Hecho |
 | T8 | `toggleTodayOrToast`: sale de `BuildingBadgeLayer` a una función compartida | 5.1, 5.2, 5.6 | [x] Hecho |
 | T9 | `BuildingBadgeLayer`: `checked` y `toggleEnabled` desde `habitDetailProvider` | 5.4 (soporte) | [x] Hecho |
-| T25 | `checkTodayLabel`: la etiqueta del lector de la casilla, compartida por badge y tarjeta | 6.2 (soporte), 5.4 (soporte) | [ ] Pendiente |
+| T25 | `checkTodayLabel`: la etiqueta del lector de la casilla, compartida por badge y tarjeta | 6.2 (soporte), 5.4 (soporte) | [x] Hecho |
 | T10 | `HabitCard`: tarjeta, encabezado y motivo | 4.1, 4.2, 4.3 | [ ] Bloqueado (P1, P5) |
 | T11 | `HabitCard`: chip de estado, porcentaje y barra | 4.4, 4.5, 4.6, 4.11 | [ ] Bloqueado (P1, P4, P5, P6) |
 | T12 | `HabitCard`: pie con día y hora, y borde de estado | 4.7, 4.8, 4.9 | [ ] Bloqueado (P1, P4, P5, P6) |
@@ -395,7 +395,15 @@ Test: en `test/ui/habit_detail_texts_test.dart`, grupo nuevo `checkTodayLabel`. 
 
 **Decision log:**
 
+- 2026-12-22 — Rojo confirmado: el test no compilaba (`Method not found: 'checkTodayLabel'`), como se predijo.
+- 2026-12-22 — El nombre de 60 caracteres del test es `'Leer veinte minutos de un libro de historia antes de dormir.'`; el test comprueba además que mide 60, para que el caso no pierda sentido si alguien lo edita.
+- 2026-12-22 — `BuildingBadge` importa `habit_detail_texts.dart` con ruta relativa, como el resto de `lib/ui/`. `test/ui/building_badge_test.dart` no se tocó (`git diff` vacío); su grupo `semantics` sigue comprobando el literal.
+- 2026-12-22 — Prueba del test (mutaciones, revertidas y archivos verificados idénticos por hash): comillas rectas en vez de «» hacen fallar los 2 casos de `checkTodayLabel` y 4 de `semantics` del badge; cortar el nombre a 40 caracteres con "…" hace fallar solo el caso de 60 caracteres; que el badge pase `checkTodayLabel('Correr')` en vez del nombre hace fallar los 4 casos de `semantics`.
+- 2026-12-22 — Búsquedas: el único "Cumplir" en `lib/` está en `habit_detail_texts.dart`; ese archivo no importa `package:flutter/` ni `ds_ui`.
+
 **Outcome:**
+
+Hecho. `checkTodayLabel(name)` arma "Cumplir «{name}» hoy" en `habit_detail_texts.dart` y `BuildingBadge` la usa en lugar del literal. 2 tests nuevos en `test/ui/habit_detail_texts_test.dart` (grupo `checkTodayLabel`); `building_badge_test.dart`, `building_badge_layer_test.dart` y `city_app_test.dart` pasan sin cambios. `flutter analyze` sin issues; 807 tests pasan.
 
 ## T10 — `HabitCard`: tarjeta, encabezado y motivo
 
