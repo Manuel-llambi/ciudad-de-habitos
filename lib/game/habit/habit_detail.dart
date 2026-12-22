@@ -12,17 +12,24 @@ class HabitDetail {
     required this.reminder,
     required this.completedDays,
     required this.stage,
+    required this.completedToday,
+    required this.checked,
+    required this.toggleEnabled,
   });
 
-  // [today] is not read yet: the "completed today" fields need it.
+  /// Same rules as the badge over the building, so both checkboxes agree.
   factory HabitDetail.of(Habit habit, CalendarDate today) {
     final completedDays = habit.completedCount;
+    final completedToday = habit.isCompletedOn(today);
     return HabitDetail._(
       name: habit.name,
       purpose: habit.purpose,
       reminder: habit.reminder,
       completedDays: completedDays,
       stage: stageFor(completedDays),
+      completedToday: completedToday,
+      checked: completedToday || habit.isCompleted,
+      toggleEnabled: !habit.isCompleted || completedToday,
     );
   }
 
@@ -37,6 +44,15 @@ class HabitDetail {
   final int completedDays;
 
   final BuildingStage stage;
+
+  final bool completedToday;
+
+  /// True when today is completed or the habit is finished.
+  final bool checked;
+
+  /// False only when the habit was finished before today: a finished habit
+  /// can still undo the day it was finished on.
+  final bool toggleEnabled;
 
   /// completedDays / Habit.goalDays, from 0.0 to 1.0.
   double get progress => completedDays / Habit.goalDays;

@@ -29,7 +29,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `HabitDetail.of`: datos de la tarjeta, estado, progreso y porcentaje | 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.9, 4.11 (soporte) | [x] Hecho |
-| T2 | `HabitDetail.of`: cumplido hoy, tildada y habilitada | 4.7, 4.8, 5.5 (soporte) | [ ] Pendiente |
+| T2 | `HabitDetail.of`: cumplido hoy, tildada y habilitada | 4.7, 4.8, 5.5 (soporte) | [x] Hecho |
 | T3 | `habitDetailProvider`: null sin hábito, se recalcula al tildar y a la medianoche | 1.1 (soporte), 4.10, 5.4 (soporte) | [ ] Pendiente |
 | T4 | Textos del cajón: título, conteo y etiqueta del lector | 1.2 (soporte), 1.4, 6.1 (soporte) | [ ] Pendiente |
 | T5 | Textos del chip y del porcentaje: `stageLabel` y `percentLabel` | 4.4, 4.5, 4.11 (soporte) | [ ] Pendiente |
@@ -151,7 +151,15 @@ Test: en `test/game/habit/habit_detail_test.dart`, grupo nuevo `HabitDetail.of t
 
 **Decision log:**
 
+- 2026-12-22 — `completedToday`, `checked` y `toggleEnabled` son campos `final` que calcula `HabitDetail.of` (como en design.md), con las mismas expresiones que `BuildingBadgeLayer.build`; `completedToday` se calcula una vez y las otras dos lo reusan. Se quitó el comentario de T1 que decía que `today` no se leía.
+- 2026-12-22 — El helper `habitWith` suma `includeToday` (por defecto `false`): con `true` las fechas son `today` y las N − 1 anteriores (`today.addDays(0)` … `today.addDays(-(N − 1))`). Los casos de T1 no cambiaron.
+- 2026-12-22 — Rojo confirmado: el test no compilaba porque `HabitDetail` no tenía `completedToday`, `checked` ni `toggleEnabled`.
+- 2026-12-22 — Prueba del test (mutaciones, revertidas y archivo verificado idéntico): `toggleEnabled` sin `|| completedToday` hace fallar "séptimo día cumplido hoy" (queda deshabilitada); `checked` sin `|| habit.isCompleted` hace fallar 5.5 (la casilla de un hábito terminado antes de hoy aparece sin tildar).
+- 2026-12-22 — Sin imports de `package:flutter/` ni de `lib/ui/` en `habit_detail.dart` (búsqueda).
+
 **Outcome:**
+
+Hecho. `HabitDetail` suma `completedToday`, `checked` y `toggleEnabled`; 4 tests nuevos en el grupo `HabitDetail.of today` (12 en el archivo). `BuildingBadgeLayer` sin tocar (T9). `flutter analyze` sin issues; 774 tests pasan.
 
 ## T3 — `habitDetailProvider`: null sin hábito, se recalcula al tildar y a la medianoche
 

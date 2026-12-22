@@ -9,18 +9,22 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const today = CalendarDate(2020, 12, 15);
 
-  /// A habit with [completed] days, all of them before [today], so no case
-  /// depends on "completed today".
+  /// A habit with [completed] days. By default all of them are before
+  /// [today], so no case depends on "completed today". With [includeToday],
+  /// one of them is [today] and the other completed - 1 are before it.
   Habit habitWith({
     int completed = 0,
     String purpose = 'Para dormir mejor',
+    bool includeToday = false,
   }) => Habit.restore(
     name: 'Leer 20 minutos',
     purpose: purpose,
     reminder: ReminderTime(8, 0),
     plot: const Plot(4, 7),
     seed: 42,
-    completedDates: {for (var i = 1; i <= completed; i++) today.addDays(-i)},
+    completedDates: includeToday
+        ? {for (var i = 0; i < completed; i++) today.addDays(-i)}
+        : {for (var i = 1; i <= completed; i++) today.addDays(-i)},
   );
 
   group('HabitDetail.of', () {
@@ -96,6 +100,49 @@ void main() {
 
       expect(reminder.hour, 8);
       expect(reminder.minute, 0);
+    });
+  });
+
+  group('HabitDetail.of today', () {
+    test('4.7 completed today: checked, toggle enabled and counted', () {
+      final detail = HabitDetail.of(
+        habitWith(completed: 3, includeToday: true),
+        today,
+      );
+
+      expect(detail.completedToday, isTrue);
+      expect(detail.checked, isTrue);
+      expect(detail.toggleEnabled, isTrue);
+      expect(detail.completedDays, 3);
+    });
+
+    test('4.8 not completed today: unchecked and toggle enabled', () {
+      for (final n in [3, 0]) {
+        final detail = HabitDetail.of(habitWith(completed: n), today);
+
+        expect(detail.completedToday, isFalse, reason: 'completedToday, $n');
+        expect(detail.checked, isFalse, reason: 'checked, $n');
+        expect(detail.toggleEnabled, isTrue, reason: 'toggleEnabled, $n');
+      }
+    });
+
+    test('5.5 finished before today: checked and toggle disabled', () {
+      final detail = HabitDetail.of(habitWith(completed: 7), today);
+
+      expect(detail.completedToday, isFalse);
+      expect(detail.checked, isTrue);
+      expect(detail.toggleEnabled, isFalse);
+    });
+
+    test('seventh day completed today can still be undone', () {
+      final detail = HabitDetail.of(
+        habitWith(completed: 7, includeToday: true),
+        today,
+      );
+
+      expect(detail.completedToday, isTrue);
+      expect(detail.checked, isTrue);
+      expect(detail.toggleEnabled, isTrue);
     });
   });
 }
