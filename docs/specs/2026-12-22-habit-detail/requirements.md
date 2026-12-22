@@ -67,7 +67,7 @@ Una vez creado el hábito, abajo de la pantalla aparece un cajón "Ver mis edifi
 - 4.2 **Dado** un hábito con motivo, **cuando** se muestra la tarjeta, **entonces** se ve el motivo completo (hasta 90 caracteres) debajo del encabezado.
 - 4.3 **Dado** un hábito sin motivo (vacío), **cuando** se muestra la tarjeta, **entonces** no aparece la línea del motivo ni queda un hueco en su lugar.
 - 4.4 **Dado** un hábito con N días cumplidos, **cuando** se muestra la tarjeta, **entonces** el chip muestra el nombre del estado de la tabla de `context/spec.md` §5.7: 0 "Parcela marcada", 1 "Excavación", 2 "Cimientos", 3 "Estructura", 4 "Pisos bajos", 5 "Pisos altos", 6 "Techo y vidrios", 7 "Inaugurado".
-- 4.5 **Dado** un hábito con N días cumplidos, **cuando** se muestra la tarjeta, **entonces** el porcentaje es N/7 redondeado al entero más cercano: 0 %, 14 %, 29 %, 43 %, 57 %, 71 %, 86 % y 100 % para N = 0 a 7.
+- 4.5 **Dado** un hábito con N días cumplidos, **cuando** se muestra la tarjeta, **entonces** el porcentaje es N/7 redondeado al entero más cercano: 0%, 14%, 29%, 43%, 57%, 71%, 86% y 100% (sin espacio, ver design.md) para N = 0 a 7.
 - 4.6 **Dado** un hábito con N días cumplidos, **cuando** se muestra la tarjeta, **entonces** la barra está rellena en N/7 de su largo.
 - 4.7 **Dado** un hábito con N días cumplidos y cumplido hoy, **cuando** se muestra la tarjeta, **entonces** el pie dice "Día N de 7 · cumplido hoy" y el borde de la tarjeta es `success.default`.
 - 4.8 **Dado** un hábito con N días cumplidos y sin cumplir hoy, **cuando** se muestra la tarjeta, **entonces** el pie dice "Día N de 7 · pendiente hoy" y el borde de la tarjeta es el normal de la tarjeta.

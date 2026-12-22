@@ -103,6 +103,10 @@ String percentLabel(int percent);
 
 /// Screen reader label of the title row: "Ver mis edificios, 1 edificio".
 String drawerTitleSemantics(int count);
+
+/// Screen reader label of the checkbox, shared by the badge and the card:
+/// "Cumplir «{name}» hoy". Replaces the literal in building_badge.dart.
+String checkTodayLabel(String name);
 ```
 
 - **Depende de:** dominio (`BuildingStage`, `ReminderTime`, `Habit.goalDays`).
