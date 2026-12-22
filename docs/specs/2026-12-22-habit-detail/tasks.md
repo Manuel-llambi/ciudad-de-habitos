@@ -36,7 +36,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T6 | Textos del pie: `dayProgressLabel` y `reminderLabel` | 4.7, 4.8, 4.9 (soporte) | [x] Hecho |
 | T7 | `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle` | 1.5, 2.1, 2.2, 2.3, 2.4 (soporte) | [x] Hecho |
 | T8 | `toggleTodayOrToast`: sale de `BuildingBadgeLayer` a una función compartida | 5.1, 5.2, 5.6 | [x] Hecho |
-| T9 | `BuildingBadgeLayer`: `checked` y `toggleEnabled` desde `habitDetailProvider` | 5.4 (soporte) | [ ] Pendiente |
+| T9 | `BuildingBadgeLayer`: `checked` y `toggleEnabled` desde `habitDetailProvider` | 5.4 (soporte) | [x] Hecho |
 | T25 | `checkTodayLabel`: la etiqueta del lector de la casilla, compartida por badge y tarjeta | 6.2 (soporte), 5.4 (soporte) | [ ] Pendiente |
 | T10 | `HabitCard`: tarjeta, encabezado y motivo | 4.1, 4.2, 4.3 | [ ] Bloqueado (P1, P5) |
 | T11 | `HabitCard`: chip de estado, porcentaje y barra | 4.4, 4.5, 4.6, 4.11 | [ ] Bloqueado (P1, P4, P5, P6) |
@@ -365,7 +365,15 @@ Test: en `test/ui/building_badge_layer_test.dart`, grupo nuevo `detail source`. 
 
 **Decision log:**
 
+- 2026-12-22 — `BuildingBadgeLayer.build` observa `habitStoreProvider` (parcela y `name`) y `habitDetailProvider`; si cualquiera de los dos es `null` devuelve `SizedBox.shrink()`. Pasa `checked: detail.checked` y `onToggle: detail.toggleEnabled ? () => toggleTodayOrToast(ref) : null`. Se borró el cálculo de `completedToday`, `checked` y `enabled` y el import de `today_provider.dart` (pasa a importar `habit_detail.dart`). El comentario de la clase dice que el nombre sale del hábito guardado y que la casilla sale de `habitDetailProvider`, con las reglas en `HabitDetail`.
+- 2026-12-22 — Test: grupo `detail source` con 2 casos, con un helper `pumpWithDetail` local al grupo que arma el mismo `ProviderContainer.test()` que `pumpWith` más `habitDetailProvider.overrideWithValue(HabitDetail.of(otroHábito, 2020-12-15))`; el otro hábito se arma con `Habit.restore` y el nombre `'Otro hábito'`. Al archivo de test solo se le agregaron líneas (el import de `habit_detail.dart` y el grupo); `city_app_test.dart` sin cambios.
+- 2026-12-22 — Rojo confirmado: el test compilaba y los dos casos fallaban en `checked` (esperado `true`, fue `false`; y al revés), porque la capa todavía calculaba desde el hábito guardado.
+- 2026-12-22 — Prueba del test (mutaciones, revertidas y archivo verificado idéntico por hash): volver al cálculo local correcto (`isCompletedOn(today) || isCompleted` y `!isCompleted || isCompletedOn(today)`) hace fallar solo los 2 casos de `detail source` (los previos pasan, como se esperaba); tomar el nombre del detalle (`detail.name`) hace fallar los 2 casos; una mutación más burda (`checked: habit.isCompleted`) hace fallar además los grupos previos.
+- 2026-12-22 — `building_badge_layer.dart` no llama a `isCompletedOn` ni a `isCompleted` y no importa `today_provider.dart` (búsqueda sin resultados).
+
 **Outcome:**
+
+Hecho. `BuildingBadgeLayer` toma `checked` y `toggleEnabled` de `habitDetailProvider` y ya no observa `todayProvider`; el nombre sigue saliendo del hábito guardado. 2 tests nuevos en `test/ui/building_badge_layer_test.dart` (grupo `detail source`); los previos y los de `city_app_test.dart` pasan sin cambios. `flutter analyze` sin issues; 805 tests pasan.
 
 ## T25 — `checkTodayLabel`: la etiqueta del lector de la casilla, compartida por badge y tarjeta
 
