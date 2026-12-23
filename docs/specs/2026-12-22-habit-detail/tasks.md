@@ -22,7 +22,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 - **P3 — Casilla grande (`Checkbox`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T13 y las que dependen de ella (T20, y por ella T23 y T24).
 - **P4 — Barra de progreso (`Meter`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T11 y, a través de ella, T12 (el pie va debajo de la barra).
 - **P5 — Tarjeta con borde de estado.** No existe en el DS ni en `ds_ui`: primero se define en el DS y después se construye en `ds_ui`. Bloquea T10–T13 (todas montan la tarjeta). **Resuelto (2026-12-23):** `DsCard` de `ds_ui` (`Card` del DS), con `variant` y `tone` (`neutral` / `success`, borde `success.default`). Ya no bloquea.
-- **P6 — Chip de estado con ícono.** No existe en el DS ni en `ds_ui`: primero se define en el DS y después se construye en `ds_ui`. Bloquea T11 y, a través de ella, T12.
+- **P6 — Chip de estado con ícono.** No existe en el DS ni en `ds_ui`: primero se define en el DS y después se construye en `ds_ui`. Bloquea T11 y, a través de ella, T12. **Resuelto (2026-12-23):** ya existía. Es `Badge` del DS (ADR 0022, eje `Icon = Leading`) y `ds_ui` lo trae como `DsBadge` (`child` para el texto, `icon` opcional y decorativo) en el pin actual (`a714dc6`). Tiene un solo aspecto: pill `brand.subtle`, ícono de `size.16` en `text.default` y texto `label.md` (14/20/700). T11 lo usa con `LucideIcons.building` y `stageLabel(detail.stage)`. No se cambia el spec. Ya no bloquea.
 
 `DsButton` ya existe en `ds_ui` (lo usan `plot_card.dart` y `habit_form_sheet.dart`).
 
