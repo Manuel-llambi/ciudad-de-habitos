@@ -91,36 +91,21 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   Widget build(BuildContext context) {
     final styles = AppTextStyles.of(context);
     final colors = context.ds;
-    final title = styles.drawerTitle.copyWith(color: colors.textDefault);
     final label = styles.fieldLabel.copyWith(color: colors.textDefault);
     final body = styles.body.copyWith(color: colors.textDefault);
 
-    // The DS drawer: its two layer shadow does not fit Material elevation.
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceOverlay,
-        border: Border.all(color: colors.borderSubtle, width: DsBorderWidth.b1),
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(DsRadius.r24),
-        ),
-        boxShadow: DsShadow.xl,
-      ),
-      // CityApp has no Scaffold, so the keyboard inset in this padding is
-      // what lifts the form above the keyboard.
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          DsSpacing.s24,
-          DsSpacing.s12,
-          DsSpacing.s24,
-          DsSpacing.s24 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
+    // CityApp has no Scaffold, so the keyboard inset in this padding is what
+    // lifts the form above the keyboard. The DS drawer draws the surface, its
+    // padding and the title; the grab handle is a pending DS decision.
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: DsDrawer(
+        title: const Text('Nuevo hábito'),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: DsSpacing.s16,
           children: [
-            const Center(child: _GrabHandle()),
-            Text('Nuevo hábito', style: title),
             _Field(
               label: Text('¿Qué hábito querés construir?', style: label),
               child: DsInput(
@@ -263,23 +248,6 @@ class _TimeField extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The drawer grab handle: a fully rounded 40 x 4 bar.
-class _GrabHandle extends StatelessWidget {
-  const _GrabHandle();
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: DsSize.s40,
-    height: DsSize.s4,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.ds.borderStrong,
-        borderRadius: const BorderRadius.all(Radius.circular(DsRadius.full)),
-      ),
-    ),
-  );
 }
 
 /// The fixed duration of the habit, with the metrics of the DS `Toast`.
