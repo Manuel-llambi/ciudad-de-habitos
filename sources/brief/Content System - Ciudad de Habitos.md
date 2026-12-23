@@ -300,6 +300,18 @@ Reglas para los recordatorios:
 | Eliminar hábito (confirmación) | ¿Eliminar «{hábito}»? El edificio desaparece del mapa y no se puede recuperar. |
 | Botones de eliminar | Eliminar · Cancelar |
 
+### 7.10 Mis edificios (cajón y tarjeta del hábito)
+
+| Situación | Texto |
+|---|---|
+| Título del cajón | Ver mis edificios |
+| Conteo de edificios | 1 edificio · {n} edificios |
+| Botón para otro hábito (deshabilitado en el MVP) | Construir nuevo hábito |
+| Tipo de edificio | Edificio residencial |
+| Pie de la tarjeta, cumplido | Día {n} de 7 · cumplido hoy |
+| Pie de la tarjeta, sin cumplir | Día {n} de 7 · pendiente hoy |
+| Casilla (lector de pantalla) | Cumplir «{hábito}» hoy |
+
 ---
 
 ## 8. Escribir para todas las personas
