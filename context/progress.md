@@ -68,8 +68,8 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-habit-detail en la rama `feat/habit-detail`: la lógica (T1–T9, T25) está hecha. T10 está hecha con `DsCard` (y el borde de estado de T12). El resto de la interfaz espera piezas de `ds_ui`: casilla (`Checkbox`, T13), barra (`Meter`) y chip (T11, y por ellas el pie de T12); el cajón (T14–T21) puede revisarse contra `DsDrawer`, que ya existe. Seguir explicando cada test en lenguaje simple.
+habit-detail en la rama `feat/habit-detail`: la lógica (T1–T9, T25) está hecha. T10 está hecha con `DsCard` (y el borde de estado de T12). El resto de la interfaz espera piezas de `ds_ui`: casilla (`Checkbox`, T13), barra (`Meter`) y chip (T11, y por ellas el pie de T12); el cajón (T14–T21) espera que el usuario agregue a `DsDrawer` el grab handle y un `trailing` del título para el conteo, y mueva el pin del DS (2026-12-23; `DsDrawer` en `35a2c6a` solo tiene `title`, `description` y `child`). El mockup nuevo de `sources/screenshots/` es solo referencia visual: manda el spec aprobado. Seguir explicando cada test en lenguaje simple.
 
 ## Bloqueos
 
-- Ninguno.
+- habit-detail T14–T21: `DsDrawer` sin grab handle ni `trailing` del título (lo completa el usuario en el DS).
