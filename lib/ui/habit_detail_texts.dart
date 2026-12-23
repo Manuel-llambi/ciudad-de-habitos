@@ -16,6 +16,9 @@ String buildingCountLabel(int count) =>
 String drawerTitleSemantics(int count) =>
     '$drawerTitle, ${buildingCountLabel(count)}';
 
+/// Building type shown under the habit name in the card.
+const buildingTypeLabel = 'Edificio residencial';
+
 /// Name of the stage shown in the card chip (context/spec.md §5.7).
 /// Exhaustive switch with no default: a new stage does not compile without
 /// its name.

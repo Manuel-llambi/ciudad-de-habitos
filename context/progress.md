@@ -33,6 +33,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-22: tipografía de la app desde los tokens del DS (rama `refactor/ds-typography`, sin spec por pedido del usuario): `AppTextStyles` y el `TextTheme` usan `DsFontFamily`, `DsFontSize`, `DsLineHeight` y `DsFontWeight`. El `TextTheme` pasa a los roles del DS: `titleMedium` 17/800 → 18/24/700, `bodyMedium` 14/600 → 14/20/400, `labelLarge` 15/800 → 16/24/700. Verificada en el A55.
 - 2026-12-22: se sacan los `Material` transparentes de `PlotCard` y `ToastHost` (rama `refactor/remove-transparent-material`): los widgets del DS ya fijan su estilo de texto (PR #46 del DS). Verificada en el A55.
 - 2026-12-22: la ventana inferior del formulario de hábito pasa a `DsDrawer` de `ds_ui` (rama `feat/ds-drawer-habit-form`); se borran la superficie y el grab handle hechos a mano. El pin del DS pasa de `d880359` (ds v1.0.0) a `aa7094a` (`main` del DS, con `DsDrawer`) (`decisions.md`, 2026-12-22). 762 tests, `flutter analyze` sin problemas. Verificada en el A55 (sin grab handle, bordes y campos bien, teclado y creación del hábito funcionan).
+- 2026-12-23: la tarjeta del hábito (`HabitCard`, `lib/ui/habit_card.dart`) se arma con `DsCard` de `ds_ui` (rama `feat/ds-card-habit-card`): `outlined`, tono `success` si está cumplido hoy y `neutral` si no; nombre como título, "Edificio residencial" como descripción y el motivo como contenido (T10 de habit-detail y el borde de T12). Todavía no se monta: la monta el cajón (T19). El pin del DS pasa de `aa7094a` a `35a2c6a` (`main` del DS, con las partes de `DsCard` y `DsBadge`) (`decisions.md`, 2026-12-23). 816 tests, `flutter analyze` sin problemas.
 
 ## Decisiones tácticas
 
@@ -67,8 +68,8 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-habit-detail en la rama `feat/habit-detail`: la lógica (T1–T9, T25) está hecha. Las tareas de interfaz T10–T24 esperan P1 (textos nuevos en el Content System) y las piezas de `ds_ui` que faltan: Drawer, Checkbox, Meter y chip (`DsCard` ya existe). Seguir explicando cada test en lenguaje simple.
+habit-detail en la rama `feat/habit-detail`: la lógica (T1–T9, T25) está hecha. T10 está hecha con `DsCard` (y el borde de estado de T12). El resto de la interfaz espera piezas de `ds_ui`: casilla (`Checkbox`, T13), barra (`Meter`) y chip (T11, y por ellas el pie de T12); el cajón (T14–T21) espera que el usuario agregue a `DsDrawer` el grab handle y un `trailing` del título para el conteo, y mueva el pin del DS (2026-12-23; `DsDrawer` en `35a2c6a` solo tiene `title`, `description` y `child`). El mockup nuevo de `sources/screenshots/` es solo referencia visual: manda el spec aprobado. Seguir explicando cada test en lenguaje simple.
 
 ## Bloqueos
 
-- Ninguno.
+- habit-detail T14–T21: `DsDrawer` sin grab handle ni `trailing` del título (lo completa el usuario en el DS).

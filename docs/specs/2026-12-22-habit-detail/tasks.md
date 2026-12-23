@@ -18,10 +18,10 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 **Pendientes previos** (no son ciclos TDD; los resuelve el usuario antes de las tareas que los nombran):
 
 - **P1 — Textos fuera del `Content System`.** Pregunta abierta de requirements.md: "Ver mis edificios", "{n} edificios", "Construir nuevo hábito", "Edificio residencial", "cumplido hoy" y "pendiente hoy" no están en `sources/brief/Content System - Ciudad de Habitos.md`. El usuario decide si se agregan tal cual. **Resuelto (2026-12-22):** se agregaron tal cual al `Content System` (§7.10). Ya no bloquea. T4–T6 usan las palabras literales de requirements.md; si P1 cambia alguna, se ajusta solo el texto en `habit_detail_texts.dart` y en su test.
-- **P2 — Cajón (`Drawer`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T14–T21.
+- **P2 — Cajón (`Drawer`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T14–T21. **En parte (2026-12-23):** `DsDrawer` ya está en `ds_ui` (pin del DS en `35a2c6a`; lo usa `habit_form_sheet.dart`), pero solo ofrece `title`, `description` y `child`: le faltan el grab handle y un lugar para el conteo a la derecha del título (huecos de T14). El usuario eligió completarlos en el DS (`DsDrawer` con grab handle y un `trailing` del título) y mover el pin antes de T14; no se cambia el spec. Sigue bloqueando T14–T21.
 - **P3 — Casilla grande (`Checkbox`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T13 y las que dependen de ella (T20, y por ella T23 y T24).
 - **P4 — Barra de progreso (`Meter`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T11 y, a través de ella, T12 (el pie va debajo de la barra).
-- **P5 — Tarjeta con borde de estado.** No existe en el DS ni en `ds_ui`: primero se define en el DS y después se construye en `ds_ui`. Bloquea T10–T13 (todas montan la tarjeta).
+- **P5 — Tarjeta con borde de estado.** No existe en el DS ni en `ds_ui`: primero se define en el DS y después se construye en `ds_ui`. Bloquea T10–T13 (todas montan la tarjeta). **Resuelto (2026-12-23):** `DsCard` de `ds_ui` (`Card` del DS), con `variant` y `tone` (`neutral` / `success`, borde `success.default`). Ya no bloquea.
 - **P6 — Chip de estado con ícono.** No existe en el DS ni en `ds_ui`: primero se define en el DS y después se construye en `ds_ui`. Bloquea T11 y, a través de ella, T12.
 
 `DsButton` ya existe en `ds_ui` (lo usan `plot_card.dart` y `habit_form_sheet.dart`).
@@ -38,18 +38,18 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T8 | `toggleTodayOrToast`: sale de `BuildingBadgeLayer` a una función compartida | 5.1, 5.2, 5.6 | [x] Hecho |
 | T9 | `BuildingBadgeLayer`: `checked` y `toggleEnabled` desde `habitDetailProvider` | 5.4 (soporte) | [x] Hecho |
 | T25 | `checkTodayLabel`: la etiqueta del lector de la casilla, compartida por badge y tarjeta | 6.2 (soporte), 5.4 (soporte) | [x] Hecho |
-| T10 | `HabitCard`: tarjeta, encabezado y motivo | 4.1, 4.2, 4.3 | [ ] Bloqueado (P1, P5) |
+| T10 | `HabitCard`: tarjeta, encabezado y motivo | 4.1, 4.2, 4.3 | [x] Hecho |
 | T11 | `HabitCard`: chip de estado, porcentaje y barra | 4.4, 4.5, 4.6, 4.11 | [ ] Bloqueado (P1, P4, P5, P6) |
 | T12 | `HabitCard`: pie con día y hora, y borde de estado | 4.7, 4.8, 4.9 | [ ] Bloqueado (P1, P4, P5, P6) |
 | T13 | `HabitCard`: casilla, deshabilitada, semántica y zona táctil | 5.5, 6.2, 6.3, 5.1 / 5.2 (soporte) | [ ] Bloqueado (P1, P3, P5) |
-| T14 | `HabitDrawer` plegado: grab handle, título y conteo | 1.2 | [ ] Bloqueado (P1, P2) |
-| T15 | `BottomPanel`: el cajón aparece con el hábito | 1.1, 1.3, 1.5 | [ ] Bloqueado (P1, P2) |
-| T16 | `HabitDrawer`: tocar la fila del título; semántica y zona táctil | 1.5 (soporte), 2.1, 2.3, 6.1, 6.3 | [ ] Bloqueado (P1, P2) |
-| T17 | `HabitDrawer`: arrastrar para desplegar y plegar | 2.2, 2.4 | [ ] Bloqueado (P1, P2) |
-| T18 | `HabitDrawer` desplegado: botón "Construir nuevo hábito" deshabilitado | 3.1, 3.2, 3.3 | [ ] Bloqueado (P1, P2) |
+| T14 | `HabitDrawer` plegado: grab handle, título y conteo | 1.2 | [ ] Bloqueado (P2) |
+| T15 | `BottomPanel`: el cajón aparece con el hábito | 1.1, 1.3, 1.5 | [ ] Bloqueado (P2) |
+| T16 | `HabitDrawer`: tocar la fila del título; semántica y zona táctil | 1.5 (soporte), 2.1, 2.3, 6.1, 6.3 | [ ] Bloqueado (P2) |
+| T17 | `HabitDrawer`: arrastrar para desplegar y plegar | 2.2, 2.4 | [ ] Bloqueado (P2) |
+| T18 | `HabitDrawer` desplegado: botón "Construir nuevo hábito" deshabilitado | 3.1, 3.2, 3.3 | [ ] Bloqueado (P2) |
 | T19 | `HabitDrawer` desplegado: tarjeta desde `habitDetailProvider` y alto del contenido | 2.5, 4.10, 3.1 (ubicación) | [ ] Bloqueado (P1, P2, P4, P5, P6) |
 | T20 | `HabitDrawer`: casilla de la tarjeta a `toggleTodayOrToast` sin plegar | 5.1, 5.2, 5.3, 5.6, 5.5 (soporte) | [ ] Bloqueado (P1–P6, T13) |
-| T21 | `HabitDrawer`: animación y "reducir movimiento" | 2.6, 2.7 | [ ] Bloqueado (P1, P2) |
+| T21 | `HabitDrawer`: animación y "reducir movimiento" | 2.6, 2.7 | [ ] Bloqueado (P2) |
 | T22 | `CityApp`: el mapa responde por encima del cajón, plegado y desplegado | 2.8 | [ ] Bloqueado (P1, P2, P4, P5, P6) |
 | T23 | `CityApp`: badge y tarjeta muestran el mismo estado | 5.4 | [ ] Bloqueado (P1–P6, T13) |
 | T24 | Verificación en el A55 | 7.1, 7.2 | [ ] Bloqueado (P1–P6, T13) |
@@ -425,7 +425,13 @@ Test nuevo: `test/ui/habit_card_test.dart`, grupo `header and purpose`. Un helpe
 
 **Decision log:**
 
+- 2026-12-23 — La tarjeta es `DsCard` (pin del DS en `35a2c6a`). Recibe el encabezado como propiedades: el nombre va en `title` y "Edificio residencial" en `description`, y el DS les pone el estilo (18/24/700 `text.default` y 14/20/400 `text.muted`) y los apila sin separación. El motivo va en `child`, con el rol Cuerpo de la app (`AppTextStyles.body`, `text.default`), porque el DS no le pone estilo al contenido.
+- 2026-12-23 — No se crea `HabitCard.headerKey`: el encabezado es la fila `Card.Header` de `DsCard`, y los tests lo ubican con `DsCard.headerKey`. La casilla de T13 irá en `leading`, dentro de esa misma fila, así las mediciones desde el encabezado siguen valiendo.
+- 2026-12-23 — Con el detalle se adelanta el borde de estado de T12: `tone` es `success` si `detail.completedToday` y `neutral` si no (tests del grupo `style`, incluido el de 7 días sin hoy, borde neutral). El pie de T12 sigue esperando el `Meter` (T11).
+
 **Outcome:**
+
+Hecho. `lib/ui/habit_card.dart` con `DsCard` (`outlined`), nombre, "Edificio residencial" (`buildingTypeLabel` en `habit_detail_texts.dart`) y motivo, que no se dibuja si está vacío. 9 tests en `test/ui/habit_card_test.dart` (grupos `header and purpose` y `style`). `flutter analyze` sin issues; 816 tests pasan. La tarjeta todavía no se monta en la app (T19).
 
 ## T11 — `HabitCard`: chip de estado, porcentaje y barra
 
