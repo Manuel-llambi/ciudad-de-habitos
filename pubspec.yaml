@@ -43,7 +43,7 @@ dependencies:
   characters: ^1.4.1
   google_fonts: ^9.0.0
   lucide_icons_flutter: ^4.0.5
-  # Design system, pinned to a release of the design-system repository.
+  # Design system, pinned to a commit of the design-system repository.
   # Both packages must use the same full commit SHA: ds_ui depends on
   # ds_tokens by relative path, and pub resolves that to the full SHA, so a
   # tag name or short SHA here makes version solving fail.
@@ -54,13 +54,13 @@ dependencies:
     git:
       url: https://github.com/Manuel-llambi/DS-propio.git
       path: packages/tokens_dart
-      ref: d880359e8cd5f36dd447703c86809ca51ca5ed88 # ds v1.0.0
+      ref: aa7094a1d7314719b5f9e89eeaf79b91c2a78400 # ds main, adds DsDrawer
   # Design system Flutter widgets.
   ds_ui:
     git:
       url: https://github.com/Manuel-llambi/DS-propio.git
       path: packages/ui_dart
-      ref: d880359e8cd5f36dd447703c86809ca51ca5ed88 # ds v1.0.0
+      ref: aa7094a1d7314719b5f9e89eeaf79b91c2a78400 # ds main, adds DsDrawer
 
 dev_dependencies:
   flutter_test:

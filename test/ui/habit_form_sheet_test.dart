@@ -658,13 +658,23 @@ void main() {
   });
 
   group('style', () {
-    testWidgets('1.1: the form is a DS drawer', (tester) async {
-      await pumpForm(tester);
+    testWidgets('1.1: the form is a bottom DS drawer titled "Nuevo hábito"', (
+      tester,
+    ) async {
+      await pumpForm(tester, atBottom: true);
 
-      final box = tester.widget<DecoratedBox>(
-        find.descendant(of: _sheet, matching: find.byType(DecoratedBox)).first,
+      final drawer = tester.widget<DsDrawer>(
+        find.descendant(of: _sheet, matching: find.byType(DsDrawer)),
       );
-      final decoration = box.decoration as BoxDecoration;
+      expect(drawer.side, DsDrawerSide.bottom);
+      expect((drawer.title! as Text).data, 'Nuevo hábito');
+      expect(drawer.description, isNull);
+
+      final decoration =
+          tester
+                  .widget<DecoratedBox>(find.byKey(DsDrawer.surfaceKey))
+                  .decoration
+              as BoxDecoration;
       expect(decoration.color, DsColors.light.surfaceOverlay);
       expect(
         decoration.borderRadius,
@@ -675,49 +685,53 @@ void main() {
         Border.all(color: DsColors.light.borderSubtle, width: 1),
       );
       expect(decoration.boxShadow, DsShadow.xl);
+      expect(
+        tester.getRect(find.byKey(DsDrawer.surfaceKey)),
+        tester.getRect(_sheet),
+      );
     });
 
-    testWidgets('1.1: a grab handle sits centered above the title', (
+    testWidgets('1.1: no grab handle: it is a pending DS decision', (
       tester,
     ) async {
       await pumpForm(tester);
 
-      final handle = find.descendant(
-        of: _sheet,
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is DecoratedBox &&
-              (w.decoration as BoxDecoration).color ==
-                  DsColors.light.borderStrong,
-        ),
-      );
-      expect(handle, findsOneWidget);
       expect(
-        (tester.widget<DecoratedBox>(handle).decoration as BoxDecoration)
-            .borderRadius,
-        BorderRadius.circular(DsRadius.full),
+        find.descendant(
+          of: _sheet,
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is DecoratedBox &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).color ==
+                    DsColors.light.borderStrong,
+          ),
+        ),
+        findsNothing,
       );
-      final rect = tester.getRect(handle);
-      final sheet = tester.getRect(_sheet);
-      expect(rect.size, const Size(40, 4));
-      expect(rect.center.dx, sheet.center.dx);
-      expect(rect.top - sheet.top, 12);
-      expect(tester.getRect(find.text('Nuevo hábito')).top - rect.bottom, 16);
+      // The title is the first thing in the drawer, below its top padding;
+      // the CSS box is `border-box`, so the border adds to the padding.
+      expect(
+        tester.getRect(find.text('Nuevo hábito')).top -
+            tester.getRect(_sheet).top,
+        12 + 1,
+      );
     });
 
-    testWidgets('1.1: the title has the drawer title style', (tester) async {
+    testWidgets('1.1: the title has the DS drawer title style', (tester) async {
       await pumpForm(tester);
 
       final style = styleOf(tester, 'Nuevo hábito');
       expect(style.fontSize, 20);
       expect(style.height, 28 / 20);
       expect(style.fontWeight, FontWeight.w700);
-      expect(style.fontFamily, 'TestFont');
+      expect(style.fontFamily, DsFontFamily.sans);
       expect(style.color, DsColors.light.textDefault);
+      // 24 padding plus the 1 border, as the CSS `border-box` draws it.
       expect(
         tester.getRect(find.text('Nuevo hábito')).left -
             tester.getRect(_sheet).left,
-        24,
+        24 + 1,
       );
     });
 
