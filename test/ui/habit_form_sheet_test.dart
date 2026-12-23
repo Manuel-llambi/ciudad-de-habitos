@@ -691,31 +691,38 @@ void main() {
       );
     });
 
-    testWidgets('1.1: no grab handle: it is a pending DS decision', (
+    testWidgets('1.1: the DS drawer draws its grab handle above the title', (
       tester,
     ) async {
       await pumpForm(tester);
 
-      expect(
-        find.descendant(
-          of: _sheet,
-          matching: find.byWidgetPredicate(
-            (w) =>
-                w is DecoratedBox &&
-                w.decoration is BoxDecoration &&
-                (w.decoration as BoxDecoration).color ==
-                    DsColors.light.borderStrong,
-          ),
-        ),
-        findsNothing,
+      final grabber = find.descendant(
+        of: _sheet,
+        matching: find.byKey(DsDrawer.grabberKey),
       );
-      // The title is the first thing in the drawer, below its top padding;
-      // the CSS box is `border-box`, so the border adds to the padding.
-      expect(
-        tester.getRect(find.text('Nuevo hábito')).top -
-            tester.getRect(_sheet).top,
-        12 + 1,
-      );
+      expect(grabber, findsOneWidget);
+
+      final decoration =
+          tester
+                  .widget<DecoratedBox>(
+                    find.descendant(
+                      of: grabber,
+                      matching: find.byType(DecoratedBox),
+                    ),
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(decoration.color, DsColors.light.borderStrong);
+
+      // The grab handle is a centred 40×4 bar, first in the drawer, below its
+      // top padding; the CSS box is `border-box`, so the border adds to the
+      // padding. The title follows it, `spacing.16` below.
+      final sheet = tester.getRect(_sheet);
+      final bar = tester.getRect(grabber);
+      expect(bar.size, const Size(40, 4));
+      expect(bar.center.dx, sheet.center.dx);
+      expect(bar.top - sheet.top, 12 + 1);
+      expect(tester.getRect(find.text('Nuevo hábito')).top - bar.bottom, 16);
     });
 
     testWidgets('1.1: the title has the DS drawer title style', (tester) async {

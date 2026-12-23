@@ -96,10 +96,11 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
 
     // CityApp has no Scaffold, so the keyboard inset in this padding is what
     // lifts the form above the keyboard. The DS drawer draws the surface, its
-    // padding and the title; the grab handle is a pending DS decision.
+    // padding, the grab handle and the title.
     return SingleChildScrollView(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: DsDrawer(
+        showGrabber: true,
         title: const Text('Nuevo hábito'),
         child: Column(
           mainAxisSize: MainAxisSize.min,

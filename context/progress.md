@@ -34,6 +34,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-22: se sacan los `Material` transparentes de `PlotCard` y `ToastHost` (rama `refactor/remove-transparent-material`): los widgets del DS ya fijan su estilo de texto (PR #46 del DS). Verificada en el A55.
 - 2026-12-22: la ventana inferior del formulario de hábito pasa a `DsDrawer` de `ds_ui` (rama `feat/ds-drawer-habit-form`); se borran la superficie y el grab handle hechos a mano. El pin del DS pasa de `d880359` (ds v1.0.0) a `aa7094a` (`main` del DS, con `DsDrawer`) (`decisions.md`, 2026-12-22). 762 tests, `flutter analyze` sin problemas. Verificada en el A55 (sin grab handle, bordes y campos bien, teclado y creación del hábito funcionan).
 - 2026-12-23: la tarjeta del hábito (`HabitCard`, `lib/ui/habit_card.dart`) se arma con `DsCard` de `ds_ui` (rama `feat/ds-card-habit-card`): `outlined`, tono `success` si está cumplido hoy y `neutral` si no; nombre como título, "Edificio residencial" como descripción y el motivo como contenido (T10 de habit-detail y el borde de T12). Todavía no se monta: la monta el cajón (T19). El pin del DS pasa de `aa7094a` a `35a2c6a` (`main` del DS, con las partes de `DsCard` y `DsBadge`) (`decisions.md`, 2026-12-23). 816 tests, `flutter analyze` sin problemas.
+- 2026-12-23: la ventana inferior del formulario de hábito muestra el grab handle de `DsDrawer` (`showGrabber: true`; rama `feat/ds-drawer-grabber-habit-form`). El pin del DS pasa de `35a2c6a` a `a714dc6` (`main` del DS, con el grab handle y el `trailing` de `DsDrawer`), lo que desbloquea el cajón de habit-detail (T14–T21) (`decisions.md`, 2026-12-23).
 
 ## Decisiones tácticas
 
@@ -61,15 +62,13 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - Cambio de spec pedido en T30 de building-stages: cuando falla el guardado, no mostrar polvo (hoy 7.4 pide avance y corrección). Va con su propio brainstorming.
 - `ds_ui` y `ds_tokens` se consumen por ruta (`../Prueba-DS-AI/packages/...`): usan lo que haya en disco. Pasar a dependencia git con `ref` (verificar que pub resuelva la dependencia por ruta de `ds_ui` a `ds_tokens`).
 
-- Grab handle del formulario: pendiente de una decisión del DS; cuando `DsDrawer` lo tenga, mover el pin y conectarlo.
-
 - `AppTextStyles` sin `==`: un tema nuevo con valores iguales dispara la transición de `AnimatedTheme` (ver Decision log de T7 de habit-checkbox).
 - Hacer push de la rama `feat/habit-checkbox-t7-t8` y abrir el PR a `main`.
 
 ## Próximo paso al retomar
 
-habit-detail en la rama `feat/habit-detail`: la lógica (T1–T9, T25) está hecha. T10 está hecha con `DsCard` (y el borde de estado de T12). El resto de la interfaz espera piezas de `ds_ui`: casilla (`Checkbox`, T13), barra (`Meter`) y chip (T11, y por ellas el pie de T12); el cajón (T14–T21) espera que el usuario agregue a `DsDrawer` el grab handle y un `trailing` del título para el conteo, y mueva el pin del DS (2026-12-23; `DsDrawer` en `35a2c6a` solo tiene `title`, `description` y `child`). El mockup nuevo de `sources/screenshots/` es solo referencia visual: manda el spec aprobado. Seguir explicando cada test en lenguaje simple.
+habit-detail en la rama `feat/habit-detail`: la lógica (T1–T9, T25) está hecha. T10 está hecha con `DsCard` (y el borde de estado de T12). El resto de la interfaz espera piezas de `ds_ui`: casilla (`Checkbox`, T13), barra (`Meter`) y chip (T11, y por ellas el pie de T12); el cajón (T14–T21) ya puede armarse con `DsDrawer`, que desde el pin `a714dc6` ofrece el grab handle (`showGrabber`) y un `trailing` del título para el conteo. El mockup nuevo de `sources/screenshots/` es solo referencia visual: manda el spec aprobado. Seguir explicando cada test en lenguaje simple.
 
 ## Bloqueos
 
-- habit-detail T14–T21: `DsDrawer` sin grab handle ni `trailing` del título (lo completa el usuario en el DS).
+- Ninguno.
