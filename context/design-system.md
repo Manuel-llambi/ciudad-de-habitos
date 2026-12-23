@@ -185,7 +185,7 @@ Estos roles son para los textos que compone la app, armados con `DsFontSize`, `D
 | Etiqueta | 14 / 20 / 700 | `text.default` | `Field.Label` |
 | Texto secundario | 12 / 16 / 400 | `text.muted` | `Field.Description` |
 | Porcentaje de progreso | 14 / 20 / 700 | `text.default` | |
-| Badge de etapa | 12 / 16 / 700 | `text.default` | |
+| Badge de etapa | 14 / 20 / 700 | `text.default` | `DsBadge` (`label.md`) |
 
 ## Espaciado y tamaños
 
@@ -227,7 +227,6 @@ Lista de deuda, no de excepciones permitidas: lo que hoy existe en la interfaz s
 | Selector de hora | Diálogo de Material con el tema de la app | Selector de hora en el DS |
 | Franja de duración | Armada a mano con las métricas del `Toast` | Componente de aviso fijo en línea |
 | Barra de progreso | No existe todavía | `Meter` en `ds_ui`. Revisar su riel: `bg.muted` casi no se distingue sobre `surface.overlay` |
-| Badge de etapa | No existe todavía | Componente de badge con ícono y texto |
 | Tarjeta del título del mapa | No existe todavía | Componente de tarjeta. La opacidad 0,92 prevista no es un token |
 | Borde de la casilla vacía | `border.strong`, con contraste insuficiente | Que el borde de `CheckboxChip` llegue a 3:1 (`border.strong` da 2,17:1 sobre `surface.overlay`) |
 
@@ -347,7 +346,7 @@ Dónde usa la app cada widget del DS. Es la fuente que lee el DS cuando mergea u
 | Botón "Construir nuevo hábito" (deshabilitado) | `lib/ui/habit_drawer.dart` (todavía no existe) | `Button` | `DsButton` | pendiente |
 | Tarjeta del hábito, con borde de estado | `lib/ui/habit_card.dart` | `Card` (`outlined`; tono `success` si está cumplido hoy, `neutral` si no) | `DsCard` | pendiente: el componente está armado con `DsCard` (2026-12-23: nombre, "Edificio residencial" y motivo), pero todavía no se muestra; falta montarlo en `HabitDrawer` (T19 de habit-detail) |
 | Casilla grande de la tarjeta | `lib/ui/habit_card.dart` (todavía no existe) | `Checkbox` | — | pendiente |
-| Chip de estado del edificio, con ícono | `lib/ui/habit_card.dart` (todavía no existe) | no existe en el DS (a definir) | — | pendiente |
+| Chip de estado del edificio, con ícono | `lib/ui/habit_card.dart` | `Badge` (`Icon = Leading`, ícono Lucide `building`) | `DsBadge` | pendiente: está en `ds_ui` (2026-12-23); falta usarlo en `HabitCard` (T11 de habit-detail) |
 | Barra de progreso de la tarjeta | `lib/ui/habit_card.dart` (todavía no existe) | `Meter` | — | pendiente |
 | Aviso de error al guardar la casilla | `lib/ui/toast_host.dart` | `Toast` | `DsToast` | conectado (2026-12-14) |
 
@@ -364,9 +363,9 @@ Todas las piezas son de interfaz y salen del DS, salvo la parcela fantasma, que 
 | Badge del edificio | Casilla de cumplido + nombre, flota debajo de la parcela | `DsCheckboxChip` de `ds_ui` (desde 2026-12-20), `CheckboxChip` del DS. El estilo lo define el DS (pill, borde, fondo, alto, padding, separación entre casilla y nombre, estilo del nombre, anillo de foco); la app no lo redefine. Todo el chip es la zona táctil, también el nombre. La app decide el nombre (una línea, cortado con "…"), la etiqueta para lectores de pantalla "Cumplir «{hábito}» hoy", el ancho máximo de 240 alrededor del chip (ver "Valores a mano") y la ubicación: su borde superior, centrado en horizontal, queda 8 px de pantalla debajo de la esquina sur (inferior) de la parcela, con cualquier zoom. Sin badge de etapa (decisiones del usuario, 2026-12-10 y 2026-12-11) |
 | Casilla de cumplido | Marca el día | Parte de `DsCheckboxChip` (desde 2026-12-20): caja, check, tildada y vacía los define el DS. Sin "pop" al tildar (el DS no lo tiene). Deshabilitada (hábito completado otro día): el DS atenúa todo el chip, caja y nombre; el toque no hace nada |
 | Aviso de error | Avisa que no se pudo guardar el día | `DsToast` (`Toast` del DS), tipo Danger, sin botón de cerrar ni acción; el estilo lo define el DS. Abajo, centrado, dentro del área segura, con margen `spacing.16`; se va solo a los 4 s; uno por vez (uno nuevo reemplaza al anterior). No bloquea los gestos del mapa. Texto: banco de mensajes 7.9 |
-| Badge de etapa | Nombre del estado del edificio | Pill `brand.subtle`, ícono de `size.16` en trazo `text.default`, texto 12/700. Estado 0 "Parcela marcada": ícono Lucide `flag` |
+| Badge de etapa | Nombre del estado del edificio | `DsBadge` de `ds_ui` (`Badge` del DS, ADR 0022; el estilo lo pone el DS): pill `brand.subtle`, ícono de `size.16` en `text.default`, texto `label.md` (14/20/700). Estado 0 "Parcela marcada": ícono Lucide `flag` |
 | Barra de progreso | Días cumplidos sobre 7 | `Meter` del DS (continuo, no por pasos), con los colores del componente (ver el riel en "Fuera del DS"), porcentaje a la derecha del chip de estado, en la fila de arriba de la barra, sin espacio antes del signo ("57%") |
-| Detalle del hábito | Cajón inferior "Ver mis edificios", solo cuando ya existe el hábito. Plegado: grab handle, título y conteo ("1 edificio"). Desplegado: botón "Construir nuevo hábito" deshabilitado y la tarjeta del hábito: casilla grande, nombre, "Edificio residencial", motivo (se omite si está vacío), chip de estado y porcentaje, barra, pie "Día N de 7 · cumplido hoy / pendiente hoy" y campana con la hora | `Drawer` del DS; se despliega con un toque en el título o arrastrando, y con reducir movimiento cambia sin deslizarse. Botón: `DsButton` deshabilitado con ícono Lucide `plus`. Tarjeta: `DsCard` de `ds_ui` (`Card` del DS, `outlined`, tono `success` si está cumplido hoy; desde 2026-12-23): el nombre es su título y "Edificio residencial" su descripción, y el motivo va como contenido, con el rol Cuerpo. Chip: componente a definir en el DS. Casilla: `Checkbox` del DS. Barra: `Meter` del DS. Si el hábito está cumplido hoy, el borde de la tarjeta pasa a `success.default`. Ver `sources/screenshots/Home - drawer plegado@2x.png` y `Home - drawer desplegado@2x.png` y `docs/specs/2026-12-22-habit-detail/` |
+| Detalle del hábito | Cajón inferior "Ver mis edificios", solo cuando ya existe el hábito. Plegado: grab handle, título y conteo ("1 edificio"). Desplegado: botón "Construir nuevo hábito" deshabilitado y la tarjeta del hábito: casilla grande, nombre, "Edificio residencial", motivo (se omite si está vacío), chip de estado y porcentaje, barra, pie "Día N de 7 · cumplido hoy / pendiente hoy" y campana con la hora | `Drawer` del DS; se despliega con un toque en el título o arrastrando, y con reducir movimiento cambia sin deslizarse. Botón: `DsButton` deshabilitado con ícono Lucide `plus`. Tarjeta: `DsCard` de `ds_ui` (`Card` del DS, `outlined`, tono `success` si está cumplido hoy; desde 2026-12-23): el nombre es su título y "Edificio residencial" su descripción, y el motivo va como contenido, con el rol Cuerpo. Chip: `DsBadge` de `ds_ui` (`Badge` del DS) con ícono Lucide `building`. Casilla: `Checkbox` del DS. Barra: `Meter` del DS. Si el hábito está cumplido hoy, el borde de la tarjeta pasa a `success.default`. Ver `sources/screenshots/Home - drawer plegado@2x.png` y `Home - drawer desplegado@2x.png` y `docs/specs/2026-12-22-habit-detail/` |
 | Título del mapa | Nombre de la ciudad y la fecha actual | Arriba a la izquierda, sobre tarjeta `surface.overlay` para asegurar contraste (componente y opacidad: ver "Fuera del DS"); nombre 24/700, fecha 14/400 `text.muted` |
 | Panel de pruebas | Solo en desarrollo | Sin estilo de producto (componentes por defecto del tema) |
 
