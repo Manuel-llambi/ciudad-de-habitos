@@ -1,6 +1,6 @@
 # Progreso
 
-**Última actualización:** 2026-12-21
+**Última actualización:** 2026-12-23
 
 ## Estado actual
 
@@ -30,6 +30,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-21: cambio de spec de building-stages: el camión entra por el borde del mapa más cercano a 3 tiles/s y vuelve marcha atrás, con vista de atrás nueva y polvo que lo sigue (`decisions.md` 2026-12-21; T31–T37). T28, T29 y T31–T37 hechas por TDD; T30 verificada en el A55. Feature completa.
 - 2026-12-22: tipografía de la app desde los tokens del DS (rama `refactor/ds-typography`, sin spec por pedido del usuario): `AppTextStyles` y el `TextTheme` usan `DsFontFamily`, `DsFontSize`, `DsLineHeight` y `DsFontWeight`. El `TextTheme` pasa a los roles del DS: `titleMedium` 17/800 → 18/24/700, `bodyMedium` 14/600 → 14/20/400, `labelLarge` 15/800 → 16/24/700. Verificada en el A55.
 - 2026-12-22: se sacan los `Material` transparentes de `PlotCard` y `ToastHost` (rama `refactor/remove-transparent-material`): los widgets del DS ya fijan su estilo de texto (PR #46 del DS). Verificada en el A55.
+- 2026-12-22: la ventana inferior del formulario de hábito pasa a `DsDrawer` de `ds_ui` (rama `feat/ds-drawer-habit-form`); se borran la superficie y el grab handle hechos a mano. El pin del DS pasa de `d880359` (ds v1.0.0) a `aa7094a` (`main` del DS, con `DsDrawer`) (`decisions.md`, 2026-12-22). 762 tests, `flutter analyze` sin problemas. Verificada en el A55 (sin grab handle, bordes y campos bien, teclado y creación del hábito funcionan).
 
 ## Decisiones tácticas
 
@@ -56,6 +57,8 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - Cambio de horario a medianoche: no verificado en un dispositivo (ver Outcome de T1).
 - Cambio de spec pedido en T30 de building-stages: cuando falla el guardado, no mostrar polvo (hoy 7.4 pide avance y corrección). Va con su propio brainstorming.
 - `ds_ui` y `ds_tokens` se consumen por ruta (`../Prueba-DS-AI/packages/...`): usan lo que haya en disco. Pasar a dependencia git con `ref` (verificar que pub resuelva la dependencia por ruta de `ds_ui` a `ds_tokens`).
+
+- Grab handle del formulario: pendiente de una decisión del DS; cuando `DsDrawer` lo tenga, mover el pin y conectarlo.
 
 - `AppTextStyles` sin `==`: un tema nuevo con valores iguales dispara la transición de `AnimatedTheme` (ver Decision log de T7 de habit-checkbox).
 - Hacer push de la rama `feat/habit-checkbox-t7-t8` y abrir el PR a `main`.
