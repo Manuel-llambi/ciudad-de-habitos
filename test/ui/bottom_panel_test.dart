@@ -2,9 +2,13 @@ import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
+import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/bottom_panel.dart';
+import 'package:ciudad_de_habitos/ui/habit_card.dart';
+import 'package:ciudad_de_habitos/ui/habit_drawer.dart';
+import 'package:ciudad_de_habitos/ui/habit_drawer_provider.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:ciudad_de_habitos/ui/plot_card.dart';
 import 'package:ds_tokens/ds_tokens.dart';
@@ -16,6 +20,22 @@ import '../game/habit/fake_habit_repository.dart';
 import 'test_text_theme.dart';
 
 const _welcome = 'Elegí una parcela para construir tu hábito';
+
+/// A fixed clock: the drawer reads today through the habit detail.
+final _clock = clockProvider.overrideWithValue(
+  () => DateTime(2020, 12, 15, 10),
+);
+
+/// The drawer shows once, folded: title and count, no card and no button.
+void expectCollapsedDrawer() {
+  expect(find.byType(HabitDrawer), findsOneWidget);
+  Finder inDrawer(Finder f) =>
+      find.descendant(of: find.byType(HabitDrawer), matching: f);
+  expect(inDrawer(find.text('Ver mis edificios')), findsOneWidget);
+  expect(inDrawer(find.text('1 edificio')), findsOneWidget);
+  expect(find.byType(HabitCard), findsNothing);
+  expect(find.text('Construir nuevo hábito'), findsNothing);
+}
 
 /// Mounts [BottomPanel] bound to [container] where `CityApp` puts it:
 /// aligned at the bottom with no Scaffold or Material above it.
@@ -78,50 +98,104 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('8.2 / 6.8: with a saved habit nothing shows', (tester) async {
+  testWidgets('1.2 / 1.5: with a saved habit the collapsed drawer shows', (
+    tester,
+  ) async {
     final habit = Habit.create(
       name: 'Leer',
       reminder: ReminderTime(21, 0),
       plot: const Plot(12, 3),
       seed: 1,
     );
+    // Container A leaves the drawer expanded without being mounted.
+    final a = ProviderContainer.test(
+      overrides: [initialHabitProvider.overrideWithValue(habit), _clock],
+    );
+    a.read(habitDrawerProvider.notifier).expand();
+    expect(a.read(habitDrawerProvider), isTrue);
+
+    // Container B is a fresh start of the app with the same habit.
     final container = ProviderContainer.test(
-      overrides: [initialHabitProvider.overrideWithValue(habit)],
+      overrides: [initialHabitProvider.overrideWithValue(habit), _clock],
     );
     await pumpPanel(tester, container);
 
     expect(find.byType(PlotCard), findsNothing);
     expect(find.byType(HabitFormSheet), findsNothing);
     expect(find.text(_welcome), findsNothing);
+    expect(container.read(habitDrawerProvider), isFalse);
+    expectCollapsedDrawer();
+    expect(tester.takeException(), isNull);
+
+    // BottomPanel adds no margin below the drawer.
+    final screen =
+        Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(tester.getRect(find.byType(HabitDrawer)).bottom, screen.bottom);
   });
 
-  testWidgets('6.5 / 6.8: creating the habit removes the form', (tester) async {
-    final fake = FakeHabitRepository();
-    final container = ProviderContainer.test(
-      overrides: [
-        habitRepositoryProvider.overrideWithValue(fake),
-        habitSeedProvider.overrideWithValue(() => 42),
-      ],
-    );
-    container.read(plotSelectionProvider.notifier)
-      ..select(const Plot(4, 7))
-      ..confirm();
-    await pumpPanel(tester, container);
-    expect(find.byType(HabitFormSheet), findsOneWidget);
+  testWidgets(
+    '1.3: creating the habit swaps the form for the collapsed drawer',
+    (tester) async {
+      final fake = FakeHabitRepository();
+      final container = ProviderContainer.test(
+        overrides: [
+          habitRepositoryProvider.overrideWithValue(fake),
+          habitSeedProvider.overrideWithValue(() => 42),
+          _clock,
+        ],
+      );
+      container.read(plotSelectionProvider.notifier)
+        ..select(const Plot(4, 7))
+        ..confirm();
+      await pumpPanel(tester, container);
+      expect(find.byType(HabitFormSheet), findsOneWidget);
 
-    await container
-        .read(habitStoreProvider.notifier)
-        .create(
-          name: 'Leer',
-          purpose: '',
-          reminder: ReminderTime(21, 0),
-          plot: const Plot(4, 7),
-        );
-    await tester.pump();
+      await container
+          .read(habitStoreProvider.notifier)
+          .create(
+            name: 'Leer',
+            purpose: '',
+            reminder: ReminderTime(21, 0),
+            plot: const Plot(4, 7),
+          );
+      await tester.pump();
 
-    expect(find.byType(HabitFormSheet), findsNothing);
-    expect(find.byType(PlotCard), findsNothing);
-    expect(find.text(_welcome), findsNothing);
+      expect(find.byType(HabitFormSheet), findsNothing);
+      expect(find.byType(PlotCard), findsNothing);
+      expect(find.text(_welcome), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ColoredBox && w.color == DsColors.light.bgBackdrop,
+        ),
+        findsNothing,
+      );
+      expectCollapsedDrawer();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  group('habit drawer', () {
+    testWidgets('1.1: no habit shows no drawer, the same as before', (
+      tester,
+    ) async {
+      final container = ProviderContainer.test();
+      await pumpPanel(tester, container);
+      expect(find.byType(HabitDrawer), findsNothing);
+      expect(find.text('Ver mis edificios'), findsNothing);
+      expect(find.byType(PlotCard), findsOneWidget);
+
+      container.read(plotSelectionProvider.notifier).select(const Plot(4, 7));
+      await tester.pump();
+      expect(find.byType(HabitDrawer), findsNothing);
+      expect(find.text('Ver mis edificios'), findsNothing);
+      expect(find.byType(PlotCard), findsOneWidget);
+
+      container.read(plotSelectionProvider.notifier).confirm();
+      await tester.pump();
+      expect(find.byType(HabitDrawer), findsNothing);
+      expect(find.text('Ver mis edificios'), findsNothing);
+      expect(find.byType(HabitFormSheet), findsOneWidget);
+    });
   });
 
   group('style', () {
@@ -182,7 +256,7 @@ void main() {
         seed: 1,
       );
       final container = ProviderContainer.test(
-        overrides: [initialHabitProvider.overrideWithValue(habit)],
+        overrides: [initialHabitProvider.overrideWithValue(habit), _clock],
       );
       await pumpPanel(tester, container);
 

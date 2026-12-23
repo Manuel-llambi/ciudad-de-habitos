@@ -145,9 +145,9 @@ Future<void> toggleTodayOrToast(WidgetRef ref);
 
 - **Comportamiento:** es el mismo código de `_toggle`, sin cambios de comportamiento. `BuildingBadgeLayer` pasa a llamarla y sus tests actuales tienen que seguir pasando sin tocarlos.
 
-### `HabitDrawer` (R1: 1.1–1.3; R2; R3; R6: 6.1, 6.3) — bloqueado por `ds_ui`
+### `HabitDrawer` (R1: 1.1–1.3; R2; R3; R6: 6.1, 6.3)
 
-- **Responsabilidad:** el cajón. Plegado muestra el grab handle y la fila del título ("Ver mis edificios" y el conteo). Desplegado agrega el botón "Construir nuevo hábito" deshabilitado y la `HabitCard`.
+- **Responsabilidad:** el cajón. Plegado muestra el grab handle y la fila del título ("Ver mis edificios" y el conteo). Desplegado agrega el botón "Construir nuevo hábito" deshabilitado y la `HabitCard`. La superficie es `DsDrawer` de `ds_ui`; el toque, el arrastre y la animación son de la app (decisión del 2026-12-23, ver "Gesto y movimiento del cajón").
 - **Interfaz:**
 
 ```dart
@@ -158,12 +158,23 @@ class HabitDrawer extends ConsumerWidget {
 ```
 
 - **Comportamiento:**
+  - Desplegado o plegado sale de `habitDrawerProvider`. `DsDrawer` no tiene estado propio: desplegado recibe el contenido (botón y tarjeta) como `child`; plegado, ninguno.
   - Tocar la fila del título llama a `toggle()` (2.1, 2.3). Arrastrar hacia arriba llama a `expand()` (2.2) y hacia abajo a `collapse()` (2.4).
   - El alto es el de su contenido (2.5).
-  - Al desplegar y plegar se desliza con la duración del `Drawer` del DS, o con `Duration.zero` si `reduceMotionProvider` está encendido (2.6, 2.7).
+  - Al desplegar y plegar el cambio de alto se anima con `DsDuration.d300` (`duration.300` del DS) al desplegar y al plegar; curva `Curves.easeOut` al desplegar y `Curves.easeIn` al plegar (`docs/design/motion.md` del DS, DR4 y DR5). El DS no tiene tokens de curva (`motion.md`, OQ1): si el DS los define, reemplazan a estas curvas de Flutter; con `Duration.zero` si `reduceMotionProvider` está encendido (2.6, 2.7).
   - El botón es `DsButton` con `onPressed: null` (3.1–3.3).
   - El conteo es 1 cuando hay detalle. El cajón no se muestra sin hábito: eso lo decide `BottomPanel`.
-- **Depende de:** cajón de `ds_ui` (falta), `DsButton`, `HabitCard`, textos del detalle.
+- **Depende de:** `DsDrawer`, `DsButton`, `HabitCard`, textos del detalle, `DsDuration` de `ds_tokens`.
+
+### Gesto y movimiento del cajón (R2: 2.1–2.4, 2.6, 2.7; R6: 6.1, 6.3) — de la app
+
+Decisión del usuario (2026-12-23, `context/decisions.md`): el toque, el arrastre y la animación del cajón son de la app, no de `DsDrawer`. Coincide con el DS: el encabezado del cajón no tiene comportamiento y, si una pantalla lo despliega tocando el título, ese toque y su accesibilidad son de la app (ADR 0024 del DS, regla 12), y `DsDrawer` es solo la superficie (`packages/ui_dart/README.md` del DS). Un envoltorio de gesto o de animación alrededor de `DsDrawer` no es un componente hecho a mano: la regla "`lib/ui/` no arma a mano un componente que falta" sigue valiendo (no se dibuja superficie, borde, grab handle ni encabezado propio).
+
+- **Toque de la fila del título (2.1, 2.3, 6.1, 6.3).** `HabitDrawer` pone encima de la parte de arriba del `DsDrawer` (en un `Stack`) una banda táctil transparente: todo el ancho del cajón, desde su borde de arriba hasta el borde de abajo de la fila del encabezado, que incluye el grab handle, el título y el conteo. El borde de abajo de la banda se toma del layout real (por ejemplo, el `RenderBox` del título con una `GlobalKey`; la fila del encabezado centra el conteo con el título), nunca de un número calculado. La banda es un `Semantics(button: true, expanded: …, label: drawerTitleSemantics(1))` con un `GestureDetector(onTap: toggle)`; el título y el conteo se le pasan a `DsDrawer` dentro de `ExcludeSemantics`, así el lector lee una sola vez la fila. La banda mide al menos `DsSize.s44` de alto por cómo es el cajón (padding, grab handle y título); si midiera menos, se agranda hasta `DsSize.s44` sin tapar el contenido. El contenido desplegado (botón y tarjeta) queda fuera de la banda: tocarlo no pliega el cajón (3.2, 5.3). **Aprobado por el usuario (2026-12-23).**
+- **Arrastre (2.2, 2.4).** Un `GestureDetector` con `onVerticalDragUpdate` y `onVerticalDragEnd` envuelve todo el `DsDrawer`. Suma el desplazamiento vertical del gesto y, al soltar, el signo decide: hacia arriba `expand()`, hacia abajo `collapse()` (nunca `toggle()`). No hay umbral propio: alcanza con el umbral de arrastre de Flutter, que ya separa un arrastre de un toque. El cajón no sigue al dedo durante el gesto; al soltar, anima al estado pedido. Un arrastre vertical no compite con los toques del contenido ni de la banda, porque Flutter le da el toque al reconocedor de toque si el dedo no se mueve. El arrastre se acepta desde cualquier parte del cajón, también desde el botón y la tarjeta (**aprobado por el usuario, 2026-12-23**). Riesgo a futuro: si el contenido del cajón llega a desplazarse (scroll), el arrastre compite con el desplazamiento y hay que revisarlo.
+  - **Por qué no `DraggableScrollableSheet`:** mide fracciones de la pantalla (`minChildSize`/`maxChildSize`), y el cajón tiene que medir lo que ocupa su contenido (2.5); además lleva un estado de tamaño propio que habría que sincronizar con `habitDrawerProvider`, y ocupa todo el alto de su padre, lo que arriesga los toques del mapa por encima del cajón (2.8). El `GestureDetector` es lo más simple que cumple los criterios.
+- **Animación (2.6, 2.7).** El cambio de alto del cajón se anima con un `AnimatedSize` alrededor del `DsDrawer`, con el hijo alineado arriba (`Alignment.topCenter`): como el cajón está pegado al borde de abajo, el `AnimatedSize` crece hacia arriba, su borde de arriba (y la fila del título) sube deslizándose y el contenido aparece desde abajo (Decision log de T21). La duración es `DsDuration.d300` y la curva `easeOut` al desplegar y `easeIn` al plegar; con "reducir movimiento" no se monta el `AnimatedSize` y el cambio se hace en el mismo frame (un `AnimatedSize` con `Duration.zero` hace fallar una aserción de Flutter; Decision log de T21).
+  - **Resuelto (2026-12-23, aprobado por el usuario):** `DsDuration.d300` (`duration.300` del DS) al desplegar y al plegar; curva `Curves.easeOut` al desplegar y `Curves.easeIn` al plegar (`docs/design/motion.md` del DS, DR4 y DR5). El DS no tiene tokens de curva (`motion.md`, OQ1): si el DS los define, reemplazan a estas curvas de Flutter. `AnimatedSize` tiene una sola curva: `HabitDrawer` le pasa `easeOut` cuando el estado nuevo es desplegado y `easeIn` cuando es plegado. Anotado en `context/design-system.md` y `context/decisions.md`.
 
 ### `HabitCard` (R4; R5: 5.1–5.5; R6: 6.2, 6.3) — bloqueado por `ds_ui`
 
@@ -206,7 +217,7 @@ class HabitCard extends StatelessWidget {
   - Completado (día 7).
   - Error al guardar: el aviso que ya existe.
   - No hay estado de carga, porque el hábito se carga antes de `runApp`.
-- **Componentes usados:** `Drawer`, `Button`, `Checkbox` y `Meter` del DS, más una tarjeta y un chip que el DS todavía no define. Todos se conectan desde `ds_ui`; `lib/ui/` solo los combina. Ver `context/design-system.md` (Detalle del hábito, Adopción de ds_ui).
+- **Componentes usados:** `Drawer`, `Button`, `Checkbox` y `Meter` del DS, más una tarjeta y un chip que el DS todavía no define. Todos se conectan desde `ds_ui`; `lib/ui/` solo los combina. El toque, el arrastre y la animación del cajón son de la app (ver "Gesto y movimiento del cajón"). Ver `context/design-system.md` (Detalle del hábito, Adopción de ds_ui).
 - **Textos de interfaz:**
   - De las pantallas y del pedido del usuario: "Ver mis edificios", "1 edificio" / "{n} edificios", "Construir nuevo hábito", "Edificio residencial", "Día {n} de 7 · cumplido hoy / pendiente hoy".
   - Del spec §5.7: los nombres de los estados.
@@ -228,7 +239,7 @@ class HabitCard extends StatelessWidget {
 
 | Pieza | En el DS | En `ds_ui` | Usa |
 |---|---|---|---|
-| Cajón | `Drawer` | falta | `HabitDrawer` |
+| Cajón | `Drawer` | `DsDrawer` (solo la superficie; gesto y movimiento de la app) | `HabitDrawer` |
 | Casilla grande | `Checkbox` | falta | `HabitCard` |
 | Barra de progreso | `Meter` | falta | `HabitCard` |
 | Tarjeta con borde de estado | no existe | falta | `HabitCard` |
@@ -279,7 +290,7 @@ No hay persistencia nueva. `HabitDetail` se calcula; el hábito guardado no camb
   - `toggleTodayOrToast`: aviso con guardado fallido, nada con `HabitAlreadyCompletedException`. Los tests de `BuildingBadgeLayer` siguen pasando.
 - **Widgets (con las piezas de `ds_ui`):**
   - `HabitCard`: cada dato, borde, motivo vacío, deshabilitada, semántica y zona táctil.
-  - `HabitDrawer`: plegado y desplegado, toque, arrastre, reducir movimiento, botón deshabilitado y semántica.
+  - `HabitDrawer`: plegado y desplegado, toque de la banda del título, arrastre, animación y reducir movimiento, botón deshabilitado y semántica.
   - `BottomPanel`: sin hábito, después de crearlo y con hábito.
   - Mapa tocable fuera del cajón.
 - **Casos borde:** medianoche con la tarjeta visible; tildar desde la tarjeta y ver el badge tildado (y al revés); guardado que falla.
@@ -292,4 +303,6 @@ No hay persistencia nueva. `HabitDetail` se calcula; el hábito guardado no camb
 - **Decisión:** el estado plegado o desplegado en un provider en memoria, no en el widget ni guardado. — **Justificación:** se prueba sin widgets y permite que otras partes lo lean; no guardarlo cumple 1.5. — **Alternativa considerada:** `StatefulWidget`; obliga a probar la lógica montando el cajón, que hoy no se puede (falta `ds_ui`).
 - **Decisión:** extraer `toggleTodayOrToast` de `BuildingBadgeLayer`. — **Justificación:** la tarjeta tiene que hacer lo mismo que el badge, error incluido; copiarlo arriesga que se separen. — **Alternativa considerada:** duplicar el método privado.
 - **Decisión:** el porcentaje se muestra pegado, "57%", como en la pantalla. — **Justificación:** sigue `Home - drawer desplegado@2x.png`. — **Alternativa considerada:** "57 %" con espacio (norma del español); se puede cambiar en `percentLabel` sin tocar nada más.
+- **Decisión:** el toque, el arrastre y la animación del cajón son de la app, alrededor de `DsDrawer` (2026-12-23). — **Justificación:** el DS los deja fuera a propósito (ADR 0024 del DS, regla 12: el encabezado no tiene comportamiento; `DsDrawer` es solo la superficie). — **Alternativa considerada:** pedirlos al DS; el DS lo pospone hasta que más de una pantalla lo necesite.
+- **Decisión:** arrastre con `GestureDetector` y animación con `AnimatedSize`, no `DraggableScrollableSheet`. — **Justificación:** el cajón mide su contenido (2.5) y su estado vive en `habitDrawerProvider`; la hoja arrastrable mide fracciones de pantalla y lleva su propio estado. — **Alternativa considerada:** `DraggableScrollableSheet`, que además sigue al dedo; se descarta por 2.5 y 2.8.
 - **Decisión:** partir la feature; la interfaz espera a `ds_ui`. — **Justificación:** regla del usuario: los componentes salen de `ds_ui`, nunca hechos a mano en `lib/ui/`. — **Alternativa considerada:** piezas provisorias a mano; ya hubo que tirar la casilla del badge por eso.

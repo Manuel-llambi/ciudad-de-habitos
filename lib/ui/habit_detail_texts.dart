@@ -16,6 +16,9 @@ String buildingCountLabel(int count) =>
 String drawerTitleSemantics(int count) =>
     '$drawerTitle, ${buildingCountLabel(count)}';
 
+/// Label of the disabled button that will build a new habit.
+const buildNewHabitLabel = 'Construir nuevo hábito';
+
 /// Building type shown under the habit name in the card.
 const buildingTypeLabel = 'Edificio residencial';
 
