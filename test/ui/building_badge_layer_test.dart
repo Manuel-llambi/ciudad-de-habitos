@@ -7,6 +7,7 @@ import 'package:ciudad_de_habitos/domain/habit_exceptions.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/camera/camera_view_provider.dart';
+import 'package:ciudad_de_habitos/game/habit/habit_detail.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
 import 'package:ciudad_de_habitos/game/iso/camera_math.dart';
@@ -332,6 +333,67 @@ void main() {
       expect(container.read(toastProvider), isNull);
       expect(container.read(habitStoreProvider), same(h));
       expect(repo.saveCount, 0);
+    });
+  });
+
+  group('detail source', () {
+    // The published detail contradicts, on purpose, what the stored habit
+    // would give, so the test shows which one the badge reads.
+    Habit otherHabit(Set<CalendarDate> dates) => Habit.restore(
+      name: 'Otro hábito',
+      purpose: '',
+      reminder: ReminderTime(21, 0),
+      plot: const Plot(6, 7),
+      seed: 1,
+      completedDates: dates,
+    );
+
+    Future<void> pumpWithDetail(
+      WidgetTester tester, {
+      required Habit stored,
+      required Habit detailOf,
+    }) async {
+      now = DateTime(2020, 12, 15, 10);
+      repo = FakeHabitRepository();
+      container = ProviderContainer.test(
+        overrides: [
+          habitRepositoryProvider.overrideWithValue(repo),
+          initialHabitProvider.overrideWithValue(stored),
+          clockProvider.overrideWithValue(() => now),
+          habitDetailProvider.overrideWithValue(
+            HabitDetail.of(detailOf, const CalendarDate(2020, 12, 15)),
+          ),
+        ],
+      );
+      await pumpLayer(tester, container);
+    }
+
+    testWidgets('5.4: a finished detail shows checked and disabled', (
+      tester,
+    ) async {
+      await pumpWithDetail(
+        tester,
+        stored: habitWith({}),
+        detailOf: otherHabit(december(1, 7)),
+      );
+
+      expect(badge(tester).checked, isTrue);
+      expect(badge(tester).onToggle, isNull);
+      expect(badge(tester).name, 'Leer 20 minutos');
+    });
+
+    testWidgets('5.4: an empty detail shows unchecked and enabled', (
+      tester,
+    ) async {
+      await pumpWithDetail(
+        tester,
+        stored: habitWith(december(1, 7)),
+        detailOf: otherHabit({}),
+      );
+
+      expect(badge(tester).checked, isFalse);
+      expect(badge(tester).onToggle, isNotNull);
+      expect(badge(tester).name, 'Leer 20 minutos');
     });
   });
 

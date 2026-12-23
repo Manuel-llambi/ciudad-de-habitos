@@ -1,6 +1,8 @@
 import 'package:ds_ui/ds_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'habit_detail_texts.dart';
+
 /// Badge that floats below the habit's plot: the done checkbox and the habit
 /// name ("Badge del edificio" in context/design-system.md), with no stage
 /// badge. Presentational: what it shows depends only on its fields.
@@ -38,7 +40,7 @@ class BuildingBadge extends StatelessWidget {
         // The chip merges its label into the checkbox node; the screen reader
         // hears the app's label, the eye reads the name.
         child: Semantics(
-          label: 'Cumplir «$name» hoy',
+          label: checkTodayLabel(name),
           excludeSemantics: true,
           child: Text(
             name,
