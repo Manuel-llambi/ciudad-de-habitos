@@ -240,7 +240,7 @@ class HabitCard extends StatelessWidget {
 | Pieza | En el DS | En `ds_ui` | Usa |
 |---|---|---|---|
 | Cajón | `Drawer` | `DsDrawer` (solo la superficie; gesto y movimiento de la app) | `HabitDrawer` |
-| Casilla grande | `Checkbox` | falta | `HabitCard` |
+| Casilla grande | `Checkbox` | `DsCheckbox` (`size` `lg`; sin parte de etiqueta: la pone la app) | `HabitCard` |
 | Barra de progreso | `Meter` | falta | `HabitCard` |
 | Tarjeta con borde de estado | no existe | falta | `HabitCard` |
 | Chip de estado con ícono | no existe | falta | `HabitCard` |
