@@ -1,0 +1,185 @@
+import 'package:ds_tokens/ds_tokens.dart';
+import 'package:ds_ui/ds_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../game/habit/habit_detail.dart';
+import '../game/motion/reduce_motion_provider.dart';
+import 'app_text_styles.dart';
+import 'ds_theme.dart';
+import 'habit_detail_texts.dart';
+import 'habit_drawer_provider.dart';
+
+/// The "Ver mis edificios" drawer, shown at the bottom once the habit exists.
+///
+/// The drawer is the DS [DsDrawer] from the bottom, with its grab handle
+/// (`showGrabber`), the title as `Drawer.Title` and the building count as
+/// its `trailing`, on the right of the title. The DS draws the surface,
+/// border, radius, shadow, padding, grab handle, title and separations.
+///
+/// Expanded or collapsed comes from [habitDrawerProvider]. [DsDrawer] is only
+/// a surface, with no state of its own: expanded, the drawer gets its content
+/// (the disabled "Construir nuevo hábito" button); collapsed, it gets none.
+///
+/// The tap on the title row is the app's (DS ADR 0024, rule 12): a
+/// transparent band laid over the top of the drawer, from its top edge to
+/// the bottom of the header row (grab handle, title and count), measured from
+/// the real layout. The band is the row's only screen reader node: a button
+/// with its expanded state and "Ver mis edificios, 1 edificio" as label; the
+/// title and the count are excluded from semantics. The content stays below
+/// the band, so tapping it never collapses the drawer.
+///
+/// The drag is the app's too: a vertical drag from anywhere on the drawer,
+/// the content included, asks for the state its direction points to when the
+/// finger lifts: up expands, down collapses, never a toggle. No threshold of
+/// its own: Flutter's drag slop already tells a drag from a tap. The drawer
+/// does not follow the finger. If the content ever scrolls, this drag
+/// competes with the scroll and has to be revisited.
+///
+/// The motion is the app's: an [AnimatedSize] around the drawer animates its
+/// height. The drawer sits on the bottom edge, so as it grows or shrinks its
+/// top edge and the title row slide; the child is aligned to the top, so the
+/// content is revealed from below. [motionDuration] is DS `duration.300`;
+/// the curve is [expandCurve] to expand and [collapseCurve] to collapse (DS
+/// motion DR5: ease out to enter, ease in to leave). The DS authors no easing
+/// tokens yet (motion OQ1): if it does, they replace these Flutter curves.
+/// With reduce motion ([reduceMotionProvider]) there is no [AnimatedSize]:
+/// the change takes one frame.
+///
+/// Nothing is drawn without the habit detail: `BottomPanel` decides when the
+/// drawer shows, but this widget reads a provider that can be null.
+class HabitDrawer extends ConsumerStatefulWidget {
+  const HabitDrawer({super.key});
+
+  /// Duration of the expand and collapse: DS `duration.300`.
+  static const Duration motionDuration = DsDuration.d300;
+
+  /// Curve while expanding: ease out, as an element entering (DS DR5).
+  static const Curve expandCurve = Curves.easeOut;
+
+  /// Curve while collapsing: ease in, as an element leaving (DS DR5).
+  static const Curve collapseCurve = Curves.easeIn;
+
+  @override
+  ConsumerState<HabitDrawer> createState() => _HabitDrawerState();
+}
+
+class _HabitDrawerState extends ConsumerState<HabitDrawer> {
+  final GlobalKey _stackKey = GlobalKey();
+  final GlobalKey _titleKey = GlobalKey();
+
+  /// Height of the title band, from the top of the drawer to the bottom of
+  /// the header row; null until the first layout is measured.
+  double? _bandHeight;
+
+  /// Vertical distance of the current drag; negative is up.
+  double _dragDistance = 0;
+
+  void _toggle() => ref.read(habitDrawerProvider.notifier).toggle();
+
+  void _endDrag(DragEndDetails _) {
+    final drawer = ref.read(habitDrawerProvider.notifier);
+    if (_dragDistance < 0) drawer.expand();
+    if (_dragDistance > 0) drawer.collapse();
+    _dragDistance = 0;
+  }
+
+  /// Measures the bottom of the title in the drawer after layout. The header
+  /// row centres the count on the title, so its bottom is the title's.
+  void _measureBand(Duration _) {
+    if (!mounted) return;
+    final stack = _stackKey.currentContext?.findRenderObject();
+    final title = _titleKey.currentContext?.findRenderObject();
+    if (stack is! RenderBox || title is! RenderBox) return;
+    if (!stack.hasSize || !title.hasSize) return;
+    final bottom = title
+        .localToGlobal(Offset(0, title.size.height), ancestor: stack)
+        .dy;
+    // Never a target under 44 (DS size.44), whatever the layout gives.
+    final height = bottom < DsSize.s44 ? DsSize.s44 : bottom;
+    if (height != _bandHeight) setState(() => _bandHeight = height);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = ref.watch(habitDetailProvider);
+    if (detail == null) return const SizedBox.shrink();
+    final expanded = ref.watch(habitDrawerProvider);
+    final reduceMotion = ref.watch(reduceMotionProvider);
+    WidgetsBinding.instance.addPostFrameCallback(_measureBand);
+
+    final drawer = DsDrawer(
+      showGrabber: true,
+      // The band reads the row once: the title and the count are excluded.
+      title: ExcludeSemantics(
+        child: KeyedSubtree(key: _titleKey, child: const Text(drawerTitle)),
+      ),
+      // The DS gives `trailing` no text style: the count takes the style of
+      // `Drawer.Description` (Body role, 14/20/400, text.muted).
+      trailing: ExcludeSemantics(
+        child: Text(
+          buildingCountLabel(1),
+          style: AppTextStyles.of(context).body
+              .copyWith(color: context.ds.textMuted),
+        ),
+      ),
+      // The drawer stretches its content across the surface. The button is
+      // disabled (onPressed: null): the MVP has a single habit.
+      child: expanded
+          ? DsButton(
+              onPressed: null,
+              variant: DsButtonVariant.primary,
+              size: DsButtonSize.lg,
+              icon: const Icon(LucideIcons.plus),
+              child: const Text(buildNewHabitLabel),
+            )
+          : null,
+    );
+
+    final band = _bandHeight;
+    final surface = Stack(
+      key: _stackKey,
+      children: [
+        drawer,
+        if (band != null)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: band,
+            child: Semantics(
+              container: true,
+              button: true,
+              expanded: expanded,
+              label: drawerTitleSemantics(1),
+              onTap: _toggle,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTap: _toggle,
+              ),
+            ),
+          ),
+      ],
+    );
+
+    final drawerWithDrag = GestureDetector(
+      onVerticalDragStart: (_) => _dragDistance = 0,
+      onVerticalDragUpdate: (details) =>
+          _dragDistance += details.primaryDelta ?? 0,
+      onVerticalDragEnd: _endDrag,
+      child: surface,
+    );
+    // Reduce motion: no AnimatedSize, so the size changes in the same frame.
+    // An AnimatedSize with Duration.zero is not an option: its animation
+    // completes inside its own layout and Flutter asserts.
+    if (reduceMotion) return drawerWithDrag;
+    return AnimatedSize(
+      duration: HabitDrawer.motionDuration,
+      curve: expanded ? HabitDrawer.expandCurve : HabitDrawer.collapseCurve,
+      alignment: Alignment.topCenter,
+      child: drawerWithDrag,
+    );
+  }
+}
