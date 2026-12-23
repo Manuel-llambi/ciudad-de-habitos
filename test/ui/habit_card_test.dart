@@ -40,7 +40,11 @@ HabitDetail _detail({
 
 /// Mounts [HabitCard] alone at the bottom of a 390×844 screen, with the
 /// app theme and no ProviderScope: the card reads no provider.
-Future<void> pumpCard(WidgetTester tester, HabitDetail detail) async {
+Future<void> pumpCard(
+  WidgetTester tester,
+  HabitDetail detail, {
+  VoidCallback? onToggle,
+}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -52,7 +56,7 @@ Future<void> pumpCard(WidgetTester tester, HabitDetail detail) async {
         alignment: Alignment.bottomCenter,
         child: Padding(
           padding: const EdgeInsets.all(DsSpacing.s16),
-          child: HabitCard(detail: detail, onToggle: null),
+          child: HabitCard(detail: detail, onToggle: onToggle),
         ),
       ),
     ),
@@ -70,6 +74,23 @@ BoxDecoration _surface(WidgetTester tester) =>
 DsCard _dsCard(WidgetTester tester) => tester.widget<DsCard>(
   find.descendant(of: _card, matching: find.byType(DsCard)),
 );
+
+/// The DS checkbox of the card, found by type, not by its label.
+Finder get _checkbox =>
+    find.descendant(of: _card, matching: find.byType(DsCheckbox));
+
+/// The DS box: the control the finger and the screen reader reach.
+Finder get _box =>
+    find.descendant(of: _checkbox, matching: find.byKey(DsCheckbox.boxKey));
+
+DsCheckbox _checkboxWidget(WidgetTester tester) =>
+    tester.widget<DsCheckbox>(_checkbox);
+
+/// Nodes the screen reader sees (not merged into a parent) whose merged data
+/// passes [test].
+SemanticsFinder _visible(bool Function(SemanticsData data) test) => find
+    .semantics
+    .byPredicate((n) => !n.isMergedIntoParent && test(n.getSemanticsData()));
 
 void main() {
   group('header and purpose', () {
@@ -230,6 +251,193 @@ void main() {
       );
 
       expect(_dsCard(tester).tone, DsCardTone.success);
+    });
+  });
+
+  group('checkbox', () {
+    const label = 'Cumplir «Leer 20 minutos» hoy';
+
+    testWidgets('value: one DS checkbox that follows detail.checked', (
+      tester,
+    ) async {
+      final cases = <(HabitDetail, bool)>[
+        (_detail(completed: 3, includeToday: true), true),
+        (_detail(completed: 3), false),
+        (_detail(), false),
+        (_detail(completed: Habit.goalDays), true),
+      ];
+      for (final (detail, value) in cases) {
+        await pumpCard(tester, detail);
+
+        expect(_checkbox, findsOneWidget);
+        expect(_checkboxWidget(tester).value, value);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the checkbox is the large DS size', (tester) async {
+      await pumpCard(tester, _detail());
+
+      expect(_checkboxWidget(tester).size, DsCheckboxSize.lg);
+      expect(_checkboxWidget(tester).indeterminate, isFalse);
+      expect(tester.getSize(_box), const Size(DsSize.s44, DsSize.s44));
+    });
+
+    testWidgets('location: inside the header, left of the name, same row', (
+      tester,
+    ) async {
+      await pumpCard(tester, _detail());
+
+      expect(
+        find.descendant(of: _header, matching: find.byType(DsCheckbox)),
+        findsOneWidget,
+      );
+      expect(_header, findsOneWidget);
+      for (final text in ['Leer 20 minutos', 'Edificio residencial']) {
+        expect(
+          find.descendant(of: _header, matching: find.text(text)),
+          findsOneWidget,
+        );
+      }
+      final box = tester.getRect(_checkbox);
+      final header = tester.getRect(_header);
+      final name = tester.getRect(find.text('Leer 20 minutos'));
+      final type = tester.getRect(find.text('Edificio residencial'));
+      expect(box.top, greaterThanOrEqualTo(header.top));
+      expect(box.bottom, lessThanOrEqualTo(header.bottom));
+      expect(box.right, lessThanOrEqualTo(name.left));
+      expect(box.right, lessThanOrEqualTo(type.left));
+      expect(box.top, lessThan(name.bottom));
+      expect(box.bottom, greaterThan(name.top));
+    });
+
+    testWidgets('5.1 / 5.2: a tap calls onToggle; the card does not change', (
+      tester,
+    ) async {
+      for (final (detail, value) in [
+        (_detail(completed: 3), false),
+        (_detail(completed: 3, includeToday: true), true),
+      ]) {
+        var calls = 0;
+        await pumpCard(tester, detail, onToggle: () => calls++);
+
+        await tester.tap(_box);
+        await tester.pump();
+        expect(calls, 1);
+        await tester.tap(_box);
+        await tester.pump();
+        expect(calls, 2);
+        expect(_checkboxWidget(tester).value, value);
+      }
+    });
+
+    testWidgets('5.5: finished on another day, checked and disabled', (
+      tester,
+    ) async {
+      final detail = _detail(completed: Habit.goalDays);
+      expect(detail.checked, isTrue);
+      expect(detail.toggleEnabled, isFalse);
+
+      await pumpCard(tester, detail);
+
+      expect(_checkboxWidget(tester).value, isTrue);
+      expect(_checkboxWidget(tester).onChanged, isNull);
+      await tester.tap(_box, warnIfMissed: false);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(_checkboxWidget(tester).value, isTrue);
+    });
+
+    testWidgets('enabled depends only on onToggle', (tester) async {
+      await pumpCard(tester, _detail(completed: 3));
+      expect(_checkboxWidget(tester).onChanged, isNull);
+
+      var calls = 0;
+      await pumpCard(
+        tester,
+        _detail(completed: Habit.goalDays),
+        onToggle: () => calls++,
+      );
+      expect(_checkboxWidget(tester).onChanged, isNotNull);
+      await tester.tap(_box);
+      await tester.pump();
+      expect(calls, 1);
+    });
+
+    testWidgets('6.2: announced with the label, checked state and enabled', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      for (final (detail, checked) in [
+        (_detail(completed: 3), false),
+        (_detail(completed: 3, includeToday: true), true),
+      ]) {
+        await pumpCard(tester, detail, onToggle: () {});
+
+        expect(
+          tester.getSemantics(_box),
+          isSemantics(
+            label: label,
+            hasCheckedState: true,
+            isChecked: checked,
+            hasEnabledState: true,
+            isEnabled: true,
+            hasTapAction: true,
+          ),
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('6.2: 5.5 is announced checked and disabled, with no tap', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpCard(tester, _detail(completed: Habit.goalDays));
+
+      expect(
+        tester.getSemantics(_box),
+        isSemantics(
+          label: label,
+          hasCheckedState: true,
+          isChecked: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('6.2: one node has the label and the tap, and it reaches '
+        'onToggle', (tester) async {
+      final handle = tester.ensureSemantics();
+      var calls = 0;
+      await pumpCard(tester, _detail(completed: 3), onToggle: () => calls++);
+
+      final byTap = _visible((d) => d.hasAction(SemanticsAction.tap));
+      final byLabel = _visible((d) => d.label == label);
+      expect(byTap, findsOne);
+      expect(byLabel, findsOne);
+      final node = tester.getSemantics(_box);
+      expect(byTap.evaluate().single, same(node));
+      expect(byLabel.evaluate().single, same(node));
+
+      tester.semantics.tap(find.semantics.byLabel(label));
+      await tester.pump();
+      expect(calls, 1);
+      handle.dispose();
+    });
+
+    testWidgets('6.3: the touch target is at least 44×44', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpCard(tester, _detail(completed: 3), onToggle: () {});
+
+      final rect = tester.getSemantics(_box).rect;
+      expect(rect.width, greaterThanOrEqualTo(DsSize.s44));
+      expect(rect.height, greaterThanOrEqualTo(DsSize.s44));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      handle.dispose();
     });
   });
 }
