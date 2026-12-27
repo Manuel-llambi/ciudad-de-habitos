@@ -54,13 +54,13 @@ dependencies:
     git:
       url: https://github.com/Manuel-llambi/DS-propio.git
       path: packages/tokens_dart
-      ref: 2f7e1b0f5cd06562ef07ae336201d3d45acf5d17 # ds main, adds DsCheckbox
+      ref: 8feee551df335981a7ee09725ef67e199d85d6e3 # ds main, adds DsMeter
   # Design system Flutter widgets.
   ds_ui:
     git:
       url: https://github.com/Manuel-llambi/DS-propio.git
       path: packages/ui_dart
-      ref: 2f7e1b0f5cd06562ef07ae336201d3d45acf5d17 # ds main, adds DsCheckbox
+      ref: 8feee551df335981a7ee09725ef67e199d85d6e3 # ds main, adds DsMeter
 
 dev_dependencies:
   flutter_test:
