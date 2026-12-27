@@ -9,6 +9,7 @@ import 'package:ds_tokens/ds_tokens.dart';
 import 'package:ds_ui/ds_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'test_text_theme.dart';
@@ -85,6 +86,27 @@ Finder get _box =>
 
 DsCheckbox _checkboxWidget(WidgetTester tester) =>
     tester.widget<DsCheckbox>(_checkbox);
+
+/// The DS meter of the card, found by type.
+Finder get _meter => find.descendant(of: _card, matching: find.byType(DsMeter));
+
+DsMeter _meterWidget(WidgetTester tester) => tester.widget<DsMeter>(_meter);
+
+/// The DS stage chip of the card, found by type.
+Finder get _chip => find.descendant(of: _card, matching: find.byType(DsBadge));
+
+/// The meter's value part, where the percent is drawn.
+Finder get _value =>
+    find.descendant(of: _meter, matching: find.byKey(DsMeter.valueKey));
+
+Color? _colorOf(WidgetTester tester, Key key) =>
+    (tester
+                .widget<DecoratedBox>(
+                  find.descendant(of: _meter, matching: find.byKey(key)),
+                )
+                .decoration
+            as BoxDecoration)
+        .color;
 
 /// Nodes the screen reader sees (not merged into a parent) whose merged data
 /// passes [test].
@@ -251,6 +273,192 @@ void main() {
       );
 
       expect(_dsCard(tester).tone, DsCardTone.success);
+    });
+  });
+
+  group('stage, percent and meter', () {
+    testWidgets('4.4: the DS chip names the stage, with the building icon', (
+      tester,
+    ) async {
+      for (final (completed, stage) in [
+        (0, 'Parcela marcada'),
+        (3, 'Estructura'),
+        (6, 'Techo y vidrios'),
+      ]) {
+        await pumpCard(tester, _detail(completed: completed));
+
+        expect(_chip, findsOneWidget);
+        expect(
+          find.descendant(of: _chip, matching: find.text(stage)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: _chip,
+            matching: find.byIcon(LucideIcons.building),
+          ),
+          findsOneWidget,
+        );
+        // The chip is the meter's label part.
+        expect(
+          find.descendant(
+            of: find.byKey(DsMeter.labelKey),
+            matching: find.byType(DsBadge),
+          ),
+          findsOneWidget,
+        );
+      }
+    });
+
+    testWidgets('4.5: the percent is the meter value, with no space', (
+      tester,
+    ) async {
+      for (final (completed, percent) in [(0, '0%'), (4, '57%'), (6, '86%')]) {
+        await pumpCard(tester, _detail(completed: completed));
+
+        expect(find.text(percent), findsOneWidget);
+        expect(
+          find.descendant(of: _value, matching: find.text(percent)),
+          findsOneWidget,
+        );
+        expect(_meterWidget(tester).showValue, isTrue);
+        expect(_meterWidget(tester).valueText, percent);
+      }
+    });
+
+    testWidgets('4.6: one DS meter, filled at N/7 of its length', (
+      tester,
+    ) async {
+      for (final completed in [0, 3, 6]) {
+        await pumpCard(tester, _detail(completed: completed));
+
+        expect(_meter, findsOneWidget);
+        final meter = _meterWidget(tester);
+        expect(meter.min, 0);
+        expect(meter.max, 1);
+        expect(meter.value, closeTo(completed / 7, 1e-9));
+        final track = tester.getRect(
+          find.descendant(of: _meter, matching: find.byKey(DsMeter.trackKey)),
+        );
+        final indicator = tester.getRect(
+          find.descendant(
+            of: _meter,
+            matching: find.byKey(DsMeter.indicatorKey),
+          ),
+        );
+        expect(indicator.left, track.left);
+        expect(indicator.width, closeTo(track.width * completed / 7, 0.01));
+      }
+    });
+
+    testWidgets('4.11: seven days, "Inaugurado", 100% and a full bar', (
+      tester,
+    ) async {
+      await pumpCard(tester, _detail(completed: 7));
+
+      expect(
+        find.descendant(of: _chip, matching: find.text('Inaugurado')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: _chip, matching: find.byIcon(LucideIcons.building)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: _value, matching: find.text('100%')),
+        findsOneWidget,
+      );
+      expect(_meterWidget(tester).value, 1.0);
+      expect(
+        tester.getRect(
+          find.descendant(
+            of: _meter,
+            matching: find.byKey(DsMeter.indicatorKey),
+          ),
+        ),
+        tester.getRect(
+          find.descendant(of: _meter, matching: find.byKey(DsMeter.trackKey)),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('location: chip at the start, percent at the end, bar below', (
+      tester,
+    ) async {
+      await pumpCard(tester, _detail(completed: 3));
+
+      final chip = tester.getRect(_chip);
+      final percent = tester.getRect(find.text('43%'));
+      final meter = tester.getRect(_meter);
+      final track = tester.getRect(
+        find.descendant(of: _meter, matching: find.byKey(DsMeter.trackKey)),
+      );
+      expect(percent.left, greaterThan(chip.right));
+      expect(percent.center.dy, inInclusiveRange(chip.top, chip.bottom));
+      expect(percent.right, meter.right);
+      expect(chip.left, meter.left);
+      expect(track.top, greaterThan(chip.bottom));
+      expect(track.top, greaterThan(percent.bottom));
+      expect(track.width, meter.width);
+      // The chip keeps its own width: it does not stretch across the row.
+      expect(chip.width, lessThan(meter.width / 2));
+    });
+
+    testWidgets('location: the same gap below the purpose or the header', (
+      tester,
+    ) async {
+      await pumpCard(tester, _detail(completed: 3));
+      final withPurpose =
+          tester.getRect(_chip).top -
+          tester.getRect(find.text(_purpose)).bottom;
+      expect(withPurpose, greaterThan(0));
+
+      await pumpCard(tester, _detail(purpose: '', completed: 3));
+      final withoutPurpose =
+          tester.getRect(_chip).top - tester.getRect(_header).bottom;
+
+      expect(withoutPurpose, withPurpose);
+      expect(withPurpose, DsSpacing.s8);
+    });
+
+    testWidgets('the DS look: brand fill whatever the progress, muted track', (
+      tester,
+    ) async {
+      for (var completed = 0; completed <= 7; completed++) {
+        await pumpCard(tester, _detail(completed: completed));
+
+        expect(
+          _colorOf(tester, DsMeter.indicatorKey),
+          DsColors.light.brandDefault,
+        );
+        expect(_colorOf(tester, DsMeter.trackKey), DsColors.light.bgMuted);
+      }
+      final chipSurface =
+          tester
+                  .widget<DecoratedBox>(
+                    find.descendant(
+                      of: _chip,
+                      matching: find.byKey(DsBadge.surfaceKey),
+                    ),
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(chipSurface.color, DsColors.light.brandSubtle);
+    });
+
+    testWidgets('the meter is announced once, by the stage, with the percent', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpCard(tester, _detail(completed: 3));
+
+      expect(
+        tester.getSemantics(find.byKey(DsMeter.rootKey)),
+        isSemantics(label: 'Estructura', value: '43%'),
+      );
+      expect(_visible((d) => d.value == '43%'), findsOne);
+      handle.dispose();
     });
   });
 
