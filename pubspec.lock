@@ -85,8 +85,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/tokens_dart"
-      ref: "2f7e1b0f5cd06562ef07ae336201d3d45acf5d17"
-      resolved-ref: "2f7e1b0f5cd06562ef07ae336201d3d45acf5d17"
+      ref: "8feee551df335981a7ee09725ef67e199d85d6e3"
+      resolved-ref: "8feee551df335981a7ee09725ef67e199d85d6e3"
       url: "https://github.com/Manuel-llambi/DS-propio.git"
     source: git
     version: "0.0.0"
@@ -94,8 +94,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/ui_dart"
-      ref: "2f7e1b0f5cd06562ef07ae336201d3d45acf5d17"
-      resolved-ref: "2f7e1b0f5cd06562ef07ae336201d3d45acf5d17"
+      ref: "8feee551df335981a7ee09725ef67e199d85d6e3"
+      resolved-ref: "8feee551df335981a7ee09725ef67e199d85d6e3"
       url: "https://github.com/Manuel-llambi/DS-propio.git"
     source: git
     version: "0.0.0"

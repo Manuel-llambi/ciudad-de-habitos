@@ -20,7 +20,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 - **P1 — Textos fuera del `Content System`.** Pregunta abierta de requirements.md: "Ver mis edificios", "{n} edificios", "Construir nuevo hábito", "Edificio residencial", "cumplido hoy" y "pendiente hoy" no están en `sources/brief/Content System - Ciudad de Habitos.md`. El usuario decide si se agregan tal cual. **Resuelto (2026-12-22):** se agregaron tal cual al `Content System` (§7.10). Ya no bloquea. T4–T6 usan las palabras literales de requirements.md; si P1 cambia alguna, se ajusta solo el texto en `habit_detail_texts.dart` y en su test.
 - **P2 — Cajón (`Drawer`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T14–T21. **Resuelto (2026-12-23):** `DsDrawer` de `ds_ui` (pin del DS en `a714dc6`; lo usa `habit_form_sheet.dart`) ofrece `title`, `description`, `child`, el grab handle (`showGrabber`, `Drawer.Grabber`) y un `trailing` a la derecha del título y la descripción para el conteo (`Drawer.Header`), los huecos de T14 que el usuario completó en el DS. No se cambia el spec. Ya no bloquea. **Cambio (2026-12-23):** al ejecutar T16, T17 y T21 se vio que `DsDrawer` es solo la superficie (sin estado desplegado, toque de la fila, arrastre ni duración), y las tres se frenaron. El usuario decidió que el toque, el arrastre y la animación son de la app, alrededor de `DsDrawer` (ADR 0024 del DS, regla 12; `context/decisions.md`, 2026-12-23; design.md, "Gesto y movimiento del cajón"). Se reescribieron T16, T17, T21 y T22. P2 queda resuelto para el cajón. El mismo día el usuario aprobó la banda de T16, el arrastre desde cualquier parte del cajón de T17 y el movimiento de T21 (`DsDuration.d300`, `easeOut` al desplegar y `easeIn` al plegar): T16, T17 y T21 quedan pendientes y desbloqueadas.
 - **P3 — Casilla grande (`Checkbox`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T13 y las que dependen de ella (T20, y por ella T23 y T24). **Resuelto (2026-12-23):** `DsCheckbox` de `ds_ui` (`Checkbox` del DS, PR #68 del DS; pin en `2f7e1b0`): `value`, `onChanged` (nulo la deshabilita), `indeterminate` y `size` (`md` o `lg`, caja de `size.44`). No tiene parte de etiqueta: la etiqueta es de la app. Ya no bloquea.
-- **P4 — Barra de progreso (`Meter`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T11 y, a través de ella, T12 (el pie va debajo de la barra).
+- **P4 — Barra de progreso (`Meter`) en `ds_ui`.** Existe en el DS; falta en `ds_ui`. Bloquea T11 y, a través de ella, T12 (el pie va debajo de la barra). **Resuelto (2026-12-27):** `DsMeter` de `ds_ui` (`Meter` del DS, PR #69 del DS; pin en `8feee55`): `value`, `min` y `max` (rango de Base UI), `label` (`Meter.Label`, al inicio de la fila de arriba de la barra), `showValue` (`Meter.Value`, al final de esa fila) y `valueText` (el texto del valor, que también anuncia el lector). Llena el ancho que le da el padre. El relleno es siempre `brand.default`: el usuario decidió el 2026-12-27 que el `Meter` no cambia de color según el avance (el DS sacó la propiedad `level`). Ya no bloquea.
 - **P5 — Tarjeta con borde de estado.** No existe en el DS ni en `ds_ui`: primero se define en el DS y después se construye en `ds_ui`. Bloquea T10–T13 (todas montan la tarjeta). **Resuelto (2026-12-23):** `DsCard` de `ds_ui` (`Card` del DS), con `variant` y `tone` (`neutral` / `success`, borde `success.default`). Ya no bloquea.
 - **P6 — Chip de estado con ícono.** No existe en el DS ni en `ds_ui`: primero se define en el DS y después se construye en `ds_ui`. Bloquea T11 y, a través de ella, T12. **Resuelto (2026-12-23):** ya existía. Es `Badge` del DS (ADR 0022, eje `Icon = Leading`) y `ds_ui` lo trae como `DsBadge` (`child` para el texto, `icon` opcional y decorativo) en el pin actual (`a714dc6`). Tiene un solo aspecto: pill `brand.subtle`, ícono de `size.16` en `text.default` y texto `label.md` (14/20/700). T11 lo usa con `LucideIcons.building` y `stageLabel(detail.stage)`. No se cambia el spec. Ya no bloquea.
 
@@ -39,20 +39,20 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T9 | `BuildingBadgeLayer`: `checked` y `toggleEnabled` desde `habitDetailProvider` | 5.4 (soporte) | [x] Hecho |
 | T25 | `checkTodayLabel`: la etiqueta del lector de la casilla, compartida por badge y tarjeta | 6.2 (soporte), 5.4 (soporte) | [x] Hecho |
 | T10 | `HabitCard`: tarjeta, encabezado y motivo | 4.1, 4.2, 4.3 | [x] Hecho |
-| T11 | `HabitCard`: chip de estado, porcentaje y barra | 4.4, 4.5, 4.6, 4.11 | [ ] Bloqueado (P1, P4, P5, P6) |
-| T12 | `HabitCard`: pie con día y hora, y borde de estado | 4.7, 4.8, 4.9 | [ ] Bloqueado (P1, P4, P5, P6) |
+| T11 | `HabitCard`: chip de estado, porcentaje y barra | 4.4, 4.5, 4.6, 4.11 | [x] Hecho |
+| T12 | `HabitCard`: pie con día y hora, y borde de estado | 4.7, 4.8, 4.9 | [ ] Pendiente |
 | T13 | `HabitCard`: casilla, deshabilitada, semántica y zona táctil | 5.5, 6.2, 6.3, 5.1 / 5.2 (soporte) | [x] Hecho |
 | T14 | `HabitDrawer` plegado: grab handle, título y conteo | 1.2 | [x] Hecho |
 | T15 | `BottomPanel`: el cajón aparece con el hábito | 1.1, 1.3, 1.5 | [x] Hecho |
 | T16 | `HabitDrawer`: tocar la fila del título; semántica y zona táctil | 1.5 (soporte), 2.1, 2.3, 6.1, 6.3 | [x] Hecho |
 | T17 | `HabitDrawer`: arrastrar para desplegar y plegar | 2.2, 2.4 | [x] Hecho |
 | T18 | `HabitDrawer` desplegado: botón "Construir nuevo hábito" deshabilitado | 3.1, 3.2, 3.3 | [x] Hecho |
-| T19 | `HabitDrawer` desplegado: tarjeta desde `habitDetailProvider` y alto del contenido | 2.5, 4.10, 3.1 (ubicación) | [ ] Bloqueado (P1, P2, P4, P5, P6) |
-| T20 | `HabitDrawer`: casilla de la tarjeta a `toggleTodayOrToast` sin plegar | 5.1, 5.2, 5.3, 5.6, 5.5 (soporte) | [ ] Bloqueado (P1–P6, T13) |
+| T19 | `HabitDrawer` desplegado: tarjeta desde `habitDetailProvider` y alto del contenido | 2.5, 4.10, 3.1 (ubicación) | [ ] Pendiente |
+| T20 | `HabitDrawer`: casilla de la tarjeta a `toggleTodayOrToast` sin plegar | 5.1, 5.2, 5.3, 5.6, 5.5 (soporte) | [ ] Pendiente |
 | T21 | `HabitDrawer`: animación y "reducir movimiento" | 2.6, 2.7 | [x] Hecho |
-| T22 | `CityApp`: el mapa responde por encima del cajón, plegado y desplegado | 2.8 | [ ] Bloqueado (P1, P2, P4, P5, P6) |
-| T23 | `CityApp`: badge y tarjeta muestran el mismo estado | 5.4 | [ ] Bloqueado (P1–P6, T13) |
-| T24 | Verificación en el A55 | 7.1, 7.2 | [ ] Bloqueado (P1–P6, T13) |
+| T22 | `CityApp`: el mapa responde por encima del cajón, plegado y desplegado | 2.8 | [ ] Pendiente |
+| T23 | `CityApp`: badge y tarjeta muestran el mismo estado | 5.4 | [ ] Pendiente |
+| T24 | Verificación en el A55 | 7.1, 7.2 | [ ] Pendiente |
 
 ### Cobertura de requisitos
 
@@ -456,7 +456,15 @@ Test: en `test/ui/habit_card_test.dart`, grupo nuevo `stage, percent and meter`,
 
 **Decision log:**
 
+- 2026-12-27 — La barra es `DsMeter` de `ds_ui` (P4, pin del DS en `8feee55`) y es **un solo** widget para la fila y la barra: el chip va en `label` (`Meter.Label`, al inicio de la fila de arriba de la barra), el porcentaje es el valor (`showValue: true` y `valueText: percentLabel(detail.percent)`, `Meter.Value`, al final de la fila) y la barra se llena con `value: detail.progress`, `min: 0` y `max: 1` (el `max` por defecto de `DsMeter` es 100, así que se pasa el rango de 0 a 1 para que el valor sea `N / 7`, como piden 4.6 y 4.11). El estilo del porcentaje (14/20/400 `text.muted`), la separación `spacing.8` entre la fila y la barra, el riel `bg.muted`, el relleno `brand.default` (siempre el mismo, decisión del usuario del 2026-12-27) y el alto de `size.8` los pone el DS.
+- 2026-12-27 — El chip es `DsBadge` (P6) con `icon: Icon(LucideIcons.building)` y `child: Text(stageLabel(detail.stage))`. `DsMeter` le da a la etiqueta todo el ancho de la columna `1fr` (un `Expanded`), y `DsBadge` se estira al ancho que recibe: sin más, el chip ocupaba toda la fila hasta el porcentaje. Se envuelve en `Align(alignment: AlignmentDirectional.centerStart)` (layout, no estilo) para que el chip tenga su propio ancho, como el `Badge` en línea dentro de `Meter.Label` en la web. Se avisa al DS: puede corresponder que `DsMeter` alinee la etiqueta al inicio.
+- 2026-12-27 — `DsCard` tiene un solo `child`: el contenido pasa a ser un `Column` con el motivo (si no está vacío) y el `DsMeter`, separados `spacing.8`, la misma separación que el DS pone entre las partes de la tarjeta. Así el chip queda a `spacing.8` del motivo o, sin motivo, del encabezado (`DsCard.headerKey`; no existe `HabitCard.headerKey`, ver T10), y la comparación de altos de 4.3 (T10) sigue valiendo sin cambiarla.
+- 2026-12-27 — El lector anuncia la barra como un solo nodo de `DsMeter`, con el nombre del estado como etiqueta y el porcentaje como valor ("Estructura", "43%"); el ícono y el texto repetido del valor quedan fuera, como los deja el DS.
+- 2026-12-27 — Tests (grupo `stage, percent and meter` de `test/ui/habit_card_test.dart`): chip, ícono y porcentaje se buscan dentro de `DsBadge` y de las partes de `DsMeter` (`labelKey`, `valueKey`, `trackKey`, `indicatorKey`); `value`, `min`, `max`, `showValue` y `valueText` se leen de `tester.widget<DsMeter>`. Además de los criterios, se prueba el aspecto del DS: relleno `brand.default` de 0 a 7 días, riel `bg.muted` y chip `brand.subtle`. Prueba del test (mutación revertida): sin el `Align`, falla la ubicación (el borde izquierdo del porcentaje queda pegado al borde derecho del chip).
+
 **Outcome:**
+
+- 2026-12-27 — Hecho. `HabitCard` muestra, debajo del motivo (o del encabezado), un `DsMeter` con el `DsBadge` del estado como etiqueta, el porcentaje como valor y la barra llena en `N / 7`. 8 tests nuevos en el grupo `stage, percent and meter`; los de T10, el borde y T13 siguen pasando sin cambios. `flutter analyze` sin issues; 863 tests pasan. La tarjeta todavía no se monta en el cajón (T19).
 
 ## T12 — `HabitCard`: pie con día y hora, y borde de estado
 
