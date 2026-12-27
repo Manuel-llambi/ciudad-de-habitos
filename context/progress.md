@@ -1,6 +1,6 @@
 # Progreso
 
-**Última actualización:** 2026-12-23
+**Última actualización:** 2026-12-27
 
 ## Estado actual
 
@@ -38,6 +38,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-23: habit-detail T14, T15 y T18 hechas por TDD (rama `feat/habit-drawer`): `HabitDrawer` (`lib/ui/habit_drawer.dart`) con `DsDrawer` (grab handle, "Ver mis edificios" y "1 edificio" en `trailing`), `BottomPanel` lo muestra plegado cuando existe el hábito, y desplegado (por `habitDrawerProvider`) muestra el `DsButton` "Construir nuevo hábito" deshabilitado con `plus`. T16, T17 y T21 frenadas por un hueco del spec: `DsDrawer` es solo la superficie, sin estado desplegado, toque de la fila, arrastre ni duración de animación; hoy el cajón no se puede desplegar desde la app. 826 tests, `flutter analyze` sin problemas.
 - 2026-12-23: el usuario decidió que el toque, el arrastre y la animación del cajón son de la app alrededor de `DsDrawer` (ADR 0024 del DS, regla 12; `decisions.md` 2026-12-23) y aprobó la banda táctil superpuesta, el arrastre desde cualquier parte y `DsDuration.d300` con `easeOut` / `easeIn`. Spec actualizado (T16, T17, T21 y T22). habit-detail T16, T17 y T21 hechas por TDD: banda táctil sobre la fila del título (botón para el lector, al menos 44×44), arrastre vertical (arriba despliega, abajo pliega) y animación con `AnimatedSize`; con reducir movimiento no se monta el `AnimatedSize` (con `Duration.zero` Flutter falla una aserción). `HabitDrawer` pasa a `ConsumerStatefulWidget`. 845 tests, `flutter analyze` sin problemas. Falta verlo en el A55.
 - 2026-12-23: la casilla grande de la tarjeta del hábito es `DsCheckbox` `lg` de `ds_ui` (rama `feat/ds-checkbox-habit-card`; P3 resuelto). habit-detail T13 hecha por TDD. La caja de 44×44 no pasa la guía de Android de 48×48; el usuario decidió quedarse con 44×44 y quitar esa guía del criterio. El pin del DS pasa de `a714dc6` a `2f7e1b0` (`main` del DS, con `DsCheckbox`) (`decisions.md`, 2026-12-23).
+- 2026-12-27: la barra de progreso de la tarjeta del hábito es `DsMeter` de `ds_ui` (rama `feat/ds-meter-habit-card`; P4 resuelto). habit-detail T11 hecha por TDD: un solo `DsMeter` con el chip `DsBadge` (ícono `building`, `stageLabel`) como etiqueta, el porcentaje (`percentLabel`) como valor y la barra llena en `N / 7`. El relleno es siempre `brand.default` (el usuario sacó `level` del `Meter` del DS). El pin del DS pasa de `2f7e1b0` a `8feee55` (`main` del DS, con `DsMeter`) (`decisions.md`, 2026-12-27). 863 tests, `flutter analyze` sin problemas.
 
 ## Decisiones tácticas
 
@@ -70,8 +71,8 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-habit-detail en la rama `feat/habit-drawer`: la lógica (T1–T9, T25), la tarjeta (T10) y el cajón (T14–T18 y T21: plegado, toque, arrastre, botón deshabilitado y animación) están hechos. Falta verlos en el A55: deslizamiento, toque de la fila, arrastre desde el botón, y cómo se ve el plegado (el contenido desaparece de golpe y la superficie baja deslizándose). La casilla (T13) es `DsCheckbox` desde 2026-12-23, con zona táctil de 44×44. El resto de la interfaz espera la barra (`Meter`, P4) en `ds_ui` (T11, y por ella T12, T19, T20, T22–T24). El chip (P6) ya está: es `DsBadge` (2026-12-23). El mockup de `sources/screenshots/` es solo referencia visual: manda el spec aprobado. Seguir explicando cada test en lenguaje simple.
+habit-detail en la rama `feat/habit-drawer`: la lógica (T1–T9, T25), la tarjeta (T10) y el cajón (T14–T18 y T21: plegado, toque, arrastre, botón deshabilitado y animación) están hechos. Falta verlos en el A55: deslizamiento, toque de la fila, arrastre desde el botón, y cómo se ve el plegado (el contenido desaparece de golpe y la superficie baja deslizándose). La casilla (T13) es `DsCheckbox` desde 2026-12-23, con zona táctil de 44×44. El chip, el porcentaje y la barra (T11) son `DsBadge` dentro de `DsMeter` desde 2026-12-27. Ya no hay piezas de `ds_ui` pendientes: siguen T12 (pie), T19 (montar la tarjeta en el cajón), T20, T22–T24. El mockup de `sources/screenshots/` es solo referencia visual: manda el spec aprobado. Seguir explicando cada test en lenguaje simple.
 
 ## Bloqueos
 
-- habit-detail T11, T12, T19, T20, T22–T24: esperan `Meter` (P4) en `ds_ui` (`Checkbox`, P3, es `DsCheckbox` desde 2026-12-23). El chip (P6) es `DsBadge`, que ya está. Falta decidir el ícono del estado 0: `design-system.md` dice `flag` y T11 pide `building` para los 8 estados.
+- habit-detail: ninguna tarea espera piezas de `ds_ui` (P1–P6 resueltos; `Meter` es `DsMeter` desde 2026-12-27). Falta decidir el ícono del estado 0: `design-system.md` dice `flag` y T11 pide `building` para los 8 estados (hoy usa `building`). Y el riel de la barra: `bg.muted` sobre `surface.default` de la tarjeta da 1,11:1 ("Fuera del DS").
