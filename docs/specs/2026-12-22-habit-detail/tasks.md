@@ -487,7 +487,16 @@ Test: en `test/ui/habit_card_test.dart`, grupo nuevo `footer and border`, con `p
 
 **Decision log:**
 
+- 2026-12-27 — El borde ya estaba hecho desde T10: `DsCard` recibe `tone: success` si `detail.completedToday` y `neutral` si no. Los casos de borde del grupo nuevo pasaban antes de implementar; el rojo lo dio el pie.
+- 2026-12-27 — Hueco del spec, resuelto por el usuario: el `footer` de `DsCard` solo define layout (`ds_card.contract.json`: "`.footer` sets only layout") y ni el DS ni `context/design-system.md` definían el estilo del pie. Decisión del usuario (2026-12-27, `decisions.md` y fila "Detalle del hábito"): día y hora en 14/20/400 `text.muted` (`AppTextStyles.body` con `context.ds.textMuted`) y campana Lucide `bell` de `size.16` en `text.subtle`, a `spacing.8` de la hora.
+- 2026-12-27 — El pie va en el `footer` de `DsCard`, que lo pone `spacing.8` debajo del contenido dentro de un `Align` al final. Adentro, un `Row` con `spaceBetween` ocupa todo el ancho: el día al inicio y, al final, un `Row` con la campana y la hora. Así el día queda alineado con el borde izquierdo del `DsMeter` y la hora con el derecho.
+- 2026-12-27 — El día va en un `Flexible` y la fila tiene `spacing.8` como separación mínima. Con la fuente de los tests (cada letra mide lo mismo que el tamaño de la fuente) "Día 3 de 7 · pendiente hoy" no entraba en 330 y la fila se desbordaba; también puede pasar en el teléfono con texto grande. Ahora el día pasa a dos líneas, y la campana y la hora mantienen su ancho. Con texto normal, `spaceBetween` decide la separación y los 8 no se notan.
+- 2026-12-27 — Tests (grupo `footer and border` de `test/ui/habit_card_test.dart`): el helper del detalle suma `reminder` (por defecto `ReminderTime(8, 0)`); `includeToday` ya existía desde T13. El tono se lee de `tester.widget<DsCard>`. Además de los criterios, se comprueba que el día y la campana estén dentro de `DsCard.footerKey`, y el estilo decidido: tamaño, alto de línea, peso y color del día y de la hora, tamaño y color de la campana, y `spacing.8` entre la campana y la hora. Rojo confirmado: 6 tests fallan porque `find.text('Día 3 de 7 · cumplido hoy')`, la campana y la hora no encuentran nada.
+- 2026-12-27 — Prueba del test (mutaciones revertidas; `habit_card.dart` verificado idéntico por hash): `tone` derivado de `detail.checked` hace fallar el caso de 7 días sin hoy en `footer and border` (4.8) y en `style`; la campana cambiada por `clock` hace fallar 4 casos (4.9 en sus dos casos, el orden y el estilo); el pie en `trailing` (dentro del encabezado) hace fallar los 33 casos por desborde; el día y la hora en `text.default` hacen fallar solo el caso de estilo.
+
 **Outcome:**
+
+- 2026-12-27 — Hecho. `HabitCard` muestra el pie en el `footer` de `DsCard`, debajo del `DsMeter`: a la izquierda "Día N de 7 · cumplido hoy / pendiente hoy" (`dayProgressLabel`) y a la derecha la campana con la hora (`reminderLabel`), con el estilo que decidió el usuario. El borde de estado ya estaba hecho desde T10 y ahora tiene tests del grupo nuevo. 6 tests nuevos en el grupo `footer and border`; los de T10, T11 y T13 siguen pasando sin cambios. `flutter analyze` sin issues; 869 tests pasan. La tarjeta todavía no se monta en el cajón (T19).
 
 ## T13 — `HabitCard`: casilla, deshabilitada, semántica y zona táctil
 

@@ -19,12 +19,11 @@ import 'habit_detail_texts.dart';
 /// purpose, which is left out when empty, and the progress: one DS [DsMeter]
 /// whose label is the stage chip (the DS [DsBadge] with the building icon),
 /// whose value is the percent and whose bar is filled at
-/// [HabitDetail.progress]. The DS draws the surface, border, radius, padding,
-/// header, separations, the whole checkbox (box, check, colours, focus ring,
-/// disabled look and its 44×44 box), the chip, the percent and the bar.
-///
-/// Still to come (see docs/specs/2026-12-22-habit-detail/tasks.md): the
-/// footer (T12).
+/// [HabitDetail.progress]. Last, the card's footer: the day progress on the
+/// left and the bell with the reminder time on the right. The DS draws the
+/// surface, border, radius, padding, header, separations, the whole checkbox
+/// (box, check, colours, focus ring, disabled look and its 44×44 box), the
+/// chip, the percent and the bar.
 class HabitCard extends StatelessWidget {
   const HabitCard({super.key, required this.detail, required this.onToggle});
 
@@ -38,6 +37,9 @@ class HabitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final purpose = detail.purpose;
     final onToggle = this.onToggle;
+    // The footer texts: 14/20/400 in text.muted (decisions.md, 2026-12-27).
+    final footerStyle = AppTextStyles.of(context).body
+        .copyWith(color: context.ds.textMuted);
     return DsCard(
       tone: detail.completedToday ? DsCardTone.success : DsCardTone.neutral,
       // The DS checkbox has no label part: the app names it for the screen
@@ -54,6 +56,40 @@ class HabitCard extends StatelessWidget {
       ),
       title: Text(detail.name),
       description: const Text(buildingTypeLabel),
+      // The DS card footer sets only layout (end-aligned) and comes below the
+      // content: the row fills its width, the day at the start and the bell
+      // with the time at the end.
+      footer: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        // Only reached when the day wraps: the least gap before the bell,
+        // the one between the bell and the time.
+        spacing: DsSpacing.s8,
+        children: [
+          // The day wraps rather than overflow when the text is large; the
+          // bell and the time keep their width.
+          Flexible(
+            child: Text(
+              dayProgressLabel(
+                detail.completedDays,
+                completedToday: detail.completedToday,
+              ),
+              style: footerStyle,
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: DsSpacing.s8,
+            children: [
+              Icon(
+                LucideIcons.bell,
+                size: DsSize.s16,
+                color: context.ds.textSubtle,
+              ),
+              Text(reminderLabel(detail.reminder), style: footerStyle),
+            ],
+          ),
+        ],
+      ),
       // The content: the purpose, then the meter. They are spacing.8 apart,
       // the gap the DS card puts between its parts, so the chip sits the
       // same distance below the purpose as below the header when the

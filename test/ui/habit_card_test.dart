@@ -20,16 +20,18 @@ const _purpose = 'Para dormir mejor';
 
 /// The detail of a habit with [completed] days. By default all of them are
 /// before [_today]; with [includeToday], one of them is [_today] and the
-/// other completed - 1 are before it.
+/// other completed - 1 are before it. The reminder is [reminder], 08:00 by
+/// default.
 HabitDetail _detail({
   String purpose = _purpose,
   int completed = 0,
   bool includeToday = false,
+  ReminderTime? reminder,
 }) => HabitDetail.of(
   Habit.restore(
     name: 'Leer 20 minutos',
     purpose: purpose,
-    reminder: ReminderTime(8, 0),
+    reminder: reminder ?? ReminderTime(8, 0),
     plot: const Plot(4, 7),
     seed: 42,
     completedDates: includeToday
@@ -459,6 +461,125 @@ void main() {
       );
       expect(_visible((d) => d.value == '43%'), findsOne);
       handle.dispose();
+    });
+  });
+
+  group('footer and border', () {
+    Finder bell() =>
+        find.descendant(of: _card, matching: find.byIcon(LucideIcons.bell));
+
+    TextStyle styleOf(WidgetTester tester, String text) => tester
+        .widget<RichText>(
+          find.descendant(of: find.text(text), matching: find.byType(RichText)),
+        )
+        .text
+        .style!;
+
+    testWidgets('4.7: completed today, "cumplido hoy" and the success border', (
+      tester,
+    ) async {
+      for (final (completed, day) in [
+        (3, 'Día 3 de 7 · cumplido hoy'),
+        (7, 'Día 7 de 7 · cumplido hoy'),
+      ]) {
+        await pumpCard(
+          tester,
+          _detail(completed: completed, includeToday: true),
+        );
+
+        expect(find.text(day), findsOneWidget);
+        expect(_dsCard(tester).tone, DsCardTone.success);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('4.8: pending today, "pendiente hoy" and the neutral border', (
+      tester,
+    ) async {
+      for (final (completed, day) in [
+        (3, 'Día 3 de 7 · pendiente hoy'),
+        (0, 'Día 0 de 7 · pendiente hoy'),
+        (7, 'Día 7 de 7 · pendiente hoy'),
+      ]) {
+        final detail = _detail(completed: completed);
+        await pumpCard(tester, detail);
+
+        expect(find.text(day), findsOneWidget);
+        expect(_dsCard(tester).tone, DsCardTone.neutral);
+      }
+      // Seven days on other days: checked, yet the border follows today.
+      expect(_detail(completed: 7).checked, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('4.9: one bell and the reminder time in 24 h', (tester) async {
+      for (final (reminder, time) in [
+        (ReminderTime(8, 0), '08:00'),
+        (ReminderTime(21, 30), '21:30'),
+      ]) {
+        await pumpCard(tester, _detail(reminder: reminder));
+
+        expect(bell(), findsOneWidget);
+        expect(find.text(time), findsOneWidget);
+      }
+    });
+
+    testWidgets('4.9: day on the left, bell and time on the right, one row', (
+      tester,
+    ) async {
+      await pumpCard(tester, _detail(completed: 3));
+
+      final day = tester.getRect(find.text('Día 3 de 7 · pendiente hoy'));
+      final icon = tester.getRect(bell());
+      final time = tester.getRect(find.text('08:00'));
+      final meter = tester.getRect(_meter);
+      expect(icon.center.dy, inInclusiveRange(day.top, day.bottom));
+      expect(time.center.dy, inInclusiveRange(day.top, day.bottom));
+      expect(icon.left, greaterThan(day.right));
+      expect(time.left, greaterThan(icon.right));
+      expect(time.right, meter.right);
+      expect(day.left, meter.left);
+      // The footer is the DS card's own footer part.
+      for (final finder in [find.text('Día 3 de 7 · pendiente hoy'), bell()]) {
+        expect(
+          find.descendant(of: find.byKey(DsCard.footerKey), matching: finder),
+          findsOneWidget,
+        );
+      }
+    });
+
+    testWidgets('order: the footer is below the meter', (tester) async {
+      await pumpCard(tester, _detail(completed: 3));
+
+      final meterBottom = tester.getRect(_meter).bottom;
+      for (final finder in [
+        find.text('Día 3 de 7 · pendiente hoy'),
+        bell(),
+        find.text('08:00'),
+      ]) {
+        expect(tester.getRect(finder).top, greaterThan(meterBottom));
+      }
+    });
+
+    testWidgets('style: 14/20/400 text.muted, bell of size.16 in text.subtle', (
+      tester,
+    ) async {
+      await pumpCard(tester, _detail(completed: 3));
+
+      for (final text in ['Día 3 de 7 · pendiente hoy', '08:00']) {
+        final style = styleOf(tester, text);
+        expect(style.fontSize, 14);
+        expect(style.height, 20 / 14);
+        expect(style.fontWeight, FontWeight.w400);
+        expect(style.color, DsColors.light.textMuted);
+      }
+      final icon = tester.widget<Icon>(bell());
+      expect(icon.size, DsSize.s16);
+      expect(icon.color, DsColors.light.textSubtle);
+      expect(
+        tester.getRect(find.text('08:00')).left - tester.getRect(bell()).right,
+        DsSpacing.s8,
+      );
     });
   });
 
