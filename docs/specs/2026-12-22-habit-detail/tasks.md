@@ -743,7 +743,18 @@ Test: en `test/ui/habit_drawer_test.dart`, grupo nuevo `card`, con `pumpDrawer` 
 
 **Decision log:**
 
+- 2026-12-27 — `DsDrawer` (pin `8feee55`) recibe un solo `child` y no fija alto en el lado de abajo (sin `height`, columna con `MainAxisSize.min`): crece con el contenido, sin hueco de 2.5. El botón y la tarjeta van en un `Column` (`MainAxisSize.min`, `CrossAxisAlignment.stretch`) con `spacing: DsSpacing.s16`, la separación que el `Drawer` del DS pone entre sus partes en el lado de abajo. El `Column` se pasa solo desplegado, como el botón en T18.
+- 2026-12-27 — `HabitCard(detail: detail, onToggle: null)` con el mismo `detail` de `ref.watch(habitDetailProvider)`; la medianoche llega por ese provider.
+- 2026-12-27 — Test: grupo `card` con 5 casos (tarjeta del provider con nombre y día; plegado sin tarjeta al montar y después de `expand()`/`collapse()`; tarjeta debajo del botón y del mismo ancho; 2.5 alto del contenido y pantalla libre arriba, con un motivo de 90 caracteres y sin motivo; 4.10 cambio de día desplegado). `drawerHabit` suma `purpose` y `completedDates` opcionales y `drawerContainer` un `clock` opcional; con los valores por defecto los casos de T14–T18 no cambian.
+- 2026-12-27 — 2.5, margen de abajo: plegado, "1 edificio" (alto de línea 20) va centrado en la fila del encabezado, cuyo alto lo da el título (28), así que su borde de abajo queda por encima del de la fila. El margen plegado se mide contra el borde de abajo de la fila (`DsDrawer.headerKey`), que es el último elemento del cajón, y se comprueba que "1 edificio" no la pasa. El `Drawer` del DS no define márgenes distintos por estado (el padding de abajo es `spacing.24` en los dos).
+- 2026-12-27 — 2.5, alto: se compara la diferencia entre los dos montajes (cajón contra tarjeta), no altos absolutos, así vale aunque el pie de la tarjeta se parta en dos líneas con la fuente de los tests (T12).
+- 2026-12-27 — Rojo confirmado: los 5 casos fallaban porque, desplegado, no había `HabitCard`.
+- 2026-12-27 — Prueba del test (mutaciones, revertidas y archivo verificado idéntico): tarjeta también plegado → fallan las guardas de plegado de T14, T18 y T19 y 2.5; `SizedBox(height: 200)` alrededor de la tarjeta → falla 2.5; tarjeta arriba del botón → fallan 3.1 (ubicación) y 2.5; `detail` calculado en el widget con `HabitDetail.of` → fallan el caso del provider (`same`) y 4.10.
+- 2026-12-27 — `habit_drawer.dart` no llama a `HabitDetail.of`, no observa `habitStoreProvider` ni `todayProvider` y no tiene `Container`, `DecoratedBox`, `BoxDecoration`, `ConstrainedBox`, `FractionallySizedBox`, `DraggableScrollableSheet` ni `MediaQuery` (búsqueda); el único alto es el de la banda de T16, medido del layout.
+
 **Outcome:**
+
+Hecho. Desplegado, `HabitDrawer` muestra debajo del botón la `HabitCard` del `detail` de `habitDetailProvider` (sin casilla activa, `onToggle: null`), del mismo ancho; plegado no la muestra. El cajón mide su contenido y sigue el cambio de día sin plegarse. 5 tests nuevos en `test/ui/habit_drawer_test.dart`. `flutter analyze` sin issues; 874 tests pasan.
 
 ## T20 — `HabitDrawer`: casilla de la tarjeta a `toggleTodayOrToast` sin plegar
 

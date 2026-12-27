@@ -8,6 +8,7 @@ import '../game/habit/habit_detail.dart';
 import '../game/motion/reduce_motion_provider.dart';
 import 'app_text_styles.dart';
 import 'ds_theme.dart';
+import 'habit_card.dart';
 import 'habit_detail_texts.dart';
 import 'habit_drawer_provider.dart';
 
@@ -20,7 +21,9 @@ import 'habit_drawer_provider.dart';
 ///
 /// Expanded or collapsed comes from [habitDrawerProvider]. [DsDrawer] is only
 /// a surface, with no state of its own: expanded, the drawer gets its content
-/// (the disabled "Construir nuevo hábito" button); collapsed, it gets none.
+/// (the disabled "Construir nuevo hábito" button and, below it, the
+/// [HabitCard] of the watched detail); collapsed, it gets none. The drawer is
+/// as tall as its content: no height is set here.
 ///
 /// The tap on the title row is the app's (DS ADR 0024, rule 12): a
 /// transparent band laid over the top of the drawer, from its top edge to
@@ -124,15 +127,27 @@ class _HabitDrawerState extends ConsumerState<HabitDrawer> {
               .copyWith(color: context.ds.textMuted),
         ),
       ),
-      // The drawer stretches its content across the surface. The button is
-      // disabled (onPressed: null): the MVP has a single habit.
+      // The drawer takes a single child and stretches it across the surface:
+      // the button and the card are stacked in a column, spacing.16 apart,
+      // the gap the bottom drawer puts between its parts. The button is
+      // disabled (onPressed: null): the MVP has a single habit. The card
+      // shows the same detail this drawer watches, so midnight reaches it
+      // through habitDetailProvider.
       child: expanded
-          ? DsButton(
-              onPressed: null,
-              variant: DsButtonVariant.primary,
-              size: DsButtonSize.lg,
-              icon: const Icon(LucideIcons.plus),
-              child: const Text(buildNewHabitLabel),
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: DsSpacing.s16,
+              children: [
+                DsButton(
+                  onPressed: null,
+                  variant: DsButtonVariant.primary,
+                  size: DsButtonSize.lg,
+                  icon: const Icon(LucideIcons.plus),
+                  child: const Text(buildNewHabitLabel),
+                ),
+                HabitCard(detail: detail, onToggle: null),
+              ],
             )
           : null,
     );
