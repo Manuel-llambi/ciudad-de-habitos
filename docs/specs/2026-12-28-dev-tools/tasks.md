@@ -25,7 +25,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T4 | `saveErrorToast` compartido y `advanceDayOrToast` | 2.8 | [x] Hecho |
 | T5 | `appRestartProvider` y `resetOrToast` | 3.1 (soporte), 3.5 (soporte), 3.6 | [x] Hecho |
 | T6 | `DevToolsButton`: llave inglesa arriba a la derecha, zona táctil y etiqueta | 1.1, 1.3, 1.5 | [x] Hecho |
-| T7 | `CityApp.showDevTools`: el botón solo se monta en `debug` | 1.1, 1.2 | [ ] Pendiente |
+| T7 | `CityApp.showDevTools`: el botón solo se monta en `debug` | 1.1, 1.2 | [x] Hecho |
 | T8 | `DevToolsButton`: menú con dos opciones, cierre y "Avanzar un día" deshabilitado sin hábito | 1.6, 1.7, 2.9 | [ ] Pendiente |
 | T9 | `DevToolsButton`: cada opción llama a su acción | 2.1 (soporte), 2.8 (soporte), 2.9 (soporte), 3.1 (soporte), 3.6 (soporte) | [ ] Pendiente |
 | T10 | `AppRoot`: reiniciar con un hábito rearma la app como en la primera apertura | 3.1, 3.2, 3.7 | [ ] Pendiente |
@@ -358,9 +358,30 @@ Tests nuevos en `test/ui/city_app_test.dart`, grupo `dev tools button` (T13 suma
 - Orden del `Stack` — el botón está después de `BuildingBadgeLayer` y antes de `BottomPanel` (lectura del código; lo usan T10b con el formulario abierto y T13).
 - Diseño — los tests actuales de `city_app_test.dart` pasan sin cambios fuera de `pumpCityApp`; los de `test/main_test.dart` pasan sin cambios con el botón montado; `tester.takeException()` es null en los tests nuevos; `flutter analyze` sin issues.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- `pumpCityApp` suma `bool showDevTools = false` y monta `CityApp(textTheme: testTextTheme, showDevTools: showDevTools)` (deja de ser `const`). El test actual del orden del `Stack` ("the badge layer sits between the game and the panel, the toast on top", grupo `building badge`, `hasLength(4)` y `stack.children[3]`) **no se tocó**: usa `pumpCityApp(tester)` con `false`, así que el `Stack` sigue teniendo 4 hijos.
+- El rectángulo del botón se toma del `IconButton` dentro de `DevToolsButton` (`find.descendant(of: find.byType(DevToolsButton), matching: find.byType(IconButton))`), como helper local del grupo (`iconButton()`), para que T13 lo reuse. Nunca el de `DevToolsButton` entero, que por el `Align` ocupa la pantalla.
+- El orden del `Stack` (lectura del código según la tarea) además se probó con un test: con `showDevTools: true`, los tipos de los hijos (desenvolviendo `Positioned` y `Align`) son `[ReduceMotionSync, BuildingBadgeLayer, DevToolsButton, BottomPanel, ToastHost]`. Así las mutaciones de lugar las detecta un test.
+- 1.2 en un solo test: primero `pumpCityApp(tester)` (por defecto) y después `pumpCityApp(tester, showDevTools: false)` explícito; en los dos casos no están ni `DevToolsButton` ni la llave inglesa.
+- `import 'package:flutter/foundation.dart'` en `city_app.dart` hace falta: `flutter analyze` no lo marca de más (`material_ui` no exporta `kDebugMode`).
+- No se usa `pumpAndSettle` en estos tests (Flame sigue pidiendo frames).
+- Rojo visto: el test no compilaba (`No named parameter with the name 'showDevTools'` en `CityApp`).
+- Mutaciones (todas revertidas, con el editor):
+  - `if (true)` en lugar de `if (widget.showDevTools)` (botón siempre): fallan 1.2 y el test actual del orden del `Stack` del grupo `building badge` (2 tests).
+  - Por defecto `true` en lugar de `kDebugMode`: no falla ningún test (`city_app_test.dart` y `main_test.dart`), porque en los tests `kDebugMode` vale `true` y `pumpCityApp` siempre pasa el valor. Solo lectura del código.
+  - Botón antes de `BuildingBadgeLayer`: falla el test de orden del grupo `dev tools button` (1 test).
+  - Botón después de `BottomPanel`: falla el test de orden del grupo `dev tools button` (1 test).
+  - `Alignment.topLeft` en `DevToolsButton` (archivo de T6, revertido): falla 1.1 sin hábito (1 test).
+
 **Outcome:**
+
+- `lib/ui/city_app.dart`: parámetro `showDevTools` (por defecto `kDebugMode`, con comentario), `if (widget.showDevTools) const DevToolsButton()` entre `Positioned.fill(BuildingBadgeLayer)` y `Align(BottomPanel)`, el comentario de la clase suma el botón, e imports de `package:flutter/foundation.dart` y `dev_tools_button.dart`.
+- `test/ui/city_app_test.dart`: `pumpCityApp` suma `showDevTools = false`; grupo nuevo `dev tools button` con 4 tests (1.1 sin hábito, 1.1 con hábito, 1.2 y el orden del `Stack`).
+- `test/main_test.dart` pasa sin cambios con el botón montado.
+- `flutter analyze`: No issues found. `flutter test`: 940 tests, todos pasan.
 
 ## T8 — `DevToolsButton`: menú con dos opciones, cierre y "Avanzar un día" deshabilitado sin hábito
 

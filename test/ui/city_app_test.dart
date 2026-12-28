@@ -21,6 +21,7 @@ import 'package:ciudad_de_habitos/ui/bottom_panel.dart';
 import 'package:ciudad_de_habitos/ui/building_badge.dart';
 import 'package:ciudad_de_habitos/ui/building_badge_layer.dart';
 import 'package:ciudad_de_habitos/ui/city_app.dart';
+import 'package:ciudad_de_habitos/ui/dev_tools_button.dart';
 import 'package:ciudad_de_habitos/ui/habit_card.dart';
 import 'package:ciudad_de_habitos/ui/habit_drawer.dart';
 import 'package:ciudad_de_habitos/ui/habit_drawer_provider.dart';
@@ -47,10 +48,12 @@ const _welcome = 'Elegí una parcela para construir tu hábito';
 
 /// Mounts [CityApp] on a 400 x 800 logical screen with a local test font
 /// (no network), with optional provider [overrides], and waits for the game
-/// to load.
+/// to load. [showDevTools] is false by default, so the dev tools button is
+/// left out as in a release build.
 Future<CityGame> pumpCityApp(
   WidgetTester tester, {
   List<Override> overrides = const [],
+  bool showDevTools = false,
 }) async {
   tester.view
     ..physicalSize = const Size(400, 800)
@@ -60,7 +63,7 @@ Future<CityGame> pumpCityApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: overrides,
-      child: const CityApp(textTheme: testTextTheme),
+      child: CityApp(textTheme: testTextTheme, showDevTools: showDevTools),
     ),
   );
   final game = tester
@@ -1314,6 +1317,91 @@ void main() {
       await pumpCityApp(tester);
 
       expect(containerOf(tester).read(reduceMotionProvider), isFalse);
+    });
+  });
+
+  group('dev tools button', () {
+    final savedHabit = Habit.create(
+      name: 'Leer',
+      reminder: ReminderTime(21, 0),
+      plot: const Plot(12, 3),
+      seed: 1,
+    );
+
+    final devTools = find.byType(DevToolsButton);
+
+    /// The tappable button inside [DevToolsButton]; the whole widget fills
+    /// the screen because of its Align.
+    Finder iconButton() =>
+        find.descendant(of: devTools, matching: find.byType(IconButton));
+
+    testWidgets('1.1: shown top right without a habit', (tester) async {
+      await pumpCityApp(tester, showDevTools: true);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(_welcome), findsOneWidget);
+      expect(devTools, findsOneWidget);
+      final rect = tester.getRect(iconButton());
+      expect(rect.right, 400 - DsSpacing.s8);
+      expect(rect.top, DsSpacing.s8);
+    });
+
+    testWidgets('1.1: shown with a habit', (tester) async {
+      await pumpCityApp(
+        tester,
+        showDevTools: true,
+        overrides: [initialHabitProvider.overrideWithValue(savedHabit)],
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(BuildingBadge), findsOneWidget);
+      expect(devTools, findsOneWidget);
+    });
+
+    testWidgets('1.2: left out by default and when showDevTools is false', (
+      tester,
+    ) async {
+      await pumpCityApp(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(devTools, findsNothing);
+      expect(find.byIcon(LucideIcons.wrench), findsNothing);
+
+      await pumpCityApp(tester, showDevTools: false);
+
+      expect(tester.takeException(), isNull);
+      expect(devTools, findsNothing);
+      expect(find.byIcon(LucideIcons.wrench), findsNothing);
+    });
+
+    testWidgets('sits above the badge layer and below the bottom panel', (
+      tester,
+    ) async {
+      await pumpCityApp(tester, showDevTools: true);
+
+      final stack = tester.widget<Stack>(
+        find
+            .ancestor(
+              of: find.byType(RiverpodAwareGameWidget<CityGame>),
+              matching: find.byType(Stack),
+            )
+            .first,
+      );
+      final types = [
+        for (final child in stack.children)
+          switch (child) {
+            Positioned(:final child) => child.runtimeType,
+            Align(:final child?) => child.runtimeType,
+            _ => child.runtimeType,
+          },
+      ];
+      expect(types, [
+        ReduceMotionSync,
+        BuildingBadgeLayer,
+        DevToolsButton,
+        BottomPanel,
+        ToastHost,
+      ]);
     });
   });
 }
