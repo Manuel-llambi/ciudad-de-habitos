@@ -9,4 +9,8 @@ abstract interface class HabitRepository {
   /// Saves [habit], replacing any previous one. Throws
   /// [HabitStorageException] if it could not be written.
   Future<void> save(Habit habit);
+
+  /// Deletes the saved habit, if any. Deleting when there is none is not an
+  /// error. Throws [HabitStorageException] if it could not be deleted.
+  Future<void> clear();
 }

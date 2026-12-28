@@ -20,7 +20,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `Habit.shiftedBackOneDay()`: corre las fechas un día atrás | 2.1 (soporte), 2.2 (soporte), 2.3, 2.4, 2.5, 2.6 (soporte) | [x] Hecho |
-| T2 | `HabitRepository.clear()`: `SharedPrefsHabitRepository` y `FakeHabitRepository` | 3.2, 3.5, 3.6 (soporte) | [ ] Pendiente |
+| T2 | `HabitRepository.clear()`: `SharedPrefsHabitRepository` y `FakeHabitRepository` | 3.2, 3.5, 3.6 (soporte) | [x] Hecho |
 | T3 | `HabitStore.advanceDay()`: publica, guarda y deshace si falla | 2.1, 2.2, 2.6, 2.7 (soporte), 2.8 (vuelta atrás), 2.9 (store) | [ ] Pendiente |
 | T4 | `saveErrorToast` compartido y `advanceDayOrToast` | 2.8 | [ ] Pendiente |
 | T5 | `appRestartProvider` y `resetOrToast` | 3.1 (soporte), 3.5 (soporte), 3.6 | [ ] Pendiente |
@@ -128,9 +128,28 @@ Tests nuevos en `test/data/shared_prefs_habit_repository_test.dart`, grupo `clea
 - Fake — `FakeHabitRepository` implementa `clear()`, `clearCount`, `failNextClear` y la espera de `pending` en `clear()` como dice la Descripción (lo ejercitan T5, T9, T10 y T10b; lectura del código en esta tarea). `save`, `saveCount`, `failNext` y `pending` siguen funcionando igual para `save`.
 - Diseño — `HabitRepository.clear()` con el comentario de design.md; `SharedPrefsHabitRepository.clear()` igual al de design.md (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- `clear()` del fake espera `pending` (el mismo `Completer` de `save`), aunque design.md no lo dice: lo necesita T5 para probar que el reinicio se llama recién cuando terminó el borrado. El comentario de `pending` pasa a "save and clear wait for it". Orden copiado de `save`: suma `clearCount`, si `failNextClear` lanza (y lo apaga) sin tocar `saved`, espera `pending` y recién ahí pone `saved` en null.
+- `_FailingPrefs` suma `remove` (devuelve `false` o lanza `Exception('disk error')`), y su comentario nombra `setString` y `remove`.
+- 3.5 usa `expectLater(repo.clear(), completes)` con el almacenamiento simulado de `setMockInitialValues`, que devuelve `true` al borrar una clave que no está.
+- El test de "otras claves" arranca con `habit` (el `exampleJson`) y `other` guardados, para que el borrado tenga algo que borrar.
+- Rojo visto: el archivo de tests no compilaba (`The method 'clear' isn't defined for the type 'SharedPrefsHabitRepository'`).
+- Mutaciones en `SharedPrefsHabitRepository.clear()` (todas revertidas):
+  - `removed = true` sin llamar a `remove` (no borra la clave): fallan 3.2 y los dos de 3.6 (3 tests).
+  - `_prefs.clear()` en lugar de `_prefs.remove(key)` (borra todas las claves): falla "leaves other keys untouched" (1 test).
+  - Ignorar el `false` (`if (!removed && false)`): falla 3.6 "remove returns false" (1 test).
+- Las mutaciones del fake (que `failNextClear` borre `saved`, que `clear()` no espere `pending`) no las detecta ningún test en esta tarea: nadie llama todavía a `clear()` del fake, y el criterio de aceptación lo deja en lectura del código. Las ejercitan T5, T9, T10 y T10b.
+
 **Outcome:**
+
+- `HabitRepository.clear()` agregado en `lib/domain/habit_repository.dart` con el comentario de design.md.
+- `SharedPrefsHabitRepository.clear()` agregado en `lib/data/shared_prefs_habit_repository.dart`, igual al de design.md.
+- `FakeHabitRepository` (`test/game/habit/fake_habit_repository.dart`) suma `clear()`, `clearCount`, `failNextClear` y la espera de `pending` en `clear()`; `save` sin cambios.
+- 5 tests nuevos en `test/data/shared_prefs_habit_repository_test.dart`, grupo `clear` (el archivo pasa de 8 a 13 tests).
+- `flutter analyze`: No issues found. `flutter test`: 915 tests, todos pasan.
 
 ## T3 — `HabitStore.advanceDay()`: publica, guarda y deshace si falla
 

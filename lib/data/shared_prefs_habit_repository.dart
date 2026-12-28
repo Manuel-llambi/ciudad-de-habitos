@@ -34,4 +34,17 @@ class SharedPrefsHabitRepository implements HabitRepository {
       throw const HabitStorageException('the habit was not written');
     }
   }
+
+  @override
+  Future<void> clear() async {
+    final bool removed;
+    try {
+      removed = await _prefs.remove(key);
+    } catch (error) {
+      throw HabitStorageException('could not delete the habit: $error');
+    }
+    if (!removed) {
+      throw const HabitStorageException('the habit was not deleted');
+    }
+  }
 }
