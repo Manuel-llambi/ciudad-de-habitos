@@ -4,6 +4,7 @@ import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/building/building_component.dart';
+import 'package:ciudad_de_habitos/game/building/construction_sequence.dart';
 import 'package:ciudad_de_habitos/game/building/sequence_timeline.dart';
 import 'package:ciudad_de_habitos/game/building/stage_transition.dart';
 import 'package:ciudad_de_habitos/game/building/truck_route.dart';
@@ -1667,6 +1668,259 @@ void main() {
 
       // Lets the toast timer run out.
       await tester.pump(ToastNotifier.visibleFor);
+    });
+  });
+
+  group('advance a day', () {
+    const plot = Plot(4, 7);
+    final badgePill = find.descendant(
+      of: find.byType(BuildingBadge),
+      matching: find.byKey(DsCheckboxChip.pillKey),
+    );
+    final card = find.byType(HabitCard);
+    final cardCheckbox = find.descendant(
+      of: card,
+      matching: find.byType(DsCheckbox),
+    );
+    final cardChip = find.descendant(of: card, matching: find.byType(DsBadge));
+    final hostToast = find.descendant(
+      of: find.byType(ToastHost),
+      matching: find.byType(DsToast),
+    );
+    late FakeHabitRepository repo;
+
+    Habit habitWith(Set<CalendarDate> done) => Habit.restore(
+      name: 'Leer',
+      purpose: '',
+      reminder: ReminderTime(21, 0),
+      // As in 'habit drawer': with the drawer expanded the badge is not at
+      // the map edge.
+      plot: plot,
+      seed: 1,
+      completedDates: done,
+    );
+
+    /// Mounts the app on 2026-12-14 10:00 with [habit], the dev tools on and
+    /// "reduce motion" turned on by the system (not by overriding the
+    /// provider: ReduceMotionSync would publish the system value over it).
+    Future<CityGame> pumpWith(WidgetTester tester, {Habit? habit}) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final game = await pumpCityApp(
+        tester,
+        showDevTools: true,
+        overrides: [
+          clockProvider.overrideWithValue(() => DateTime(2026, 12, 14, 10)),
+          habitRepositoryProvider.overrideWithValue(repo),
+          initialHabitProvider.overrideWithValue(habit),
+        ],
+      );
+      expect(containerOf(tester).read(reduceMotionProvider), isTrue);
+      return game;
+    }
+
+    BuildingComponent buildingOf(CityGame game) =>
+        game.world.children.whereType<BuildingComponent>().single;
+
+    Iterable<ConstructionSequence> sequencesOf(CityGame game) =>
+        game.world.children.whereType<ConstructionSequence>();
+
+    /// Runs the scene until no construction sequence is left, failing after
+    /// 10 simulated seconds instead of looping forever.
+    void settleScene(CityGame game) {
+      game.update(0);
+      var elapsed = 0.0;
+      while (sequencesOf(game).isNotEmpty) {
+        if (elapsed >= 10) fail('a construction sequence ran past 10 s');
+        game.update(0.01);
+        elapsed += 0.01;
+      }
+    }
+
+    /// Chooses "Avanzar un día" in the dev tools menu. No pumpAndSettle: the
+    /// Flame scene asks for frames forever. The last update(0) mounts what
+    /// world.add left pending, so a new sequence would be in world.children.
+    Future<void> advanceDayFromMenu(WidgetTester tester, CityGame game) async {
+      await tester.tap(find.byIcon(LucideIcons.wrench));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Avanzar un día'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      game.update(0);
+      await tester.pump();
+    }
+
+    /// Expands the drawer through the provider and waits out its motion.
+    Future<void> expandDrawer(WidgetTester tester) async {
+      containerOf(tester).read(habitDrawerProvider.notifier).expand();
+      await tester.pump();
+      await tester.pump(HabitDrawer.motionDuration);
+    }
+
+    BuildingBadge badgeOf(WidgetTester tester) =>
+        tester.widget<BuildingBadge>(find.byType(BuildingBadge));
+
+    DsCheckbox cardBoxOf(WidgetTester tester) =>
+        tester.widget<DsCheckbox>(cardCheckbox);
+
+    Habit storeOf(WidgetTester tester) =>
+        containerOf(tester).read(habitStoreProvider)!;
+
+    HabitDetail detailOf(WidgetTester tester) =>
+        containerOf(tester).read(habitDetailProvider)!;
+
+    setUp(() => repo = FakeHabitRepository());
+
+    testWidgets('2.1: advancing frees both checkboxes', (tester) async {
+      final game = await pumpWith(
+        tester,
+        habit: habitWith({
+          CalendarDate(2026, 12, 13),
+          CalendarDate(2026, 12, 14),
+        }),
+      );
+      await expandDrawer(tester);
+
+      expect(badgeOf(tester).checked, isTrue);
+      expect(cardBoxOf(tester).value, isTrue);
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.text('Día 2 de 7 · cumplido hoy'),
+        ),
+        findsOneWidget,
+      );
+
+      await advanceDayFromMenu(tester, game);
+
+      expect(badgeOf(tester).checked, isFalse);
+      expect(badgeOf(tester).onToggle, isNotNull);
+      expect(cardBoxOf(tester).value, isFalse);
+      expect(cardBoxOf(tester).onChanged, isNotNull);
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.text('Día 2 de 7 · pendiente hoy'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Día 2 de 7 · cumplido hoy'), findsNothing);
+      expect(storeOf(tester).completedDates, {
+        CalendarDate(2026, 12, 12),
+        CalendarDate(2026, 12, 13),
+      });
+      expect(containerOf(tester).read(toastProvider), isNull);
+      expect(hostToast, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2.2: advancing plays no animation', (tester) async {
+      final game = await pumpWith(
+        tester,
+        habit: habitWith({
+          CalendarDate(2026, 12, 13),
+          CalendarDate(2026, 12, 14),
+        }),
+      );
+      await expandDrawer(tester);
+      final building = buildingOf(game);
+
+      expect(sequencesOf(game), isEmpty);
+      expect(building.stage, BuildingStage.foundations);
+
+      await advanceDayFromMenu(tester, game);
+      await tester.pump(const Duration(milliseconds: 100));
+      game.update(0);
+      await tester.pump(const Duration(milliseconds: 100));
+      game.update(0);
+
+      expect(sequencesOf(game), isEmpty);
+      expect(buildingOf(game), same(building));
+      expect(building.stage, BuildingStage.foundations);
+      expect(detailOf(tester).stage, BuildingStage.foundations);
+      expect(storeOf(tester).completedCount, 2);
+      expect(
+        find.descendant(of: cardChip, matching: find.text('Cimientos')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2.6: a finished habit stays locked after advancing', (
+      tester,
+    ) async {
+      final game = await pumpWith(
+        tester,
+        habit: habitWith({
+          for (var day = 7; day <= 13; day++) CalendarDate(2026, 12, day),
+        }),
+      );
+      await expandDrawer(tester);
+
+      void expectLocked() {
+        expect(badgeOf(tester).checked, isTrue);
+        expect(badgeOf(tester).onToggle, isNull);
+        expect(cardBoxOf(tester).value, isTrue);
+        expect(cardBoxOf(tester).onChanged, isNull);
+      }
+
+      expectLocked();
+
+      await advanceDayFromMenu(tester, game);
+
+      expectLocked();
+      expect(storeOf(tester).completedDates, {
+        for (var day = 6; day <= 12; day++) CalendarDate(2026, 12, day),
+      });
+      expect(storeOf(tester).isCompleted, isTrue);
+      expect(buildingOf(game).stage, BuildingStage.inaugurated);
+      expect(detailOf(tester).stage, BuildingStage.inaugurated);
+      expect(sequencesOf(game), isEmpty);
+      expect(
+        find.descendant(of: cardChip, matching: find.text('Inaugurado')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2.10: checking and advancing seven times goes from 0 to 7', (
+      tester,
+    ) async {
+      final game = await pumpWith(tester);
+      await createWithTaps(tester);
+      // A new building shows no stage until its start sequence has run.
+      settleScene(game);
+      expect(buildingOf(game).stage, BuildingStage.plotMarked);
+
+      final shown = <BuildingStage?>[];
+      for (var i = 1; i <= 7; i++) {
+        await tester.tap(badgePill);
+        await tester.pump();
+        expect(detailOf(tester).stage, BuildingStage.values[i]);
+
+        settleScene(game);
+        expect(buildingOf(game).stage, BuildingStage.values[i]);
+        shown.add(buildingOf(game).stage);
+
+        await advanceDayFromMenu(tester, game);
+        expect(sequencesOf(game), isEmpty);
+        expect(buildingOf(game).stage, BuildingStage.values[i]);
+        if (i < 7) {
+          expect(badgeOf(tester).checked, isFalse);
+          expect(badgeOf(tester).onToggle, isNotNull);
+        }
+      }
+
+      expect(shown, BuildingStage.values.sublist(1));
+      expect(storeOf(tester).isCompleted, isTrue);
+      expect(badgeOf(tester).checked, isTrue);
+      expect(badgeOf(tester).onToggle, isNull);
+      expect(repo.saveCount, 15);
+      expect(tester.takeException(), isNull);
     });
   });
 }

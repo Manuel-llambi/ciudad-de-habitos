@@ -31,7 +31,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T10 | `AppRoot`: reiniciar con un hábito rearma la app como en la primera apertura | 3.1, 3.2, 3.7 | [x] Hecho |
 | T10b | `AppRoot`: reiniciar desde parcela o formulario, sin hábito, volver a crear y borrado fallido | 3.3, 3.4, 3.5, 3.6 | [x] Hecho |
 | T11 | `main()` monta `AppRoot`: lo avanzado y lo reiniciado sobreviven a reabrir | 2.7, 3.2 | [x] Hecho |
-| T12 | `CityApp`: avanzar el día libera las casillas sin animación, y de 0 a 7 | 2.1, 2.2, 2.6, 2.10 | [ ] Pendiente |
+| T12 | `CityApp`: avanzar el día libera las casillas sin animación, y de 0 a 7 | 2.1, 2.2, 2.6, 2.10 | [x] Hecho |
 | T13 | `CityApp`: el botón no se superpone con la tarjeta, el formulario ni el cajón | 1.4 | [ ] Pendiente |
 | T14 | Verificación en el A55 y cierre de la feature | 1.1, 1.3, 1.4, 2.7, 2.10, 3.1, 3.2, 3.3 (manual) | [ ] Pendiente |
 
@@ -634,9 +634,23 @@ Para 2.10 se usa `createWithTaps` (archivo, T10b) sobre la app sin hábito: crea
 - 2.10 — con `pumpWith(tester)` sin hábito, `createWithTaps` y `settleScene`: `buildingOf(game).stage` es `BuildingStage.plotMarked` (estado 0). Después, siete veces: tocar la casilla del badge y `pump()`; `habitDetailProvider.stage` es `BuildingStage.values[i]`; `settleScene`; `buildingOf(game).stage` es `BuildingStage.values[i]` y se anota en una lista; `advanceDayFromMenu`; `sequencesOf(game)` vacío y `buildingOf(game).stage` sigue en `BuildingStage.values[i]`; en las vueltas 1 a 6 el badge queda con `checked` falso y `onToggle` no null. Al final la lista anotada es `BuildingStage.values.sublist(1)` (de `excavation` a `inaugurated`, en orden), el estado tiene `isCompleted` verdadero, el badge queda con `checked` verdadero y `onToggle` null, `repo.saveCount` es 15 (crear, 7 tildes y 7 avances) y `tester.takeException()` es null.
 - Diseño — sin cambios en `lib/` (salvo un arreglo anotado dentro de design.md); cada caso en verde de entrada probado con su mutación revertida y anotado; los helpers locales del grupo, sin `pumpAndSettle` y sin override de `reduceMotionProvider` (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- No hubo código de producción nuevo: los cuatro tests quedaron en verde apenas se escribieron (lo que prueban ya lo hacen `HabitStore.advanceDay()`, `HabitDetail` y `HabitSiteComponent`, que no arma secuencia cuando la etapa no cambia).
+- Helpers locales del grupo `advance a day` como dice la Descripción: `habitWith`, `pumpWith` (reducir movimiento por el sistema con `FakeAccessibilityFeatures(disableAnimations: true)` y `addTearDown`, sin override de `reduceMotionProvider`), `settleScene` (tope de 10 s simulados con `fail`), `advanceDayFromMenu`, `expandDrawer` (escrito de nuevo), `buildingOf`, `sequencesOf`. En `advanceDayFromMenu` se usa `pump()` + `pump(500 ms)` después de cada toque, como `restartFromMenu` de T10 (con solo `pump(500 ms)` el toque sobre la opción no llega). Sin `pumpAndSettle`; el aviso se busca dentro de `ToastHost`, nunca con `find.byType(DsToast)` suelto.
+- En 2.10 la casilla del badge se toca con el cajón plegado, sin mover el mapa, y `settleScene` corre antes del primer tilde (la etapa es null hasta que termina la secuencia de inicio).
+- Mutaciones (todas revertidas, con el editor):
+  - 2.1 — `advanceDay()` publica y guarda `before` sin correr las fechas: fallan 2.1 (badge sigue tildado), 2.6 (`completedDates` 7 al 13 en lugar de 6 al 12) y 2.10 (badge tildado después de avanzar). 2.2 sigue en verde, como corresponde (la etapa no cambia).
+  - 2.2 — `shiftedBackOneDay()` que además pierde la fecha más nueva: fallan los cuatro; 2.2 en `building.stage` (`excavation` en lugar de `foundations`), 2.1 en "Día 2 de 7 · pendiente hoy", 2.6 en `isCompleted`/la casilla y 2.10 en la etapa.
+- Hallazgo sobre 2.2: con estilo `reduced` la corrección dura 0,3 s, y el `pump(500 ms)` después de tocar "Avanzar un día" ya la deja terminar y salir de `world.children`. Con la mutación se comprobó (con un `expect` temporal, ya sacado) que justo después de `advanceDayFromMenu` `sequencesOf(game)` ya está vacío: el chequeo de "sin secuencia" de 2.2 no ve una corrección reducida. El test igual falla con la mutación porque el edificio muestra otra etapa (`same(building)` + `stage`), que es lo que importa para "sin animación". No se cambió el helper (la Descripción fija esos `pump`); no es un bug de producción.
+
 **Outcome:**
+
+- `test/ui/city_app_test.dart`: import de `construction_sequence.dart` y grupo `advance a day` con 4 tests nuevos (2.1, 2.2, 2.6, 2.10) y sus helpers locales.
+- Sin cambios en `lib/`.
+- `flutter analyze`: No issues found. `flutter test`: 962 tests, todos pasan.
 
 ## T13 — `CityApp`: el botón no se superpone con la tarjeta, el formulario ni el cajón
 
