@@ -23,7 +23,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T2 | `HabitRepository.clear()`: `SharedPrefsHabitRepository` y `FakeHabitRepository` | 3.2, 3.5, 3.6 (soporte) | [x] Hecho |
 | T3 | `HabitStore.advanceDay()`: publica, guarda y deshace si falla | 2.1, 2.2, 2.6, 2.7 (soporte), 2.8 (vuelta atrás), 2.9 (store) | [x] Hecho |
 | T4 | `saveErrorToast` compartido y `advanceDayOrToast` | 2.8 | [x] Hecho |
-| T5 | `appRestartProvider` y `resetOrToast` | 3.1 (soporte), 3.5 (soporte), 3.6 | [ ] Pendiente |
+| T5 | `appRestartProvider` y `resetOrToast` | 3.1 (soporte), 3.5 (soporte), 3.6 | [x] Hecho |
 | T6 | `DevToolsButton`: llave inglesa arriba a la derecha, zona táctil y etiqueta | 1.1, 1.3, 1.5 | [ ] Pendiente |
 | T7 | `CityApp.showDevTools`: el botón solo se monta en `debug` | 1.1, 1.2 | [ ] Pendiente |
 | T8 | `DevToolsButton`: menú con dos opciones, cierre y "Avanzar un día" deshabilitado sin hábito | 1.6, 1.7, 2.9 | [ ] Pendiente |
@@ -264,9 +264,30 @@ Tests nuevos en `test/ui/dev_tools_actions_test.dart`, grupo `resetOrToast`, reu
 - 3.6 — con un hábito guardado y `fake.failNextClear`, `resetOrToast` termina sin lanzar; el contador de reinicio es 0, `toastProvider` tiene `same(saveErrorToast)`, `habitStoreProvider` es `same(before)` y `fake.saved` sigue siendo el hábito.
 - Diseño — `appRestartProvider` sin sobrescribir: leerlo en un `ProviderContainer.test()` sin overrides lanza, y el error es `UnimplementedError` (si Riverpod 3 lo envuelve en `ProviderException`, se compara el error envuelto y se anota en el Decision log); `resetOrToast` lee `appRestartProvider` antes del `await` y tiene el comentario de design.md (lectura del código); `flutter analyze` sin issues; los tests previos (incluidos los de `advanceDayOrToast`) pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- `resetOrToast` lee `appRestartProvider` en una variable local antes del `try`/`await`, con un comentario de una línea que explica por qué; si el borrado falla muestra `saveErrorToast` y sale con `return`, así el reinicio queda fuera del `try` y solo se llama si `clear()` terminó bien. Solo captura `HabitStorageException`.
+- `lib/ui/app_root.dart` solo tiene `appRestartProvider` con el comentario de design.md; importa `VoidCallback` de `package:flutter/foundation.dart`. `AppRoot` llega en T10.
+- Tests: grupo `resetOrToast` (4 tests: 3.1, 3.1 orden, 3.5 y 3.6) que reusa `_mount` de T4 con `extra: [appRestartProvider.overrideWithValue(() => restarts++)]`, y grupo `appRestartProvider` (1 test de Diseño). El test de orden usa `fake.pending` (de T2) y guarda el `Future` de `resetOrToast` para esperarlo después de completar `pending`.
+- Riverpod 3 **sí** envuelve el `UnimplementedError` en `ProviderException` al leer el provider (primer intento con `throwsA(isA<UnimplementedError>())` falló: "which is not an instance of 'UnimplementedError'"). El test compara `isA<ProviderException>().having((e) => e.exception, 'exception', isA<UnimplementedError>())`; `ProviderException` se importa de `flutter_riverpod/misc.dart`.
+- Rojo visto: el test no compilaba (`Undefined name 'appRestartProvider'`, `Method not found: 'resetOrToast'`).
+- Mutaciones (todas revertidas, con el editor):
+  - Reiniciar antes de esperar `clear()`: fallan "3.1: restarts only after the delete finishes" y 3.6 (2 tests).
+  - Reiniciar también cuando `clear()` falla (sin `return`, reinicio después del `try`): falla 3.6 (1 test).
+  - Sin aviso cuando `clear()` falla: falla 3.6 (1 test).
+  - Pasar por `HabitStore` (poner el estado del store en null después de borrar): falla "3.1: deletes the saved habit and restarts once" por `same(before)` (1 test).
+  - `appRestartProvider` devuelve una función vacía en lugar de lanzar: falla el test de Diseño (1 test).
+  - Leer `appRestartProvider` **después** del `await`: no falla ningún test. En los tests el contenedor sigue vivo después del borrado (nadie lo tira); el problema real solo aparece con `AppRoot` (T10). Solo lo detecta la lectura del código (criterio de Diseño).
+  - Capturar toda excepción: no se probó con un test porque el fake solo lanza `HabitStorageException`; queda en lectura del código, igual que en T4.
+
 **Outcome:**
+
+- `lib/ui/app_root.dart` nuevo con `appRestartProvider` (`Provider<VoidCallback>` que lanza `UnimplementedError('overridden in AppRoot')`) y su comentario de design.md.
+- `resetOrToast(WidgetRef ref)` agregado a `lib/ui/dev_tools_actions.dart` con el comentario de design.md: lee el reinicio antes del `await`, espera `habitRepositoryProvider.clear()` y recién ahí reinicia; con `HabitStorageException` muestra `saveErrorToast` y no reinicia. No pasa por `HabitStore`.
+- 5 tests nuevos en `test/ui/dev_tools_actions_test.dart` (grupos `resetOrToast` y `appRestartProvider`; el archivo pasa de 3 a 8 tests).
+- `flutter analyze`: No issues found. `flutter test`: 932 tests, todos pasan.
 
 ## T6 — `DevToolsButton`: llave inglesa arriba a la derecha, zona táctil y etiqueta
 
