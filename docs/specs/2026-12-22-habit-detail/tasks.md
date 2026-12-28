@@ -55,7 +55,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T26 | `HabitDrawer`: el plegado es el despliegue al revés | 2.6, 2.7 | [x] Hecho |
 | T27 | `HabitCard`: la tarjeta como la pantalla del diseño | 4.1, 4.2, 4.3, 4.4, 4.5, 4.7, 4.8, 4.9, 4.11 | [x] Hecho |
 | T28 | `HabitCard`: botón "Ver en el mapa" deshabilitado | 4.12 | [x] Hecho |
-| T24 | Verificación en el A55 | 7.1, 7.2 | [ ] Pendiente |
+| T24 | Verificación en el A55 | 7.1, 7.2 | [x] Hecho |
 
 ### Cobertura de requisitos
 
@@ -1110,4 +1110,14 @@ Al cerrar la tarea, si todo lo de arriba pasó, se actualiza `context/` (commits
 - 2026-12-28 — Paso 2: el despliegue se desliza bien. **Hallazgo del usuario:** al plegar, el contenido desaparece de golpe y después baja la cabeza del cajón; pide que el plegado sea el mismo movimiento que el despliegue, al revés. Causa: `HabitDrawer` le saca el contenido a `DsDrawer` en el mismo frame en que pasa a plegado, y el `AnimatedSize` achica un cajón ya vacío. Se abre T26 y se aclara 2.6 en requirements.md.
 - 2026-12-28 — Paso 2: **Hallazgo del usuario:** la tarjeta tiene que quedar como la pantalla del diseño (`sources/screenshots/Home - drawer desplegado@2x.png`), no como la armó el spec. Cambio de spec en curso (brainstorming). T24 se frena hasta tener T26 y el cambio de la tarjeta; se retoma desde el paso 1.
 
+- 2026-12-28 — Se retoma desde el paso 1 con T26, T27 y T28 hechas. Nueva copia del archivo guardado (hábito "leer", 1 día, hoy cumplido); APK debug instalado con `flutter build apk --debug` y `adb install` (sin `flutter run` en segundo plano, por falta de memoria en la máquina).
+- 2026-12-28 — Paso 1: cajón plegado como se espera.
+- 2026-12-28 — Paso 2: despliega deslizándose. Hoy estaba cumplido: el usuario destildó la casilla de la tarjeta y se vio "Día 0 de 7 · pendiente hoy", "Parcela marcada" y "0%" (el usuario leyó "Excavación" al principio; la captura mostraba "Parcela marcada", lo correcto con 0 días). El texto del día ocupa dos renglones porque el chip le quita ancho.
+- 2026-12-28 — Paso 3 (7.1): al tildar desde la tarjeta el cajón sigue abierto; la tarjeta pasa a "Día 1 de 7 · cumplido hoy", "Excavación", "14%", la barra crece y el borde se pone verde. Hallazgo de `decisions.md` revisado: la animación de obra se ve y el cajón no la tapa.
+- 2026-12-28 — Paso 4 (7.1): al plegar, el edificio está en "Excavación" y el badge tildado.
+- 2026-12-28 — Paso 5 (7.2): el usuario confirma que el cajón desplegado coincide con `Home - drawer desplegado@2x.png` en orden y estilo, salvo lo esperado (textos del Content System y del MVP, botones deshabilitados, una sola tarjeta, sin cartel de ciudad). El texto del día en dos renglones no es falla (decisión del usuario). El toque de "Construir nuevo hábito" no se probó a mano; lo cubren los tests de T18.
+- 2026-12-28 — Paso 6: el hábito quedó igual que antes (el archivo guardado coincide byte a byte con la copia; no hizo falta restaurar). Sin cambios en `lib/`, `test/` ni `android/`; `flutter analyze` sin issues y 904 tests pasan (última corrida, sin cambios de código después).
+
 **Outcome:**
+
+Hecho. En el A55 el cajón se despliega y se pliega deslizándose (el plegado es el despliegue al revés, T26), la casilla de la tarjeta cumple y destilda el día sin plegar el cajón, el mapa queda en la etapa nueva con el badge tildado, y la tarjeta coincide con la pantalla del diseño (T27, T28). La animación de obra no queda tapada por el cajón. Feature completa.
