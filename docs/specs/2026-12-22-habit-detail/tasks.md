@@ -52,7 +52,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T21 | `HabitDrawer`: animación y "reducir movimiento" | 2.6, 2.7 | [x] Hecho |
 | T22 | `CityApp`: el mapa responde por encima del cajón, plegado y desplegado | 2.8 | [ ] Pendiente |
 | T23 | `CityApp`: badge y tarjeta muestran el mismo estado | 5.4 | [ ] Pendiente |
-| T26 | `HabitDrawer`: el plegado es el despliegue al revés | 2.6, 2.7 | [ ] Pendiente |
+| T26 | `HabitDrawer`: el plegado es el despliegue al revés | 2.6, 2.7 | [x] Hecho |
 | T24 | Verificación en el A55 | 7.1, 7.2 | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -931,8 +931,16 @@ Test: en `test/ui/habit_drawer_test.dart`, grupo `motion` de T21, con sus helper
 **Decision log:**
 
 - 2026-12-28 — Tarea nueva por el hallazgo del usuario en T24 (paso 2). Se aclaró 2.6 en requirements.md.
+- 2026-12-28 — Test: subgrupo `folding is unfolding in reverse` dentro del grupo `motion` de `test/ui/habit_drawer_test.dart`, con 5 casos: plegar con el toque; arrastre (`tester.dragFrom(tester.getCenter(grabber), Offset(0, 200))`) y `collapse()`; vuelta atrás a mitad del plegado (y un `collapse()` posterior que pliega igual); "reducir movimiento" desde antes de montar; y encendido en caliente a mitad del plegado. Helpers: `pumpUnfolded` (mide `topPlegado`, `topDesplegado` con `expandedTop` de T21, y los altos plegado y desplegado del `DsDrawer`), `foldHalfWay`, `expectHalfFolded` (primer y segundo criterio: contenido una vez, `DsDrawer` con su alto desplegado, `top` entre los dos, borde de arriba del `DsDrawer` igual al del `AnimatedSize`, `DsDrawer` al menos tan alto como él, borde de abajo del `AnimatedSize` en 844, su alto entre los dos altos y `clipBehavior` distinto de `Clip.none`) y `expectFold` (lo anterior más el último frame igual al `pumpAndSettle()` posterior, `topPlegado`, sin contenido y el alto plegado).
+- 2026-12-28 — Rojo confirmado: fallan los 3 casos de 2.6 porque a mitad del plegado la `HabitCard` ya no está en el árbol. Los 2 casos de 2.7 ya pasaban (hoy el contenido se va en el mismo frame), como corresponde: son guardas de que el cambio no rompe "reducir movimiento".
+- 2026-12-28 — Implementación: `_contentShown` (estado de `HabitDrawer`) pasa a `true` al desplegar y vuelve a `false` en el `onEnd` del `AnimatedSize` si el provider sigue plegado; con "reducir movimiento" (también encendido a mitad del plegado) se pone en `false` en el mismo build. Mientras se pliega con contenido, el cajón con el arrastre va dentro de un `Align(alignment: Alignment.topCenter, heightFactor: altoPlegado / altoDesplegado)` dentro del `AnimatedSize`; en el `onEnd` se sacan el contenido y el `Align`. Los altos se miden en el mismo callback de después del frame que la banda de T16: el desplegado es el alto del `Stack` del cajón con contenido y el plegado es ese alto menos lo que hay entre el borde de abajo de la fila del encabezado y el borde de abajo del contenido (`GlobalKey` en la `Column`). Si todavía no hay altos medidos no hay plegado al que esperar y el contenido se va en el mismo frame, como antes. No hubo salto al final: el último frame del plegado y el `pumpAndSettle()` dan el mismo `top`, exacto.
+- 2026-12-28 — **Desvío del ejemplo de design.md:** el borde de abajo de la fila del encabezado no se toma de `DsDrawer.headerKey`, porque en `ds_ui` es `@visibleForTesting` y `flutter analyze` avisa (`invalid_use_of_visible_for_testing_member`). Se usa el borde de abajo del título, el mismo que ya mide la banda de T16 ("la fila del encabezado centra el conteo con el título"). Sigue saliendo del layout real; si esa suposición fallara, el test lo detecta (el alto plegado al terminar y el "sin salto" no coincidirían).
+- 2026-12-28 — Los tests de T14–T23 pasan sin cambios en sus chequeos: las guardas de plegado leen "sin botón ni tarjeta" después de `pumpAndSettle()`, ya después del `onEnd`. `habit_drawer.dart` no usa `AnimationController`, `SlideTransition`, `SizeTransition`, `DraggableScrollableSheet`, `ClipRect`, `IgnorePointer`, `AbsorbPointer` ni altos literales (búsqueda).
+- 2026-12-28 — Prueba del test (mutaciones, revertidas y archivo verificado idéntico): sacar el contenido apenas se pliega → fallan los 3 casos de 2.6; sin el `Align` → fallan 10 casos (el `AnimatedSize` no anima, `onEnd` no llega y el contenido queda; caen también las guardas de plegado de T14–T21); no sacar el contenido en el `onEnd` → fallan 7 casos; `heightFactor: 1` → fallan 10 casos; ignorar "reducir movimiento" al plegar → fallan los 2 casos de 2.7 de T26 y el de 2.7 de T21.
 
 **Outcome:**
+
+Hecho. Al plegar, el cajón baja con el botón y la tarjeta a la vista y se van tapando desde abajo, igual que al desplegar pero al revés, sea por toque, arrastre o provider; al terminar se saca el contenido sin que el cajón salte. Si se vuelve a desplegar a mitad, el contenido nunca se va y el cajón sube desde donde estaba. Con "reducir movimiento" (también encendido a mitad del plegado) el contenido se va en el mismo frame. 5 tests nuevos en `test/ui/habit_drawer_test.dart` (45 en el archivo). `flutter analyze` sin issues; 901 tests pasan.
 
 ## T24 — Verificación en el A55
 

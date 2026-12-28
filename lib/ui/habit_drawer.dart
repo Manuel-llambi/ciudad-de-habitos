@@ -52,6 +52,20 @@ import 'habit_toggle.dart';
 /// With reduce motion ([reduceMotionProvider]) there is no [AnimatedSize]:
 /// the change takes one frame.
 ///
+/// Folding is unfolding in reverse: the content is not dropped in the frame
+/// the drawer folds. [AnimatedSize] only animates when its child's height
+/// changes, so while folding the drawer, still with its content, sits in an
+/// [Align] whose `heightFactor` makes it report the folded height while it
+/// paints whole: it overflows downwards and the [AnimatedSize] clip covers
+/// it from below. Both heights come from the real layout (the expanded
+/// drawer and the gap from the bottom of the header row, the title's as for
+/// the band, to the bottom of the content), never from a number.
+/// When the [AnimatedSize] ends, the content and the [Align] go: the drawer
+/// already has the folded height and does not jump. Expanding half way
+/// through keeps the content and grows from where the drawer was. With
+/// reduce motion there is no [AnimatedSize] and no end: folded, there is no
+/// content in the same frame.
+///
 /// Nothing is drawn without the habit detail: `BottomPanel` decides when the
 /// drawer shows, but this widget reads a provider that can be null.
 class HabitDrawer extends ConsumerStatefulWidget {
@@ -73,10 +87,20 @@ class HabitDrawer extends ConsumerStatefulWidget {
 class _HabitDrawerState extends ConsumerState<HabitDrawer> {
   final GlobalKey _stackKey = GlobalKey();
   final GlobalKey _titleKey = GlobalKey();
+  final GlobalKey _contentKey = GlobalKey();
 
   /// Height of the title band, from the top of the drawer to the bottom of
   /// the header row; null until the first layout is measured.
   double? _bandHeight;
+
+  /// Whether the content is drawn: from the frame the drawer expands until
+  /// the fold ends.
+  bool _contentShown = false;
+
+  /// Height of the drawer with its content, and the folded height derived
+  /// from it; null until the content is laid out once.
+  double? _unfoldedHeight;
+  double? _foldedHeight;
 
   /// Vertical distance of the current drag; negative is up.
   double _dragDistance = 0;
@@ -103,7 +127,46 @@ class _HabitDrawerState extends ConsumerState<HabitDrawer> {
         .dy;
     // Never a target under 44 (DS size.44), whatever the layout gives.
     final height = bottom < DsSize.s44 ? DsSize.s44 : bottom;
-    if (height != _bandHeight) setState(() => _bandHeight = height);
+    final heights = _contentShown ? _measureHeights(stack, bottom) : null;
+    final changed =
+        height != _bandHeight ||
+        (heights != null &&
+            (heights.unfolded != _unfoldedHeight ||
+                heights.folded != _foldedHeight));
+    if (!changed) return;
+    setState(() {
+      _bandHeight = height;
+      if (heights != null) {
+        _unfoldedHeight = heights.unfolded;
+        _foldedHeight = heights.folded;
+      }
+    });
+  }
+
+  /// Measures the drawer with its content: its height, and the folded height,
+  /// that height less the gap from the bottom of the header row
+  /// ([headerBottom], the title's, as for the band) to the bottom of the
+  /// content.
+  ({double unfolded, double folded})? _measureHeights(
+    RenderBox stack,
+    double headerBottom,
+  ) {
+    final content = _contentKey.currentContext?.findRenderObject();
+    if (content is! RenderBox || !content.hasSize) return null;
+    final contentBottom = content
+        .localToGlobal(Offset(0, content.size.height), ancestor: stack)
+        .dy;
+    final unfolded = stack.size.height;
+    return (
+      unfolded: unfolded,
+      folded: unfolded - (contentBottom - headerBottom),
+    );
+  }
+
+  /// The [AnimatedSize] ended: a finished fold drops the content.
+  void _onMotionEnd() {
+    if (!mounted || ref.read(habitDrawerProvider) || !_contentShown) return;
+    setState(() => _contentShown = false);
   }
 
   @override
@@ -112,6 +175,14 @@ class _HabitDrawerState extends ConsumerState<HabitDrawer> {
     if (detail == null) return const SizedBox.shrink();
     final expanded = ref.watch(habitDrawerProvider);
     final reduceMotion = ref.watch(reduceMotionProvider);
+    // Expanded, the content is drawn. Folded, it stays until the fold ends
+    // (_onMotionEnd), except with reduce motion or without both heights
+    // measured: there is no fold to wait for, so it goes at once.
+    final folded = _foldedHeight;
+    final unfolded = _unfoldedHeight;
+    final canFold = folded != null && unfolded != null && unfolded > 0;
+    if (expanded) _contentShown = true;
+    if (!expanded && (reduceMotion || !canFold)) _contentShown = false;
     WidgetsBinding.instance.addPostFrameCallback(_measureBand);
 
     final drawer = DsDrawer(
@@ -136,8 +207,9 @@ class _HabitDrawerState extends ConsumerState<HabitDrawer> {
       // shows the same detail this drawer watches, so midnight reaches it
       // through habitDetailProvider. Its checkbox toggles today exactly as
       // the badge does, error toast included, and never folds the drawer.
-      child: expanded
+      child: _contentShown
           ? Column(
+              key: _contentKey,
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: DsSpacing.s16,
@@ -198,11 +270,22 @@ class _HabitDrawerState extends ConsumerState<HabitDrawer> {
     // An AnimatedSize with Duration.zero is not an option: its animation
     // completes inside its own layout and Flutter asserts.
     if (reduceMotion) return drawerWithDrag;
+    // Folding with the content: the drawer reports the folded height, so the
+    // AnimatedSize animates to it, and paints whole, covered from below by
+    // the AnimatedSize clip.
+    final folding = !expanded && _contentShown;
     return AnimatedSize(
       duration: HabitDrawer.motionDuration,
       curve: expanded ? HabitDrawer.expandCurve : HabitDrawer.collapseCurve,
       alignment: Alignment.topCenter,
-      child: drawerWithDrag,
+      onEnd: _onMotionEnd,
+      child: folding
+          ? Align(
+              alignment: Alignment.topCenter,
+              heightFactor: folded! / unfolded!,
+              child: drawerWithDrag,
+            )
+          : drawerWithDrag,
     );
   }
 }

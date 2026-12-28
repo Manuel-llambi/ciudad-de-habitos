@@ -1073,5 +1073,222 @@ void main() {
         to: folded,
       );
     });
+
+    group('folding is unfolding in reverse', () {
+      Finder animatedSizeBox() => find.descendant(
+        of: find.byType(HabitDrawer),
+        matching: find.byType(AnimatedSize),
+      );
+      double drawerHeight(WidgetTester tester) =>
+          tester.getRect(find.byType(DsDrawer)).height;
+
+      /// Mounts the drawer collapsed, measures it, then expands it and lets
+      /// it settle. Returns the container and the measures of both states.
+      Future<
+        ({
+          ProviderContainer container,
+          double up,
+          double folded,
+          double foldedHeight,
+          double unfoldedHeight,
+        })
+      >
+      pumpUnfolded(WidgetTester tester) async {
+        final up = await expandedTop(tester);
+        final container = await pumpWithHabit(tester);
+        final folded = titleTop(tester);
+        final foldedHeight = drawerHeight(tester);
+        container.read(habitDrawerProvider.notifier).expand();
+        await tester.pumpAndSettle();
+        return (
+          container: container,
+          up: up,
+          folded: folded,
+          foldedHeight: foldedHeight,
+          unfoldedHeight: drawerHeight(tester),
+        );
+      }
+
+      /// Runs [change] on the settled expanded drawer and stops half way
+      /// through the fold.
+      Future<void> foldHalfWay(
+        WidgetTester tester,
+        Future<void> Function() change,
+      ) async {
+        await change();
+        await tester.pump();
+        await tester.pump(d ~/ 2);
+      }
+
+      /// Half way through the fold: the content is still drawn, the surface
+      /// keeps its expanded height and is covered from below.
+      void expectHalfFolded(
+        WidgetTester tester,
+        ProviderContainer container, {
+        required double up,
+        required double folded,
+        required double foldedHeight,
+        required double unfoldedHeight,
+      }) {
+        expect(container.read(habitDrawerProvider), isFalse);
+        expect(tester.hasRunningAnimations, isTrue);
+        expect(find.byType(HabitCard), findsOneWidget);
+        expect(find.byType(DsButton), findsOneWidget);
+        expect(drawerHeight(tester), unfoldedHeight);
+        final top = titleTop(tester);
+        expect(top, greaterThan(up));
+        expect(top, lessThan(folded));
+
+        final box = tester.getRect(animatedSizeBox());
+        final surface = tester.getRect(find.byType(DsDrawer));
+        expect(surface.top, box.top);
+        expect(surface.height, greaterThanOrEqualTo(box.height));
+        expect(box.bottom, 844);
+        expect(box.height, greaterThan(foldedHeight));
+        expect(box.height, lessThan(unfoldedHeight));
+        expect(animatedSize(tester).clipBehavior, isNot(Clip.none));
+      }
+
+      /// Folds the settled expanded drawer with [change] and checks the
+      /// whole fold: half way, the last frame and after settling.
+      Future<void> expectFold(
+        WidgetTester tester,
+        Future<void> Function() change, {
+        required ProviderContainer container,
+        required double up,
+        required double folded,
+        required double foldedHeight,
+        required double unfoldedHeight,
+      }) async {
+        await foldHalfWay(tester, change);
+        expectHalfFolded(
+          tester,
+          container,
+          up: up,
+          folded: folded,
+          foldedHeight: foldedHeight,
+          unfoldedHeight: unfoldedHeight,
+        );
+
+        await tester.pump(d ~/ 2);
+        await tester.pump();
+        final lastTop = titleTop(tester);
+        await tester.pumpAndSettle();
+        // Dropping the content at the end does not move the drawer.
+        expect(titleTop(tester), lastTop);
+        expect(titleTop(tester), folded);
+        expect(find.byType(HabitCard), findsNothing);
+        expect(find.byType(DsButton), findsNothing);
+        expect(drawerHeight(tester), foldedHeight);
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(tester.takeException(), isNull);
+      }
+
+      testWidgets('2.6: tapping the row folds with the content in view', (
+        tester,
+      ) async {
+        final s = await pumpUnfolded(tester);
+
+        await expectFold(
+          tester,
+          () => tester.tap(title()),
+          container: s.container,
+          up: s.up,
+          folded: s.folded,
+          foldedHeight: s.foldedHeight,
+          unfoldedHeight: s.unfoldedHeight,
+        );
+      });
+
+      testWidgets('2.6: a drag and the provider fold the same way', (
+        tester,
+      ) async {
+        final s = await pumpUnfolded(tester);
+        final drawer = s.container.read(habitDrawerProvider.notifier);
+
+        await expectFold(
+          tester,
+          () => tester.dragFrom(
+            tester.getCenter(grabber()),
+            const Offset(0, 200),
+          ),
+          container: s.container,
+          up: s.up,
+          folded: s.folded,
+          foldedHeight: s.foldedHeight,
+          unfoldedHeight: s.unfoldedHeight,
+        );
+
+        drawer.expand();
+        await tester.pumpAndSettle();
+        await expectFold(
+          tester,
+          () async => drawer.collapse(),
+          container: s.container,
+          up: s.up,
+          folded: s.folded,
+          foldedHeight: s.foldedHeight,
+          unfoldedHeight: s.unfoldedHeight,
+        );
+      });
+
+      testWidgets('2.6: expanding half way through the fold goes back up', (
+        tester,
+      ) async {
+        final s = await pumpUnfolded(tester);
+        final drawer = s.container.read(habitDrawerProvider.notifier);
+
+        await foldHalfWay(tester, () => tester.tap(title()));
+        drawer.expand();
+        await tester.pump();
+        expect(find.byType(HabitCard), findsOneWidget);
+        expect(find.byType(DsButton), findsOneWidget);
+
+        await tester.pumpAndSettle();
+        expect(titleTop(tester), s.up);
+        expect(s.container.read(habitDrawerProvider), isTrue);
+        expect(drawerHeight(tester), s.unfoldedHeight);
+
+        await expectFold(
+          tester,
+          () async => drawer.collapse(),
+          container: s.container,
+          up: s.up,
+          folded: s.folded,
+          foldedHeight: s.foldedHeight,
+          unfoldedHeight: s.unfoldedHeight,
+        );
+      });
+
+      testWidgets('2.7: with reduce motion the content goes in one frame', (
+        tester,
+      ) async {
+        final container = await pumpWithHabit(tester, reduceMotion: true);
+        final folded = titleTop(tester);
+        container.read(habitDrawerProvider.notifier).expand();
+        await tester.pumpAndSettle();
+
+        await tester.tap(title());
+        await tester.pump();
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(titleTop(tester), folded);
+        expect(find.byType(HabitCard), findsNothing);
+        expect(find.byType(DsButton), findsNothing);
+      });
+
+      testWidgets('2.7: turning reduce motion on half way through the fold', (
+        tester,
+      ) async {
+        final s = await pumpUnfolded(tester);
+
+        await foldHalfWay(tester, () => tester.tap(title()));
+        s.container.read(reduceMotionProvider.notifier).set(true);
+        await tester.pump();
+        expect(find.byType(HabitCard), findsNothing);
+        expect(find.byType(DsButton), findsNothing);
+        expect(titleTop(tester), s.folded);
+        expect(tester.takeException(), isNull);
+      });
+    });
   });
 }
