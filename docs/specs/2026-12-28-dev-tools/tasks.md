@@ -24,7 +24,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T3 | `HabitStore.advanceDay()`: publica, guarda y deshace si falla | 2.1, 2.2, 2.6, 2.7 (soporte), 2.8 (vuelta atrás), 2.9 (store) | [x] Hecho |
 | T4 | `saveErrorToast` compartido y `advanceDayOrToast` | 2.8 | [x] Hecho |
 | T5 | `appRestartProvider` y `resetOrToast` | 3.1 (soporte), 3.5 (soporte), 3.6 | [x] Hecho |
-| T6 | `DevToolsButton`: llave inglesa arriba a la derecha, zona táctil y etiqueta | 1.1, 1.3, 1.5 | [ ] Pendiente |
+| T6 | `DevToolsButton`: llave inglesa arriba a la derecha, zona táctil y etiqueta | 1.1, 1.3, 1.5 | [x] Hecho |
 | T7 | `CityApp.showDevTools`: el botón solo se monta en `debug` | 1.1, 1.2 | [ ] Pendiente |
 | T8 | `DevToolsButton`: menú con dos opciones, cierre y "Avanzar un día" deshabilitado sin hábito | 1.6, 1.7, 2.9 | [ ] Pendiente |
 | T9 | `DevToolsButton`: cada opción llama a su acción | 2.1 (soporte), 2.8 (soporte), 2.9 (soporte), 3.1 (soporte), 3.6 (soporte) | [ ] Pendiente |
@@ -313,9 +313,29 @@ Semántica: el `tooltip` del `IconButton` no llega como `label` sino como `Seman
 - 1.5 — con `tester.ensureSemantics()`, hay exactamente un nodo no fusionado con `isButton` y "Herramientas de prueba" (literal en el test) como `tooltip` o `label`; el ícono no agrega una lectura propia.
 - Diseño — montado como `home` sin `Scaffold` ni `Material` no lanza (`tester.takeException()` es null); el `Icon` tiene `size == DsSize.s20`; `devToolsLabel`, `advanceDayLabel` y `resetLabel` y los comentarios de cabecera y de `DevToolsButton` como en design.md, y espaciado sin números sueltos (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- Helper de montaje a nivel de archivo en `test/ui/dev_tools_button_test.dart`: `pumpDevToolsButton(tester, {overrides})`, con `tester.view` en 400 × 800, `devicePixelRatio = 1`, `FakeViewPadding(top: 24)` y `addTearDown(tester.view.reset)`; monta `ProviderScope(overrides: overrides)` → `MaterialApp(theme: buildAppTheme(textTheme: testTextTheme), home: const DevToolsButton())`, sin `Scaffold` ni `Material`. `overrides` (lista de `Override` de `flutter_riverpod/misc.dart`) es donde T8 y T9 suman sus providers.
+- El rectángulo del botón se toma del `IconButton` ancestro del ícono (`find.ancestor(of: find.byIcon(LucideIcons.wrench), matching: find.byType(IconButton))`).
+- 1.5: el tooltip llega como **`SemanticsData.tooltip`**, con `label` vacío (comprobado con un predicado temporal `d.tooltip == label && d.label.isEmpty`, que pasó; después se volvió al de la tarea, `tooltip` o `label`). El test además pide que un solo nodo visible tenga el texto, así el ícono no agrega una lectura propia. Para `isButton` se usa `flagsCollection.isButton` (`hasFlag` está deprecado y `flutter analyze` lo marca).
+- `Material(type: MaterialType.transparency)` alrededor del `PopupMenuButton`, como pide la Descripción (design.md no lo nombra). **Hallazgo:** con el tema de la app (Material 3, el valor por defecto) no hace falta: en `material_ui` 1.12.0 `debugCheckHasMaterial` solo está en el camino de Material 2 del `IconButton` (`icon_button.dart`, línea 841, después del `if (theme.useMaterial3)`); el `IconButton` de Material 3 trae su propio `Material`. Sin él, los 4 tests pasan y, con un test temporal (borrado), tocar el botón abre el menú sin excepción. Se deja porque no pinta nada y cubre un tema Material 2; el comentario del código lo explica.
+- Rojo visto: el test no compilaba (`Error when reading 'lib/ui/dev_tools_button.dart'`, `Couldn't find constructor 'DevToolsButton'`).
+- Mutaciones (todas revertidas, con el editor):
+  - `child:` en lugar de `icon:`: fallan 1.1 y 1.3 (2 tests). Fallan porque el `PopupMenuButton` ya no arma un `IconButton` y el buscador del rectángulo no encuentra nada; el efecto en el teléfono es la zona táctil chica.
+  - Sacar el `Material` (cambiado por un `SizedBox`): no falla ningún test, por lo del hallazgo de arriba. Solo lectura del código.
+  - `Alignment.topLeft`: falla 1.1 (1 test).
+  - Sacar el `SafeArea` (cambiado por `SizedBox.expand`): falla 1.1 (1 test).
+  - Sacar el `tooltip` (queda el "Show menu" por defecto de `PopupMenuButton`): falla 1.5 (1 test).
+  - `size: DsSize.s16` en el ícono: falla el test de Diseño (1 test).
+
 **Outcome:**
+
+- `lib/ui/dev_tools_texts.dart` nuevo con `devToolsLabel`, `advanceDayLabel`, `resetLabel` y el comentario de cabecera de design.md.
+- `lib/ui/dev_tools_button.dart` nuevo con `enum DevTool { advanceDay, reset }` y `DevToolsButton` (`StatelessWidget`, comentario de design.md): `SafeArea` → `Align(topRight)` → `Padding(DsSpacing.s8)` → `Material(transparency)` → `PopupMenuButton<DevTool>` con `icon: Icon(LucideIcons.wrench, size: DsSize.s20)`, `tooltip: devToolsLabel` y los dos ítems con `value` y texto, sin `enabled` ni `onSelected`.
+- 4 tests nuevos en `test/ui/dev_tools_button_test.dart` (archivo nuevo, grupo `DevToolsButton`: 1.1, 1.3, 1.5 y Diseño).
+- `flutter analyze`: No issues found. `flutter test`: 936 tests, todos pasan.
 
 ## T7 — `CityApp.showDevTools`: el botón solo se monta en `debug`
 
