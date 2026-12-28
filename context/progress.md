@@ -48,6 +48,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-28: habit-detail T28 hecha por TDD: la tarjeta lleva en el `footer` de `DsCard` el `DsButton` `ghost` `sm` "Ver en el mapa" deshabilitado (`viewOnMapLabel`), abajo a la derecha. Las pruebas del cajón buscan "Construir nuevo hábito" con `buildNewHabitButton()`. 904 tests, `flutter analyze` sin problemas.
 - 2026-12-28: feature "Detalle del hábito" completa (T1–T28, `docs/specs/2026-12-22-habit-detail/`). T24 verificada en el A55: cajón que despliega y pliega deslizándose, casilla de la tarjeta que cumple sin plegar, mapa en la etapa nueva y tarjeta igual a la pantalla del diseño; la animación de obra no queda tapada. Hábito real intacto. 904 tests, `flutter analyze` sin problemas.
 - 2026-12-28: se borran `buildingTypeLabel` y `reminderLabel` (sin uso desde T27; decisión del usuario). 903 tests, `flutter analyze` sin problemas. PR de habit-detail abierto a `main`.
+- 2026-12-28: PR #28 (habit-detail) mergeado en `main`. Brainstorming de los mensajes de cumplir, etapa e inauguración: el usuario decide no tener avisos con texto por ahora, solo animaciones, y posterga la animación de tildar sin cambio de etapa hasta que haya metas de más de 7 días (ver "Pendientes").
 
 ## Decisiones tácticas
 
@@ -66,7 +67,8 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 ## Pendientes
 
 - Feature nueva: obreros que caminan alrededor de la parcela, paran a martillar el edificio y siguen (después de building-stages; `decisions.md` 2026-12-19). Requiere cambiar `spec.md` §7 y "No caminan" de `design-system.md`.
-- Feature nueva: mensajes de cumplir, de etapa y de inauguración (`Content System` §7.3, §7.4, §7.7), fuera de building-stages.
+- Mensajes de cumplir, de etapa y de inauguración (`Content System` §7.3, §7.4, §7.7): postergados por el usuario (2026-12-28, `decisions.md`). Por ahora el avance se comunica solo con animaciones, sin avisos con texto.
+- Feature postergada: animación de tildar sin cambio de etapa (referencia: `sources/animacion/Animacion tildar habito Home.html`, bucle de 3,6 s). En el badge: "pop" de la casilla, rebote, onda y chispas (0,3 s). En el edificio: anillo que se expande, brillo, franja de luz y destellos (0,45–1,5 s), y dos obreros que aparecen a los costados, martillan y se van (0,45–1,95 s); el edificio no cambia de etapa. Aparece solo los días cumplidos sin cambio de etapa; los días con cambio usan la animación de obra que ya existe (camión, polvo, cambio de etapa). En el MVP no se vería nunca (meta de 7 días, una etapa por día): se hace junto con las metas de más de 7 días (decisión del usuario, 2026-12-28).
 - Resolver la pregunta abierta de `context/spec.md` (nombre de la ciudad editable).
 - Completar los `TODO:` de `context/`.
 - Paquete de tokens del DS para Dart (lo arma el usuario), que reemplace los valores escritos a mano en `lib/ui/`.
@@ -80,7 +82,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-habit-detail completa en la rama `feat/habit-card-footer-drawer`: PR abierto a `main` (falta mergearlo). Después, elegir la próxima feature de "Pendientes". Seguir explicando cada test en lenguaje simple.
+habit-detail completa y mergeada en `main` (PR #28, 2026-12-28). Elegir la próxima feature de "Pendientes". Seguir explicando cada test en lenguaje simple.
 
 ## Bloqueos
 
