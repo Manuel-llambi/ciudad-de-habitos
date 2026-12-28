@@ -44,6 +44,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-28: habit-detail T22 hecha (guarda de integración en `test/ui/city_app_test.dart`, grupo `habit drawer`): con el cajón plegado y desplegado, arrastrar, pellizcar y tocar el badge por encima del cajón llegan al mapa; arrastrar el cajón hacia abajo lo pliega sin mover el mapa. Sin código de producción. El hábito del test pasa a `Plot(4, 7)` (con `Plot(12, 3)` la cámara topa con el borde antes de sacar el badge de detrás del cajón desplegado). 890 tests, `flutter analyze` sin problemas.
 - 2026-12-28: habit-detail T23 hecha (guarda de integración en `test/ui/city_app_test.dart`, subgrupo `5.4 badge and card agree`): tildar o destildar desde el badge o desde la tarjeta deja las dos casillas, el chip, el porcentaje, la barra, el pie y el borde en el mismo estado, también cuando falla el guardado. Sin código de producción. 896 tests, `flutter analyze` sin problemas.
 - 2026-12-28: T24 de habit-detail frenada en el paso 2 por dos hallazgos del usuario en el A55. (1) El plegado del cajón cortaba el contenido de golpe: T26 nueva (2.6 aclarado, design.md con "Plegado = despliegue al revés"), hecha por TDD con `Align(heightFactor)` dentro del `AnimatedSize` y el contenido que sale en `onEnd`; verificada en el A55. 901 tests, `flutter analyze` sin problemas. (2) La tarjeta tiene que quedar como `sources/screenshots/Home - drawer desplegado@2x.png`: diseño aprobado en brainstorming (casilla, nombre, "Día N de 7 · cumplido/pendiente hoy" como descripción; chip `DsBadge` de la etapa sin ícono en `trailing`; `DsMeter` sin etiqueta con el porcentaje; `DsButton` `ghost` `sm` "Ver en el mapa" deshabilitado en el `footer`; se van "Edificio residencial", el motivo, la campana con la hora y el ícono del chip). Falta pasarlo al spec con `/specify` y agregar "Ver en el mapa" al Content System.
+- 2026-12-28: habit-detail T27 hecha por TDD: la tarjeta pone el día ("Día N de 7 · …") como descripción de `DsCard`, el chip `DsBadge` sin ícono en `trailing` y el `DsMeter` sin etiqueta; ya no muestra "Edificio residencial", el motivo, la campana ni la hora. 6 tests borrados (con motivo en el Decision log), 3 nuevos. `buildingTypeLabel` y `reminderLabel` quedan sin uso (decide el usuario). 898 tests, `flutter analyze` sin problemas. Aclaración: `ds_ui` y `ds_tokens` ya se consumen por git con `ref` `8feee55` (no por ruta); la copia local del DS en `fcfd9d7` no cambia `packages/ui_dart` respecto del pin.
 
 ## Decisiones tácticas
 
@@ -69,14 +70,14 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - `tasks.md` de habit-form: corregir la mención a `flutter_localizations` (T23) y el número T21→T27 del color del mensaje de error (T17).
 - Cambio de horario a medianoche: no verificado en un dispositivo (ver Outcome de T1).
 - Cambio de spec pedido en T30 de building-stages: cuando falla el guardado, no mostrar polvo (hoy 7.4 pide avance y corrección). Va con su propio brainstorming.
-- `ds_ui` y `ds_tokens` se consumen por ruta (`../Prueba-DS-AI/packages/...`): usan lo que haya en disco. Pasar a dependencia git con `ref` (verificar que pub resuelva la dependencia por ruta de `ds_ui` a `ds_tokens`).
+
 
 - `AppTextStyles` sin `==`: un tema nuevo con valores iguales dispara la transición de `AnimatedTheme` (ver Decision log de T7 de habit-checkbox).
 - Hacer push de la rama `feat/habit-checkbox-t7-t8` y abrir el PR a `main`.
 
 ## Próximo paso al retomar
 
-habit-detail en la rama `feat/habit-card-footer-drawer`: T1–T23, T25 y T26 hechas. Sigue el cambio de la tarjeta del hábito (diseño aprobado el 2026-12-28, ver "Hecho recientemente"): cambio liviano del spec de habit-detail (requirements, design, T27 y T28, una sola aprobación; "Ver en el mapa" anotado en `decisions.md`, porque `sources/` es de solo lectura), y después T27 y T28 por TDD. Después, T24 en el A55 desde el paso 1 (copia del archivo guardado antes de empezar). Seguir explicando cada test en lenguaje simple.
+habit-detail en la rama `feat/habit-card-footer-drawer`: T1–T23, T25 y T26 hechas. Sigue el cambio de la tarjeta del hábito (diseño aprobado el 2026-12-28, ver "Hecho recientemente"): cambio liviano del spec de habit-detail (requirements, design, T27 y T28, una sola aprobación; "Ver en el mapa" anotado en `decisions.md`, porque `sources/` es de solo lectura), T27 hecha el 2026-12-28; sigue T28 por TDD. Después, T24 en el A55 desde el paso 1 (copia del archivo guardado antes de empezar). Seguir explicando cada test en lenguaje simple.
 
 ## Bloqueos
 
