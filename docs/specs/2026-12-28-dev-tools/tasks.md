@@ -22,7 +22,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T1 | `Habit.shiftedBackOneDay()`: corre las fechas un día atrás | 2.1 (soporte), 2.2 (soporte), 2.3, 2.4, 2.5, 2.6 (soporte) | [x] Hecho |
 | T2 | `HabitRepository.clear()`: `SharedPrefsHabitRepository` y `FakeHabitRepository` | 3.2, 3.5, 3.6 (soporte) | [x] Hecho |
 | T3 | `HabitStore.advanceDay()`: publica, guarda y deshace si falla | 2.1, 2.2, 2.6, 2.7 (soporte), 2.8 (vuelta atrás), 2.9 (store) | [x] Hecho |
-| T4 | `saveErrorToast` compartido y `advanceDayOrToast` | 2.8 | [ ] Pendiente |
+| T4 | `saveErrorToast` compartido y `advanceDayOrToast` | 2.8 | [x] Hecho |
 | T5 | `appRestartProvider` y `resetOrToast` | 3.1 (soporte), 3.5 (soporte), 3.6 | [ ] Pendiente |
 | T6 | `DevToolsButton`: llave inglesa arriba a la derecha, zona táctil y etiqueta | 1.1, 1.3, 1.5 | [ ] Pendiente |
 | T7 | `CityApp.showDevTools`: el botón solo se monta en `debug` | 1.1, 1.2 | [ ] Pendiente |
@@ -219,9 +219,29 @@ Test nuevo en `test/ui/habit_toggle_test.dart`, dentro del grupo actual, sin toc
 - Sin falla — con días 13 y 14 y hoy 14, después de `advanceDayOrToast` el estado tiene exactamente {12, 13 de diciembre}, `fake.saved` es el mismo objeto que el estado y `toastProvider` es null.
 - Diseño — los cuatro tests actuales de `test/ui/habit_toggle_test.dart` pasan sin cambios; `toggleTodayOrToast` ya no tiene el `ToastMessage` escrito adentro y `advanceDayOrToast` tiene el comentario de design.md (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- Helper de montaje a nivel de archivo en `test/ui/dev_tools_actions_test.dart`: `_mount(tester, habit, {extra})` arma el `ProviderContainer.test` (fake, `initialHabitProvider`, `clockProvider` fijo en `DateTime(2026, 12, 14, 10)`) más los overrides de `extra`, monta el `Consumer` y devuelve un record `(container, repo, ref)`. `habit` es `Habit?` para que T5 pueda probar "sin hábito"; `extra` es donde T5 suma `appRestartProvider`. Constantes y `_habitWith` también a nivel de archivo (hábito con `Habit.restore`, días 13 y 14 de diciembre de 2026).
+- Grupo `advanceDayOrToast` con 3 tests: sin falla (fechas {12, 13}, `fake.saved` igual al estado, sin aviso), 2.8 con `failNext` (`expectLater(..., completes)`, `same(before)`, días 13 y 14, `same(saveErrorToast)`) y los literales de `saveErrorToast` en un `test` aparte.
+- En `test/ui/habit_toggle_test.dart`, un test nuevo al final del grupo (`2.8: a failed save shows the shared saveErrorToast`); los cuatro de antes no se tocaron.
+- El comentario de `toggleTodayOrToast` pasa a nombrar `[saveErrorToast]`; la referencia a `Content System` §7.9, "Error al guardar", queda en el comentario de la constante.
+- Rojo visto: los dos archivos de tests no compilaban (`Undefined name 'saveErrorToast'` y falta `dev_tools_actions.dart`).
+- Mutaciones (todas revertidas, con el editor):
+  - `advanceDayOrToast` sin capturar `HabitStorageException` (captura otra excepción): falla 2.8 "a failed save rolls back and shows saveErrorToast" (1 test).
+  - `advanceDayOrToast` muestra un `ToastMessage` nuevo (no `const`) con los mismos textos: falla el mismo 2.8 (1 test).
+  - `toggleTodayOrToast` arma otra vez su `ToastMessage` sin `const`: falla "2.8: a failed save shows the shared saveErrorToast" (1 test).
+  - `toggleTodayOrToast` arma otra vez su `ToastMessage` **con** `const` y los mismos textos: no falla ningún test. Dart canonicaliza las constantes iguales en todo el programa, así que es el mismo objeto que `saveErrorToast` y `same` no lo distingue. Solo lo detecta la lectura del código (criterio de Diseño).
+  - Capturar toda excepción (`catch (_)`) en `advanceDayOrToast`: no falla ningún test, porque `advanceDay()` solo relanza `HabitStorageException` y no hay forma de hacerle lanzar otra cosa desde el fake. Solo lectura del código.
+  - Cambiar el título de `saveErrorToast`: fallan el test de literales y 5.6 de `toggleTodayOrToast` (2 tests).
+
 **Outcome:**
+
+- `saveErrorToast` agregado como constante pública en `lib/ui/habit_toggle.dart`, con comentario que nombra `Content System` §7.9, "Error al guardar"; `toggleTodayOrToast` la muestra en lugar de su `ToastMessage` escrito adentro, sin cambiar de comportamiento.
+- `lib/ui/dev_tools_actions.dart` nuevo con `advanceDayOrToast(WidgetRef ref)` y el comentario de design.md; solo captura `HabitStorageException`.
+- 3 tests nuevos en `test/ui/dev_tools_actions_test.dart` (archivo nuevo, grupo `advanceDayOrToast`) y 1 en `test/ui/habit_toggle_test.dart` (pasa de 4 a 5 tests).
+- `flutter analyze`: No issues found. `flutter test`: 927 tests, todos pasan.
 
 ## T5 — `appRestartProvider` y `resetOrToast`
 

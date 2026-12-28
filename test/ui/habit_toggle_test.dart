@@ -119,5 +119,17 @@ void main() {
         expect(toast(), isNull);
       },
     );
+
+    testWidgets('2.8: a failed save shows the shared saveErrorToast', (
+      tester,
+    ) async {
+      await mountWith(tester, habitWith(december(13, 14)));
+      repo.failNext = true;
+
+      await toggleTodayOrToast(ref);
+      await tester.pump();
+
+      expect(toast(), same(saveErrorToast));
+    });
   });
 }
