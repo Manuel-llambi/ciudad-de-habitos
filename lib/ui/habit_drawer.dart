@@ -11,6 +11,7 @@ import 'ds_theme.dart';
 import 'habit_card.dart';
 import 'habit_detail_texts.dart';
 import 'habit_drawer_provider.dart';
+import 'habit_toggle.dart';
 
 /// The "Ver mis edificios" drawer, shown at the bottom once the habit exists.
 ///
@@ -22,8 +23,9 @@ import 'habit_drawer_provider.dart';
 /// Expanded or collapsed comes from [habitDrawerProvider]. [DsDrawer] is only
 /// a surface, with no state of its own: expanded, the drawer gets its content
 /// (the disabled "Construir nuevo hábito" button and, below it, the
-/// [HabitCard] of the watched detail); collapsed, it gets none. The drawer is
-/// as tall as its content: no height is set here.
+/// [HabitCard] of the watched detail, whose checkbox goes to
+/// [toggleTodayOrToast]); collapsed, it gets none. The drawer is as tall as
+/// its content: no height is set here.
 ///
 /// The tap on the title row is the app's (DS ADR 0024, rule 12): a
 /// transparent band laid over the top of the drawer, from its top edge to
@@ -132,7 +134,8 @@ class _HabitDrawerState extends ConsumerState<HabitDrawer> {
       // the gap the bottom drawer puts between its parts. The button is
       // disabled (onPressed: null): the MVP has a single habit. The card
       // shows the same detail this drawer watches, so midnight reaches it
-      // through habitDetailProvider.
+      // through habitDetailProvider. Its checkbox toggles today exactly as
+      // the badge does, error toast included, and never folds the drawer.
       child: expanded
           ? Column(
               mainAxisSize: MainAxisSize.min,
@@ -146,7 +149,12 @@ class _HabitDrawerState extends ConsumerState<HabitDrawer> {
                   icon: const Icon(LucideIcons.plus),
                   child: const Text(buildNewHabitLabel),
                 ),
-                HabitCard(detail: detail, onToggle: null),
+                HabitCard(
+                  detail: detail,
+                  onToggle: detail.toggleEnabled
+                      ? () => toggleTodayOrToast(ref)
+                      : null,
+                ),
               ],
             )
           : null,

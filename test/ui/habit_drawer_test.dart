@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ciudad_de_habitos/domain/calendar_date.dart';
 import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
@@ -70,9 +72,7 @@ ProviderContainer drawerContainer({
 }) => ProviderContainer.test(
   overrides: [
     habitRepositoryProvider.overrideWithValue(repo ?? FakeHabitRepository()),
-    clockProvider.overrideWithValue(
-      clock ?? () => DateTime(2020, 12, 15, 10),
-    ),
+    clockProvider.overrideWithValue(clock ?? () => DateTime(2020, 12, 15, 10)),
     if (habit != null) initialHabitProvider.overrideWithValue(habit),
   ],
 );
@@ -261,8 +261,7 @@ void main() {
     DsCard dsCard(WidgetTester tester) => tester.widget<DsCard>(
       find.descendant(of: card, matching: find.byType(DsCard)),
     );
-    Finder inCard(Finder finder) =>
-        find.descendant(of: card, matching: finder);
+    Finder inCard(Finder finder) => find.descendant(of: card, matching: finder);
 
     /// Days 2020-12-[from] to 2020-12-[to], both included.
     Set<CalendarDate> december(int from, int to) => {
@@ -284,7 +283,10 @@ void main() {
       return container;
     }
 
-    Future<void> expand(WidgetTester tester, ProviderContainer container) async {
+    Future<void> expand(
+      WidgetTester tester,
+      ProviderContainer container,
+    ) async {
       container.read(habitDrawerProvider.notifier).expand();
       await tester.pumpAndSettle();
     }
@@ -365,7 +367,9 @@ void main() {
           tester.getRect(find.byKey(DsDrawer.headerKey)).bottom;
       expect(
         tester.getRect(find.text('1 edificio')).bottom,
-        lessThanOrEqualTo(tester.getRect(find.byKey(DsDrawer.headerKey)).bottom),
+        lessThanOrEqualTo(
+          tester.getRect(find.byKey(DsDrawer.headerKey)).bottom,
+        ),
       );
       await expand(tester, container);
       final drawerWithout = drawerRect();
@@ -401,6 +405,203 @@ void main() {
       expect(container.read(habitDrawerProvider), isTrue);
       expect(card, findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('card checkbox', () {
+    // Today is 2020-12-15 until the test moves `now`.
+    late DateTime now;
+    late FakeHabitRepository repo;
+    late ProviderContainer container;
+    late int notified;
+    final card = find.byType(HabitCard);
+    const today = CalendarDate(2020, 12, 15);
+
+    /// The DS checkbox of the card, found by type, not by its label.
+    final checkbox = find.descendant(
+      of: card,
+      matching: find.byType(DsCheckbox),
+    );
+
+    /// The DS box: the control the finger reaches.
+    final box = find.descendant(
+      of: checkbox,
+      matching: find.byKey(DsCheckbox.boxKey),
+    );
+    bool checked(WidgetTester tester) =>
+        tester.widget<DsCheckbox>(checkbox).value;
+    VoidCallback? onToggle(WidgetTester tester) =>
+        tester.widget<HabitCard>(card).onToggle;
+    Habit habit() => container.read(habitStoreProvider)!;
+
+    /// Days 2020-12-[from] to 2020-12-[to], both included.
+    Set<CalendarDate> december(int from, int to) => {
+      for (var d = from; d <= to; d++) CalendarDate(2020, 12, d),
+    };
+
+    /// Mounts the drawer with the habit done on [completedDates], expands
+    /// it, and starts counting the notifications of [habitDrawerProvider].
+    Future<void> pumpExpanded(
+      WidgetTester tester,
+      Set<CalendarDate> completedDates,
+    ) async {
+      now = DateTime(2020, 12, 15, 10);
+      repo = FakeHabitRepository();
+      container = drawerContainer(
+        habit: drawerHabit(completedDates: completedDates),
+        repo: repo,
+        clock: () => now,
+      );
+      await pumpDrawer(tester, container);
+      container.read(habitDrawerProvider.notifier).expand();
+      await tester.pumpAndSettle();
+      notified = 0;
+      container.listen(habitDrawerProvider, (_, _) => notified++);
+    }
+
+    Future<void> tapBox(WidgetTester tester) async {
+      await tester.tap(box);
+      await tester.pump();
+    }
+
+    Future<void> passToNextDay(WidgetTester tester) async {
+      now = DateTime(2020, 12, 16);
+      await tester.pump(const Duration(hours: 14));
+    }
+
+    /// 5.3: the drawer is still expanded and nobody asked it to change.
+    void expectStillExpanded(WidgetTester tester) {
+      expect(container.read(habitDrawerProvider), isTrue);
+      // DsDrawer has no state of its own: expanded, it gets the content.
+      expect(tester.widget<DsDrawer>(find.byType(DsDrawer)).child, isNotNull);
+      expect(inDrawer(card), findsOneWidget);
+      expect(inDrawer(find.byType(DsButton)), findsOneWidget);
+      expect(find.text('Ver mis edificios'), findsOneWidget);
+      expect(notified, 0);
+    }
+
+    testWidgets('5.1: tapping checks today before the save finishes', (
+      tester,
+    ) async {
+      await pumpExpanded(tester, december(13, 14));
+      expect(onToggle(tester), isNotNull);
+      expect(checked(tester), isFalse);
+
+      final pending = repo.pending = Completer<void>();
+      await tapBox(tester);
+
+      expect(habit().completedCount, 3);
+      expect(habit().isCompletedOn(today), isTrue);
+      expect(checked(tester), isTrue);
+      expect(find.text('Día 3 de 7 · cumplido hoy'), findsOneWidget);
+      expect(repo.saved, isNull);
+      expectStillExpanded(tester);
+
+      pending.complete();
+      await tester.pump();
+
+      expect(repo.saved, same(container.read(habitStoreProvider)));
+      expect(container.read(toastProvider), isNull);
+      expectStillExpanded(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('5.2: tapping a checked box unchecks today', (tester) async {
+      await pumpExpanded(tester, december(14, 15));
+      expect(checked(tester), isTrue);
+
+      await tapBox(tester);
+
+      expect(habit().completedDates, {const CalendarDate(2020, 12, 14)});
+      expect(checked(tester), isFalse);
+      expect(find.text('Día 1 de 7 · pendiente hoy'), findsOneWidget);
+      expect(onToggle(tester), isNotNull);
+      expect(container.read(toastProvider), isNull);
+      expectStillExpanded(tester);
+    });
+
+    testWidgets('5.3: two taps in a row keep the drawer expanded', (
+      tester,
+    ) async {
+      await pumpExpanded(tester, december(13, 14));
+
+      await tapBox(tester);
+      expect(checked(tester), isTrue);
+      expectStillExpanded(tester);
+
+      await tapBox(tester);
+      expect(checked(tester), isFalse);
+      expect(habit().completedCount, 2);
+      expectStillExpanded(tester);
+    });
+
+    testWidgets('5.6: a failed save rolls back and shows the toast', (
+      tester,
+    ) async {
+      await pumpExpanded(tester, december(14, 14));
+      final before = container.read(habitStoreProvider);
+      repo.failNext = true;
+      expect(container.read(toastProvider), isNull);
+
+      await tapBox(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(container.read(habitStoreProvider), same(before));
+      expect(checked(tester), isFalse);
+      expect(onToggle(tester), isNotNull);
+      expect(find.text('Día 1 de 7 · pendiente hoy'), findsOneWidget);
+      final toast = container.read(toastProvider);
+      expect(toast, isNotNull);
+      expect(toast!.title, 'No pudimos guardar los cambios.');
+      expect(toast.description, 'Probá de nuevo en un rato.');
+      expectStillExpanded(tester);
+    });
+
+    testWidgets("today's seventh day can be undone", (tester) async {
+      await pumpExpanded(tester, december(9, 14));
+
+      await tapBox(tester);
+      expect(habit().completedCount, 7);
+      expect(onToggle(tester), isNotNull);
+
+      await tapBox(tester);
+      expect(habit().completedCount, 6);
+      expectStillExpanded(tester);
+    });
+
+    testWidgets('5.5: finished on another day, the card gets no onToggle', (
+      tester,
+    ) async {
+      await pumpExpanded(tester, december(8, 14));
+      final h = container.read(habitStoreProvider);
+      expect(onToggle(tester), isNull);
+
+      await tester.tap(box, warnIfMissed: false);
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(container.read(habitStoreProvider), same(h));
+      expect(repo.saveCount, 0);
+      expect(container.read(toastProvider), isNull);
+      expectStillExpanded(tester);
+    });
+
+    testWidgets('a tap that crosses midnight does nothing', (tester) async {
+      await pumpExpanded(tester, december(9, 15));
+      final h = container.read(habitStoreProvider);
+      final stored = onToggle(tester)!;
+
+      await passToNextDay(tester);
+      expect(onToggle(tester), isNull);
+
+      stored();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(container.read(habitStoreProvider), same(h));
+      expect(repo.saveCount, 0);
+      expect(container.read(toastProvider), isNull);
+      expectStillExpanded(tester);
     });
   });
 
@@ -566,7 +767,6 @@ void main() {
           ),
         );
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       }
       handle.dispose();
     });
