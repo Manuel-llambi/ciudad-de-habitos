@@ -21,6 +21,12 @@ void main() {
     });
   });
 
+  group('viewOnMapLabel', () {
+    test('the card button says "Ver en el mapa"', () {
+      expect(viewOnMapLabel, 'Ver en el mapa');
+    });
+  });
+
   group('stageLabel', () {
     test('plotMarked is "Parcela marcada"', () {
       expect(stageLabel(BuildingStage.plotMarked), 'Parcela marcada');

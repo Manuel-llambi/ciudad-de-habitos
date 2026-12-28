@@ -15,10 +15,13 @@ import 'habit_detail_texts.dart';
 /// stage chip (the DS [DsBadge], with no icon) as its trailing part, at the
 /// end of the row. Below it, the card's content: one DS [DsMeter] with no
 /// label, whose value is the percent and whose bar is filled at
-/// [HabitDetail.progress]. The card shows neither the purpose nor the
-/// reminder. The DS draws the surface, border, radius, padding, header,
+/// [HabitDetail.progress]. Below the meter, the card's footer: the DS
+/// [DsButton] "Ver en el mapa" (ghost, sm, no icon), disabled, at the end of
+/// the row; it has no behaviour yet. The card shows neither the purpose nor
+/// the reminder. The DS draws the surface, border, radius, padding, header,
 /// separations, text styles, the whole checkbox (box, check, colours, focus
-/// ring, disabled look and its 44×44 box), the chip, the percent and the bar.
+/// ring, disabled look and its 44×44 box), the chip, the percent, the bar and
+/// the button (with its disabled look).
 class HabitCard extends StatelessWidget {
   const HabitCard({super.key, required this.detail, required this.onToggle});
 
@@ -55,6 +58,14 @@ class HabitCard extends StatelessWidget {
       ),
       // The header row ends with the chip, at its own width.
       trailing: DsBadge(child: Text(stageLabel(detail.stage))),
+      // Below the meter, aligned to the end by the DS card. The button does
+      // nothing yet: disabled, with no callback.
+      footer: const DsButton(
+        variant: DsButtonVariant.ghost,
+        size: DsButtonSize.sm,
+        onPressed: null,
+        child: Text(viewOnMapLabel),
+      ),
       // With no label and with the value, the meter keeps the row above the
       // bar, with the percent at its end.
       child: DsMeter(

@@ -19,6 +19,11 @@ String drawerTitleSemantics(int count) =>
 /// Label of the disabled button that will build a new habit.
 const buildNewHabitLabel = 'Construir nuevo hábito';
 
+/// Label of the disabled card button that will show the building on the map.
+/// Chosen by the user (context/decisions.md, 2026-12-28); it is not in the
+/// Content System.
+const viewOnMapLabel = 'Ver en el mapa';
+
 /// Building type shown under the habit name in the card.
 const buildingTypeLabel = 'Edificio residencial';
 

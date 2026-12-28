@@ -5,6 +5,7 @@ import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_detail.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/habit_card.dart';
+import 'package:ciudad_de_habitos/ui/habit_detail_texts.dart';
 import 'package:ds_tokens/ds_tokens.dart';
 import 'package:ds_ui/ds_ui.dart';
 import 'package:flutter/rendering.dart';
@@ -511,6 +512,98 @@ void main() {
         );
         expect(find.text(time), findsNothing);
       }
+    });
+  });
+
+  group('view on map', () {
+    const label = 'Ver en el mapa';
+
+    /// The DS button of the card, found by type.
+    Finder button() =>
+        find.descendant(of: _card, matching: find.byType(DsButton));
+
+    testWidgets('4.12: one disabled ghost sm DS button, with no icon', (
+      tester,
+    ) async {
+      expect(viewOnMapLabel, label);
+      await pumpCard(tester, _detail(completed: 3), onToggle: () {});
+
+      expect(button(), findsOneWidget);
+      expect(
+        find.descendant(of: button(), matching: find.text(label)),
+        findsOneWidget,
+      );
+      expect(find.text(label), findsOneWidget);
+      final widget = tester.widget<DsButton>(button());
+      expect(widget.variant, DsButtonVariant.ghost);
+      expect(widget.size, DsButtonSize.sm);
+      expect(widget.onPressed, isNull);
+      expect(widget.icon, isNull);
+      expect(
+        find.descendant(of: button(), matching: find.byType(Icon)),
+        findsNothing,
+      );
+      final opacities = tester
+          .widgetList<Opacity>(
+            find.ancestor(of: find.text(label), matching: find.byType(Opacity)),
+          )
+          .map((o) => o.opacity);
+      expect(opacities, contains(DsOpacity.o40));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('4.12 location: the card footer, below the bar, at the right', (
+      tester,
+    ) async {
+      for (final purpose in [_purpose, '']) {
+        await pumpCard(tester, _detail(purpose: purpose, completed: 3));
+
+        expect(
+          find.descendant(
+            of: find.byKey(DsCard.footerKey),
+            matching: find.byType(DsButton),
+          ),
+          findsOneWidget,
+        );
+        final rect = tester.getRect(button());
+        final meter = tester.getRect(_meter);
+        expect(rect.top - meter.bottom, DsSpacing.s8);
+        expect(rect.right, meter.right);
+        expect(rect.height, DsSize.s32);
+        // It keeps its own width: it does not stretch across the card.
+        expect(rect.width, lessThan(meter.width / 2));
+      }
+    });
+
+    testWidgets('4.12: tapping it does nothing', (tester) async {
+      var calls = 0;
+      await pumpCard(tester, _detail(completed: 3), onToggle: () => calls++);
+
+      await tester.tap(find.text(label), warnIfMissed: false);
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(calls, 0);
+      expect(_checkboxWidget(tester).value, isFalse);
+      expect(find.text('Día 3 de 7 · pendiente hoy'), findsOneWidget);
+    });
+
+    testWidgets('4.12: announced as a disabled button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpCard(tester, _detail(completed: 3), onToggle: () {});
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(label)),
+        isSemantics(
+          label: label,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      expect(_visible((d) => d.label == label), findsOne);
+      handle.dispose();
     });
   });
 

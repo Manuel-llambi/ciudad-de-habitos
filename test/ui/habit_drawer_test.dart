@@ -80,6 +80,13 @@ ProviderContainer drawerContainer({
 Finder inDrawer(Finder finder) =>
     find.descendant(of: find.byType(DsDrawer), matching: finder);
 
+/// The drawer's "Construir nuevo hábito" button. Expanded, the drawer has a
+/// second DS button, "Ver en el mapa", inside the card.
+Finder buildNewHabitButton() => find.ancestor(
+  of: find.text('Construir nuevo hábito'),
+  matching: find.byType(DsButton),
+);
+
 void main() {
   group('collapsed', () {
     testWidgets('1.2: the grab handle, the title and the count', (
@@ -150,20 +157,20 @@ void main() {
     ) async {
       await pumpExpanded(tester);
 
-      expect(inDrawer(find.byType(DsButton)), findsOneWidget);
+      expect(inDrawer(buildNewHabitButton()), findsOneWidget);
       expect(find.text(label), findsOneWidget);
       expect(
-        find.descendant(of: find.byType(DsButton), matching: find.text(label)),
+        find.descendant(of: buildNewHabitButton(), matching: find.text(label)),
         findsOneWidget,
       );
       expect(
         find.descendant(
-          of: find.byType(DsButton),
+          of: buildNewHabitButton(),
           matching: find.byIcon(LucideIcons.plus),
         ),
         findsOneWidget,
       );
-      final button = tester.widget<DsButton>(find.byType(DsButton));
+      final button = tester.widget<DsButton>(buildNewHabitButton());
       expect(button.onPressed, isNull);
       expect(button.variant, DsButtonVariant.primary);
       expect(button.size, DsButtonSize.lg);
@@ -184,7 +191,7 @@ void main() {
 
       container.read(habitDrawerProvider.notifier).expand();
       await tester.pumpAndSettle();
-      expect(find.byType(DsButton), findsOneWidget);
+      expect(buildNewHabitButton(), findsOneWidget);
 
       container.read(habitDrawerProvider.notifier).collapse();
       await tester.pumpAndSettle();
@@ -199,7 +206,7 @@ void main() {
     ) async {
       await pumpExpanded(tester);
 
-      final button = tester.getRect(find.byType(DsButton));
+      final button = tester.getRect(buildNewHabitButton());
       final title = tester.getRect(find.text('Ver mis edificios'));
       final count = tester.getRect(find.text('1 edificio'));
       expect(button.top, greaterThan(title.bottom));
@@ -222,7 +229,7 @@ void main() {
       expect(container.read(toastProvider), isNull);
       expect(container.read(habitStoreProvider), same(before));
       expect(repo.saveCount, 0);
-      expect(find.byType(DsButton), findsOneWidget);
+      expect(buildNewHabitButton(), findsOneWidget);
       expect(find.text('Ver mis edificios'), findsOneWidget);
       expect(find.text('1 edificio'), findsOneWidget);
     });
@@ -339,11 +346,36 @@ void main() {
     ) async {
       await pumpExpanded(tester);
 
-      final button = tester.getRect(find.byType(DsButton));
+      final button = tester.getRect(buildNewHabitButton());
       final cardRect = tester.getRect(card);
       expect(cardRect.top, greaterThan(button.bottom));
       expect(cardRect.left, button.left);
       expect(cardRect.right, button.right);
+    });
+
+    testWidgets('4.12: the card has "Ver en el mapa"; two buttons in all', (
+      tester,
+    ) async {
+      await pumpExpanded(tester);
+
+      expect(
+        find.descendant(
+          of: inDrawer(card),
+          matching: find.ancestor(
+            of: find.text('Ver en el mapa'),
+            matching: find.byType(DsButton),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(inDrawer(find.byType(DsButton)), findsNWidgets(2));
+      // "Construir nuevo hábito" is outside the card, above it.
+      expect(inCard(buildNewHabitButton()), findsNothing);
+      expect(
+        tester.getRect(buildNewHabitButton()).bottom,
+        lessThan(tester.getRect(card).top),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('2.5: the drawer is as tall as its content', (tester) async {
@@ -477,7 +509,7 @@ void main() {
       // DsDrawer has no state of its own: expanded, it gets the content.
       expect(tester.widget<DsDrawer>(find.byType(DsDrawer)).child, isNotNull);
       expect(inDrawer(card), findsOneWidget);
-      expect(inDrawer(find.byType(DsButton)), findsOneWidget);
+      expect(inDrawer(buildNewHabitButton()), findsOneWidget);
       expect(find.text('Ver mis edificios'), findsOneWidget);
       expect(notified, 0);
     }
@@ -608,7 +640,7 @@ void main() {
   });
 
   group('title row', () {
-    Finder button() => find.byType(DsButton);
+    Finder button() => buildNewHabitButton();
 
     Future<ProviderContainer> pumpWithHabit(WidgetTester tester) async {
       final container = drawerContainer(habit: drawerHabit());
@@ -800,7 +832,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(container.read(habitDrawerProvider), isTrue);
-      expect(find.byType(DsButton), findsOneWidget);
+      expect(buildNewHabitButton(), findsOneWidget);
       expect(find.text('Ver mis edificios'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -1135,7 +1167,7 @@ void main() {
         expect(container.read(habitDrawerProvider), isFalse);
         expect(tester.hasRunningAnimations, isTrue);
         expect(find.byType(HabitCard), findsOneWidget);
-        expect(find.byType(DsButton), findsOneWidget);
+        expect(buildNewHabitButton(), findsOneWidget);
         expect(drawerHeight(tester), unfoldedHeight);
         final top = titleTop(tester);
         expect(top, greaterThan(up));
@@ -1244,7 +1276,7 @@ void main() {
         drawer.expand();
         await tester.pump();
         expect(find.byType(HabitCard), findsOneWidget);
-        expect(find.byType(DsButton), findsOneWidget);
+        expect(buildNewHabitButton(), findsOneWidget);
 
         await tester.pumpAndSettle();
         expect(titleTop(tester), s.up);
