@@ -8,6 +8,7 @@ import 'package:ciudad_de_habitos/game/building/sequence_timeline.dart';
 import 'package:ciudad_de_habitos/game/building/stage_transition.dart';
 import 'package:ciudad_de_habitos/game/building/truck_route.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
+import 'package:ciudad_de_habitos/game/habit/habit_detail.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
 import 'package:ciudad_de_habitos/game/map_config.dart';
@@ -20,6 +21,9 @@ import 'package:ciudad_de_habitos/ui/bottom_panel.dart';
 import 'package:ciudad_de_habitos/ui/building_badge.dart';
 import 'package:ciudad_de_habitos/ui/building_badge_layer.dart';
 import 'package:ciudad_de_habitos/ui/city_app.dart';
+import 'package:ciudad_de_habitos/ui/habit_card.dart';
+import 'package:ciudad_de_habitos/ui/habit_drawer.dart';
+import 'package:ciudad_de_habitos/ui/habit_drawer_provider.dart';
 import 'package:ciudad_de_habitos/ui/habit_form_sheet.dart';
 import 'package:ciudad_de_habitos/ui/plot_card.dart';
 import 'package:ciudad_de_habitos/ui/reduce_motion_sync.dart';
@@ -890,6 +894,397 @@ void main() {
       expect(badgeOf(tester).checked, isTrue);
       expect(badgeOf(tester).onToggle, isNotNull);
       expect(repo.saveCount, 0);
+    });
+  });
+
+  group('habit drawer', () {
+    // The longest purpose allowed. The card no longer shows the purpose, so
+    // it does not make the drawer taller; it stays as a realistic habit.
+    const longPurpose =
+        'Quiero leer todas las noches, antes de dormir, para descansar mejor '
+        'y aprender algo nuevo.';
+    final badgePill = find.descendant(
+      of: find.byType(BuildingBadge),
+      matching: find.byKey(DsCheckboxChip.pillKey),
+    );
+    late DateTime now;
+    late FakeHabitRepository repo;
+
+    /// Mounts the app on 2020-12-15 10:00 with the habit 'Leer' on (4, 7),
+    /// [done] as its completed days and [purpose] as its purpose.
+    Future<CityGame> pumpWith(
+      WidgetTester tester, {
+      Set<CalendarDate>? done,
+      String purpose = longPurpose,
+    }) {
+      now = DateTime(2020, 12, 15, 10);
+      return pumpCityApp(
+        tester,
+        overrides: [
+          clockProvider.overrideWithValue(() => now),
+          habitRepositoryProvider.overrideWithValue(repo),
+          initialHabitProvider.overrideWithValue(
+            Habit.restore(
+              name: 'Leer',
+              purpose: purpose,
+              reminder: ReminderTime(21, 0),
+              // Not (12, 3): its camera stops at the map edge before the
+              // badge clears the expanded drawer.
+              plot: const Plot(4, 7),
+              seed: 1,
+              completedDates: done ?? {CalendarDate(2020, 12, 14)},
+            ),
+          ),
+        ],
+      );
+    }
+
+    Rect drawerRect(WidgetTester tester) =>
+        tester.getRect(find.byType(DsDrawer));
+
+    bool drawerState(WidgetTester tester) =>
+        containerOf(tester).read(habitDrawerProvider);
+
+    /// Expands the drawer through the provider and waits out its motion.
+    /// No pumpAndSettle: the Flame scene asks for frames forever.
+    Future<void> expandDrawer(WidgetTester tester) async {
+      containerOf(tester).read(habitDrawerProvider.notifier).expand();
+      await tester.pump();
+      await tester.pump(HabitDrawer.motionDuration);
+      final rect = drawerRect(tester);
+      await tester.pump();
+      expect(drawerRect(tester), rect);
+    }
+
+    /// Drags the map up until the whole badge sits above the drawer.
+    Future<void> liftBadgeAboveDrawer(WidgetTester tester) async {
+      final top = drawerRect(tester).top;
+      final bottom = tester.getRect(badgePill).bottom;
+      if (bottom >= top - 16) {
+        await tester.dragFrom(
+          Offset(200, top / 2),
+          // A little extra covers the drag slop.
+          Offset(0, -(bottom - top + 16 + 20)),
+        );
+        await tester.pump();
+      }
+      expect(
+        tester.getRect(badgePill).bottom,
+        lessThan(drawerRect(tester).top),
+      );
+    }
+
+    Vector2 centerOf(CityGame game) => game.camera.viewfinder.position.clone();
+
+    setUp(() => repo = FakeHabitRepository());
+
+    testWidgets('collapsed: the badge already sits above the drawer', (
+      tester,
+    ) async {
+      await pumpWith(tester);
+
+      expect(drawerState(tester), isFalse);
+      expect(
+        drawerRect(tester).top,
+        greaterThan(tester.getRect(badgePill).bottom),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('expanded: the drawer leaves part of the screen free', (
+      tester,
+    ) async {
+      await pumpWith(tester);
+      await expandDrawer(tester);
+
+      expect(drawerState(tester), isTrue);
+      expect(drawerRect(tester).top, greaterThan(0));
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final expanded in [false, true]) {
+      final state = expanded ? 'expanded' : 'collapsed';
+
+      Future<CityGame> pumpInState(WidgetTester tester) async {
+        final game = await pumpWith(tester);
+        if (expanded) await expandDrawer(tester);
+        return game;
+      }
+
+      testWidgets('2.8 $state: a drag above the drawer moves the map', (
+        tester,
+      ) async {
+        final game = await pumpInState(tester);
+        final rect = drawerRect(tester);
+        final before = centerOf(game);
+
+        await tester.dragFrom(Offset(200, rect.top / 2), const Offset(-100, 0));
+        await tester.pump();
+
+        expect(centerOf(game), isNot(isVectorCloseTo(before.x, before.y)));
+        expect(drawerState(tester), expanded);
+        expect(drawerRect(tester), rect);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('2.8 $state: a pinch above the drawer zooms the map', (
+        tester,
+      ) async {
+        final game = await pumpInState(tester);
+        final rect = drawerRect(tester);
+        final zoom = game.camera.viewfinder.zoom;
+        final y = rect.top / 2;
+
+        final left = await tester.startGesture(Offset(150, y), pointer: 1);
+        final right = await tester.startGesture(Offset(250, y), pointer: 2);
+        await tester.pump();
+        for (var i = 0; i < 5; i++) {
+          await left.moveBy(const Offset(-10, 0));
+          await right.moveBy(const Offset(10, 0));
+          await tester.pump();
+        }
+        await left.up();
+        await right.up();
+        await tester.pump();
+
+        expect(game.camera.viewfinder.zoom, greaterThan(zoom));
+        expect(drawerState(tester), expanded);
+        expect(drawerRect(tester), rect);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('2.8 $state: the badge checkbox above the drawer checks', (
+        tester,
+      ) async {
+        await pumpInState(tester);
+        await liftBadgeAboveDrawer(tester);
+
+        await tester.tap(badgePill);
+        await tester.pump();
+
+        expect(
+          containerOf(tester).read(habitStoreProvider)!.completedDates,
+          contains(CalendarDate(2020, 12, 15)),
+        );
+        expect(
+          tester.widget<BuildingBadge>(find.byType(BuildingBadge)).checked,
+          isTrue,
+        );
+        expect(drawerState(tester), expanded);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('expanded: a drag on the grab handle folds the drawer, '
+        'not the map', (tester) async {
+      final game = await pumpWith(tester);
+      await expandDrawer(tester);
+      final center = centerOf(game);
+      final zoom = game.camera.viewfinder.zoom;
+
+      await tester.dragFrom(
+        tester.getCenter(find.byKey(DsDrawer.grabberKey)),
+        const Offset(0, 200),
+      );
+      await tester.pump();
+      await tester.pump(HabitDrawer.motionDuration);
+
+      expect(drawerState(tester), isFalse);
+      expect(centerOf(game), isVectorCloseTo(center.x, center.y));
+      expect(game.camera.viewfinder.zoom, zoom);
+      expect(tester.takeException(), isNull);
+    });
+
+    group('5.4 badge and card agree', () {
+      const twoDays = 'Día 2 de 7 · pendiente hoy';
+      const threeDays = 'Día 3 de 7 · cumplido hoy';
+      final done = {CalendarDate(2020, 12, 13), CalendarDate(2020, 12, 14)};
+      final card = find.byType(HabitCard);
+      final cardCheckbox = find.descendant(
+        of: card,
+        matching: find.byType(DsCheckbox),
+      );
+      final cardBox = find.descendant(
+        of: cardCheckbox,
+        matching: find.byKey(DsCheckbox.boxKey),
+      );
+
+      Habit storeOf(WidgetTester tester) =>
+          containerOf(tester).read(habitStoreProvider)!;
+
+      /// Mounts with two days done and an empty purpose, then expands.
+      Future<void> pumpExpanded(WidgetTester tester) async {
+        await pumpWith(tester, done: done, purpose: '');
+        await expandDrawer(tester);
+      }
+
+      Future<void> tapBadge(WidgetTester tester) async {
+        await liftBadgeAboveDrawer(tester);
+        await tester.tap(badgePill);
+        await tester.pump();
+      }
+
+      Future<void> tapCard(WidgetTester tester) async {
+        await tester.tap(cardBox);
+        await tester.pump();
+      }
+
+      /// Both checkboxes, the chip, the percent, the meter, the footer and
+      /// the border of the card, for [days] completed days.
+      void expectState(
+        WidgetTester tester, {
+        required bool checked,
+        required String stage,
+        required String percent,
+        required int days,
+        required String footer,
+        required String otherFooter,
+        required DsCardTone tone,
+      }) {
+        expect(
+          tester.widget<BuildingBadge>(find.byType(BuildingBadge)).checked,
+          checked,
+        );
+        expect(tester.widget<DsCheckbox>(cardCheckbox).value, checked);
+        final chip = find.descendant(of: card, matching: find.byType(DsBadge));
+        expect(
+          find.descendant(of: chip, matching: find.text(stage)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: card, matching: find.text(percent)),
+          findsOneWidget,
+        );
+        final meter = tester.widget<DsMeter>(
+          find.descendant(of: card, matching: find.byType(DsMeter)),
+        );
+        expect(meter.value, closeTo(days / 7, 1e-9));
+        expect(meter.valueText, percent);
+        expect(
+          find.descendant(of: card, matching: find.text(footer)),
+          findsOneWidget,
+        );
+        expect(find.text(otherFooter), findsNothing);
+        expect(
+          tester
+              .widget<DsCard>(
+                find.descendant(of: card, matching: find.byType(DsCard)),
+              )
+              .tone,
+          tone,
+        );
+        expect(
+          tester.widget<HabitCard>(card).detail,
+          same(containerOf(tester).read(habitDetailProvider)),
+        );
+      }
+
+      void expectTwoDayState(WidgetTester tester) => expectState(
+        tester,
+        checked: false,
+        stage: 'Cimientos',
+        percent: '29%',
+        days: 2,
+        footer: twoDays,
+        otherFooter: threeDays,
+        tone: DsCardTone.neutral,
+      );
+
+      void expectThreeDayState(WidgetTester tester) => expectState(
+        tester,
+        checked: true,
+        stage: 'Estructura',
+        percent: '43%',
+        days: 3,
+        footer: threeDays,
+        otherFooter: twoDays,
+        tone: DsCardTone.success,
+      );
+
+      testWidgets('precondition: expanded, in the 2-day state', (tester) async {
+        await pumpExpanded(tester);
+
+        expect(drawerState(tester), isTrue);
+        expectTwoDayState(tester);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('badge → card: checking the badge updates the card', (
+        tester,
+      ) async {
+        await pumpExpanded(tester);
+
+        await tapBadge(tester);
+
+        expectThreeDayState(tester);
+        expect(storeOf(tester).completedCount, 3);
+        expect(drawerState(tester), isTrue);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('card → badge: checking the card updates the badge', (
+        tester,
+      ) async {
+        await pumpExpanded(tester);
+
+        await tapCard(tester);
+
+        expectThreeDayState(tester);
+        expect(storeOf(tester).completedCount, 3);
+        expect(drawerState(tester), isTrue);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('checked on the badge, unchecked on the card', (
+        tester,
+      ) async {
+        await pumpExpanded(tester);
+        await tapBadge(tester);
+        expectThreeDayState(tester);
+
+        await tapCard(tester);
+
+        expectTwoDayState(tester);
+        expect(storeOf(tester).completedDates, done);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('checked on the card, unchecked on the badge', (
+        tester,
+      ) async {
+        await pumpExpanded(tester);
+        await tapCard(tester);
+        expectThreeDayState(tester);
+
+        await tapBadge(tester);
+
+        expectTwoDayState(tester);
+        expect(storeOf(tester).completedDates, done);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('a failed save on the card leaves both unchecked', (
+        tester,
+      ) async {
+        await pumpExpanded(tester);
+        final before = storeOf(tester);
+        repo.failNext = true;
+
+        await tapCard(tester);
+
+        expectTwoDayState(tester);
+        expect(storeOf(tester), same(before));
+        expect(find.text('No pudimos guardar los cambios.'), findsOneWidget);
+        expect(find.text('Probá de nuevo en un rato.'), findsOneWidget);
+
+        await tester.pump(ToastNotifier.visibleFor);
+        expect(find.byType(DsToast), findsNothing);
+
+        await tapBadge(tester);
+
+        expectThreeDayState(tester);
+        expect(tester.takeException(), isNull);
+      });
     });
   });
 

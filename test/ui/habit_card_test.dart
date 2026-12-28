@@ -5,6 +5,7 @@ import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_detail.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/habit_card.dart';
+import 'package:ciudad_de_habitos/ui/habit_detail_texts.dart';
 import 'package:ds_tokens/ds_tokens.dart';
 import 'package:ds_ui/ds_ui.dart';
 import 'package:flutter/rendering.dart';
@@ -20,16 +21,18 @@ const _purpose = 'Para dormir mejor';
 
 /// The detail of a habit with [completed] days. By default all of them are
 /// before [_today]; with [includeToday], one of them is [_today] and the
-/// other completed - 1 are before it.
+/// other completed - 1 are before it. The reminder is [reminder], 08:00 by
+/// default.
 HabitDetail _detail({
   String purpose = _purpose,
   int completed = 0,
   bool includeToday = false,
+  ReminderTime? reminder,
 }) => HabitDetail.of(
   Habit.restore(
     name: 'Leer 20 minutos',
     purpose: purpose,
-    reminder: ReminderTime(8, 0),
+    reminder: reminder ?? ReminderTime(8, 0),
     plot: const Plot(4, 7),
     seed: 42,
     completedDates: includeToday
@@ -115,23 +118,31 @@ SemanticsFinder _visible(bool Function(SemanticsData data) test) => find
     .byPredicate((n) => !n.isMergedIntoParent && test(n.getSemanticsData()));
 
 void main() {
-  group('header and purpose', () {
-    testWidgets('4.1: the name, and "Edificio residencial" below it', (
+  group('header', () {
+    TextStyle styleOf(WidgetTester tester, String text) => tester
+        .widget<RichText>(
+          find.descendant(of: find.text(text), matching: find.byType(RichText)),
+        )
+        .text
+        .style!;
+
+    testWidgets('4.1: the name, and the day below it; no building type', (
       tester,
     ) async {
       await pumpCard(tester, _detail());
 
       expect(find.text('Leer 20 minutos'), findsOneWidget);
-      expect(find.text('Edificio residencial'), findsOneWidget);
+      expect(find.text('Día 0 de 7 · pendiente hoy'), findsOneWidget);
+      expect(find.text('Edificio residencial'), findsNothing);
       expect(
-        tester.getRect(find.text('Edificio residencial')).top,
+        tester.getRect(find.text('Día 0 de 7 · pendiente hoy')).top,
         greaterThanOrEqualTo(
           tester.getRect(find.text('Leer 20 minutos')).bottom,
         ),
       );
       // Both are the DS card's own header: title and description.
       expect(_header, findsOneWidget);
-      for (final text in ['Leer 20 minutos', 'Edificio residencial']) {
+      for (final text in ['Leer 20 minutos', 'Día 0 de 7 · pendiente hoy']) {
         expect(
           find.descendant(of: _header, matching: find.text(text)),
           findsOneWidget,
@@ -140,65 +151,45 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('4.2: a 90 character purpose shows whole, below the header', (
-      tester,
-    ) async {
+    testWidgets('4.2: a 90 character purpose is not shown', (tester) async {
       const longPurpose =
           'Para dormir mejor y despertarme con energía, leo un libro antes '
           'de apagar la luz de noche.';
       expect(longPurpose.length, 90);
 
-      await pumpCard(tester, _detail(purpose: longPurpose));
+      final detail = _detail(purpose: longPurpose);
+      await pumpCard(tester, detail);
 
-      final purpose = find.text(longPurpose);
-      expect(purpose, findsOneWidget);
-      expect(
-        tester.getRect(purpose).top,
-        greaterThan(tester.getRect(_header).bottom),
-      );
-      final paragraph = tester.renderObject<RenderParagraph>(purpose);
-      expect(paragraph.didExceedMaxLines, isFalse);
+      // The detail still has it; the card does not show it.
+      expect(detail.purpose, longPurpose);
+      expect(find.text(longPurpose), findsNothing);
     });
 
-    testWidgets('4.3: an empty purpose leaves no text and no gap', (
+    testWidgets('4.3: the purpose does not change the height; no empty text', (
       tester,
     ) async {
       await pumpCard(tester, _detail(purpose: _purpose));
       final withPurpose = tester.getRect(_card).height;
-      final gap =
-          tester.getRect(find.text(_purpose)).bottom -
-          tester.getRect(_header).bottom;
 
       await pumpCard(tester, _detail(purpose: ''));
 
-      expect(find.text(_purpose), findsNothing);
+      expect(tester.getRect(_card).height, withPurpose);
       final texts = tester.widgetList<Text>(
         find.descendant(of: _card, matching: find.byType(Text)),
       );
       for (final text in texts) {
         expect(text.data?.trim(), isNotEmpty);
       }
-      expect(withPurpose - tester.getRect(_card).height, gap);
     });
 
-    testWidgets('the purpose has the body style in text.default', (
-      tester,
-    ) async {
-      await pumpCard(tester, _detail());
+    testWidgets('the day has the DS card description style', (tester) async {
+      await pumpCard(tester, _detail(completed: 3));
 
-      final style = tester
-          .widget<RichText>(
-            find.descendant(
-              of: find.text(_purpose),
-              matching: find.byType(RichText),
-            ),
-          )
-          .text
-          .style!;
+      final style = styleOf(tester, 'Día 3 de 7 · pendiente hoy');
       expect(style.fontSize, 14);
       expect(style.height, 20 / 14);
       expect(style.fontWeight, FontWeight.w400);
-      expect(style.color, DsColors.light.textDefault);
+      expect(style.color, DsColors.light.textMuted);
     });
   });
 
@@ -277,7 +268,7 @@ void main() {
   });
 
   group('stage, percent and meter', () {
-    testWidgets('4.4: the DS chip names the stage, with the building icon', (
+    testWidgets('4.4: the DS chip in the header names the stage, no icon', (
       tester,
     ) async {
       for (final (completed, stage) in [
@@ -289,24 +280,21 @@ void main() {
 
         expect(_chip, findsOneWidget);
         expect(
+          find.descendant(of: _header, matching: find.byType(DsBadge)),
+          findsOneWidget,
+        );
+        expect(
           find.descendant(of: _chip, matching: find.text(stage)),
           findsOneWidget,
         );
+        expect(tester.widget<DsBadge>(_chip).icon, isNull);
         expect(
-          find.descendant(
-            of: _chip,
-            matching: find.byIcon(LucideIcons.building),
-          ),
-          findsOneWidget,
+          find.descendant(of: _chip, matching: find.byType(Icon)),
+          findsNothing,
         );
-        // The chip is the meter's label part.
-        expect(
-          find.descendant(
-            of: find.byKey(DsMeter.labelKey),
-            matching: find.byType(DsBadge),
-          ),
-          findsOneWidget,
-        );
+        // The meter has no label part: the chip is not its label.
+        expect(_meterWidget(tester).label, isNull);
+        expect(find.byKey(DsMeter.labelKey), findsNothing);
       }
     });
 
@@ -361,10 +349,6 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: _chip, matching: find.byIcon(LucideIcons.building)),
-        findsOneWidget,
-      );
-      expect(
         find.descendant(of: _value, matching: find.text('100%')),
         findsOneWidget,
       );
@@ -383,43 +367,45 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('location: chip at the start, percent at the end, bar below', (
-      tester,
-    ) async {
+    testWidgets('location: chip at the end of the header, percent at the end '
+        'of the meter, bar below', (tester) async {
       await pumpCard(tester, _detail(completed: 3));
 
       final chip = tester.getRect(_chip);
+      final name = tester.getRect(find.text('Leer 20 minutos'));
+      final day = tester.getRect(find.text('Día 3 de 7 · pendiente hoy'));
+      final header = tester.getRect(_header);
       final percent = tester.getRect(find.text('43%'));
       final meter = tester.getRect(_meter);
       final track = tester.getRect(
         find.descendant(of: _meter, matching: find.byKey(DsMeter.trackKey)),
       );
-      expect(percent.left, greaterThan(chip.right));
-      expect(percent.center.dy, inInclusiveRange(chip.top, chip.bottom));
-      expect(percent.right, meter.right);
-      expect(chip.left, meter.left);
-      expect(track.top, greaterThan(chip.bottom));
-      expect(track.top, greaterThan(percent.bottom));
-      expect(track.width, meter.width);
+      // The chip is right of the name and the day, in the header's row, at
+      // the right edge of the meter.
+      expect(chip.left, greaterThan(name.right));
+      expect(chip.left, greaterThan(day.right));
+      expect(chip.center.dy, inInclusiveRange(header.top, header.bottom));
+      expect(chip.right, meter.right);
       // The chip keeps its own width: it does not stretch across the row.
       expect(chip.width, lessThan(meter.width / 2));
+      // The percent is at the end of the meter, above the bar.
+      expect(percent.right, meter.right);
+      expect(track.top, greaterThan(percent.bottom));
+      expect(track.top, greaterThan(chip.bottom));
+      expect(track.width, meter.width);
     });
 
-    testWidgets('location: the same gap below the purpose or the header', (
+    testWidgets('location: the meter is spacing.8 below the header', (
       tester,
     ) async {
-      await pumpCard(tester, _detail(completed: 3));
-      final withPurpose =
-          tester.getRect(_chip).top -
-          tester.getRect(find.text(_purpose)).bottom;
-      expect(withPurpose, greaterThan(0));
+      for (final purpose in [_purpose, '']) {
+        await pumpCard(tester, _detail(purpose: purpose, completed: 3));
 
-      await pumpCard(tester, _detail(purpose: '', completed: 3));
-      final withoutPurpose =
-          tester.getRect(_chip).top - tester.getRect(_header).bottom;
-
-      expect(withoutPurpose, withPurpose);
-      expect(withPurpose, DsSpacing.s8);
+        expect(
+          tester.getRect(_meter).top - tester.getRect(_header).bottom,
+          DsSpacing.s8,
+        );
+      }
     });
 
     testWidgets('the DS look: brand fill whatever the progress, muted track', (
@@ -447,7 +433,7 @@ void main() {
       expect(chipSurface.color, DsColors.light.brandSubtle);
     });
 
-    testWidgets('the meter is announced once, by the stage, with the percent', (
+    testWidgets('the meter is announced once, with the percent and no label', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
@@ -455,9 +441,168 @@ void main() {
 
       expect(
         tester.getSemantics(find.byKey(DsMeter.rootKey)),
-        isSemantics(label: 'Estructura', value: '43%'),
+        isSemantics(label: '', value: '43%'),
       );
       expect(_visible((d) => d.value == '43%'), findsOne);
+      // The chip no longer names the bar.
+      expect(
+        _visible((d) => d.label == 'Estructura' && d.value.isNotEmpty),
+        findsNothing,
+      );
+      // The screen reader still reads the stage, from the chip.
+      expect(find.bySemanticsLabel(RegExp('Estructura')), findsAtLeast(1));
+      handle.dispose();
+    });
+  });
+
+  group('day and border', () {
+    /// The day text, inside the DS card header.
+    Finder dayInHeader(String day) =>
+        find.descendant(of: _header, matching: find.text(day));
+
+    testWidgets('4.7: completed today, "cumplido hoy" and the success border', (
+      tester,
+    ) async {
+      for (final (completed, day) in [
+        (3, 'Día 3 de 7 · cumplido hoy'),
+        (7, 'Día 7 de 7 · cumplido hoy'),
+      ]) {
+        await pumpCard(
+          tester,
+          _detail(completed: completed, includeToday: true),
+        );
+
+        expect(dayInHeader(day), findsOneWidget);
+        expect(_dsCard(tester).tone, DsCardTone.success);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('4.8: pending today, "pendiente hoy" and the neutral border', (
+      tester,
+    ) async {
+      for (final (completed, day) in [
+        (3, 'Día 3 de 7 · pendiente hoy'),
+        (0, 'Día 0 de 7 · pendiente hoy'),
+        (7, 'Día 7 de 7 · pendiente hoy'),
+      ]) {
+        final detail = _detail(completed: completed);
+        await pumpCard(tester, detail);
+
+        expect(dayInHeader(day), findsOneWidget);
+        expect(_dsCard(tester).tone, DsCardTone.neutral);
+      }
+      // Seven days on other days: checked, yet the border follows today.
+      expect(_detail(completed: 7).checked, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('4.9: neither the bell nor the reminder time is shown', (
+      tester,
+    ) async {
+      for (final (reminder, time) in [
+        (ReminderTime(8, 0), '08:00'),
+        (ReminderTime(21, 30), '21:30'),
+      ]) {
+        await pumpCard(tester, _detail(reminder: reminder));
+
+        expect(
+          find.descendant(of: _card, matching: find.byIcon(LucideIcons.bell)),
+          findsNothing,
+        );
+        expect(find.text(time), findsNothing);
+      }
+    });
+  });
+
+  group('view on map', () {
+    const label = 'Ver en el mapa';
+
+    /// The DS button of the card, found by type.
+    Finder button() =>
+        find.descendant(of: _card, matching: find.byType(DsButton));
+
+    testWidgets('4.12: one disabled ghost sm DS button, with no icon', (
+      tester,
+    ) async {
+      expect(viewOnMapLabel, label);
+      await pumpCard(tester, _detail(completed: 3), onToggle: () {});
+
+      expect(button(), findsOneWidget);
+      expect(
+        find.descendant(of: button(), matching: find.text(label)),
+        findsOneWidget,
+      );
+      expect(find.text(label), findsOneWidget);
+      final widget = tester.widget<DsButton>(button());
+      expect(widget.variant, DsButtonVariant.ghost);
+      expect(widget.size, DsButtonSize.sm);
+      expect(widget.onPressed, isNull);
+      expect(widget.icon, isNull);
+      expect(
+        find.descendant(of: button(), matching: find.byType(Icon)),
+        findsNothing,
+      );
+      final opacities = tester
+          .widgetList<Opacity>(
+            find.ancestor(of: find.text(label), matching: find.byType(Opacity)),
+          )
+          .map((o) => o.opacity);
+      expect(opacities, contains(DsOpacity.o40));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('4.12 location: the card footer, below the bar, at the right', (
+      tester,
+    ) async {
+      for (final purpose in [_purpose, '']) {
+        await pumpCard(tester, _detail(purpose: purpose, completed: 3));
+
+        expect(
+          find.descendant(
+            of: find.byKey(DsCard.footerKey),
+            matching: find.byType(DsButton),
+          ),
+          findsOneWidget,
+        );
+        final rect = tester.getRect(button());
+        final meter = tester.getRect(_meter);
+        expect(rect.top - meter.bottom, DsSpacing.s8);
+        expect(rect.right, meter.right);
+        expect(rect.height, DsSize.s32);
+        // It keeps its own width: it does not stretch across the card.
+        expect(rect.width, lessThan(meter.width / 2));
+      }
+    });
+
+    testWidgets('4.12: tapping it does nothing', (tester) async {
+      var calls = 0;
+      await pumpCard(tester, _detail(completed: 3), onToggle: () => calls++);
+
+      await tester.tap(find.text(label), warnIfMissed: false);
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(calls, 0);
+      expect(_checkboxWidget(tester).value, isFalse);
+      expect(find.text('Día 3 de 7 · pendiente hoy'), findsOneWidget);
+    });
+
+    testWidgets('4.12: announced as a disabled button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpCard(tester, _detail(completed: 3), onToggle: () {});
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(label)),
+        isSemantics(
+          label: label,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      expect(_visible((d) => d.label == label), findsOne);
       handle.dispose();
     });
   });
@@ -501,7 +646,7 @@ void main() {
         findsOneWidget,
       );
       expect(_header, findsOneWidget);
-      for (final text in ['Leer 20 minutos', 'Edificio residencial']) {
+      for (final text in ['Leer 20 minutos', 'Día 0 de 7 · pendiente hoy']) {
         expect(
           find.descendant(of: _header, matching: find.text(text)),
           findsOneWidget,
@@ -510,7 +655,7 @@ void main() {
       final box = tester.getRect(_checkbox);
       final header = tester.getRect(_header);
       final name = tester.getRect(find.text('Leer 20 minutos'));
-      final type = tester.getRect(find.text('Edificio residencial'));
+      final type = tester.getRect(find.text('Día 0 de 7 · pendiente hoy'));
       expect(box.top, greaterThanOrEqualTo(header.top));
       expect(box.bottom, lessThanOrEqualTo(header.bottom));
       expect(box.right, lessThanOrEqualTo(name.left));

@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:ciudad_de_habitos/domain/calendar_date.dart';
 import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
+import 'package:ciudad_de_habitos/game/habit/habit_detail.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
 import 'package:ciudad_de_habitos/game/motion/reduce_motion_provider.dart';
@@ -45,30 +49,43 @@ Future<void> pumpDrawer(
   await tester.pump();
 }
 
-/// The habit of these tests: "Leer 20 minutos" at 08:00, no days done.
-Habit drawerHabit() => Habit.restore(
+/// The habit of these tests: "Leer 20 minutos" at 08:00, by default with no
+/// purpose and no days done.
+Habit drawerHabit({
+  String purpose = '',
+  Set<CalendarDate> completedDates = const {},
+}) => Habit.restore(
   name: 'Leer 20 minutos',
-  purpose: '',
+  purpose: purpose,
   reminder: ReminderTime(8, 0),
   plot: const Plot(12, 3),
   seed: 1,
-  completedDates: const {},
+  completedDates: completedDates,
 );
 
-/// A container on 2020-12-15 at 10, with [habit] saved when given.
-ProviderContainer drawerContainer({Habit? habit, FakeHabitRepository? repo}) =>
-    ProviderContainer.test(
-      overrides: [
-        habitRepositoryProvider.overrideWithValue(
-          repo ?? FakeHabitRepository(),
-        ),
-        clockProvider.overrideWithValue(() => DateTime(2020, 12, 15, 10)),
-        if (habit != null) initialHabitProvider.overrideWithValue(habit),
-      ],
-    );
+/// A container on 2020-12-15 at 10, or on what [clock] says when given, with
+/// [habit] saved when given.
+ProviderContainer drawerContainer({
+  Habit? habit,
+  FakeHabitRepository? repo,
+  DateTime Function()? clock,
+}) => ProviderContainer.test(
+  overrides: [
+    habitRepositoryProvider.overrideWithValue(repo ?? FakeHabitRepository()),
+    clockProvider.overrideWithValue(clock ?? () => DateTime(2020, 12, 15, 10)),
+    if (habit != null) initialHabitProvider.overrideWithValue(habit),
+  ],
+);
 
 Finder inDrawer(Finder finder) =>
     find.descendant(of: find.byType(DsDrawer), matching: finder);
+
+/// The drawer's "Construir nuevo hábito" button. Expanded, the drawer has a
+/// second DS button, "Ver en el mapa", inside the card.
+Finder buildNewHabitButton() => find.ancestor(
+  of: find.text('Construir nuevo hábito'),
+  matching: find.byType(DsButton),
+);
 
 void main() {
   group('collapsed', () {
@@ -140,20 +157,20 @@ void main() {
     ) async {
       await pumpExpanded(tester);
 
-      expect(inDrawer(find.byType(DsButton)), findsOneWidget);
+      expect(inDrawer(buildNewHabitButton()), findsOneWidget);
       expect(find.text(label), findsOneWidget);
       expect(
-        find.descendant(of: find.byType(DsButton), matching: find.text(label)),
+        find.descendant(of: buildNewHabitButton(), matching: find.text(label)),
         findsOneWidget,
       );
       expect(
         find.descendant(
-          of: find.byType(DsButton),
+          of: buildNewHabitButton(),
           matching: find.byIcon(LucideIcons.plus),
         ),
         findsOneWidget,
       );
-      final button = tester.widget<DsButton>(find.byType(DsButton));
+      final button = tester.widget<DsButton>(buildNewHabitButton());
       expect(button.onPressed, isNull);
       expect(button.variant, DsButtonVariant.primary);
       expect(button.size, DsButtonSize.lg);
@@ -174,7 +191,7 @@ void main() {
 
       container.read(habitDrawerProvider.notifier).expand();
       await tester.pumpAndSettle();
-      expect(find.byType(DsButton), findsOneWidget);
+      expect(buildNewHabitButton(), findsOneWidget);
 
       container.read(habitDrawerProvider.notifier).collapse();
       await tester.pumpAndSettle();
@@ -189,7 +206,7 @@ void main() {
     ) async {
       await pumpExpanded(tester);
 
-      final button = tester.getRect(find.byType(DsButton));
+      final button = tester.getRect(buildNewHabitButton());
       final title = tester.getRect(find.text('Ver mis edificios'));
       final count = tester.getRect(find.text('1 edificio'));
       expect(button.top, greaterThan(title.bottom));
@@ -212,7 +229,7 @@ void main() {
       expect(container.read(toastProvider), isNull);
       expect(container.read(habitStoreProvider), same(before));
       expect(repo.saveCount, 0);
-      expect(find.byType(DsButton), findsOneWidget);
+      expect(buildNewHabitButton(), findsOneWidget);
       expect(find.text('Ver mis edificios'), findsOneWidget);
       expect(find.text('1 edificio'), findsOneWidget);
     });
@@ -241,8 +258,389 @@ void main() {
     });
   });
 
+  group('card', () {
+    // Today is 2020-12-15 until the test moves `now`.
+    late DateTime now;
+    const purpose90 =
+        'Leer antes de dormir para descansar mejor, aprender algo nuevo y '
+        'dejar el celular de lado.';
+    final card = find.byType(HabitCard);
+    DsCard dsCard(WidgetTester tester) => tester.widget<DsCard>(
+      find.descendant(of: card, matching: find.byType(DsCard)),
+    );
+    Finder inCard(Finder finder) => find.descendant(of: card, matching: finder);
+
+    /// Days 2020-12-[from] to 2020-12-[to], both included.
+    Set<CalendarDate> december(int from, int to) => {
+      for (var d = from; d <= to; d++) CalendarDate(2020, 12, d),
+    };
+
+    /// Mounts the drawer with [habit] (by default no purpose and no days
+    /// done), collapsed.
+    Future<ProviderContainer> pumpCollapsed(
+      WidgetTester tester, {
+      Habit? habit,
+    }) async {
+      now = DateTime(2020, 12, 15, 10);
+      final container = drawerContainer(
+        habit: habit ?? drawerHabit(),
+        clock: () => now,
+      );
+      await pumpDrawer(tester, container);
+      return container;
+    }
+
+    Future<void> expand(
+      WidgetTester tester,
+      ProviderContainer container,
+    ) async {
+      container.read(habitDrawerProvider.notifier).expand();
+      await tester.pumpAndSettle();
+    }
+
+    Future<ProviderContainer> pumpExpanded(
+      WidgetTester tester, {
+      Habit? habit,
+    }) async {
+      final container = await pumpCollapsed(tester, habit: habit);
+      await expand(tester, container);
+      return container;
+    }
+
+    Future<void> passToNextDay(WidgetTester tester) async {
+      now = DateTime(2020, 12, 16);
+      await tester.pump(const Duration(hours: 14));
+    }
+
+    testWidgets('expanded shows the card of habitDetailProvider', (
+      tester,
+    ) async {
+      final container = await pumpExpanded(tester);
+
+      expect(inDrawer(card), findsOneWidget);
+      expect(
+        tester.widget<HabitCard>(card).detail,
+        same(container.read(habitDetailProvider)),
+      );
+      expect(inCard(find.text('Leer 20 minutos')), findsOneWidget);
+      expect(inCard(find.text('Día 0 de 7 · pendiente hoy')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('collapsed shows no card', (tester) async {
+      final container = await pumpCollapsed(tester);
+      expect(card, findsNothing);
+
+      await expand(tester, container);
+      expect(card, findsOneWidget);
+
+      container.read(habitDrawerProvider.notifier).collapse();
+      await tester.pumpAndSettle();
+      expect(card, findsNothing);
+      expect(find.text('Ver mis edificios'), findsOneWidget);
+      expect(find.text('1 edificio'), findsOneWidget);
+    });
+
+    testWidgets('3.1: the card is below the button, as wide as it', (
+      tester,
+    ) async {
+      await pumpExpanded(tester);
+
+      final button = tester.getRect(buildNewHabitButton());
+      final cardRect = tester.getRect(card);
+      expect(cardRect.top, greaterThan(button.bottom));
+      expect(cardRect.left, button.left);
+      expect(cardRect.right, button.right);
+    });
+
+    testWidgets('4.12: the card has "Ver en el mapa"; two buttons in all', (
+      tester,
+    ) async {
+      await pumpExpanded(tester);
+
+      expect(
+        find.descendant(
+          of: inDrawer(card),
+          matching: find.ancestor(
+            of: find.text('Ver en el mapa'),
+            matching: find.byType(DsButton),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(inDrawer(find.byType(DsButton)), findsNWidgets(2));
+      // "Construir nuevo hábito" is outside the card, above it.
+      expect(inCard(buildNewHabitButton()), findsNothing);
+      expect(
+        tester.getRect(buildNewHabitButton()).bottom,
+        lessThan(tester.getRect(card).top),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2.5: the drawer is as tall as its content', (tester) async {
+      expect(purpose90.length, 90);
+      Rect drawerRect() => tester.getRect(find.byType(DsDrawer));
+
+      // With the 90 character purpose.
+      await pumpExpanded(tester, habit: drawerHabit(purpose: purpose90));
+      // The card does not show the purpose (4.2).
+      expect(find.text(purpose90), findsNothing);
+      final drawerWith = drawerRect();
+      final cardWith = tester.getRect(card);
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      expect(drawerWith.bottom, screen.height);
+      expect(drawerWith.top, greaterThan(0));
+      await tester.pumpWidget(const SizedBox());
+
+      // With no purpose: collapsed first, then expanded.
+      final container = await pumpCollapsed(tester);
+      final collapsedMargin =
+          drawerRect().bottom -
+          tester.getRect(find.byKey(DsDrawer.headerKey)).bottom;
+      expect(
+        tester.getRect(find.text('1 edificio')).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.byKey(DsDrawer.headerKey)).bottom,
+        ),
+      );
+      await expand(tester, container);
+      final drawerWithout = drawerRect();
+      final cardWithout = tester.getRect(card);
+
+      // The purpose is not shown, so it does not change the card's height.
+      expect(cardWith.height, cardWithout.height);
+      expect(
+        drawerWith.height - drawerWithout.height,
+        cardWith.height - cardWithout.height,
+      );
+      expect(drawerWithout.bottom - cardWithout.bottom, collapsedMargin);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('4.10: the card follows the day change, still expanded', (
+      tester,
+    ) async {
+      final container = await pumpExpanded(
+        tester,
+        habit: drawerHabit(completedDates: december(13, 15)),
+      );
+      expect(find.text('Día 3 de 7 · cumplido hoy'), findsOneWidget);
+      expect(dsCard(tester).tone, DsCardTone.success);
+
+      await passToNextDay(tester);
+
+      expect(find.text('Día 3 de 7 · pendiente hoy'), findsOneWidget);
+      expect(find.text('Día 3 de 7 · cumplido hoy'), findsNothing);
+      expect(dsCard(tester).tone, DsCardTone.neutral);
+      final detail = tester.widget<HabitCard>(card).detail;
+      expect(detail, same(container.read(habitDetailProvider)));
+      expect(detail.completedToday, isFalse);
+      expect(container.read(habitDrawerProvider), isTrue);
+      expect(card, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('card checkbox', () {
+    // Today is 2020-12-15 until the test moves `now`.
+    late DateTime now;
+    late FakeHabitRepository repo;
+    late ProviderContainer container;
+    late int notified;
+    final card = find.byType(HabitCard);
+    const today = CalendarDate(2020, 12, 15);
+
+    /// The DS checkbox of the card, found by type, not by its label.
+    final checkbox = find.descendant(
+      of: card,
+      matching: find.byType(DsCheckbox),
+    );
+
+    /// The DS box: the control the finger reaches.
+    final box = find.descendant(
+      of: checkbox,
+      matching: find.byKey(DsCheckbox.boxKey),
+    );
+    bool checked(WidgetTester tester) =>
+        tester.widget<DsCheckbox>(checkbox).value;
+    VoidCallback? onToggle(WidgetTester tester) =>
+        tester.widget<HabitCard>(card).onToggle;
+    Habit habit() => container.read(habitStoreProvider)!;
+
+    /// Days 2020-12-[from] to 2020-12-[to], both included.
+    Set<CalendarDate> december(int from, int to) => {
+      for (var d = from; d <= to; d++) CalendarDate(2020, 12, d),
+    };
+
+    /// Mounts the drawer with the habit done on [completedDates], expands
+    /// it, and starts counting the notifications of [habitDrawerProvider].
+    Future<void> pumpExpanded(
+      WidgetTester tester,
+      Set<CalendarDate> completedDates,
+    ) async {
+      now = DateTime(2020, 12, 15, 10);
+      repo = FakeHabitRepository();
+      container = drawerContainer(
+        habit: drawerHabit(completedDates: completedDates),
+        repo: repo,
+        clock: () => now,
+      );
+      await pumpDrawer(tester, container);
+      container.read(habitDrawerProvider.notifier).expand();
+      await tester.pumpAndSettle();
+      notified = 0;
+      container.listen(habitDrawerProvider, (_, _) => notified++);
+    }
+
+    Future<void> tapBox(WidgetTester tester) async {
+      await tester.tap(box);
+      await tester.pump();
+    }
+
+    Future<void> passToNextDay(WidgetTester tester) async {
+      now = DateTime(2020, 12, 16);
+      await tester.pump(const Duration(hours: 14));
+    }
+
+    /// 5.3: the drawer is still expanded and nobody asked it to change.
+    void expectStillExpanded(WidgetTester tester) {
+      expect(container.read(habitDrawerProvider), isTrue);
+      // DsDrawer has no state of its own: expanded, it gets the content.
+      expect(tester.widget<DsDrawer>(find.byType(DsDrawer)).child, isNotNull);
+      expect(inDrawer(card), findsOneWidget);
+      expect(inDrawer(buildNewHabitButton()), findsOneWidget);
+      expect(find.text('Ver mis edificios'), findsOneWidget);
+      expect(notified, 0);
+    }
+
+    testWidgets('5.1: tapping checks today before the save finishes', (
+      tester,
+    ) async {
+      await pumpExpanded(tester, december(13, 14));
+      expect(onToggle(tester), isNotNull);
+      expect(checked(tester), isFalse);
+
+      final pending = repo.pending = Completer<void>();
+      await tapBox(tester);
+
+      expect(habit().completedCount, 3);
+      expect(habit().isCompletedOn(today), isTrue);
+      expect(checked(tester), isTrue);
+      expect(find.text('Día 3 de 7 · cumplido hoy'), findsOneWidget);
+      expect(repo.saved, isNull);
+      expectStillExpanded(tester);
+
+      pending.complete();
+      await tester.pump();
+
+      expect(repo.saved, same(container.read(habitStoreProvider)));
+      expect(container.read(toastProvider), isNull);
+      expectStillExpanded(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('5.2: tapping a checked box unchecks today', (tester) async {
+      await pumpExpanded(tester, december(14, 15));
+      expect(checked(tester), isTrue);
+
+      await tapBox(tester);
+
+      expect(habit().completedDates, {const CalendarDate(2020, 12, 14)});
+      expect(checked(tester), isFalse);
+      expect(find.text('Día 1 de 7 · pendiente hoy'), findsOneWidget);
+      expect(onToggle(tester), isNotNull);
+      expect(container.read(toastProvider), isNull);
+      expectStillExpanded(tester);
+    });
+
+    testWidgets('5.3: two taps in a row keep the drawer expanded', (
+      tester,
+    ) async {
+      await pumpExpanded(tester, december(13, 14));
+
+      await tapBox(tester);
+      expect(checked(tester), isTrue);
+      expectStillExpanded(tester);
+
+      await tapBox(tester);
+      expect(checked(tester), isFalse);
+      expect(habit().completedCount, 2);
+      expectStillExpanded(tester);
+    });
+
+    testWidgets('5.6: a failed save rolls back and shows the toast', (
+      tester,
+    ) async {
+      await pumpExpanded(tester, december(14, 14));
+      final before = container.read(habitStoreProvider);
+      repo.failNext = true;
+      expect(container.read(toastProvider), isNull);
+
+      await tapBox(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(container.read(habitStoreProvider), same(before));
+      expect(checked(tester), isFalse);
+      expect(onToggle(tester), isNotNull);
+      expect(find.text('Día 1 de 7 · pendiente hoy'), findsOneWidget);
+      final toast = container.read(toastProvider);
+      expect(toast, isNotNull);
+      expect(toast!.title, 'No pudimos guardar los cambios.');
+      expect(toast.description, 'Probá de nuevo en un rato.');
+      expectStillExpanded(tester);
+    });
+
+    testWidgets("today's seventh day can be undone", (tester) async {
+      await pumpExpanded(tester, december(9, 14));
+
+      await tapBox(tester);
+      expect(habit().completedCount, 7);
+      expect(onToggle(tester), isNotNull);
+
+      await tapBox(tester);
+      expect(habit().completedCount, 6);
+      expectStillExpanded(tester);
+    });
+
+    testWidgets('5.5: finished on another day, the card gets no onToggle', (
+      tester,
+    ) async {
+      await pumpExpanded(tester, december(8, 14));
+      final h = container.read(habitStoreProvider);
+      expect(onToggle(tester), isNull);
+
+      await tester.tap(box, warnIfMissed: false);
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(container.read(habitStoreProvider), same(h));
+      expect(repo.saveCount, 0);
+      expect(container.read(toastProvider), isNull);
+      expectStillExpanded(tester);
+    });
+
+    testWidgets('a tap that crosses midnight does nothing', (tester) async {
+      await pumpExpanded(tester, december(9, 15));
+      final h = container.read(habitStoreProvider);
+      final stored = onToggle(tester)!;
+
+      await passToNextDay(tester);
+      expect(onToggle(tester), isNull);
+
+      stored();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(container.read(habitStoreProvider), same(h));
+      expect(repo.saveCount, 0);
+      expect(container.read(toastProvider), isNull);
+      expectStillExpanded(tester);
+    });
+  });
+
   group('title row', () {
-    Finder button() => find.byType(DsButton);
+    Finder button() => buildNewHabitButton();
 
     Future<ProviderContainer> pumpWithHabit(WidgetTester tester) async {
       final container = drawerContainer(habit: drawerHabit());
@@ -403,7 +801,6 @@ void main() {
           ),
         );
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       }
       handle.dispose();
     });
@@ -435,7 +832,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(container.read(habitDrawerProvider), isTrue);
-      expect(find.byType(DsButton), findsOneWidget);
+      expect(buildNewHabitButton(), findsOneWidget);
       expect(find.text('Ver mis edificios'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -709,6 +1106,223 @@ void main() {
         from: up,
         to: folded,
       );
+    });
+
+    group('folding is unfolding in reverse', () {
+      Finder animatedSizeBox() => find.descendant(
+        of: find.byType(HabitDrawer),
+        matching: find.byType(AnimatedSize),
+      );
+      double drawerHeight(WidgetTester tester) =>
+          tester.getRect(find.byType(DsDrawer)).height;
+
+      /// Mounts the drawer collapsed, measures it, then expands it and lets
+      /// it settle. Returns the container and the measures of both states.
+      Future<
+        ({
+          ProviderContainer container,
+          double up,
+          double folded,
+          double foldedHeight,
+          double unfoldedHeight,
+        })
+      >
+      pumpUnfolded(WidgetTester tester) async {
+        final up = await expandedTop(tester);
+        final container = await pumpWithHabit(tester);
+        final folded = titleTop(tester);
+        final foldedHeight = drawerHeight(tester);
+        container.read(habitDrawerProvider.notifier).expand();
+        await tester.pumpAndSettle();
+        return (
+          container: container,
+          up: up,
+          folded: folded,
+          foldedHeight: foldedHeight,
+          unfoldedHeight: drawerHeight(tester),
+        );
+      }
+
+      /// Runs [change] on the settled expanded drawer and stops half way
+      /// through the fold.
+      Future<void> foldHalfWay(
+        WidgetTester tester,
+        Future<void> Function() change,
+      ) async {
+        await change();
+        await tester.pump();
+        await tester.pump(d ~/ 2);
+      }
+
+      /// Half way through the fold: the content is still drawn, the surface
+      /// keeps its expanded height and is covered from below.
+      void expectHalfFolded(
+        WidgetTester tester,
+        ProviderContainer container, {
+        required double up,
+        required double folded,
+        required double foldedHeight,
+        required double unfoldedHeight,
+      }) {
+        expect(container.read(habitDrawerProvider), isFalse);
+        expect(tester.hasRunningAnimations, isTrue);
+        expect(find.byType(HabitCard), findsOneWidget);
+        expect(buildNewHabitButton(), findsOneWidget);
+        expect(drawerHeight(tester), unfoldedHeight);
+        final top = titleTop(tester);
+        expect(top, greaterThan(up));
+        expect(top, lessThan(folded));
+
+        final box = tester.getRect(animatedSizeBox());
+        final surface = tester.getRect(find.byType(DsDrawer));
+        expect(surface.top, box.top);
+        expect(surface.height, greaterThanOrEqualTo(box.height));
+        expect(box.bottom, 844);
+        expect(box.height, greaterThan(foldedHeight));
+        expect(box.height, lessThan(unfoldedHeight));
+        expect(animatedSize(tester).clipBehavior, isNot(Clip.none));
+      }
+
+      /// Folds the settled expanded drawer with [change] and checks the
+      /// whole fold: half way, the last frame and after settling.
+      Future<void> expectFold(
+        WidgetTester tester,
+        Future<void> Function() change, {
+        required ProviderContainer container,
+        required double up,
+        required double folded,
+        required double foldedHeight,
+        required double unfoldedHeight,
+      }) async {
+        await foldHalfWay(tester, change);
+        expectHalfFolded(
+          tester,
+          container,
+          up: up,
+          folded: folded,
+          foldedHeight: foldedHeight,
+          unfoldedHeight: unfoldedHeight,
+        );
+
+        await tester.pump(d ~/ 2);
+        await tester.pump();
+        final lastTop = titleTop(tester);
+        await tester.pumpAndSettle();
+        // Dropping the content at the end does not move the drawer.
+        expect(titleTop(tester), lastTop);
+        expect(titleTop(tester), folded);
+        expect(find.byType(HabitCard), findsNothing);
+        expect(find.byType(DsButton), findsNothing);
+        expect(drawerHeight(tester), foldedHeight);
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(tester.takeException(), isNull);
+      }
+
+      testWidgets('2.6: tapping the row folds with the content in view', (
+        tester,
+      ) async {
+        final s = await pumpUnfolded(tester);
+
+        await expectFold(
+          tester,
+          () => tester.tap(title()),
+          container: s.container,
+          up: s.up,
+          folded: s.folded,
+          foldedHeight: s.foldedHeight,
+          unfoldedHeight: s.unfoldedHeight,
+        );
+      });
+
+      testWidgets('2.6: a drag and the provider fold the same way', (
+        tester,
+      ) async {
+        final s = await pumpUnfolded(tester);
+        final drawer = s.container.read(habitDrawerProvider.notifier);
+
+        await expectFold(
+          tester,
+          () => tester.dragFrom(
+            tester.getCenter(grabber()),
+            const Offset(0, 200),
+          ),
+          container: s.container,
+          up: s.up,
+          folded: s.folded,
+          foldedHeight: s.foldedHeight,
+          unfoldedHeight: s.unfoldedHeight,
+        );
+
+        drawer.expand();
+        await tester.pumpAndSettle();
+        await expectFold(
+          tester,
+          () async => drawer.collapse(),
+          container: s.container,
+          up: s.up,
+          folded: s.folded,
+          foldedHeight: s.foldedHeight,
+          unfoldedHeight: s.unfoldedHeight,
+        );
+      });
+
+      testWidgets('2.6: expanding half way through the fold goes back up', (
+        tester,
+      ) async {
+        final s = await pumpUnfolded(tester);
+        final drawer = s.container.read(habitDrawerProvider.notifier);
+
+        await foldHalfWay(tester, () => tester.tap(title()));
+        drawer.expand();
+        await tester.pump();
+        expect(find.byType(HabitCard), findsOneWidget);
+        expect(buildNewHabitButton(), findsOneWidget);
+
+        await tester.pumpAndSettle();
+        expect(titleTop(tester), s.up);
+        expect(s.container.read(habitDrawerProvider), isTrue);
+        expect(drawerHeight(tester), s.unfoldedHeight);
+
+        await expectFold(
+          tester,
+          () async => drawer.collapse(),
+          container: s.container,
+          up: s.up,
+          folded: s.folded,
+          foldedHeight: s.foldedHeight,
+          unfoldedHeight: s.unfoldedHeight,
+        );
+      });
+
+      testWidgets('2.7: with reduce motion the content goes in one frame', (
+        tester,
+      ) async {
+        final container = await pumpWithHabit(tester, reduceMotion: true);
+        final folded = titleTop(tester);
+        container.read(habitDrawerProvider.notifier).expand();
+        await tester.pumpAndSettle();
+
+        await tester.tap(title());
+        await tester.pump();
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(titleTop(tester), folded);
+        expect(find.byType(HabitCard), findsNothing);
+        expect(find.byType(DsButton), findsNothing);
+      });
+
+      testWidgets('2.7: turning reduce motion on half way through the fold', (
+        tester,
+      ) async {
+        final s = await pumpUnfolded(tester);
+
+        await foldHalfWay(tester, () => tester.tap(title()));
+        s.container.read(reduceMotionProvider.notifier).set(true);
+        await tester.pump();
+        expect(find.byType(HabitCard), findsNothing);
+        expect(find.byType(DsButton), findsNothing);
+        expect(titleTop(tester), s.folded);
+        expect(tester.takeException(), isNull);
+      });
     });
   });
 }

@@ -1,11 +1,7 @@
-import 'package:ds_tokens/ds_tokens.dart';
 import 'package:ds_ui/ds_ui.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game/habit/habit_detail.dart';
-import 'app_text_styles.dart';
-import 'ds_theme.dart';
 import 'habit_detail_texts.dart';
 
 /// The habit card of the "Ver mis edificios" drawer. It reads no provider:
@@ -14,17 +10,18 @@ import 'habit_detail_texts.dart';
 /// The card is the DS [DsCard], outlined. Its border tone is `success` when
 /// the habit is completed today and `neutral` otherwise; the tone follows
 /// [HabitDetail.completedToday], never [HabitDetail.checked]. The header is
-/// the card's own: the large DS [DsCheckbox] as its leading part, the habit
-/// name as its title and the building type as its description. Below it, the
-/// purpose, which is left out when empty, and the progress: one DS [DsMeter]
-/// whose label is the stage chip (the DS [DsBadge] with the building icon),
-/// whose value is the percent and whose bar is filled at
-/// [HabitDetail.progress]. The DS draws the surface, border, radius, padding,
-/// header, separations, the whole checkbox (box, check, colours, focus ring,
-/// disabled look and its 44×44 box), the chip, the percent and the bar.
-///
-/// Still to come (see docs/specs/2026-12-22-habit-detail/tasks.md): the
-/// footer (T12).
+/// the card's own row: the large DS [DsCheckbox] as its leading part, the
+/// habit name as its title, the day progress as its description and the
+/// stage chip (the DS [DsBadge], with no icon) as its trailing part, at the
+/// end of the row. Below it, the card's content: one DS [DsMeter] with no
+/// label, whose value is the percent and whose bar is filled at
+/// [HabitDetail.progress]. Below the meter, the card's footer: the DS
+/// [DsButton] "Ver en el mapa" (ghost, sm, no icon), disabled, at the end of
+/// the row; it has no behaviour yet. The card shows neither the purpose nor
+/// the reminder. The DS draws the surface, border, radius, padding, header,
+/// separations, text styles, the whole checkbox (box, check, colours, focus
+/// ring, disabled look and its 44×44 box), the chip, the percent, the bar and
+/// the button (with its disabled look).
 class HabitCard extends StatelessWidget {
   const HabitCard({super.key, required this.detail, required this.onToggle});
 
@@ -36,7 +33,6 @@ class HabitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final purpose = detail.purpose;
     final onToggle = this.onToggle;
     return DsCard(
       tone: detail.completedToday ? DsCardTone.success : DsCardTone.neutral,
@@ -53,41 +49,31 @@ class HabitCard extends StatelessWidget {
         ),
       ),
       title: Text(detail.name),
-      description: const Text(buildingTypeLabel),
-      // The content: the purpose, then the meter. They are spacing.8 apart,
-      // the gap the DS card puts between its parts, so the chip sits the
-      // same distance below the purpose as below the header when the
-      // purpose is empty.
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: DsSpacing.s8,
-        children: [
-          // Body role of the app (14/20/400, text.default): the DS card sets
-          // no style for its content.
-          if (purpose.isNotEmpty)
-            Text(
-              purpose,
-              style: AppTextStyles.of(context).body
-                  .copyWith(color: context.ds.textDefault),
-            ),
-          DsMeter(
-            value: detail.progress,
-            min: 0,
-            max: 1,
-            // The meter's label column fills the row; the chip keeps its own
-            // width at the start of it, as the inline badge does on the web.
-            label: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: DsBadge(
-                icon: const Icon(LucideIcons.building),
-                child: Text(stageLabel(detail.stage)),
-              ),
-            ),
-            showValue: true,
-            valueText: percentLabel(detail.percent),
-          ),
-        ],
+      // The DS card sets the description style (body.md in text.muted).
+      description: Text(
+        dayProgressLabel(
+          detail.completedDays,
+          completedToday: detail.completedToday,
+        ),
+      ),
+      // The header row ends with the chip, at its own width.
+      trailing: DsBadge(child: Text(stageLabel(detail.stage))),
+      // Below the meter, aligned to the end by the DS card. The button does
+      // nothing yet: disabled, with no callback.
+      footer: const DsButton(
+        variant: DsButtonVariant.ghost,
+        size: DsButtonSize.sm,
+        onPressed: null,
+        child: Text(viewOnMapLabel),
+      ),
+      // With no label and with the value, the meter keeps the row above the
+      // bar, with the percent at its end.
+      child: DsMeter(
+        value: detail.progress,
+        min: 0,
+        max: 1,
+        showValue: true,
+        valueText: percentLabel(detail.percent),
       ),
     );
   }
