@@ -3,7 +3,6 @@
 
 import '../domain/building_stage.dart';
 import '../domain/habit.dart';
-import '../domain/reminder_time.dart';
 
 /// Title of the drawer row.
 const drawerTitle = 'Ver mis edificios';
@@ -23,9 +22,6 @@ const buildNewHabitLabel = 'Construir nuevo hábito';
 /// Chosen by the user (context/decisions.md, 2026-12-28); it is not in the
 /// Content System.
 const viewOnMapLabel = 'Ver en el mapa';
-
-/// Building type shown under the habit name in the card.
-const buildingTypeLabel = 'Edificio residencial';
 
 /// Name of the stage shown in the card chip (context/spec.md §5.7).
 /// Exhaustive switch with no default: a new stage does not compile without
@@ -56,8 +52,3 @@ String dayProgressLabel(int completedDays, {required bool completedToday}) =>
 /// done by Habit, and the ellipsis is only visual.
 String checkTodayLabel(String name) => 'Cumplir «$name» hoy';
 
-/// Reminder time in 24 h with two digits: "08:00". Built here instead of
-/// with ReminderTime.toString(), which is a debug format.
-String reminderLabel(ReminderTime reminder) =>
-    '${reminder.hour.toString().padLeft(2, '0')}:'
-    '${reminder.minute.toString().padLeft(2, '0')}';

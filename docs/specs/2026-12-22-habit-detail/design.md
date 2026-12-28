@@ -84,7 +84,6 @@ final habitDetailProvider = Provider<HabitDetail?>((ref) {
 ```dart
 const drawerTitle = 'Ver mis edificios';
 const buildNewHabitLabel = 'Construir nuevo hábito';
-const buildingTypeLabel = 'Edificio residencial'; // unused by the card since 2026-12-28
 const viewOnMapLabel = 'Ver en el mapa';         // added 2026-12-28
 
 /// "1 edificio" for 1, "{n} edificios" otherwise.
@@ -95,10 +94,6 @@ String stageLabel(BuildingStage stage);
 
 /// "Día {n} de 7 · cumplido hoy" or "Día {n} de 7 · pendiente hoy".
 String dayProgressLabel(int completedDays, {required bool completedToday});
-
-/// 24 h with two digits: "08:00", "21:30". Unused by the card since
-/// 2026-12-28 (the card no longer shows the reminder).
-String reminderLabel(ReminderTime reminder);
 
 /// "57%": no space, as in the screen (see "Decisiones").
 String percentLabel(int percent);
@@ -111,8 +106,8 @@ String drawerTitleSemantics(int count);
 String checkTodayLabel(String name);
 ```
 
-- **Depende de:** dominio (`BuildingStage`, `ReminderTime`, `Habit.goalDays`).
-- **Cambio (2026-12-28, decisión del usuario):** se agrega `viewOnMapLabel` ("Ver en el mapa", texto decidido por el usuario; no está en el `Content System`). `buildingTypeLabel` y `reminderLabel` dejan de usarse en la tarjeta; se dejan (y `HabitDetail` sigue teniendo `purpose` y `reminder`) hasta que el usuario decida si se borran.
+- **Depende de:** dominio (`BuildingStage`, `Habit.goalDays`).
+- **Cambio (2026-12-28, decisión del usuario):** se agrega `viewOnMapLabel` ("Ver en el mapa", texto decidido por el usuario; no está en el `Content System`). `buildingTypeLabel` y `reminderLabel` dejan de usarse en la tarjeta y se borran (decisión del usuario, 2026-12-28); `HabitDetail` sigue teniendo `purpose` y `reminder`.
 
 ### `habitDrawerProvider` (R1: 1.5; R2: 2.1–2.4)
 
@@ -295,7 +290,7 @@ No hay persistencia nueva. `HabitDetail` se calcula; el hábito guardado no camb
   - `HabitDetail.of`: N = 0..7, cumplido hoy o no, completado hoy o en otro día, motivo con espacios o vacío.
   - `percent` para N = 0..7.
   - `habitDetailProvider`: null sin hábito; se recalcula al tildar y al cambiar el día (con `clockProvider`).
-  - Textos: singular y plural, los 8 estados, `dayProgressLabel` en sus dos variantes, `reminderLabel` con ceros a la izquierda.
+  - Textos: singular y plural, los 8 estados, `dayProgressLabel` en sus dos variantes.
   - `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle`.
   - `toggleTodayOrToast`: aviso con guardado fallido, nada con `HabitAlreadyCompletedException`. Los tests de `BuildingBadgeLayer` siguen pasando.
 - **Widgets (con las piezas de `ds_ui`):**

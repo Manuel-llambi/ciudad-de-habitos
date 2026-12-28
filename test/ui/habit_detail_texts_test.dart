@@ -1,5 +1,4 @@
 import 'package:ciudad_de_habitos/domain/building_stage.dart';
-import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/ui/habit_detail_texts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -98,14 +97,6 @@ void main() {
         dayProgressLabel(0, completedToday: false),
         'Día 0 de 7 · pendiente hoy',
       );
-    });
-  });
-
-  group('reminderLabel', () {
-    test('the reminder is shown in 24 h with two-digit hour and minute', () {
-      expect(reminderLabel(ReminderTime(8, 0)), '08:00');
-      expect(reminderLabel(ReminderTime(21, 30)), '21:30');
-      expect(reminderLabel(ReminderTime(0, 5)), '00:05');
     });
   });
 
