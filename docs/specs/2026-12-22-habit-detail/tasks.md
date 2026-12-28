@@ -859,7 +859,16 @@ Test: en `test/ui/city_app_test.dart`, grupo nuevo `habit drawer`, con `pumpCity
 
 **Decision log:**
 
+- 2026-12-28 — Test: grupo `habit drawer` en `test/ui/city_app_test.dart` con 9 casos: las dos precondiciones (plegado: el badge ya está por encima del cajón; desplegado: `drawerRect.top > 0` y `habitDrawerProvider` en `true`), arrastre, pellizco y casilla del badge plegado y desplegado (un `for` sobre los dos estados), y la guarda del grab handle. Helpers `pumpWith` (con `done` y `purpose`), `drawerRect`, `expandDrawer`, `badgePill` y `liftBadgeAboveDrawer`, como pide la tarea, para T23. El motivo por defecto es un literal de 90 caracteres (`Habit.maxPurposeLength`). Sin `pumpAndSettle`: `expandDrawer` espera `HabitDrawer.motionDuration` y comprueba que un `pump` más no cambia `drawerRect`.
+- 2026-12-28 — **Parcela cambiada:** con el hábito en `Plot(12, 3)`, `liftBadgeAboveDrawer` desplegado no alcanzaba: la cámara topa con el borde del mapa (`clampToMap`; la coordenada x de la casilla del centro llega a 16) y el badge quedaba con su borde de abajo en 367, con el cajón en 358. El hábito del grupo va en `Plot(4, 7)`, con lugar para subir el badge. Plegado, el badge ya está por encima del cajón sin mover el mapa.
+- 2026-12-28 — El pellizco con dos `TestGesture` (cada dedo se aleja 50 en horizontal, en 5 pasos de 10) lo toma Flame en el test: no hizo falta la rueda del mouse.
+- 2026-12-28 — En la guarda, el grab handle está debajo de la banda de la fila (T16), así que `tester.drag(grabber)` avisa que el toque no le pega al handle. Se arrastra con `tester.dragFrom(tester.getCenter(grabber), …)`, el mismo punto; el arrastre lo toma el `GestureDetector` de T17 que envuelve todo el cajón.
+- 2026-12-28 — Rojo no esperado y no hubo: con la parcela corregida, los 9 casos pasan. No se tocó código de producción; `city_app.dart`, `bottom_panel.dart` y `habit_drawer.dart` no suman `IgnorePointer`, `AbsorbPointer`, `GestureDetector` ni `Listener` (búsqueda: solo están los de T16, T17 y el velo del formulario, que ya existían).
+- 2026-12-28 — Prueba del test (mutación, revertida y archivo verificado idéntico con `git diff` vacío): `BottomPanel` devolviendo `SizedBox.expand(child: AbsorbPointer(child: Align(alignment: Alignment.bottomCenter, child: HabitDrawer())))` → fallan los 6 casos de 2.8 (la cámara no se mueve, el zoom no cambia y el badge no se tilda) y también la guarda (el `AbsorbPointer` se come el arrastre del cajón); las dos precondiciones pasan, como corresponde.
+
 **Outcome:**
+
+Hecho. Con el cajón plegado y desplegado (motivo de 90 caracteres, el cajón más alto), arrastrar, pellizcar y tocar la casilla del badge por encima del cajón llegan al mapa y al badge, y arrastrar el grab handle hacia abajo pliega el cajón sin mover el mapa. Sin código de producción nuevo. 9 tests nuevos en `test/ui/city_app_test.dart`. `flutter analyze` sin issues; 890 tests pasan.
 
 ## T23 — `CityApp`: badge y tarjeta muestran el mismo estado
 
