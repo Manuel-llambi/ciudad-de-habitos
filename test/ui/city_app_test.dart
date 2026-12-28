@@ -17,6 +17,7 @@ import 'package:ciudad_de_habitos/game/plot/ghost_plot_component.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/game/scatter/plot_clearing.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
+import 'package:ciudad_de_habitos/ui/app_root.dart';
 import 'package:ciudad_de_habitos/ui/bottom_panel.dart';
 import 'package:ciudad_de_habitos/ui/building_badge.dart';
 import 'package:ciudad_de_habitos/ui/building_badge_layer.dart';
@@ -82,6 +83,52 @@ CityGame _gameOf(WidgetTester tester) => tester
       find.byType(RiverpodAwareGameWidget<CityGame>),
     )
     .game!;
+
+/// Mounts [AppRoot] over [repo] on a 400 x 800 logical screen with a local
+/// test font and the dev tools button on, and waits for the game to load.
+Future<CityGame> pumpAppRoot(
+  WidgetTester tester, {
+  required FakeHabitRepository repo,
+  Habit? initialHabit,
+}) async {
+  tester.view
+    ..physicalSize = const Size(400, 800)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    AppRoot(
+      repository: repo,
+      initialHabit: initialHabit,
+      showDevTools: true,
+      textTheme: testTextTheme,
+    ),
+  );
+  final game = _gameOf(tester);
+  await tester.runAsync(() => game.loaded);
+  await tester.pump();
+  await tester.pump();
+  return game;
+}
+
+/// Chooses "Reiniciar" in the dev tools menu, lets the restart run and
+/// returns the [CityGame] in the tree once loaded: a new one after a
+/// restart, the same one if nothing restarted. No pumpAndSettle: the Flame
+/// scene asks for frames forever, so the menu motion (300 ms) gets fixed
+/// pumps.
+Future<CityGame> restartFromMenu(WidgetTester tester) async {
+  await tester.tap(find.byIcon(LucideIcons.wrench));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.tap(find.text('Reiniciar'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  final game = _gameOf(tester);
+  await tester.runAsync(() => game.loaded);
+  await tester.pump();
+  await tester.pump();
+  return game;
+}
 
 GhostPlotComponent _ghostOf(CityGame game) =>
     game.world.children.whereType<GhostPlotComponent>().single;
@@ -1402,6 +1449,73 @@ void main() {
         BottomPanel,
         ToastHost,
       ]);
+    });
+  });
+
+  group('AppRoot restart', () {
+    const plot = Plot(12, 3);
+    final habit = Habit.restore(
+      name: 'Leer',
+      purpose: '',
+      reminder: ReminderTime(21, 0),
+      plot: plot,
+      seed: 1,
+      completedDates: {CalendarDate(2026, 12, 13), CalendarDate(2026, 12, 14)},
+    );
+
+    testWidgets('3.1 / 3.2 / 3.7: restarting with a habit rebuilds the app '
+        'as on the first launch', (tester) async {
+      final repo = FakeHabitRepository()..saved = habit;
+      final old = await pumpAppRoot(tester, repo: repo, initialHabit: habit);
+
+      // Before: the habit is on screen and its plot has no trees.
+      expect(find.byType(BuildingBadge), findsOneWidget);
+      expect(find.byType(HabitDrawer), findsOneWidget);
+      expect(find.text(_welcome), findsNothing);
+      expect(_decorOf(old).where((c) => touchesPlot(c.decor, plot)), isEmpty);
+
+      final game = await restartFromMenu(tester);
+
+      // 3.1: no confirmation and the menu is closed.
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Avanzar un día'), findsNothing);
+      expect(find.text('Reiniciar'), findsNothing);
+
+      // 3.1: a new game, as on the first launch.
+      expect(game, isNot(same(old)));
+      expect(_decorOf(game), hasLength(45));
+      expect(
+        _decorOf(game).where((c) => touchesPlot(c.decor, plot)),
+        isNotEmpty,
+      );
+      expect(game.world.children.whereType<BuildingComponent>(), isEmpty);
+      expect(_ghostOf(game).isVisible, isFalse);
+      expect(game.camera.viewfinder.position, isVectorCloseTo(0, 256));
+      expect(game.camera.viewfinder.zoom, MapConfig.initialZoom);
+
+      // 3.1: the welcome card, no badge, no drawer and no toast.
+      expect(find.text(_welcome), findsOneWidget);
+      expect(find.byType(BuildingBadge), findsNothing);
+      expect(find.byType(HabitDrawer), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(ToastHost),
+          matching: find.byType(DsToast),
+        ),
+        findsNothing,
+      );
+      expect(containerOf(tester).read(toastProvider), isNull);
+      expect(containerOf(tester).read(habitStoreProvider), isNull);
+
+      // 3.2: the saved habit is gone.
+      expect(repo.saved, isNull);
+      expect(repo.clearCount, 1);
+
+      // 3.7: the dev tools button is still there.
+      expect(find.byType(DevToolsButton), findsOneWidget);
+      expect(find.byIcon(LucideIcons.wrench), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
     });
   });
 }

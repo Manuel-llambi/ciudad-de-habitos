@@ -28,7 +28,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T7 | `CityApp.showDevTools`: el botón solo se monta en `debug` | 1.1, 1.2 | [x] Hecho |
 | T8 | `DevToolsButton`: menú con dos opciones, cierre y "Avanzar un día" deshabilitado sin hábito | 1.6, 1.7, 2.9 | [x] Hecho |
 | T9 | `DevToolsButton`: cada opción llama a su acción | 2.1 (soporte), 2.8 (soporte), 2.9 (soporte), 3.1 (soporte), 3.6 (soporte) | [x] Hecho |
-| T10 | `AppRoot`: reiniciar con un hábito rearma la app como en la primera apertura | 3.1, 3.2, 3.7 | [ ] Pendiente |
+| T10 | `AppRoot`: reiniciar con un hábito rearma la app como en la primera apertura | 3.1, 3.2, 3.7 | [x] Hecho |
 | T10b | `AppRoot`: reiniciar desde parcela o formulario, sin hábito, volver a crear y borrado fallido | 3.3, 3.4, 3.5, 3.6 | [ ] Pendiente |
 | T11 | `main()` monta `AppRoot`: lo avanzado y lo reiniciado sobreviven a reabrir | 2.7, 3.2 | [ ] Pendiente |
 | T12 | `CityApp`: avanzar el día libera las casillas sin animación, y de 0 a 7 | 2.1, 2.2, 2.6, 2.10 | [ ] Pendiente |
@@ -496,9 +496,26 @@ Rojo: `AppRoot` no existe y el test no compila.
 - 3.7 — después de reiniciar, `find.byType(DevToolsButton)` y `find.byIcon(LucideIcons.wrench)` encuentran uno.
 - Diseño — `tester.takeException()` es null; `AppRoot` con el comentario de design.md, sin imports de `lib/data/`, y `_restart` que pone `_initialHabit` en null y suma `_generation` dentro de `setState` (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- `_AppRootState` guarda `late Habit? _initialHabit = widget.initialHabit` e `int _generation = 0`; `_restart()` es `setState(() { _initialHabit = null; _generation++; })`, tal cual design.md. Al reiniciar no se vuelve a leer el repositorio (`repository.load()`): design.md pide poner el hábito inicial en null, y como el reinicio solo ocurre después de un `clear()` que salió bien, es lo mismo.
+- `AppRoot` importa `domain/habit.dart`, `domain/habit_repository.dart`, `habit_providers.dart`, `city_app.dart` y `material_ui` (por `TextTheme`); no importa `lib/data/`. El import de `game/city_game.dart` está solo por la referencia `[CityGame]` del comentario de design.md; `flutter analyze` no lo marca.
+- Helpers a nivel de archivo en `test/ui/city_app_test.dart` (los reusa T10b): `pumpAppRoot(tester, {required repo, initialHabit})` (400 × 800, `devicePixelRatio = 1`, `addTearDown(tester.view.reset)`, monta `AppRoot(..., showDevTools: true, textTheme: testTextTheme)`, espera `loaded` con `runAsync` y dos `pump`) y `restartFromMenu(tester)`: toca la llave inglesa, `pump()` + `pump(500 ms)`, toca "Reiniciar", `pump()` + `pump(500 ms)` (el `clear()` del fake termina en ese tramo y el `setState` del reinicio se construye), toma el juego con `_gameOf`, espera su `loaded` con `runAsync` y dos `pump`. Sin `pumpAndSettle`.
+- El caso usa un hábito local del grupo con `Habit.restore` en `Plot(12, 3)` (días 13 y 14 de diciembre de 2026), en `initialHabit` y en `repo.saved`. El aviso se busca dentro de `ToastHost` y con `toastProvider`, nunca con `find.byType(DsToast)` suelto (la `PlotCard` de bienvenida también es un `DsToast`). "Sin edificio" se comprueba con `BuildingComponent` (el `HabitSiteComponent` siempre existe).
+- Rojo visto: el test no compilaba (`Method not found: 'AppRoot'`).
+- Mutaciones (todas revertidas, con el editor):
+  - `ProviderScope` sin `key`: falla el test por `isNot(same(old))` (el juego sigue siendo el mismo).
+  - `_restart` sin `_generation++` (solo pone el hábito en null): falla igual, por `isNot(same(old))`.
+  - `_restart` sin `_initialHabit = null` (solo suma la generación): falla por `_decorOf(game)` con 41 árboles en lugar de 45 (el juego nuevo arranca con el hábito y despeja su parcela).
+  - `resetOrToast` (T5) leyendo `appRestartProvider` **después** del `await`: **tampoco** falla con el `AppRoot` real. El `DevToolsButton` y su contenedor siguen vivos mientras se espera `clear()`; el contenedor viejo recién se tira cuando se llama al reinicio, así que leerlo después del `await` todavía funciona. Sigue quedando en lectura del código (criterio de Diseño de T5).
+
 **Outcome:**
+
+- `lib/ui/app_root.dart`: `AppRoot` (`StatefulWidget` con `repository`, `initialHabit`, `showDevTools` por defecto `kDebugMode` y `textTheme`, y el comentario de design.md) debajo de `appRestartProvider`. `build` devuelve `ProviderScope(key: ValueKey(_generation), overrides: [habitRepositoryProvider, initialHabitProvider, appRestartProvider → _restart], child: CityApp(showDevTools, textTheme))`. `main()` sin cambios (T11).
+- `test/ui/city_app_test.dart`: helpers de archivo `pumpAppRoot` y `restartFromMenu`; grupo nuevo `AppRoot restart` con 1 test (antes de reiniciar, 3.1 sin confirmación y como en la primera apertura, 3.2 y 3.7).
+- `flutter analyze`: No issues found. `flutter test`: 951 tests, todos pasan.
 
 ## T10b — `AppRoot`: reiniciar desde parcela o formulario, sin hábito, volver a crear y borrado fallido
 
