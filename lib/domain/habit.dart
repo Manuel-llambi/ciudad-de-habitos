@@ -127,6 +127,13 @@ class Habit {
     return _withCompletedDates({...completedDates}..remove(today));
   }
 
+  /// This habit with every completed date moved one calendar day back, as if
+  /// a day had passed. Name, purpose, reminder, plot and seed stay the same,
+  /// and so do the completed count and the stage. Dev tools only.
+  Habit shiftedBackOneDay() => _withCompletedDates({
+    for (final date in completedDates) date.addDays(-1),
+  });
+
   Habit _withCompletedDates(Set<CalendarDate> dates) => Habit._(
     name: name,
     purpose: purpose,

@@ -19,7 +19,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `Habit.shiftedBackOneDay()`: corre las fechas un día atrás | 2.1 (soporte), 2.2 (soporte), 2.3, 2.4, 2.5, 2.6 (soporte) | [ ] Pendiente |
+| T1 | `Habit.shiftedBackOneDay()`: corre las fechas un día atrás | 2.1 (soporte), 2.2 (soporte), 2.3, 2.4, 2.5, 2.6 (soporte) | [x] Hecho |
 | T2 | `HabitRepository.clear()`: `SharedPrefsHabitRepository` y `FakeHabitRepository` | 3.2, 3.5, 3.6 (soporte) | [ ] Pendiente |
 | T3 | `HabitStore.advanceDay()`: publica, guarda y deshace si falla | 2.1, 2.2, 2.6, 2.7 (soporte), 2.8 (vuelta atrás), 2.9 (store) | [ ] Pendiente |
 | T4 | `saveErrorToast` compartido y `advanceDayOrToast` | 2.8 | [ ] Pendiente |
@@ -85,9 +85,26 @@ Test nuevo en `test/domain/habit_test.dart`, grupo `Habit.shiftedBackOneDay` (co
 - Sin fechas devuelve un hábito sin fechas (`completedDates` vacío).
 - Diseño — el original no cambia (sus `completedDates` son las mismas después de llamar al método); `flutter analyze` sin issues; los tests previos pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- Los hábitos del grupo se arman con un helper local `restoreOn(dates)` (`Habit.restore` con nombre "Leer 20 minutos", motivo "Para dormir mejor", recordatorio 21:00, parcela `Plot(6, 7)`, semilla 1234567), igual que `restoreWith` del grupo `Habit.restore`, que es local a ese grupo.
+- 2.4 se prueba en un solo test con un mapa de origen → destino (los tres casos), con `reason` para saber cuál falla.
+- 2.2 / 2.5 recorre de 0 a 7 fechas seguidas desde el 6 de diciembre de 2026 y, aparte, las salteadas 7, 9 y 12 de diciembre; en cada caso compara las fechas con `addDays(-1)` de cada una, `completedCount` y `stage`.
+- 2.3 compara `reminder` con `==` (ya lo tiene `ReminderTime`) y comprueba antes que el motivo no esté vacío.
+- Rojo visto: el archivo no compilaba (`The method 'shiftedBackOneDay' isn't defined for the type 'Habit'`).
+- Mutaciones (todas revertidas):
+  - `date.addDays(1)` en lugar de `-1`: fallan 2.1, 2.4, 2.2 / 2.5 y 2.6 (4 tests).
+  - `completedDates.skip(1)` (pierde una fecha): fallan 2.1, 2.4, 2.2 / 2.5 y 2.6 (4 tests).
+  - Armar el hábito con `Habit._` y `purpose: ''` (pierde un campo): falla 2.3 (1 test).
+- `sd` no está instalado en esta máquina; las mutaciones se aplicaron y revirtieron con el editor.
+
 **Outcome:**
+
+- `Habit.shiftedBackOneDay()` agregado en `lib/domain/habit.dart` con el comentario de design.md, por `_withCompletedDates`; `calendar_date.dart` sin cambios.
+- 7 tests nuevos en `test/domain/habit_test.dart`, grupo `Habit.shiftedBackOneDay` (el archivo pasa de 29 a 36 tests).
+- `flutter analyze`: No issues found. `flutter test`: 910 tests, todos pasan.
 
 ## T2 — `HabitRepository.clear()`: `SharedPrefsHabitRepository` y `FakeHabitRepository`
 
