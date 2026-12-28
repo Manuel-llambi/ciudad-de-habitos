@@ -1,0 +1,499 @@
+# Tareas — Herramientas de prueba
+
+**Estado:** Aprobado (2026-12-28)
+**Fecha:** 2026-12-28
+**Requisitos:** ./requirements.md
+**Diseño:** ./design.md
+
+## Resumen de tareas
+
+Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa). Verificación de cada tarea: `flutter analyze && flutter test`. Los tests viven en `test/`, espejando `lib/` (`test/domain/`, `test/data/`, `test/game/habit/`, `test/ui/`).
+
+Estado del código al planificar (2026-12-28, rama `feat/dev-tools`): no hay nada de esta feature. Ya existen `Habit._withCompletedDates`, `Habit.complete` y `Habit.uncomplete` (`lib/domain/habit.dart`), `CalendarDate.addDays` (`lib/domain/calendar_date.dart`), `HabitRepository` con `load` y `save` (`lib/domain/habit_repository.dart`), `SharedPrefsHabitRepository` con la clave `habit` (`lib/data/shared_prefs_habit_repository.dart`), `HabitStore.toggleToday` con el patrón publicar → guardar → deshacer si `identical` (`lib/game/habit/habit_providers.dart`), `habitDetailProvider` (`lib/game/habit/habit_detail.dart`), `toggleTodayOrToast` con el `ToastMessage` de §7.9 escrito adentro (`lib/ui/habit_toggle.dart`), `toastProvider` y `ToastHost`, y `CityApp` con el `Stack` escena · `BuildingBadgeLayer` · `BottomPanel` · `ToastHost` (`lib/ui/city_app.dart`). `main()` monta un `ProviderScope` con `habitRepositoryProvider` e `initialHabitProvider` sobre `const CityApp()`. Todavía no existen `app_root.dart`, `dev_tools_button.dart`, `dev_tools_actions.dart` ni `dev_tools_texts.dart`. `HabitRepository` lo implementan solo `SharedPrefsHabitRepository` y `FakeHabitRepository` (`test/game/habit/fake_habit_repository.dart`, con `saved`, `saveCount`, `failNext` y `pending`). Los tests de la app usan `pumpCityApp` (`test/ui/city_app_test.dart`) y `pumpMain` (`test/main_test.dart`, corre el `main()` real; en los tests `kDebugMode` vale `true`).
+
+`context/decisions.md`, `context/design-system.md` ("Regla de origen") y `context/spec.md` §5.11 ya tienen lo que pide design.md (commit 26ae434); no hace falta tarea de contexto previa. Solo queda, al cerrar la feature, el link de la fila de §8 (T14).
+
+Ninguna tarea usa `ds_ui`: el botón y el menú son los de Flutter (`PopupMenuButton`, `PopupMenuItem`), por decisión de design.md.
+
+Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale de piezas hechas antes y pueden quedar en verde apenas se escribe el test. En ese caso se prueba el test con una mutación revertida (por ejemplo, sacar la `key` del `ProviderScope` en T10b) y se anota en el Decision log, como en T1 de `docs/specs/2026-12-22-habit-detail/tasks.md`.
+
+| ID | Tarea | Requisitos | Estado |
+|----|-------|------------|--------|
+| T1 | `Habit.shiftedBackOneDay()`: corre las fechas un día atrás | 2.1 (soporte), 2.2 (soporte), 2.3, 2.4, 2.5, 2.6 (soporte) | [ ] Pendiente |
+| T2 | `HabitRepository.clear()`: `SharedPrefsHabitRepository` y `FakeHabitRepository` | 3.2, 3.5, 3.6 (soporte) | [ ] Pendiente |
+| T3 | `HabitStore.advanceDay()`: publica, guarda y deshace si falla | 2.1, 2.2, 2.6, 2.7 (soporte), 2.8 (vuelta atrás), 2.9 (store) | [ ] Pendiente |
+| T4 | `saveErrorToast` compartido y `advanceDayOrToast` | 2.8 | [ ] Pendiente |
+| T5 | `appRestartProvider` y `resetOrToast` | 3.1 (soporte), 3.5 (soporte), 3.6 | [ ] Pendiente |
+| T6 | `DevToolsButton`: llave inglesa arriba a la derecha, zona táctil y etiqueta | 1.1, 1.3, 1.5 | [ ] Pendiente |
+| T7 | `CityApp.showDevTools`: el botón solo se monta en `debug` | 1.1, 1.2 | [ ] Pendiente |
+| T8 | `DevToolsButton`: menú con dos opciones, cierre y "Avanzar un día" deshabilitado sin hábito | 1.6, 1.7, 2.9 | [ ] Pendiente |
+| T9 | `DevToolsButton`: cada opción llama a su acción | 2.1 (soporte), 2.8 (soporte), 2.9 (soporte), 3.1 (soporte), 3.6 (soporte) | [ ] Pendiente |
+| T10 | `AppRoot`: reiniciar con un hábito rearma la app como en la primera apertura | 3.1, 3.2, 3.7 | [ ] Pendiente |
+| T10b | `AppRoot`: reiniciar desde parcela o formulario, sin hábito, volver a crear y borrado fallido | 3.3, 3.4, 3.5, 3.6 | [ ] Pendiente |
+| T11 | `main()` monta `AppRoot`: lo avanzado y lo reiniciado sobreviven a reabrir | 2.7, 3.2 | [ ] Pendiente |
+| T12 | `CityApp`: avanzar el día libera las casillas sin animación, y de 0 a 7 | 2.1, 2.2, 2.6, 2.10 | [ ] Pendiente |
+| T13 | `CityApp`: el botón no se superpone con la tarjeta, el formulario ni el cajón | 1.4 | [ ] Pendiente |
+| T14 | Verificación en el A55 y cierre de la feature | 1.1, 1.3, 1.4, 2.7, 2.10, 3.1, 3.2, 3.3 (manual) | [ ] Pendiente |
+
+### Cobertura de requisitos
+
+| Criterio | Tareas |
+|----------|--------|
+| 1.1 | T6, T7, T14 |
+| 1.2 | T7 |
+| 1.3 | T6, T14 |
+| 1.4 | T13, T14 (teclado abierto) |
+| 1.5 | T6 |
+| 1.6 | T8 |
+| 1.7 | T8 |
+| 2.1 | T1 (soporte), T3, T9 (soporte), T12 |
+| 2.2 | T1 (soporte), T3, T12 |
+| 2.3 | T1 |
+| 2.4 | T1 |
+| 2.5 | T1 |
+| 2.6 | T1 (soporte), T3, T12 |
+| 2.7 | T3 (soporte), T11, T14 |
+| 2.8 | T3, T4, T9 (soporte) |
+| 2.9 | T3, T8, T9 (soporte) |
+| 2.10 | T12, T14 |
+| 3.1 | T5 (soporte), T9 (soporte), T10, T14 |
+| 3.2 | T2, T10, T11, T14 |
+| 3.3 | T10b, T14 |
+| 3.4 | T10b |
+| 3.5 | T2, T5 (soporte), T10b |
+| 3.6 | T2 (soporte), T5, T9 (soporte), T10b |
+| 3.7 | T10 |
+
+## T1 — `Habit.shiftedBackOneDay()`: corre las fechas un día atrás
+
+**Requisitos:** 2.1 (soporte), 2.2 (soporte), 2.3, 2.4, 2.5, 2.6 (soporte) — en el dominio se prueban las fechas, la cantidad y la etapa; la casilla, la animación y lo guardado se ven en T3 y T12
+**Depende de:** ninguno
+
+**Descripción:**
+
+Agregar `Habit.shiftedBackOneDay()` en `lib/domain/habit.dart`, con el comentario de design.md (`Habit.shiftedBackOneDay()`): devuelve `_withCompletedDates({for (final date in completedDates) date.addDays(-1)})`. No mira "hoy" ni valida de nuevo nombre ni motivo. Dart puro; `CalendarDate.addDays` ya existe y resuelve fin de mes, fin de año y bisiestos, así que no hace falta tocar `calendar_date.dart`.
+
+Test nuevo en `test/domain/habit_test.dart`, grupo `Habit.shiftedBackOneDay` (como los grupos `Habit.complete` y `Habit.uncomplete` del archivo), con hábitos armados con `Habit.restore` y fechas fijas. `CalendarDate`, `Plot` y `ReminderTime` tienen `==`, así que las fechas se comparan como conjuntos con `equals` y los campos uno por uno. Rojo: el método no existe y el test no compila.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.1 (soporte) — con fechas 13 y 14 de diciembre de 2026, `completedDates` del resultado es exactamente {12, 13 de diciembre}; `isCompletedOn(14 de diciembre)` es falso.
+- 2.4 — {1 de marzo de 2028} → {29 de febrero de 2028}; {1 de marzo de 2027} → {28 de febrero de 2027}; {1 de enero de 2027} → {31 de diciembre de 2026}.
+- 2.2 (soporte) / 2.5 — para 0 a 7 fechas, seguidas y salteadas (por ejemplo 7, 9 y 12 de diciembre, donde la más nueva no es la de "hoy"), `completedDates` del resultado es cada fecha con `addDays(-1)`, y `completedCount` y `stage` son iguales antes y después.
+- 2.6 (soporte) — con 7 fechas seguidas, el resultado tiene las 7 fechas corridas un día, `completedCount` 7, `stage` igual y `isCompleted` verdadero.
+- 2.3 — `name`, `purpose` (no vacío), `reminder`, `plot` y `seed` son iguales a los del original (comparados campo por campo; `Habit` no tiene `==`).
+- Sin fechas devuelve un hábito sin fechas (`completedDates` vacío).
+- Diseño — el original no cambia (sus `completedDates` son las mismas después de llamar al método); `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T2 — `HabitRepository.clear()`: `SharedPrefsHabitRepository` y `FakeHabitRepository`
+
+**Requisitos:** 3.2, 3.5, 3.6 (soporte: la falla la muestra T5 y la ve T10b)
+**Depende de:** ninguno
+
+**Descripción:**
+
+Agregar `Future<void> clear()` a la interfaz `HabitRepository` (`lib/domain/habit_repository.dart`, con el comentario de design.md) e implementarlo en `SharedPrefsHabitRepository` copiando la forma de `save`: `_prefs.remove(key)`; una excepción o un `false` pasan a `HabitStorageException` (design.md, `SharedPrefsHabitRepository.clear()`).
+
+Como la interfaz cambia, en el mismo ciclo `FakeHabitRepository` (`test/game/habit/fake_habit_repository.dart`) suma `clear()`, `clearCount` (contado al entrar, también los fallidos) y `failNextClear` (hace fallar el próximo `clear()` con `HabitStorageException` sin tocar `saved`, y se apaga solo, como `failNext`). `clear()` copia el orden de `save`: suma `clearCount`, si `failNextClear` lanza, si `pending` está puesto lo espera, y recién ahí pone `saved` en null. Que `clear()` también espere `pending` (el mismo `Completer` que ya usa `save`, con su comentario actualizado a "save and clear wait for it") no está en design.md: lo necesita T5 para probar que el reinicio se llama recién cuando terminó el borrado; se agrega acá porque es el ciclo que cambia el fake, y se anota en el Decision log. Sin el fake, el resto de los tests no compila.
+
+Tests nuevos en `test/data/shared_prefs_habit_repository_test.dart`, grupo `clear`, con `prefsWith` y `restoreWith` del archivo. Para las fallas, `_FailingPrefs` suma `remove` (devuelve `false` o lanza), como hace hoy con `setString`, y su comentario pasa a nombrar las dos. El borrado sin nada guardado se prueba con el almacenamiento simulado de `setMockInitialValues`, que devuelve `true` al borrar una clave que no está. Que en Android pase lo mismo lo da por hecho design.md (Manejo de errores, "Reiniciar sin hábito guardado") y no se prueba en el teléfono. Rojo: `clear` no existe y el test no compila.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 3.2 — con un hábito guardado (`save` de `restoreWith()`), después de `clear()` `prefs.containsKey('habit')` es falso y `load()` de un repositorio nuevo sobre las mismas preferencias devuelve null.
+- 3.5 — `clear()` sin nada guardado termina sin lanzar y `load()` sigue en null.
+- `clear()` no toca otras claves (una clave `other` guardada antes sigue con su valor).
+- 3.6 (soporte) — `clear()` lanza `HabitStorageException` cuando `remove` devuelve `false` y cuando lanza.
+- Fake — `FakeHabitRepository` implementa `clear()`, `clearCount`, `failNextClear` y la espera de `pending` en `clear()` como dice la Descripción (lo ejercitan T5, T9, T10 y T10b; lectura del código en esta tarea). `save`, `saveCount`, `failNext` y `pending` siguen funcionando igual para `save`.
+- Diseño — `HabitRepository.clear()` con el comentario de design.md; `SharedPrefsHabitRepository.clear()` igual al de design.md (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T3 — `HabitStore.advanceDay()`: publica, guarda y deshace si falla
+
+**Requisitos:** 2.1, 2.2, 2.6, 2.7 (soporte: lo guardado es lo que carga `main()` en T11), 2.8 (la vuelta atrás; el aviso lo muestra T4), 2.9 (la defensa del store; el ítem deshabilitado es T8) — la casilla en pantalla y la escena sin animación se ven en T12
+**Depende de:** T1
+
+**Descripción:**
+
+Agregar `HabitStore.advanceDay()` en `lib/game/habit/habit_providers.dart`, después de `toggleToday()`, con el comentario de design.md (`HabitStore.advanceDay()`) y el mismo patrón: guarda `before`; sin hábito no hace nada; publica `after = before.shiftedBackOneDay()` antes de guardar; guarda con `habitRepositoryProvider`; con `HabitStorageException` vuelve a `before` solo si `identical(state, after)` y relanza. No lee ni toca `todayProvider`. No hace falta tocar `toggleToday()` ni `FakeHabitRepository` (usa `save`, `saveCount`, `failNext` y `pending`, que ya existen; no depende de T2).
+
+Tests nuevos en `test/game/habit/habit_providers_test.dart`, grupo `advanceDay`, después del grupo `toggleToday`. Los helpers `habitWith` y `containerWith` de `toggleToday` son locales a ese grupo y usan el 15 de diciembre de 2020, así que `advanceDay` arma los suyos con la misma forma: `today = CalendarDate(2026, 12, 14)`, `clockProvider` fijo en `DateTime(2026, 12, 14, 10)`, `habitRepositoryProvider` con el `fake` del `setUp` de arriba e `initialHabitProvider` con el hábito del caso. Los tests de `toggleToday` no se tocan. Rojo: el método no existe y el test no compila.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.1 — con días 13 y 14 de diciembre de 2026 cumplidos y hoy 14, después de `advanceDay()` `completedDates` del estado es exactamente {12, 13 de diciembre}, y `habitDetailProvider` tiene `completedToday` falso, `checked` falso y `toggleEnabled` verdadero.
+- Publica antes de guardar — con `fake.pending` puesto, apenas se llama a `advanceDay()` (sin esperar) el estado ya tiene 12 y 13 y `fake.saved` sigue null; al completar `pending`, `fake.saved` es el mismo objeto que el estado.
+- 2.7 (soporte) — al terminar, `fake.saved` tiene 12 y 13 y `saveCount` es 1.
+- 2.2 — `completedCount` y `habitDetailProvider.stage` son los mismos antes y después.
+- 2.6 — con 7 días seguidos cumplidos (el último hoy), después de `advanceDay()` siguen 7 días, `isCompleted` es verdadero, `habitDetailProvider.toggleEnabled` es falso y `checked` sigue verdadero.
+- 2.8 — con `fake.failNext`, `advanceDay()` lanza `HabitStorageException`, el estado vuelve a ser el mismo objeto de antes (`same(before)`, días 13 y 14), `fake.saved` sigue null y `saveCount` es 1.
+- 2.8 (cambio más nuevo) — como el test `4.4` de `toggleToday`: con `first = fake.pending = Completer()`, se llama a `advanceDay()` sin esperar; con `second = fake.pending = Completer()`, se llama a `toggleToday()` (vuelve a cumplir hoy sobre 12 y 13); `first.completeError(HabitStorageException(...))` hace que `advanceDay()` lance, pero el estado sigue siendo el de `toggleToday()` (12, 13 y 14), no el de antes; al completar `second`, `fake.saved` es ese estado y `saveCount` es 2.
+- 2.9 — sin hábito, `advanceDay()` termina sin lanzar, el estado sigue null y `saveCount` es 0.
+- Diseño — `advanceDay()` con el comentario de design.md y sin leer `todayProvider` (lectura del código); `flutter analyze` sin issues; los tests previos (incluidos los de `toggleToday`) pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T4 — `saveErrorToast` compartido y `advanceDayOrToast`
+
+**Requisitos:** 2.8
+**Depende de:** T3
+
+**Descripción:**
+
+En `lib/ui/habit_toggle.dart`, el `ToastMessage` escrito dentro de `toggleTodayOrToast` pasa a la constante pública `const saveErrorToast = ToastMessage(...)` (design.md, `saveErrorToast`), con un comentario que nombre `Content System` §7.9, "Error al guardar"; `toggleTodayOrToast` la muestra sin cambiar de comportamiento. Se hace en esta tarea porque `advanceDayOrToast` es la primera que la necesita: sola no tiene un test que falle. `ToastMessage` no tiene `==`, así que "el mismo aviso" se prueba con `same(saveErrorToast)` (al ser `const`, es el mismo objeto).
+
+Crear `lib/ui/dev_tools_actions.dart` con `advanceDayOrToast(WidgetRef ref)` y su comentario (design.md, Acciones del menú): espera `ref.read(habitStoreProvider.notifier).advanceDay()` y, con `HabitStorageException` (ya deshecho por el store), muestra `saveErrorToast` con `toastProvider`. No captura otras excepciones: `advanceDay()` solo relanza `HabitStorageException`.
+
+Test nuevo: `test/ui/dev_tools_actions_test.dart`, grupo `advanceDayOrToast`. Copia la forma de `test/ui/habit_toggle_test.dart`: `ProviderContainer.test` con `habitRepositoryProvider` (un `FakeHabitRepository`), `initialHabitProvider` y `clockProvider` fijo en `DateTime(2026, 12, 14, 10)`, y un `Consumer` dentro de `UncontrolledProviderScope` que captura el `WidgetRef`. El helper de montaje va a nivel de archivo (no dentro del grupo) y acepta overrides extra, así T5 lo reusa sumando `appRestartProvider`. Hábitos con `Habit.restore` y días 13 y 14 de diciembre de 2026. Rojo: `dev_tools_actions.dart` y `saveErrorToast` no existen y el test no compila.
+
+Test nuevo en `test/ui/habit_toggle_test.dart`, dentro del grupo actual, sin tocar los cuatro que hay: con `repo.failNext`, `toggleTodayOrToast` deja en `toastProvider` el mismo objeto `saveErrorToast`. Es lo que prueba "el mismo de la casilla" de 2.8.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.8 — con días 13 y 14, hoy 14 y `fake.failNext`, `advanceDayOrToast` termina sin lanzar; después, el estado de `habitStoreProvider` es el mismo objeto de antes (`same(before)`, días 13 y 14) y `toastProvider` tiene `same(saveErrorToast)`.
+- 2.8 (mismo aviso que la casilla) — con `repo.failNext`, `toggleTodayOrToast` deja `same(saveErrorToast)` en `toastProvider`; `saveErrorToast.title` es "No pudimos guardar los cambios." y `saveErrorToast.description` es "Probá de nuevo en un rato." (literales, en el test de acciones).
+- Sin falla — con días 13 y 14 y hoy 14, después de `advanceDayOrToast` el estado tiene exactamente {12, 13 de diciembre}, `fake.saved` es el mismo objeto que el estado y `toastProvider` es null.
+- Diseño — los cuatro tests actuales de `test/ui/habit_toggle_test.dart` pasan sin cambios; `toggleTodayOrToast` ya no tiene el `ToastMessage` escrito adentro y `advanceDayOrToast` tiene el comentario de design.md (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T5 — `appRestartProvider` y `resetOrToast`
+
+**Requisitos:** 3.1 (soporte: el rearmado lo hace `AppRoot` en T10), 3.5 (soporte), 3.6
+**Depende de:** T2, T4
+
+**Descripción:**
+
+Crear `lib/ui/app_root.dart` con `appRestartProvider` solo, con su comentario (design.md, `AppRoot` y `appRestartProvider`): `Provider<VoidCallback>` que lanza `UnimplementedError('overridden in AppRoot')` si no se sobrescribe. Va en esta tarea porque `resetOrToast` es la primera que lo usa: solo no tiene un test que falle. `AppRoot` se agrega al mismo archivo en T10.
+
+En `lib/ui/dev_tools_actions.dart` (lo crea T4), agregar `resetOrToast(WidgetRef ref)` con su comentario (design.md, Acciones del menú): lee `appRestartProvider` **antes** del `await` (después del reinicio el contenedor viejo ya no existe), espera `ref.read(habitRepositoryProvider).clear()` y recién después llama al reinicio. Con `HabitStorageException` muestra `saveErrorToast` con `toastProvider` y no reinicia. No pasa por `HabitStore` ni captura otras excepciones.
+
+Tests nuevos en `test/ui/dev_tools_actions_test.dart`, grupo `resetOrToast`, reusando el helper de montaje de archivo que deja T4 y sumándole el override `appRestartProvider.overrideWithValue(() => restarts++)` (un contador local del test). Para "un hábito guardado", el test pone en `fake.saved` el mismo hábito que pasa a `initialHabitProvider` (días 13 y 14 de diciembre de 2026). `FakeHabitRepository.clear()` ya cuenta, falla y espera `pending` desde T2. Rojo: `resetOrToast` y `appRestartProvider` no existen y el test no compila.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 3.1 (soporte) — con un hábito guardado, después de `await resetOrToast(ref)`: `fake.saved` es null, `clearCount` es 1, el contador de reinicio es 1, `toastProvider` es null, y `habitStoreProvider` sigue siendo el mismo objeto de antes (`same(before)`: no pasa por el store; el contenedor lo tira `AppRoot`, T10).
+- 3.1 (orden: reinicia después de borrar) — con un hábito guardado y `fake.pending = Completer()`, se llama a `resetOrToast(ref)` sin esperar y se deja correr (`await tester.pump()`): `clearCount` es 1, el contador de reinicio es 0 y `fake.saved` sigue siendo el hábito; al completar `pending` y esperar el `Future` de `resetOrToast`, el contador es 1 y `fake.saved` es null.
+- 3.5 (soporte) — sin hábito (`initialHabitProvider` en null y `fake.saved` null), `resetOrToast` termina sin lanzar, `clearCount` es 1, el contador de reinicio es 1 y `toastProvider` es null.
+- 3.6 — con un hábito guardado y `fake.failNextClear`, `resetOrToast` termina sin lanzar; el contador de reinicio es 0, `toastProvider` tiene `same(saveErrorToast)`, `habitStoreProvider` es `same(before)` y `fake.saved` sigue siendo el hábito.
+- Diseño — `appRestartProvider` sin sobrescribir: leerlo en un `ProviderContainer.test()` sin overrides lanza, y el error es `UnimplementedError` (si Riverpod 3 lo envuelve en `ProviderException`, se compara el error envuelto y se anota en el Decision log); `resetOrToast` lee `appRestartProvider` antes del `await` y tiene el comentario de design.md (lectura del código); `flutter analyze` sin issues; los tests previos (incluidos los de `advanceDayOrToast`) pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T6 — `DevToolsButton`: llave inglesa arriba a la derecha, zona táctil y etiqueta
+
+**Requisitos:** 1.1 (lugar e ícono; "con o sin hábito creado" se prueba en `CityApp`, T7), 1.3, 1.5
+**Depende de:** ninguno
+
+**Descripción:**
+
+Crear `lib/ui/dev_tools_texts.dart` con `devToolsLabel`, `advanceDayLabel` y `resetLabel` y su comentario de cabecera, tal cual design.md (Textos de las herramientas), y `lib/ui/dev_tools_button.dart` (imports de `material_ui`, `lucide_icons_flutter` y `ds_tokens`, como `habit_form_sheet.dart`) con `enum DevTool { advanceDay, reset }` y `DevToolsButton` con el comentario de design.md (`DevToolsButton`): `SafeArea` → `Align(alignment: Alignment.topRight)` → `Padding(EdgeInsets.all(DsSpacing.s8))` → `PopupMenuButton<DevTool>` con `icon: Icon(LucideIcons.wrench, size: DsSize.s20)` y `tooltip: devToolsLabel`. Tiene que ser `icon:` y no `child:`: con `icon:` el `PopupMenuButton` arma un `IconButton` (48 × 48 con el `materialTapTargetSize` por defecto, 1.3); con `child:` arma un `InkWell` sin tamaño mínimo.
+
+`Material` alrededor del `PopupMenuButton`: el `IconButton` de `material_ui` exige un `Material` arriba (`debugCheckHasMaterial`) y el `Stack` de `CityApp` no tiene ninguno (`BottomPanel` y el formulario traen el suyo). Por eso `DevToolsButton` envuelve el `PopupMenuButton` en `Material(type: MaterialType.transparency)`, que no pinta nada. design.md no lo nombra; se anota en el Decision log.
+
+En esta tarea `DevToolsButton` es un `StatelessWidget` y el `itemBuilder` devuelve los dos ítems con su `value` y su texto (`PopupMenuItem(value: DevTool.advanceDay, child: Text(advanceDayLabel))` y `PopupMenuItem(value: DevTool.reset, child: Text(resetLabel))`), sin `enabled` ni `onSelected`. T8 lo pasa a `ConsumerWidget` y suma `enabled`; T9 suma `onSelected`. En T6 no se prueba el menú.
+
+Test nuevo: `test/ui/dev_tools_button_test.dart`, grupo `DevToolsButton`. Un helper de montaje a nivel de archivo (lo reusan T8 y T9, que le suman overrides) pone `tester.view` en 400 × 800 con `devicePixelRatio = 1` y `padding = FakeViewPadding(top: 24)` (24 lógicos de barra de estado; con `devicePixelRatio` 1 los píxeles físicos son lógicos), `addTearDown(tester.view.reset)`, y monta `ProviderScope` → `MaterialApp(theme: buildAppTheme(textTheme: testTextTheme), home: const DevToolsButton())`, **sin** `Scaffold` ni `Material`, igual que en el `Stack` de `CityApp`. Rojo: `dev_tools_button.dart` no existe y el test no compila.
+
+Semántica: el `tooltip` del `IconButton` no llega como `label` sino como `SemanticsData.tooltip` (lo pone el `Tooltip` de `material_ui`, `semanticsTooltip`), que TalkBack lee igual. Así que `find.bySemanticsLabel` no lo encuentra: el test busca con `find.semantics.byPredicate` el nodo que no está fusionado en su padre, tiene `isButton` y tiene "Herramientas de prueba" en `tooltip` o en `label`, y anota en el Decision log en cuál de los dos quedó.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.1 — `find.byIcon(LucideIcons.wrench)` encuentra uno. El rectángulo del `IconButton` (`tester.getRect`) tiene `right == 400 - DsSpacing.s8` y `top == 24 + DsSpacing.s8`: pegado a la derecha y por debajo del `padding` superior simulado, dentro del área segura.
+- 1.3 — ese rectángulo mide al menos 44 × 44 (`size.44`; se espera 48 × 48).
+- 1.5 — con `tester.ensureSemantics()`, hay exactamente un nodo no fusionado con `isButton` y "Herramientas de prueba" (literal en el test) como `tooltip` o `label`; el ícono no agrega una lectura propia.
+- Diseño — montado como `home` sin `Scaffold` ni `Material` no lanza (`tester.takeException()` es null); el `Icon` tiene `size == DsSize.s20`; `devToolsLabel`, `advanceDayLabel` y `resetLabel` y los comentarios de cabecera y de `DevToolsButton` como en design.md, y espaciado sin números sueltos (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T7 — `CityApp.showDevTools`: el botón solo se monta en `debug`
+
+**Requisitos:** 1.1 (con o sin hábito, y el lugar dentro de `CityApp`; el área segura con `padding` simulado ya la prueba T6), 1.2
+**Depende de:** T6
+
+**Descripción:**
+
+Agregar a `CityApp` (`lib/ui/city_app.dart`) el parámetro `final bool showDevTools`, por defecto `kDebugMode`, con un comentario corto (solo `debug`; los tests lo pasan a mano porque `kDebugMode` no se puede cambiar en un test), y en el `Stack`, `if (showDevTools) const DevToolsButton()` después de `Positioned.fill(child: BuildingBadgeLayer())` y antes de `Align(... BottomPanel())` (design.md, `CityApp`). El comentario de la clase, que hoy enumera las capas del `Stack`, suma el botón. `kDebugMode` viene de `package:flutter/foundation.dart` (hoy ningún archivo de `lib/ui/` lo importa); si `material_ui` ya lo exporta, `flutter analyze` marca el import de más y se saca.
+
+`pumpCityApp` (`test/ui/city_app_test.dart`) suma el parámetro con nombre `bool showDevTools = false` y lo pasa a `CityApp`, así los tests actuales ven la app como hasta ahora. `main()` sigue montando `const CityApp()` (lo cambia T11), así que desde esta tarea los tests de `test/main_test.dart` corren con el botón montado (`kDebugMode` vale `true` en los tests).
+
+Tests nuevos en `test/ui/city_app_test.dart`, grupo `dev tools button` (T13 suma los suyos al mismo grupo). Para "con un hábito creado", un hábito local del grupo con `Habit.create`, como `savedHabit` en los grupos `habit form` y `building badge`, pasado por `initialHabitProvider`. Rojo: `CityApp` y `pumpCityApp` no tienen el parámetro y el test no compila.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.1 (sin hábito) — con `pumpCityApp(tester, showDevTools: true)`, se ve la bienvenida ("Elegí una parcela para construir tu hábito") y `find.byType(DevToolsButton)` encuentra uno; el rectángulo del `IconButton` dentro de `DevToolsButton` tiene `right == 400 - DsSpacing.s8` y `top == DsSpacing.s8` (arriba a la derecha de la pantalla de 400 × 800, sin `padding` simulado).
+- 1.1 (con hábito) — con `showDevTools: true` y el hábito en `initialHabitProvider`, se ve el badge (`BuildingBadge`) y `find.byType(DevToolsButton)` encuentra uno.
+- 1.2 — con `pumpCityApp(tester)` (por defecto `false`) y explícito `showDevTools: false`, `find.byType(DevToolsButton)` y `find.byIcon(LucideIcons.wrench)` no encuentran nada.
+- Orden del `Stack` — el botón está después de `BuildingBadgeLayer` y antes de `BottomPanel` (lectura del código; lo usan T10b con el formulario abierto y T13).
+- Diseño — los tests actuales de `city_app_test.dart` pasan sin cambios fuera de `pumpCityApp`; los de `test/main_test.dart` pasan sin cambios con el botón montado; `tester.takeException()` es null en los tests nuevos; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T8 — `DevToolsButton`: menú con dos opciones, cierre y "Avanzar un día" deshabilitado sin hábito
+
+**Requisitos:** 1.6, 1.7, 2.9
+**Depende de:** T6
+
+**Descripción:**
+
+`DevToolsButton` (`lib/ui/dev_tools_button.dart`) pasa de `StatelessWidget` (como lo deja T6) a `ConsumerWidget`, con el comentario de design.md (`DevToolsButton`, incluido "watches habitStoreProvider to enable "Avanzar un día""). En `build` lee `final hasHabit = ref.watch(habitStoreProvider) != null;` y el `itemBuilder` usa ese valor: `PopupMenuItem(value: DevTool.advanceDay, enabled: hasHabit, child: Text(advanceDayLabel))` y `PopupMenuItem(value: DevTool.reset, child: Text(resetLabel))`, en ese orden. El `watch` va en `build` y no adentro del `itemBuilder` (que Flutter llama al abrir el menú, fuera de `build`); es lo mismo que el `ref.watch(habitStoreProvider) != null` de design.md, puesto donde Riverpod lo permite. Sin `onSelected` todavía (T9). Nada más cambia: `SafeArea`, `Align`, `Padding`, `Material` e `IconButton` quedan como en T6 y sus tests pasan sin tocarlos.
+
+Tests nuevos en `test/ui/dev_tools_button_test.dart`, grupo `menu`, con el helper de montaje de T6 más estos overrides: `habitRepositoryProvider` con un `FakeHabitRepository` (no lo usa T8, pero así estos tests siguen andando cuando T9 conecte `onSelected` y "Avanzar un día" guarde) e `initialHabitProvider` con un hábito local del grupo (`Habit.create`, como `savedHabit` en `test/ui/city_app_test.dart`) o null. El menú se abre con `tester.tap(find.byIcon(LucideIcons.wrench))` y `pumpAndSettle`. Los textos van literales en los tests ("Avanzar un día", "Reiniciar").
+
+Rojo: el test de 2.9 (sin hábito, `enabled` falso) falla porque T6 dejó los ítems sin `enabled` (por defecto `true`); falta el `ConsumerWidget`. Los tests de 1.6 y 1.7 prueban lo que ya arman T6 y `PopupMenuButton`, y pueden quedar en verde de entrada: el de orden se prueba con una mutación revertida (invertir los dos ítems) y se anota en el Decision log; los de cierre quedan como tests de regresión del comportamiento de Flutter, y también se anota.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.6 — con un hábito, después de tocar la llave inglesa aparecen "Avanzar un día" y "Reiniciar" (uno de cada uno), y `tester.getTopLeft` de "Avanzar un día" tiene `dy` menor que el de "Reiniciar". Antes de tocar, ninguno de los dos textos está.
+- 1.7 (elegir) — con un hábito, abrir el menú y tocar "Avanzar un día" lo cierra: después de `pumpAndSettle` no está ninguno de los dos textos. Se elige "Avanzar un día" y no "Reiniciar" a propósito: en T9 "Reiniciar" llama al reinicio, que este grupo no sobrescribe.
+- 1.7 (tocar fuera) — con el menú abierto, `tester.tapAt` en un punto lejos del menú (por ejemplo `Offset(20, 700)`) lo cierra: no está ninguno de los dos textos.
+- 2.9 — sin hábito, el `PopupMenuItem<DevTool>` de "Avanzar un día" tiene `enabled` falso y el de "Reiniciar" `enabled` verdadero; tocar "Avanzar un día" no cierra el menú (después de `pumpAndSettle` siguen los dos textos) y `habitStoreProvider` sigue null. Con un hábito, el de "Avanzar un día" tiene `enabled` verdadero.
+- Diseño — `DevToolsButton` es `ConsumerWidget`, con el comentario de design.md y el `watch` en `build` (lectura del código); los tests de T6 pasan sin cambios; `tester.takeException()` es null en los tests nuevos; `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T9 — `DevToolsButton`: cada opción llama a su acción
+
+**Requisitos:** 2.1 (soporte), 2.8 (soporte), 2.9 (soporte), 3.1 (soporte), 3.6 (soporte) — lo que hace cada acción ya lo prueban T4 y T5; acá se prueba que cada opción del menú llega a la suya. La pantalla (casillas, escena, rearmado) se ve en T10 y T12
+**Depende de:** T4, T5, T8
+
+**Descripción:**
+
+En `lib/ui/dev_tools_button.dart`, el `PopupMenuButton<DevTool>` suma `onSelected`: con `DevTool.advanceDay` llama a `advanceDayOrToast(ref)` y con `DevTool.reset` a `resetOrToast(ref)` (design.md, `DevToolsButton`), por ejemplo con un `switch` sobre el valor. El `Future` que devuelven no se espera (`onSelected` es `void`); el aviso de error lo manejan las acciones. Sin confirmación antes de reiniciar. Nada más cambia: ítems, `enabled`, `SafeArea`, `Align`, `Padding`, `Material` e `IconButton` quedan como en T8.
+
+Tests nuevos en `test/ui/dev_tools_button_test.dart`, grupo `actions`, con el helper de montaje de archivo de T6 más estos overrides: `habitRepositoryProvider` con un `FakeHabitRepository`, `initialHabitProvider` con un hábito local del grupo armado con `Habit.restore` y días 13 y 14 de diciembre de 2026 (o null), `clockProvider` fijo en `DateTime(2026, 12, 14, 10)` (como T4) y `appRestartProvider.overrideWithValue(() => restarts++)` (un contador local del test, como T5). Para "un hábito guardado" en los casos de "Reiniciar", el test pone en `fake.saved` el mismo hábito que pasa a `initialHabitProvider`, como T5. Como el helper monta `DevToolsButton` solo (sin `ToastHost`), el estado se lee del contenedor con `ProviderScope.containerOf(tester.element(find.byType(DevToolsButton)))`: `habitStoreProvider` y `toastProvider`. Se abre el menú con `tester.tap(find.byIcon(LucideIcons.wrench))` y `pumpAndSettle`, se toca el texto de la opción (literal: "Avanzar un día", "Reiniciar") y se vuelve a `pumpAndSettle` (Flutter llama a `onSelected` al cerrar el menú; el guardado del fake termina en ese mismo `pumpAndSettle`). El temporizador del aviso lo cancela el contenedor al desmontarse el `ProviderScope` al final del test.
+
+Rojo: sin `onSelected`, elegir una opción solo cierra el menú (T8): el estado no cambia, `saveCount` y `clearCount` quedan en 0 y el contador de reinicio en 0. Los tests de T8 no se tocan y siguen en verde: nunca eligen "Reiniciar" (no sobrescriben `appRestartProvider`) y el de 1.7 (elegir) ahora guarda en su `FakeHabitRepository`.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.1 (soporte) — con días 13 y 14, elegir "Avanzar un día" deja en `habitStoreProvider` exactamente {12, 13 de diciembre de 2026}, `fake.saved` es el mismo objeto que el estado, `saveCount` es 1 y `toastProvider` es null.
+- 2.8 (soporte) — con `fake.failNext`, elegir "Avanzar un día" deja `habitStoreProvider` en el mismo objeto de antes (`same(before)`, días 13 y 14), `fake.saved` en null, `saveCount` en 1 y `same(saveErrorToast)` en `toastProvider`; `tester.takeException()` es null (la excepción no se escapa de `onSelected`).
+- 2.9 (soporte) — sin hábito, tocar "Avanzar un día" (deshabilitado) no guarda nada: `saveCount` es 0 y `habitStoreProvider` sigue null. Ahora que `onSelected` está conectado, confirma que Flutter no lo llama con el ítem deshabilitado.
+- 3.1 (soporte) — con un hábito guardado, elegir "Reiniciar" deja `fake.saved` en null, `clearCount` en 1, el contador de reinicio en 1 y `toastProvider` en null, y después del `pumpAndSettle` no hay ningún diálogo en pantalla (`find.byType(Dialog)` no encuentra nada) ni el menú (no están "Avanzar un día" ni "Reiniciar").
+- 3.6 (soporte) — con un hábito guardado y `fake.failNextClear`, elegir "Reiniciar" deja el contador de reinicio en 0, `clearCount` en 1, `fake.saved` en el hábito, `habitStoreProvider` en `same(before)` y `same(saveErrorToast)` en `toastProvider`; `tester.takeException()` es null.
+- Diseño — `onSelected` solo elige la acción según el `DevTool`, sin `try`, sin `await` y sin diálogo (lectura del código); los tests de T6 y T8 pasan sin cambios; `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T10 — `AppRoot`: reiniciar con un hábito rearma la app como en la primera apertura
+
+**Requisitos:** 3.1, 3.2, 3.7 — los casos desde parcela o formulario, sin hábito, volver a crear y borrado fallido son T10b; que lo borrado sobreviva a reabrir con `SharedPreferences` es T11
+**Depende de:** T7, T9
+
+**Descripción:**
+
+Agregar `AppRoot` a `lib/ui/app_root.dart`, debajo de `appRestartProvider` (T5), con el comentario de design.md (`AppRoot` y `appRestartProvider`): `StatefulWidget` con `repository` (`HabitRepository`), `initialHabit` (`Habit?`), `showDevTools` (por defecto `kDebugMode`) y `textTheme`. El estado guarda `_initialHabit` (arranca en `widget.initialHabit`) y `_generation` (arranca en 0); `build` devuelve `ProviderScope(key: ValueKey(_generation), overrides: [habitRepositoryProvider.overrideWithValue(widget.repository), initialHabitProvider.overrideWithValue(_initialHabit), appRestartProvider.overrideWithValue(_restart)], child: CityApp(showDevTools: widget.showDevTools, textTheme: widget.textTheme))`; `_restart()` hace `setState` con `_initialHabit = null` y `_generation++`. `AppRoot` importa la interfaz `HabitRepository` de `lib/domain/` y no importa `lib/data/`. `main()` no cambia todavía (T11).
+
+Tests nuevos en `test/ui/city_app_test.dart`, grupo `AppRoot restart`, con dos helpers a nivel de archivo (los reusa T10b):
+
+- `pumpAppRoot(tester, {required FakeHabitRepository repo, Habit? initialHabit})`: 400 × 800 con `devicePixelRatio = 1` y `addTearDown(tester.view.reset)`, como `pumpCityApp`; monta `AppRoot(repository: repo, initialHabit: initialHabit, showDevTools: true, textTheme: testTextTheme)`, espera `loaded` del `CityGame` con `tester.runAsync` y dos `pump`, y devuelve el juego.
+- `restartFromMenu(tester)`: toca `find.byIcon(LucideIcons.wrench)`, deja abrir el menú y toca "Reiniciar" (literal), y deja correr el reinicio; después toma el `CityGame` que haya en el árbol (`_gameOf`), espera su `loaded` con `tester.runAsync` y dos `pump`, y lo devuelve. **Sin `pumpAndSettle`**: la escena de Flame pide cuadros siempre y no termina nunca; las animaciones del menú se dejan correr con `pump` de duración fija (por ejemplo `const Duration(milliseconds: 500)`, más que los 300 ms del menú). Si el reinicio no ocurrió (T10b, borrado fallido), devuelve el mismo juego de antes.
+
+El caso usa un hábito local del grupo armado con `Habit.restore` en la parcela `Plot(12, 3)` (tiene árboles encima: `test/game/plot/plot_placement_test.dart`), pasado por `initialHabit` y puesto también en `repo.saved` ("un hábito guardado", como T5). `containerOf` (`test/game/city_game_harness.dart`) busca el contenedor desde el `GameWidget`, así que después del reinicio lee el contenedor **nuevo**.
+
+Rojo: `AppRoot` no existe y el test no compila.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- Antes de reiniciar — se ven el badge (`BuildingBadge`) y el cajón (`HabitDrawer`), no se ve la bienvenida, y ningún árbol toca `Plot(12, 3)` (`_decorOf(game).where((c) => touchesPlot(c.decor, Plot(12, 3)))` vacío). Así el después prueba un cambio y no un estado que ya estaba.
+- 3.1 (sin confirmación) — un solo `restartFromMenu`: no aparece ningún diálogo (`find.byType(Dialog)` no encuentra nada) ni el menú ("Avanzar un día" y "Reiniciar" no están).
+- 3.1 (la app como en la primera apertura) — el juego que devuelve `restartFromMenu` no es el de antes (`isNot(same(old))`) y en él: `_decorOf` tiene 45 árboles y alguno toca `Plot(12, 3)`; no hay `BuildingComponent` en `world.children`; la parcela fantasma no se ve (`_ghostOf(game).isVisible` falso); la cámara está en el encuadre inicial (`camera.viewfinder.position` en `isVectorCloseTo(0, 256)` y `zoom == MapConfig.initialZoom`, los valores del test `7.2` del grupo `habit form`). En la pantalla: se ve "Elegí una parcela para construir tu hábito" y no están `BuildingBadge` ni `HabitDrawer`; no hay aviso: `find.descendant(of: find.byType(ToastHost), matching: find.byType(DsToast))` no encuentra nada y `containerOf(tester).read(toastProvider)` es null (la tarjeta de bienvenida `PlotCard` también es un `DsToast`, así que nunca se busca `find.byType(DsToast)` suelto); `containerOf(tester).read(habitStoreProvider)` es null.
+- 3.2 — `repo.saved` es null y `repo.clearCount` es 1 (lo que pasa al reabrir de verdad es T11).
+- 3.7 — después de reiniciar, `find.byType(DevToolsButton)` y `find.byIcon(LucideIcons.wrench)` encuentran uno.
+- Diseño — `tester.takeException()` es null; `AppRoot` con el comentario de design.md, sin imports de `lib/data/`, y `_restart` que pone `_initialHabit` en null y suma `_generation` dentro de `setState` (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T10b — `AppRoot`: reiniciar desde parcela o formulario, sin hábito, volver a crear y borrado fallido
+
+**Requisitos:** 3.3, 3.4, 3.5, 3.6 (en pantalla; la acción ya la prueban T5 y T9)
+**Depende de:** T10
+
+**Descripción:**
+
+Tests de integración en `test/ui/city_app_test.dart`, grupo `AppRoot restart` (el de T10), con `pumpAppRoot` y `restartFromMenu` de T10, un `FakeHabitRepository` nuevo por test y los textos literales. No se espera código nuevo: lo que prueban sale de `AppRoot` (T10), `resetOrToast` (T5) y `DevToolsButton` (T9). Pueden quedar en verde apenas se escriben; entonces cada caso se prueba con una mutación revertida y se anota en el Decision log: para 3.3, 3.4 y 3.5, `AppRoot` sin la `key` del `ProviderScope` (el contenedor viejo sigue); para 3.6, `resetOrToast` que reinicia también cuando el borrado falla. Si un test falla por otra causa, se anota y se arregla en esta tarea solo si está dentro de lo que dice design.md; si no, se frena y se pregunta.
+
+Para la parcela elegida y el formulario se usan los mismos toques que el grupo `habit form`: tocar `Offset(129.6, 352)` elige `Plot(4, 7)` y `_buttonOf('Construir acá')` abre el formulario. Con el formulario abierto el botón está debajo del velo en el `Stack` (T7), pero el velo es `IgnorePointer` (`lib/ui/bottom_panel.dart`; design.md, `CityApp`), así que la llave inglesa se toca igual.
+
+Para 3.3, `createWithTaps` hoy es local al grupo `building badge`: se sube a nivel de archivo sin cambiarla (sus dos usos en `building badge` quedan igual) y se reusa. Justo después de crear, el `BuildingComponent` todavía no muestra etapa (`stage` null hasta que corre la secuencia de inicio), así que para ver `plotMarked` en la escena se corre la secuencia como el test `1.2 / 2.2` de `building badge`: `game.update(0)` y `game.update(0.01)` hasta `sequenceLength(StageTransition.start, SequenceStyle.full, travel: truckRouteFor(const Plot(4, 7)).travelTime)`, sobre el juego que devolvió `restartFromMenu`.
+
+Avisos: la tarjeta de parcela (`PlotCard`) también es un `DsToast`, así que "hay aviso" o "no hay aviso" se busca dentro de `ToastHost` (`find.descendant(of: find.byType(ToastHost), matching: find.byType(DsToast))`) y con `toastProvider`, nunca con `find.byType(DsToast)` suelto. El caso de 3.6 deja el aviso a la vista: al final se hace `await tester.pump(ToastNotifier.visibleFor)`, como el grupo `checkbox flow`, para que no quede el temporizador pendiente.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 3.4 (parcela elegida) — sin hábito, después de elegir `Plot(4, 7)` (se ve "Parcela lista" y `plotSelectionProvider` es `ChoosingPlot`), `restartFromMenu` devuelve otro `CityGame` (`isNot(same(old))`); se ve "Elegí una parcela para construir tu hábito", no se ve "Parcela lista", `containerOf(tester).read(plotSelectionProvider)` es `NoPlot()` y en el juego nuevo `_ghostOf(game).isVisible` es falso.
+- 3.4 (formulario abierto) — sin hábito, después de elegir `Plot(4, 7)` y tocar "Construir acá" (se ve `HabitFormSheet`), `restartFromMenu` devuelve otro `CityGame`; no está `HabitFormSheet`, se ve la bienvenida y `plotSelectionProvider` es `NoPlot()`. Que la llave inglesa se pudo tocar con el velo encima queda probado porque el juego cambió.
+- 3.5 — sin hábito, sin parcela elegida y con `repo.saved` null, `restartFromMenu` devuelve otro `CityGame`, se ve la bienvenida, `repo.clearCount` es 1, `toastProvider` del contenedor nuevo es null, no hay `DsToast` dentro de `ToastHost` y `tester.takeException()` es null.
+- 3.3 — con un hábito guardado (como en T10, en `Plot(12, 3)`), después de `restartFromMenu` y `createWithTaps`: `repo.saved` no es null, tiene nombre "Leer", parcela `Plot(4, 7)` y `completedDates` vacío, y `repo.saveCount` es 1; `containerOf(tester).read(habitDetailProvider)!.stage` es `BuildingStage.plotMarked`; en el juego nuevo hay un solo `BuildingComponent`, en `Plot(4, 7)`, y después de correr la secuencia de inicio su `stage` es `BuildingStage.plotMarked`; se ven el badge (`BuildingBadge`, nombre "Leer") y el cajón (`HabitDrawer`).
+- 3.6 — con un hábito guardado (como en T10) y `repo.failNextClear`, `restartFromMenu` devuelve el mismo `CityGame` (`same(old)`); siguen el badge (`BuildingBadge`) y el cajón (`HabitDrawer`), no se ve la bienvenida, `containerOf(tester).read(habitStoreProvider)` no es null, `repo.saved` sigue siendo el hábito, `repo.clearCount` es 1, y dentro de `ToastHost` se ven "No pudimos guardar los cambios." y "Probá de nuevo en un rato." (literales); `tester.takeException()` es null.
+- Diseño — `createWithTaps` a nivel de archivo sin cambios en su cuerpo y los tests de `building badge` pasan sin tocarlos; cada caso en verde de entrada probado con su mutación revertida y anotado; `flutter analyze` sin issues; los tests previos (incluidos los de T10) pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T11 — `main()` monta `AppRoot`: lo avanzado y lo reiniciado sobreviven a reabrir
+
+**Requisitos:** 2.7, 3.2
+**Depende de:** T10
+
+**Descripción:**
+
+`lib/main.dart` sigue creando el `SharedPrefsHabitRepository` y leyendo el hábito antes de `runApp`, pero monta `AppRoot(repository: repo, initialHabit: repo.load())` en lugar del `ProviderScope` (design.md, `main()`); `showDevTools` queda en su valor por defecto, `kDebugMode`. Los imports de `flutter_riverpod` y `habit_providers.dart` quedan sin uso y se sacan (lo marca `flutter analyze`). El comentario de `main()` sigue valiendo.
+
+Tests nuevos en `test/main_test.dart`, grupo `dev tools`, con `pumpMain` (corre el `main()` real; en los tests `kDebugMode` vale `true`, así que el botón está). Los hábitos guardados se arman con `Habit.restore` (nombre "Leer", parcela `Plot(12, 3)` = `_plot`) y se pasan a `pumpMain` con `HabitJsonCodec.encode`, como el test `8.1 / 8.2`.
+
+Reloj: `pumpMain` no permite fijar `clockProvider` (el `ProviderScope` lo arma `main()`), pero no hace falta: `advanceDay()` no lee "hoy" (T3) y lo que se compara son las fechas guardadas y cargadas. Se usan fechas fijas (13 y 14 de diciembre de 2026) sin depender del día en que corre el test.
+
+Elegir una opción del menú: tocar `find.byIcon(LucideIcons.wrench)`, `pump(const Duration(milliseconds: 500))`, tocar el texto (literal: "Avanzar un día", "Reiniciar") y otro `pump(const Duration(milliseconds: 500))`. **Sin `pumpAndSettle`**: la escena de Flame pide cuadros siempre (como `restartFromMenu` de T10, que vive en `city_app_test.dart` y no se importa desde acá).
+
+Reabrir: no se llama a `pumpMain` sobre la app montada, porque un segundo `runApp` con otro `AppRoot` en la raíz reusa el `State` viejo (mismo tipo, sin `key`): conserva `_initialHabit` y el contenedor, y el test pasaría sin leer nada del almacenamiento. Se copia lo guardado (`(await SharedPreferences.getInstance())` → mapa con la clave `SharedPrefsHabitRepository.key` si está), se desmonta la app con `await tester.pumpWidget(const SizedBox.shrink())` y recién ahí se llama a `pumpMain(tester, copia)`, que con `setMockInitialValues` arranca un almacenamiento nuevo con esos valores.
+
+Rojo: con el `main()` actual (`ProviderScope` sin `appRestartProvider`), elegir "Reiniciar" hace que `resetOrToast` lance `UnimplementedError` desde `onSelected` y el test de 3.2 falla. El de 2.7 puede quedar en verde de entrada (el guardado ya lo hace `HabitStore.advanceDay()`, T3); se prueba con una mutación revertida (`advanceDay()` sin `save`) y se anota en el Decision log.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.7 — con un hábito guardado con días 13 y 14 de diciembre de 2026, elegir "Avanzar un día" deja en las preferencias un JSON que `HabitJsonCodec.decode` lee con `completedDates` exactamente {12, 13 de diciembre}; después de desmontar y volver a correr `pumpMain` con esa copia, el juego es otro (`isNot(same(old))`) y `containerOf(tester).read(habitStoreProvider)` tiene nombre "Leer", parcela `_plot` y `completedDates` exactamente {12, 13 de diciembre}; `tester.takeException()` es null.
+- 3.2 — con un hábito guardado, elegir "Reiniciar" deja las preferencias sin la clave `habit` (`containsKey(SharedPrefsHabitRepository.key)` falso) y se ve "Elegí una parcela para construir tu hábito"; después de desmontar y volver a correr `pumpMain` con esa copia (vacía), se ve la bienvenida, `habitStoreProvider` es null y `_decorOf(game)` tiene 45 árboles; `tester.takeException()` es null.
+- Diseño — `main()` monta `AppRoot` sin pasar `showDevTools` y sin `ProviderScope` propio (lectura del código); los tres tests actuales de `main_test.dart` pasan sin cambios con `main()` montando `AppRoot` (ya pasaban con el botón desde T7; acá cambia la raíz); `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T12 — `CityApp`: avanzar el día libera las casillas sin animación, y de 0 a 7
+
+**Requisitos:** 2.1, 2.2, 2.6, 2.10 — en pantalla y en la escena; las fechas, el guardado y `habitDetailProvider` ya los prueban T1 y T3
+**Depende de:** T7, T9, T10b (deja `createWithTaps` a nivel de archivo)
+
+**Descripción:**
+
+Tests de integración en `test/ui/city_app_test.dart`, grupo `advance a day`, con un `FakeHabitRepository` nuevo por test (`setUp`) y los textos literales. No se espera código nuevo (design.md, Flujo de datos, paso 4: `transitionFor` devuelve null con la misma etapa, "no hace falta ninguna guarda nueva"). Pueden quedar en verde apenas se escriben; entonces se prueban con mutaciones revertidas y se anotan en el Decision log: para 2.1, `advanceDay()` que publica y guarda `before` sin correr las fechas (las casillas siguen tildadas); para 2.2, `shiftedBackOneDay()` que además pierde la fecha más nueva (la cantidad baja, `transitionFor` da `correction` y aparece una `ConstructionSequence`). Si un test falla por otra causa, se anota y se arregla en esta tarea solo si está dentro de lo que dice design.md; si no, se frena y se pregunta.
+
+Helpers locales del grupo:
+
+- `habitWith(Set<CalendarDate> done)`: `Habit.restore` con nombre "Leer", `purpose` vacío, recordatorio 21:00, parcela `Plot(4, 7)` (como el grupo `habit drawer`: con el cajón desplegado el badge no queda en el borde del mapa) y `seed` 1.
+- `pumpWith(tester, {Habit? habit})`: enciende "reducir movimiento" **por el sistema**, como el test `8.1` del grupo `reduce motion` (`tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true)` y `addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue)`). No se sobrescribe `reduceMotionProvider`: es un `Notifier` y `ReduceMotionSync` le publica el valor del sistema después del primer cuadro, así que un override quedaría pisado. Monta `pumpCityApp(tester, showDevTools: true, overrides: [clockProvider.overrideWithValue(() => DateTime(2026, 12, 14, 10)), habitRepositoryProvider.overrideWithValue(repo), initialHabitProvider.overrideWithValue(habit)])`, comprueba `containerOf(tester).read(reduceMotionProvider)` verdadero y devuelve el juego.
+- `settleScene(game)`: `game.update(0)` y después `game.update(0.01)` mientras haya alguna `ConstructionSequence` en `game.world.children`, con un tope de 10 s simulados que hace fallar el test si se pasa (nunca un bucle sin fin). Con el estilo `reduced` las secuencias duran menos de un segundo y no usan el camión.
+- `advanceDayFromMenu(tester, game)`: toca `find.byIcon(LucideIcons.wrench)`, `pump(const Duration(milliseconds: 500))`, toca "Avanzar un día", `pump(const Duration(milliseconds: 500))`, y después `game.update(0)` y un `pump()`: `game.world.add` deja la secuencia en espera hasta el próximo `update`, así que sin ese `update(0)` una `ConstructionSequence` nueva no estaría todavía en `world.children` y el chequeo de 2.2 pasaría aunque se hubiera agregado. **Sin `pumpAndSettle`**: la escena de Flame pide cuadros siempre.
+- `buildingOf(game)`: `game.world.children.whereType<BuildingComponent>().single`; `sequencesOf(game)`: `game.world.children.whereType<ConstructionSequence>()`.
+- Finders como los del grupo `5.4 badge and card agree`: la casilla del badge es `find.descendant(of: find.byType(BuildingBadge), matching: find.byKey(DsCheckboxChip.pillKey))` y su estado se lee de `tester.widget<BuildingBadge>(...)` (`checked`; habilitada = `onToggle` no null); la de la tarjeta, `find.descendant(of: find.byType(HabitCard), matching: find.byType(DsCheckbox))` (`value`; habilitada = `onChanged` no null). La tarjeta solo está con el cajón desplegado: se despliega como `expandDrawer` del grupo `habit drawer` (`containerOf(tester).read(habitDrawerProvider.notifier).expand()`, `pump()` y `pump(HabitDrawer.motionDuration)`), escrito de nuevo en el grupo porque aquel helper es local.
+
+El texto de la tarjeta se compara con el literal, como el grupo `5.4` ("Día 2 de 7 · pendiente hoy"), que es lo que arma `dayProgressLabel` de `lib/ui/habit_detail_texts.dart`; el nombre de la etapa, con `stageLabel` del mismo archivo ("Cimientos", "Inaugurado").
+
+Para 2.10 se usa `createWithTaps` (archivo, T10b) sobre la app sin hábito: crea "Leer" en `Plot(4, 7)`. Justo después de crear, el `BuildingComponent` todavía no muestra etapa (`stage` null hasta que corre la secuencia de inicio, comentario de `building_component.dart`), así que antes del primer tilde se corre `settleScene`. Con el cajón plegado el badge de `Plot(4, 7)` queda por encima del cajón (test `collapsed` del grupo `habit drawer`) y se toca sin mover el mapa.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.1 — con `habitWith({13 y 14 de diciembre de 2026})` y el cajón desplegado, antes: badge con `checked` verdadero, casilla de la tarjeta con `value` verdadero y "Día 2 de 7 · cumplido hoy" en la tarjeta. Después de `advanceDayFromMenu`: badge con `checked` falso y `onToggle` no null; casilla de la tarjeta con `value` falso y `onChanged` no null; en la tarjeta se ve "Día 2 de 7 · pendiente hoy" y no "Día 2 de 7 · cumplido hoy"; `containerOf(tester).read(habitStoreProvider)!.completedDates` es exactamente {12, 13 de diciembre}; no hay aviso (`toastProvider` null y ningún `DsToast` dentro de `ToastHost`; nunca `find.byType(DsToast)` suelto, porque la `PlotCard` también es un `DsToast`); `tester.takeException()` es null.
+- 2.2 — con el mismo hábito (montado ya guardado: la escena arranca sin secuencia), antes: `sequencesOf(game)` vacío y `buildingOf(game).stage` es `BuildingStage.foundations`. Después de `advanceDayFromMenu` y otros dos `pump(const Duration(milliseconds: 100))` con `game.update(0)` entre medio: `sequencesOf(game)` sigue vacío, `buildingOf(game)` es el mismo objeto de antes (`same`) con `stage` `BuildingStage.foundations`, `habitDetailProvider.stage` es `BuildingStage.foundations` y `completedCount` es 2; el chip de la tarjeta (cajón desplegado) sigue diciendo "Cimientos".
+- 2.6 — con 7 días seguidos del 7 al 13 de diciembre de 2026 y hoy 14 (inaugurado sin hoy cumplido, así la casilla ya está deshabilitada antes y "sigue" se prueba de verdad; el caso con hoy cumplido lo cubren T3 y el final de 2.10), con el cajón desplegado, antes: badge con `checked` verdadero y `onToggle` null, casilla de la tarjeta con `value` verdadero y `onChanged` null. Después de `advanceDayFromMenu`: lo mismo (las dos tildadas en gris y deshabilitadas); `completedDates` del estado son del 6 al 12 de diciembre, `isCompleted` verdadero; `buildingOf(game).stage` y `habitDetailProvider.stage` son `BuildingStage.inaugurated`; `sequencesOf(game)` vacío; el chip de la tarjeta dice "Inaugurado".
+- 2.10 — con `pumpWith(tester)` sin hábito, `createWithTaps` y `settleScene`: `buildingOf(game).stage` es `BuildingStage.plotMarked` (estado 0). Después, siete veces: tocar la casilla del badge y `pump()`; `habitDetailProvider.stage` es `BuildingStage.values[i]`; `settleScene`; `buildingOf(game).stage` es `BuildingStage.values[i]` y se anota en una lista; `advanceDayFromMenu`; `sequencesOf(game)` vacío y `buildingOf(game).stage` sigue en `BuildingStage.values[i]`; en las vueltas 1 a 6 el badge queda con `checked` falso y `onToggle` no null. Al final la lista anotada es `BuildingStage.values.sublist(1)` (de `excavation` a `inaugurated`, en orden), el estado tiene `isCompleted` verdadero, el badge queda con `checked` verdadero y `onToggle` null, `repo.saveCount` es 15 (crear, 7 tildes y 7 avances) y `tester.takeException()` es null.
+- Diseño — sin cambios en `lib/` (salvo un arreglo anotado dentro de design.md); cada caso en verde de entrada probado con su mutación revertida y anotado; los helpers locales del grupo, sin `pumpAndSettle` y sin override de `reduceMotionProvider` (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T13 — `CityApp`: el botón no se superpone con la tarjeta, el formulario ni el cajón
+
+**Requisitos:** 1.4 (sin teclado; con el teclado abierto lo revisa T14 en el A55, como dice design.md, Estrategia de testing)
+**Depende de:** T7
+
+**Descripción:**
+
+Tests de integración en `test/ui/city_app_test.dart`, grupo `dev tools button` (lo crea T7), con `pumpCityApp(tester, showDevTools: true, ...)` a 400 × 800 y sin `padding` simulado. No se espera código nuevo en `lib/` (design.md, Interfaz, "No superposición": el botón ocupa 48 + `spacing.8` desde arriba y lo de abajo está alineado abajo). Los tests probablemente quedan en verde de entrada; entonces se prueban con una mutación revertida: `Alignment.bottomRight` en lugar de `Alignment.topRight` en `DevToolsButton` (el botón cae sobre la tarjeta, el formulario y el cajón, y los cinco casos tienen que fallar). Se anota en el Decision log. Si algún caso falla de verdad, se anota y se pregunta antes de mover el botón.
+
+Rectángulos (`tester.getRect`):
+
+- Botón: el del `IconButton` dentro de `DevToolsButton` (`find.descendant(of: find.byType(DevToolsButton), matching: find.byType(IconButton))`, el mismo que usa T7; si T7 lo dejó como helper del grupo, se reusa). Mide lo mismo que el `PopupMenuButton`; nunca el de `DevToolsButton` entero, que por el `Align` ocupa la pantalla.
+- Tarjeta de parcela: `find.byType(PlotCard)` (nunca `find.byType(DsToast)` suelto). Incluye su `SafeArea` y su margen, así que es un poco más grande que lo que se ve: más exigente, no menos.
+- Formulario: `find.byType(HabitFormSheet)`. Sin teclado, su `SingleChildScrollView` mide lo que mide el contenido.
+- Cajón: `find.descendant(of: find.byType(HabitDrawer), matching: find.byType(DsDrawer))` (el formulario también usa `DsDrawer`; con hábito no está, pero así no depende de eso).
+
+Montajes, todos con `tester.takeException()` null al final:
+
+- Bienvenida: sin hábito, como se abre la app.
+- Parcela elegida: sin hábito, `containerOf(tester).read(plotSelectionProvider.notifier).select(const Plot(4, 7))` y `pump()`; se ve "Parcela lista".
+- Formulario: lo anterior, tocar "Construir acá" (`_buttonOf`) y `pump()`; se ve "Nuevo hábito".
+- Cajón plegado y desplegado: con un hábito local del grupo (el mismo de T7 o uno con `Habit.restore`/`Habit.create` en `Plot(4, 7)`) en `initialHabitProvider` y `habitRepositoryProvider` con un `FakeHabitRepository`; plegado es como abre (`habitDrawerProvider` falso). Desplegado: `containerOf(tester).read(habitDrawerProvider.notifier).expand()`, `pump()` y `pump(HabitDrawer.motionDuration)`, y se comprueba que el rectángulo del cajón no cambia con otro `pump()` (como `expandDrawer` del grupo `habit drawer`, escrito de nuevo porque aquel es local). **Sin `pumpAndSettle`**: la escena de Flame pide cuadros siempre.
+
+Para T14: en el Decision log se anota el alto del formulario sin teclado y el margen que queda entre el botón y su borde de arriba (`form.top - button.bottom`). Es cuánto teclado aguanta la pantalla de 800 antes de que el formulario, que crece con `viewInsets`, llegue arriba; T14 lo mira con el teclado real del A55.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.4 — en cada uno de los cinco montajes, el elemento comparado se encuentra una vez y su rectángulo tiene alto mayor que 0 (el test no compara contra algo ausente), y `button.overlaps(otro)` es falso para: la tarjeta de bienvenida, la tarjeta con la parcela elegida, el formulario abierto, el cajón plegado y el cajón desplegado (`habitDrawerProvider` verdadero y rectángulo quieto).
+- Diseño — sin cambios en `lib/`; la mutación `Alignment.bottomRight` hace fallar los cinco casos y se revierte, anotada; alto del formulario y margen anotados; sin `pumpAndSettle` ni `find.byType(DsToast)` suelto (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
+
+**Decision log:**
+
+**Outcome:**
+
+## T14 — Verificación en el A55 y cierre de la feature
+
+**Requisitos:** 1.1, 1.3, 1.4, 2.7, 2.10, 3.1, 3.2, 3.3 (revisión manual; y `context/spec.md` §6, "Las herramientas de prueba permiten ver los 8 estados en pocos minutos")
+**Depende de:** T1–T13 (incluida T10b)
+
+**Descripción:**
+
+Tarea sin test automático (design.md, Estrategia de testing, "Verificación manual en el A55"). Los pasos los hace el usuario, que no es desarrollador: quien ejecuta la tarea los guía **de a uno**, en palabras simples (qué tocar y qué mirar), espera la respuesta antes del siguiente, anota cada respuesta en el Decision log y resume en el Outcome. Como T24 de `docs/specs/2026-12-22-habit-detail/tasks.md`.
+
+Antes de empezar (lo hace quien guía, no el usuario):
+
+- **Copia del hábito real.** "Reiniciar" **borra** el hábito guardado del usuario, así que antes de cualquier paso, con la app cerrada (`adb shell am force-stop com.ciudaddehabitos.ciudad_de_habitos`, para que no quede un guardado a medias), se copia el archivo guardado: `adb shell run-as com.ciudaddehabitos.ciudad_de_habitos cat shared_prefs/FlutterSharedPreferences.xml` a un archivo del scratchpad (fuera del repo). Se verifica que la copia no esté vacía y tenga la clave `flutter.habit`, y se anotan en el Decision log la ruta de la copia, el nombre del hábito, los días y si hoy está cumplido. Sin copia buena no se sigue. Si no hay clave `flutter.habit` (el usuario no tiene hábito), se le pregunta antes de seguir: el paso 2 necesita un hábito creado.
+- **App al día.** Primero se copia el hábito (arriba), después se instala. La ruta que anda en esta máquina (un `flutter run` largo lo cortó la falta de memoria): `flutter build apk --debug`, `adb install -r build/app/outputs/flutter-apk/app-debug.apk` (`-r` reemplaza la app sin borrar sus datos) y `adb shell monkey -p com.ciudaddehabitos.ciudad_de_habitos -c android.intent.category.LAUNCHER 1` para abrirla. Se mira que la fecha del APK sea la de recién (en building-stages se instaló uno viejo sin querer). Confirmar que es la versión nueva: arriba a la derecha está la llave inglesa.
+- **Margen para el teclado.** Se lee del Decision log de T13 el alto del formulario sin teclado y el margen `form.top - button.bottom` (en lógicos, pantalla de 400 × 800). Es cuánto puede subir el formulario con el teclado antes de tocar la llave inglesa; se anota acá para compararlo en el paso 4.
+- **Ningún cambio en `lib/`, `test/` ni `android/`** durante la prueba, ni siquiera si algo falla: se anota y se pregunta.
+
+Pasos (entre paréntesis, el criterio; al usuario se le dice solo qué hacer y qué mirar):
+
+1. **El botón (1.1, 1.3).** Abrir la app. Arriba a la derecha hay un botón chico con una llave inglesa, sin taparse con la barra de estado del teléfono. El usuario lo toca con el pulgar sin esfuerzo: se abre un menú con "Avanzar un día" arriba y "Reiniciar" abajo. Tocar fuera del menú lo cierra.
+2. **Reiniciar (3.1).** Tocar la llave inglesa y "Reiniciar". Sin preguntar nada, la app vuelve a la primera apertura: el mapa con árboles (también donde estaba el edificio), sin edificio, sin la etiqueta con el nombre, sin el cajón de abajo, con la tarjeta "Elegí una parcela para construir tu hábito" y la llave inglesa todavía arriba a la derecha.
+3. **Cerrar y reabrir después de reiniciar (3.2).** Cerrar la app del todo (desde las apps recientes) y abrirla. Sigue sin hábito.
+4. **Crear de nuevo, con el teclado abierto (3.3, 1.4).** Elegir una parcela y abrir el formulario. Con el teclado abierto (tocar el campo del nombre), el usuario mira que la llave inglesa se vea entera y nada del formulario la tape ni la toque, y cuenta cuánto espacio libre queda entre la llave y el borde de arriba del formulario (mucho, poco, nada). Quien guía saca una captura (`adb exec-out screencap -p` a un archivo del scratchpad) y la compara con el margen de T13. **Si el formulario tapa o toca la llave inglesa:** se anota en el Decision log (lo que dijo el usuario, la captura y el margen de T13), se frena y se le pregunta al usuario qué hacer, sin tocar `lib/` durante la prueba; 1.4 queda sin cumplir hasta que el usuario decida (un arreglo sería una tarea nueva, con su cambio en design.md si hace falta). Escribir un nombre corto (por ejemplo "prueba") y confirmar: aparece el edificio en el primer estado (parcela marcada) y el cajón abajo. Con el cajón desplegado, la llave inglesa tampoco queda tapada (1.4).
+5. **Los 8 estados en pocos minutos (2.10, spec §6).** Quien guía toma la hora. El usuario repite siete veces: tildar la casilla de la etiqueta del edificio, mirar la animación de obra hasta que termine, y elegir "Avanzar un día" (la casilla vuelve a quedar sin tildar y no pasa ninguna animación). Anotar, después de cada tilde, el nombre del estado que muestra el cajón (de "Excavación" a "Inaugurado"). Al final el edificio está inaugurado y la casilla gris no responde. Se anota cuánto tardó; si fueron más de unos 5 minutos, se le pregunta al usuario si le parece "pocos minutos".
+6. **Cerrar y reabrir después de avanzar (2.7).** Antes de cerrar, el usuario lee en voz alta el texto del cajón ("Día 7 de 7 · …"). Cerrar la app del todo y abrirla: el edificio sigue inaugurado y el texto es el mismo.
+7. **Cierre (lo hace quien guía).** Con la app cerrada (`am force-stop`), restaurar la copia en `shared_prefs/FlutterSharedPreferences.xml` con `adb shell run-as` (script en el scratchpad, como en T30 de `docs/specs/2026-12-17-building-stages/tasks.md`), volver a sacar el archivo y compararlo con la copia byte a byte, y abrir la app (con el `monkey` de arriba): el usuario confirma que ve su hábito real con los días que tenía. Si no coincide, se frena todo y se intenta de nuevo antes de seguir. `git status` sin cambios en `lib/`, `test/` ni `android/`. `flutter analyze && flutter test`.
+
+Al cerrar la tarea, si todo lo de arriba pasó, se actualiza `context/` (commits `docs(context): ...` propios, separados del de `tasks.md`; `progress.md` también se commitea):
+
+- `context/spec.md`, sección 8 "Features": la fila "Herramientas de prueba (modo desarrollo)" cambia `TODO` por `[docs/specs/2026-12-28-dev-tools/](../docs/specs/2026-12-28-dev-tools/) (hecha <fecha>)`, con el mismo formato que las otras filas. En §6, la casilla `- [ ] Las herramientas de prueba permiten ver los 8 estados en pocos minutos.` pasa a `- [x]`.
+- `context/progress.md`: la feature en "Hecho recientemente", "Estado actual" y "Próximo paso al retomar" al día, y en "Pendientes" lo que haya quedado de los pasos 4 o 5.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 1.1 / 1.3 — en el paso 1 el usuario confirma que el botón está arriba a la derecha, sin taparse con la barra de estado, y que lo toca sin esfuerzo.
+- 1.4 — en el paso 4 el usuario confirma que, con el teclado abierto y con el cajón desplegado, la llave inglesa no queda tapada; la captura con el teclado y el margen de T13 quedan anotados. Si el formulario la tapa, queda anotado, se le preguntó al usuario y la tarea no se cierra hasta que él decida; `lib/` no cambió durante la prueba.
+- 3.1 / 3.2 / 3.3 — en los pasos 2 a 4 la app vuelve a la primera apertura sin pedir confirmación, sigue sin hábito al reabrir, y se crea un hábito nuevo en el primer estado.
+- 2.10 / spec §6 — en el paso 5 el edificio pasa por los estados 1 a 7 en orden y termina inaugurado; el tiempo queda anotado y el usuario lo acepta como "pocos minutos".
+- 2.7 — en el paso 6 el edificio y el texto del cajón son los mismos al reabrir.
+- Preparación — la copia del hábito real (no vacía, con `flutter.habit`) está en el scratchpad y anotada antes del paso 1; la app se instaló con `flutter build apk --debug` + `adb install -r` sin borrar los datos.
+- Cierre — el hábito real queda restaurado (archivo igual a la copia byte a byte, confirmado por el usuario en la app); `git status` sin cambios en `lib/`, `test/` ni `android/`; `flutter analyze && flutter test` sin issues ni fallas; `context/spec.md` (§8 y la casilla de §6) y `context/progress.md` actualizados en commits `docs(context): ...`.
+
+**Decision log:**
+
+**Outcome:**
