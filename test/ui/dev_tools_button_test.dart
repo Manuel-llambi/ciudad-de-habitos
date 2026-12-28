@@ -1,9 +1,14 @@
+import 'package:ciudad_de_habitos/domain/calendar_date.dart';
 import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
+import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
+import 'package:ciudad_de_habitos/ui/app_root.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/dev_tools_button.dart';
+import 'package:ciudad_de_habitos/ui/habit_toggle.dart';
+import 'package:ciudad_de_habitos/ui/toast_provider.dart';
 import 'package:ds_tokens/ds_tokens.dart';
 import 'package:flutter/semantics.dart' show SemanticsData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -207,6 +212,160 @@ void main() {
       await openMenu(tester);
 
       expect(itemOf(tester, 'Avanzar un día').enabled, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('actions', () {
+    final dec12 = CalendarDate(2026, 12, 12);
+    final dec13 = CalendarDate(2026, 12, 13);
+    final dec14 = CalendarDate(2026, 12, 14);
+
+    Habit habitWith(Set<CalendarDate> dates) => Habit.restore(
+      name: 'Leer 20 minutos',
+      purpose: 'Para dormir mejor',
+      reminder: ReminderTime(21, 0),
+      plot: const Plot(6, 7),
+      seed: 1234567,
+      completedDates: dates,
+    );
+
+    /// Mounts the button with [repo], [habit] as the saved habit (null: no
+    /// habit yet), today fixed at 2026-12-14 10:00 and [onRestart] as the
+    /// app restart.
+    Future<void> pumpActions(
+      WidgetTester tester, {
+      required FakeHabitRepository repo,
+      required Habit? habit,
+      required void Function() onRestart,
+    }) => pumpDevToolsButton(
+      tester,
+      overrides: [
+        habitRepositoryProvider.overrideWithValue(repo),
+        initialHabitProvider.overrideWithValue(habit),
+        clockProvider.overrideWithValue(() => DateTime(2026, 12, 14, 10)),
+        appRestartProvider.overrideWithValue(onRestart),
+      ],
+    );
+
+    ProviderContainer containerOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(DevToolsButton)));
+
+    /// Opens the menu, taps [text] and lets the menu close.
+    Future<void> choose(WidgetTester tester, String text) async {
+      await tester.tap(find.byIcon(LucideIcons.wrench));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text), warnIfMissed: false);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('2.1: "Avanzar un día" advances the day and saves it', (
+      tester,
+    ) async {
+      final repo = FakeHabitRepository();
+      var restarts = 0;
+      await pumpActions(
+        tester,
+        repo: repo,
+        habit: habitWith({dec13, dec14}),
+        onRestart: () => restarts++,
+      );
+
+      await choose(tester, 'Avanzar un día');
+
+      final container = containerOf(tester);
+      final habit = container.read(habitStoreProvider);
+      expect(habit!.completedDates, equals({dec12, dec13}));
+      expect(repo.saved, same(habit));
+      expect(repo.saveCount, 1);
+      expect(container.read(toastProvider), isNull);
+      expect(restarts, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2.8: a failed "Avanzar un día" rolls back and shows '
+        'saveErrorToast', (tester) async {
+      final repo = FakeHabitRepository()..failNext = true;
+      await pumpActions(
+        tester,
+        repo: repo,
+        habit: habitWith({dec13, dec14}),
+        onRestart: () {},
+      );
+      final before = containerOf(tester).read(habitStoreProvider);
+
+      await choose(tester, 'Avanzar un día');
+
+      final container = containerOf(tester);
+      final habit = container.read(habitStoreProvider);
+      expect(habit, same(before));
+      expect(habit!.completedDates, equals({dec13, dec14}));
+      expect(repo.saved, isNull);
+      expect(repo.saveCount, 1);
+      expect(container.read(toastProvider), same(saveErrorToast));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2.9: without a habit "Avanzar un día" saves nothing', (
+      tester,
+    ) async {
+      final repo = FakeHabitRepository();
+      await pumpActions(tester, repo: repo, habit: null, onRestart: () {});
+
+      await choose(tester, 'Avanzar un día');
+
+      expect(repo.saveCount, 0);
+      expect(containerOf(tester).read(habitStoreProvider), isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('3.1: "Reiniciar" deletes the habit and restarts once, '
+        'with no dialog', (tester) async {
+      final habit = habitWith({dec13, dec14});
+      final repo = FakeHabitRepository()..saved = habit;
+      var restarts = 0;
+      await pumpActions(
+        tester,
+        repo: repo,
+        habit: habit,
+        onRestart: () => restarts++,
+      );
+
+      await choose(tester, 'Reiniciar');
+
+      expect(repo.saved, isNull);
+      expect(repo.clearCount, 1);
+      expect(restarts, 1);
+      expect(containerOf(tester).read(toastProvider), isNull);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Avanzar un día'), findsNothing);
+      expect(find.text('Reiniciar'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('3.6: a failed "Reiniciar" keeps the habit and shows '
+        'saveErrorToast', (tester) async {
+      final habit = habitWith({dec13, dec14});
+      final repo = FakeHabitRepository()
+        ..saved = habit
+        ..failNextClear = true;
+      var restarts = 0;
+      await pumpActions(
+        tester,
+        repo: repo,
+        habit: habit,
+        onRestart: () => restarts++,
+      );
+      final before = containerOf(tester).read(habitStoreProvider);
+
+      await choose(tester, 'Reiniciar');
+
+      final container = containerOf(tester);
+      expect(restarts, 0);
+      expect(repo.clearCount, 1);
+      expect(repo.saved, same(habit));
+      expect(container.read(habitStoreProvider), same(before));
+      expect(container.read(toastProvider), same(saveErrorToast));
       expect(tester.takeException(), isNull);
     });
   });

@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game/habit/habit_providers.dart';
+import 'dev_tools_actions.dart';
 import 'dev_tools_texts.dart';
 
 /// The options of the dev tools menu.
@@ -33,6 +34,11 @@ class DevToolsButton extends ConsumerWidget {
               // `icon:` (not `child:`) builds a 48 x 48 IconButton.
               icon: const Icon(LucideIcons.wrench, size: DsSize.s20),
               tooltip: devToolsLabel,
+              // Not awaited: the actions show their own error toast.
+              onSelected: (tool) => switch (tool) {
+                DevTool.advanceDay => advanceDayOrToast(ref),
+                DevTool.reset => resetOrToast(ref),
+              },
               itemBuilder: (context) => [
                 PopupMenuItem(
                   value: DevTool.advanceDay,

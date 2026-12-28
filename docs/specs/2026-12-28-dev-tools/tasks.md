@@ -27,7 +27,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T6 | `DevToolsButton`: llave inglesa arriba a la derecha, zona táctil y etiqueta | 1.1, 1.3, 1.5 | [x] Hecho |
 | T7 | `CityApp.showDevTools`: el botón solo se monta en `debug` | 1.1, 1.2 | [x] Hecho |
 | T8 | `DevToolsButton`: menú con dos opciones, cierre y "Avanzar un día" deshabilitado sin hábito | 1.6, 1.7, 2.9 | [x] Hecho |
-| T9 | `DevToolsButton`: cada opción llama a su acción | 2.1 (soporte), 2.8 (soporte), 2.9 (soporte), 3.1 (soporte), 3.6 (soporte) | [ ] Pendiente |
+| T9 | `DevToolsButton`: cada opción llama a su acción | 2.1 (soporte), 2.8 (soporte), 2.9 (soporte), 3.1 (soporte), 3.6 (soporte) | [x] Hecho |
 | T10 | `AppRoot`: reiniciar con un hábito rearma la app como en la primera apertura | 3.1, 3.2, 3.7 | [ ] Pendiente |
 | T10b | `AppRoot`: reiniciar desde parcela o formulario, sin hábito, volver a crear y borrado fallido | 3.3, 3.4, 3.5, 3.6 | [ ] Pendiente |
 | T11 | `main()` monta `AppRoot`: lo avanzado y lo reiniciado sobreviven a reabrir | 2.7, 3.2 | [ ] Pendiente |
@@ -448,9 +448,26 @@ Rojo: sin `onSelected`, elegir una opción solo cierra el menú (T8): el estado 
 - 3.6 (soporte) — con un hábito guardado y `fake.failNextClear`, elegir "Reiniciar" deja el contador de reinicio en 0, `clearCount` en 1, `fake.saved` en el hábito, `habitStoreProvider` en `same(before)` y `same(saveErrorToast)` en `toastProvider`; `tester.takeException()` es null.
 - Diseño — `onSelected` solo elige la acción según el `DevTool`, sin `try`, sin `await` y sin diálogo (lectura del código); los tests de T6 y T8 pasan sin cambios; `flutter analyze` sin issues; los tests previos pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- `onSelected: (tool) => switch (tool) { DevTool.advanceDay => advanceDayOrToast(ref), DevTool.reset => resetOrToast(ref) }`: una expresión `switch` exhaustiva sobre el enum (si se suma un `DevTool`, el analizador obliga a cubrirlo). El `Future` que devuelve la flecha se descarta porque `onSelected` es `void`; un comentario dice que no se espera porque las acciones muestran su propio aviso.
+- Helper local del grupo `actions`: `pumpActions(tester, {repo, habit, onRestart})` llama a `pumpDevToolsButton` con `habitRepositoryProvider` → `repo`, `initialHabitProvider` → `habit`, `clockProvider` → `DateTime(2026, 12, 14, 10)` y `appRestartProvider` → `onRestart` (el contador `restarts++` del test). El hábito del grupo es `Habit.restore` con los mismos datos que `_habitWith` de `dev_tools_actions_test.dart` (días 13 y 14). `containerOf` lee el contenedor con `ProviderScope.containerOf(tester.element(find.byType(DevToolsButton)))`.
+- `choose(tester, text)` abre el menú, toca el texto y hace `pumpAndSettle` dos veces (acá no hay Flame). El toque lleva `warnIfMissed: false` porque lo usa también el caso de 2.9 con el ítem deshabilitado; en los demás casos, si el toque no llegara, fallarían las aserciones de estado.
+- 2.1 suma `restarts` en 0 (elegir "Avanzar un día" no reinicia). 2.8 comprueba también que los días siguen en {13, 14}.
+- Rojo visto: fallaron 2.1 (días {13, 14} en lugar de {12, 13}), 2.8 (`saveCount` 0), 3.1 (`fake.saved` sigue con el hábito) y 3.6 (`clearCount` 0). 2.9 pasó de entrada, como se esperaba: sin `onSelected` tampoco guarda; queda como test de regresión de que Flutter no llama a `onSelected` con el ítem deshabilitado. Los tests de T6 y T8 siguieron en verde.
+- Mutaciones (todas revertidas, con el editor):
+  - Invertir los dos casos: fallan 2.1, 2.8, 3.1, 3.6 y además 1.7 (elegir) del grupo `menu`, porque "Avanzar un día" llama al reinicio y ese grupo no sobrescribe `appRestartProvider` (5 tests).
+  - "Reiniciar" no llama a nada (`DevTool.reset => null`): fallan 3.1 y 3.6 (2 tests).
+  - "Avanzar un día" no llama a nada: fallan 2.1 y 2.8 (2 tests).
+  - `onSelected` `async` con `await` y `try`/`catch` alrededor: no falla ningún test, porque las acciones nunca lanzan (atrapan `HabitStorageException` ellas mismas). Solo lectura del código.
+
 **Outcome:**
+
+- `lib/ui/dev_tools_button.dart`: el `PopupMenuButton<DevTool>` suma `onSelected` con el `switch` sobre `DevTool` que llama a `advanceDayOrToast(ref)` o `resetOrToast(ref)`, sin `await`, sin `try` y sin diálogo. Import de `dev_tools_actions.dart`. Ítems, `enabled`, `SafeArea`, `Align`, `Padding`, `Material` e `IconButton` como en T8.
+- `test/ui/dev_tools_button_test.dart`: grupo nuevo `actions` con 5 tests (2.1, 2.8, 2.9, 3.1, 3.6). Los 4 tests de T6 y los 5 de T8 pasan sin cambios.
+- `flutter analyze`: No issues found. `flutter test`: 950 tests, todos pasan.
 
 ## T10 — `AppRoot`: reiniciar con un hábito rearma la app como en la primera apertura
 
