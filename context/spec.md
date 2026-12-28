@@ -54,7 +54,7 @@ Las apps de hábitos usan una racha binaria que vuelve a cero al fallar un día,
 8. **Reglas de día:** el día cambia a la medianoche local del dispositivo. Cumplir dos veces el mismo día no suma. Un día sin cumplir detiene la obra; no retrocede.
 9. **Detalle del hábito:** un panel inferior muestra nombre, motivo, hora, barra de 7 días y estado actual.
 10. **Guardado local:** al cerrar y reabrir la app, el hábito y el edificio quedan como estaban.
-11. **Herramientas de prueba (solo en desarrollo):** "Cumplir hoy", "Avanzar un día" y "Reiniciar". No aparecen en la versión de la persona de prueba.
+11. **Herramientas de prueba (solo en desarrollo):** "Avanzar un día" y "Reiniciar". No aparecen en la versión de la persona de prueba. Para cumplir el día se usa la casilla (cambiado el 2026-12-28; `decisions.md`).
 
 ## 6. Criterios de aceptación generales
 
