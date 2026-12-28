@@ -76,8 +76,8 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-habit-detail en la rama `feat/habit-card-footer-drawer`: T1–T23, T25 y T26 hechas. Sigue el cambio de la tarjeta del hábito (diseño aprobado el 2026-12-28, ver "Hecho recientemente"): `/specify` sobre el spec de habit-detail (requirements → design → tasks, cada uno aprobado), con "Ver en el mapa" agregado antes al Content System y la decisión del pie del 2026-12-27 marcada como reemplazada en `decisions.md`. Después, T24 en el A55 desde el paso 1 (copia del archivo guardado antes de empezar). Seguir explicando cada test en lenguaje simple.
+habit-detail en la rama `feat/habit-card-footer-drawer`: T1–T23, T25 y T26 hechas. Sigue el cambio de la tarjeta del hábito (diseño aprobado el 2026-12-28, ver "Hecho recientemente"): cambio liviano del spec de habit-detail (requirements, design, T27 y T28, una sola aprobación; "Ver en el mapa" anotado en `decisions.md`, porque `sources/` es de solo lectura), y después T27 y T28 por TDD. Después, T24 en el A55 desde el paso 1 (copia del archivo guardado antes de empezar). Seguir explicando cada test en lenguaje simple.
 
 ## Bloqueos
 
-- habit-detail: ninguna tarea espera piezas de `ds_ui` (P1–P6 resueltos; `Meter` es `DsMeter` desde 2026-12-27). Falta decidir el ícono del estado 0: `design-system.md` dice `flag` y T11 pide `building` para los 8 estados (hoy usa `building`). Y el riel de la barra: `bg.muted` sobre `surface.default` de la tarjeta da 1,11:1 ("Fuera del DS").
+- habit-detail: ninguna tarea espera piezas de `ds_ui` (P1–P6 resueltos; `Meter` es `DsMeter` desde 2026-12-27). Queda abierto el riel de la barra: `bg.muted` sobre `surface.default` de la tarjeta da 1,11:1 ("Fuera del DS"). (El ícono del estado 0 se cerró el 2026-12-28: el chip va sin ícono.)
