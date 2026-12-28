@@ -938,6 +938,8 @@ Test: en `test/ui/habit_drawer_test.dart`, grupo `motion` de T21, con sus helper
 - 2026-12-28 — Los tests de T14–T23 pasan sin cambios en sus chequeos: las guardas de plegado leen "sin botón ni tarjeta" después de `pumpAndSettle()`, ya después del `onEnd`. `habit_drawer.dart` no usa `AnimationController`, `SlideTransition`, `SizeTransition`, `DraggableScrollableSheet`, `ClipRect`, `IgnorePointer`, `AbsorbPointer` ni altos literales (búsqueda).
 - 2026-12-28 — Prueba del test (mutaciones, revertidas y archivo verificado idéntico): sacar el contenido apenas se pliega → fallan los 3 casos de 2.6; sin el `Align` → fallan 10 casos (el `AnimatedSize` no anima, `onEnd` no llega y el contenido queda; caen también las guardas de plegado de T14–T21); no sacar el contenido en el `onEnd` → fallan 7 casos; `heightFactor: 1` → fallan 10 casos; ignorar "reducir movimiento" al plegar → fallan los 2 casos de 2.7 de T26 y el de 2.7 de T21.
 
+- 2026-12-28 — Verificado en el A55: el usuario confirma que el plegado ahora se ve bien (el contenido se tapa desde abajo mientras el cajón baja).
+
 **Outcome:**
 
 Hecho. Al plegar, el cajón baja con el botón y la tarjeta a la vista y se van tapando desde abajo, igual que al desplegar pero al revés, sea por toque, arrastre o provider; al terminar se saca el contenido sin que el cajón salte. Si se vuelve a desplegar a mitad, el contenido nunca se va y el cajón sube desde donde estaba. Con "reducir movimiento" (también encendido a mitad del plegado) el contenido se va en el mismo frame. 5 tests nuevos en `test/ui/habit_drawer_test.dart` (45 en el archivo). `flutter analyze` sin issues; 901 tests pasan.
