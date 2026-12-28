@@ -1,3 +1,7 @@
+import 'package:ciudad_de_habitos/domain/habit.dart';
+import 'package:ciudad_de_habitos/domain/plot.dart';
+import 'package:ciudad_de_habitos/domain/reminder_time.dart';
+import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/ui/app_theme.dart';
 import 'package:ciudad_de_habitos/ui/dev_tools_button.dart';
 import 'package:ds_tokens/ds_tokens.dart';
@@ -8,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../game/habit/fake_habit_repository.dart';
 import 'test_text_theme.dart';
 
 /// Logical status bar height simulated at the top of the screen.
@@ -95,5 +100,114 @@ void main() {
       expect(tester.takeException(), isNull);
       final icon = tester.widget<Icon>(find.byIcon(LucideIcons.wrench));
       expect(icon.size, DsSize.s20);
-    });  });
+    });
+  });
+
+  group('menu', () {
+    final savedHabit = Habit.create(
+      name: 'Leer',
+      reminder: ReminderTime(21, 0),
+      plot: const Plot(12, 3),
+      seed: 1,
+    );
+
+    /// Mounts the button with a fake repository and [habit] as the saved
+    /// habit (null: no habit yet).
+    Future<void> pumpMenu(WidgetTester tester, {Habit? habit}) =>
+        pumpDevToolsButton(
+          tester,
+          overrides: [
+            habitRepositoryProvider.overrideWithValue(FakeHabitRepository()),
+            initialHabitProvider.overrideWithValue(habit),
+          ],
+        );
+
+    Future<void> openMenu(WidgetTester tester) async {
+      await tester.tap(find.byIcon(LucideIcons.wrench));
+      await tester.pumpAndSettle();
+    }
+
+    PopupMenuItem<DevTool> itemOf(WidgetTester tester, String text) =>
+        tester.widget<PopupMenuItem<DevTool>>(
+          find.ancestor(
+            of: find.text(text),
+            matching: find.byType(PopupMenuItem<DevTool>),
+          ),
+        );
+
+    testWidgets('1.6: the wrench opens "Avanzar un día" above "Reiniciar"', (
+      tester,
+    ) async {
+      await pumpMenu(tester, habit: savedHabit);
+      expect(find.text('Avanzar un día'), findsNothing);
+      expect(find.text('Reiniciar'), findsNothing);
+
+      await openMenu(tester);
+
+      expect(find.text('Avanzar un día'), findsOne);
+      expect(find.text('Reiniciar'), findsOne);
+      expect(
+        tester.getTopLeft(find.text('Avanzar un día')).dy,
+        lessThan(tester.getTopLeft(find.text('Reiniciar')).dy),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('1.7: choosing "Avanzar un día" closes the menu', (
+      tester,
+    ) async {
+      await pumpMenu(tester, habit: savedHabit);
+      await openMenu(tester);
+
+      await tester.tap(find.text('Avanzar un día'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Avanzar un día'), findsNothing);
+      expect(find.text('Reiniciar'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('1.7: tapping outside closes the menu', (tester) async {
+      await pumpMenu(tester, habit: savedHabit);
+      await openMenu(tester);
+
+      await tester.tapAt(const Offset(20, 700));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Avanzar un día'), findsNothing);
+      expect(find.text('Reiniciar'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2.9: without a habit "Avanzar un día" is disabled', (
+      tester,
+    ) async {
+      await pumpMenu(tester);
+      await openMenu(tester);
+
+      expect(itemOf(tester, 'Avanzar un día').enabled, isFalse);
+      expect(itemOf(tester, 'Reiniciar').enabled, isTrue);
+
+      await tester.tap(find.text('Avanzar un día'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Avanzar un día'), findsOne);
+      expect(find.text('Reiniciar'), findsOne);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(DevToolsButton)),
+      );
+      expect(container.read(habitStoreProvider), isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2.9: with a habit "Avanzar un día" is enabled', (
+      tester,
+    ) async {
+      await pumpMenu(tester, habit: savedHabit);
+      await openMenu(tester);
+
+      expect(itemOf(tester, 'Avanzar un día').enabled, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

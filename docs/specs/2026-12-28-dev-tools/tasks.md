@@ -26,7 +26,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T5 | `appRestartProvider` y `resetOrToast` | 3.1 (soporte), 3.5 (soporte), 3.6 | [x] Hecho |
 | T6 | `DevToolsButton`: llave inglesa arriba a la derecha, zona táctil y etiqueta | 1.1, 1.3, 1.5 | [x] Hecho |
 | T7 | `CityApp.showDevTools`: el botón solo se monta en `debug` | 1.1, 1.2 | [x] Hecho |
-| T8 | `DevToolsButton`: menú con dos opciones, cierre y "Avanzar un día" deshabilitado sin hábito | 1.6, 1.7, 2.9 | [ ] Pendiente |
+| T8 | `DevToolsButton`: menú con dos opciones, cierre y "Avanzar un día" deshabilitado sin hábito | 1.6, 1.7, 2.9 | [x] Hecho |
 | T9 | `DevToolsButton`: cada opción llama a su acción | 2.1 (soporte), 2.8 (soporte), 2.9 (soporte), 3.1 (soporte), 3.6 (soporte) | [ ] Pendiente |
 | T10 | `AppRoot`: reiniciar con un hábito rearma la app como en la primera apertura | 3.1, 3.2, 3.7 | [ ] Pendiente |
 | T10b | `AppRoot`: reiniciar desde parcela o formulario, sin hábito, volver a crear y borrado fallido | 3.3, 3.4, 3.5, 3.6 | [ ] Pendiente |
@@ -404,9 +404,27 @@ Rojo: el test de 2.9 (sin hábito, `enabled` falso) falla porque T6 dejó los í
 - 2.9 — sin hábito, el `PopupMenuItem<DevTool>` de "Avanzar un día" tiene `enabled` falso y el de "Reiniciar" `enabled` verdadero; tocar "Avanzar un día" no cierra el menú (después de `pumpAndSettle` siguen los dos textos) y `habitStoreProvider` sigue null. Con un hábito, el de "Avanzar un día" tiene `enabled` verdadero.
 - Diseño — `DevToolsButton` es `ConsumerWidget`, con el comentario de design.md y el `watch` en `build` (lectura del código); los tests de T6 pasan sin cambios; `tester.takeException()` es null en los tests nuevos; `flutter analyze` sin issues; los tests previos pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- Helper local del grupo `menu`: `pumpMenu(tester, {habit})` llama a `pumpDevToolsButton` con `habitRepositoryProvider` → `FakeHabitRepository()` e `initialHabitProvider` → `habit` (null sin hábito). El hábito del grupo es `Habit.create(name: 'Leer', reminder: ReminderTime(21, 0), plot: Plot(12, 3), seed: 1)`, como `savedHabit` en `city_app_test.dart`. `openMenu` toca la llave inglesa y hace `pumpAndSettle` (acá no hay Flame).
+- El `PopupMenuItem<DevTool>` de cada opción se toma como ancestro de su texto (`find.ancestor(of: find.text(...), matching: find.byType(PopupMenuItem<DevTool>))`) y se mira su `enabled`.
+- 2.9: el toque sobre el ítem deshabilitado lleva `warnIfMissed: false` (el ítem deshabilitado no recibe el toque y `tester.tap` avisaría). `habitStoreProvider` se lee del contenedor con `ProviderScope.containerOf(tester.element(find.byType(DevToolsButton)))`.
+- El `watch` va en `build` con un comentario que explica por qué no va en el `itemBuilder`. El comentario de la clase queda como el de design.md; la línea "watches habitStoreProvider..." de design.md va como comentario junto al `watch`.
+- Import relativo `../game/habit/habit_providers.dart`, como los demás archivos de `lib/ui/`.
+- Rojo visto: falló solo el test de 2.9 sin hábito (`Expected: false, Actual: <true>` en `enabled` de "Avanzar un día"). Los de 1.6, 1.7 (elegir), 1.7 (tocar fuera) y 2.9 con hábito pasaron de entrada: el orden se probó con la mutación de abajo; los de cierre quedan como tests de regresión del comportamiento de `PopupMenuButton`.
+- Mutaciones (todas revertidas, con el editor):
+  - Invertir los dos ítems: falla 1.6 (1 test).
+  - `enabled: true` en "Avanzar un día": falla 2.9 sin hábito (1 test).
+  - `enabled: hasHabit` también en "Reiniciar": falla 2.9 sin hábito (1 test).
+  - `ref.read` en lugar de `ref.watch`: no falla ningún test, porque ningún test cambia el hábito con el botón ya montado (el valor de `build` es el mismo). Solo lectura del código.
+
 **Outcome:**
+
+- `lib/ui/dev_tools_button.dart`: `DevToolsButton` pasa a `ConsumerWidget`; en `build`, `final hasHabit = ref.watch(habitStoreProvider) != null;` y el ítem "Avanzar un día" con `enabled: hasHabit`; "Reiniciar" sin cambios; sin `onSelected`. Imports de `flutter_riverpod` y `habit_providers.dart`. El resto (`SafeArea`, `Align`, `Padding`, `Material`, `IconButton`) como en T6.
+- `test/ui/dev_tools_button_test.dart`: grupo nuevo `menu` con 5 tests (1.6, 1.7 elegir, 1.7 tocar fuera, 2.9 sin hábito, 2.9 con hábito). Los 4 tests de T6 pasan sin cambios.
+- `flutter analyze`: No issues found. `flutter test`: 945 tests, todos pasan.
 
 ## T9 — `DevToolsButton`: cada opción llama a su acción
 

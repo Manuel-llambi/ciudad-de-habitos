@@ -1,7 +1,9 @@
 import 'package:ds_tokens/ds_tokens.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../game/habit/habit_providers.dart';
 import 'dev_tools_texts.dart';
 
 /// The options of the dev tools menu.
@@ -9,11 +11,14 @@ enum DevTool { advanceDay, reset }
 
 /// Dev tools menu, top right inside the safe area: "Avanzar un día" and
 /// "Reiniciar". Only mounted in debug builds (see CityApp.showDevTools).
-class DevToolsButton extends StatelessWidget {
+class DevToolsButton extends ConsumerWidget {
   const DevToolsButton({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Watches habitStoreProvider to enable "Avanzar un día". The watch goes
+    // here and not in itemBuilder, which runs outside build.
+    final hasHabit = ref.watch(habitStoreProvider) != null;
     return SafeArea(
       child: Align(
         alignment: Alignment.topRight,
@@ -28,12 +33,16 @@ class DevToolsButton extends StatelessWidget {
               // `icon:` (not `child:`) builds a 48 x 48 IconButton.
               icon: const Icon(LucideIcons.wrench, size: DsSize.s20),
               tooltip: devToolsLabel,
-              itemBuilder: (context) => const [
+              itemBuilder: (context) => [
                 PopupMenuItem(
                   value: DevTool.advanceDay,
-                  child: Text(advanceDayLabel),
+                  enabled: hasHabit,
+                  child: const Text(advanceDayLabel),
                 ),
-                PopupMenuItem(value: DevTool.reset, child: Text(resetLabel)),
+                const PopupMenuItem(
+                  value: DevTool.reset,
+                  child: Text(resetLabel),
+                ),
               ],
             ),
           ),
