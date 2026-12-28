@@ -898,8 +898,8 @@ void main() {
   });
 
   group('habit drawer', () {
-    // The longest purpose allowed: the tallest drawer, the worst case for
-    // the map above it.
+    // The longest purpose allowed. The card no longer shows the purpose, so
+    // it does not make the drawer taller; it stays as a realistic habit.
     const longPurpose =
         'Quiero leer todas las noches, antes de dormir, para descansar mejor '
         'y aprender algo nuevo.';

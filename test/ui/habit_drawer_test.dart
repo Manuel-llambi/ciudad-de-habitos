@@ -352,7 +352,8 @@ void main() {
 
       // With the 90 character purpose.
       await pumpExpanded(tester, habit: drawerHabit(purpose: purpose90));
-      expect(find.text(purpose90), findsOneWidget);
+      // The card does not show the purpose (4.2).
+      expect(find.text(purpose90), findsNothing);
       final drawerWith = drawerRect();
       final cardWith = tester.getRect(card);
       final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
@@ -375,7 +376,8 @@ void main() {
       final drawerWithout = drawerRect();
       final cardWithout = tester.getRect(card);
 
-      expect(cardWith.height, greaterThan(cardWithout.height));
+      // The purpose is not shown, so it does not change the card's height.
+      expect(cardWith.height, cardWithout.height);
       expect(
         drawerWith.height - drawerWithout.height,
         cardWith.height - cardWithout.height,

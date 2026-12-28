@@ -39,7 +39,8 @@ String stageLabel(BuildingStage stage) => switch (stage) {
 /// Percent shown in the card, with no space before the sign: "57%".
 String percentLabel(int percent) => '$percent%';
 
-/// Footer of the card: "Día 3 de 7 · cumplido hoy" or "· pendiente hoy".
+/// Day progress, under the habit name in the card: "Día 3 de 7 · cumplido
+/// hoy" or "· pendiente hoy".
 /// The goal comes from [Habit.goalDays].
 String dayProgressLabel(int completedDays, {required bool completedToday}) =>
     'Día $completedDays de ${Habit.goalDays} · '
