@@ -29,7 +29,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T8 | `DevToolsButton`: menú con dos opciones, cierre y "Avanzar un día" deshabilitado sin hábito | 1.6, 1.7, 2.9 | [x] Hecho |
 | T9 | `DevToolsButton`: cada opción llama a su acción | 2.1 (soporte), 2.8 (soporte), 2.9 (soporte), 3.1 (soporte), 3.6 (soporte) | [x] Hecho |
 | T10 | `AppRoot`: reiniciar con un hábito rearma la app como en la primera apertura | 3.1, 3.2, 3.7 | [x] Hecho |
-| T10b | `AppRoot`: reiniciar desde parcela o formulario, sin hábito, volver a crear y borrado fallido | 3.3, 3.4, 3.5, 3.6 | [ ] Pendiente |
+| T10b | `AppRoot`: reiniciar desde parcela o formulario, sin hábito, volver a crear y borrado fallido | 3.3, 3.4, 3.5, 3.6 | [x] Hecho |
 | T11 | `main()` monta `AppRoot`: lo avanzado y lo reiniciado sobreviven a reabrir | 2.7, 3.2 | [ ] Pendiente |
 | T12 | `CityApp`: avanzar el día libera las casillas sin animación, y de 0 a 7 | 2.1, 2.2, 2.6, 2.10 | [ ] Pendiente |
 | T13 | `CityApp`: el botón no se superpone con la tarjeta, el formulario ni el cajón | 1.4 | [ ] Pendiente |
@@ -541,9 +541,24 @@ Avisos: la tarjeta de parcela (`PlotCard`) también es un `DsToast`, así que "h
 - 3.6 — con un hábito guardado (como en T10) y `repo.failNextClear`, `restartFromMenu` devuelve el mismo `CityGame` (`same(old)`); siguen el badge (`BuildingBadge`) y el cajón (`HabitDrawer`), no se ve la bienvenida, `containerOf(tester).read(habitStoreProvider)` no es null, `repo.saved` sigue siendo el hábito, `repo.clearCount` es 1, y dentro de `ToastHost` se ven "No pudimos guardar los cambios." y "Probá de nuevo en un rato." (literales); `tester.takeException()` es null.
 - Diseño — `createWithTaps` a nivel de archivo sin cambios en su cuerpo y los tests de `building badge` pasan sin tocarlos; cada caso en verde de entrada probado con su mutación revertida y anotado; `flutter analyze` sin issues; los tests previos (incluidos los de T10) pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- No hubo código de producción nuevo: los cinco tests quedaron en verde apenas se escribieron (lo que prueban ya lo hacen `AppRoot`, `resetOrToast` y `DevToolsButton`).
+- `createWithTaps` se movió del grupo `building badge` al nivel de archivo (debajo de `_cardContent`) con el mismo cuerpo y el mismo comentario; sus dos usos en `building badge` no cambiaron.
+- Parcela y formulario se eligen con los toques del grupo `habit form` (`tapAt(Offset(129.6, 352))` y `_buttonOf('Construir acá')`), sin el helper `openForm` porque es local a ese grupo. Con el formulario abierto la llave inglesa se tocó sin problema (el velo es `IgnorePointer`).
+- En 3.3 la secuencia de inicio se corre sobre el juego que devolvió `restartFromMenu`, igual que el test `1.2 / 2.2` (`game.update(0)` y pasos de 0.01 hasta `sequenceLength(...)`), antes de mirar `stage` del `BuildingComponent`.
+- Avisos: en 3.5 y 3.6 se buscan dentro de `ToastHost` (y en 3.5 también `toastProvider` null); en 3.6 los dos textos literales se buscan dentro del `DsToast` de `ToastHost`, y el test termina con `pump(ToastNotifier.visibleFor)`. Sin `pumpAndSettle`.
+- Mutaciones (todas revertidas, con el editor):
+  - `ProviderScope` sin `key` en `AppRoot`: fallan 3.4 (parcela), 3.4 (formulario) y 3.5 por `isNot(same(old))` (además del test de T10); 3.3 falla en `createWithTaps` porque no aparece "Construir acá" (el contenedor viejo sigue con el hábito, así que tocar la parcela no la elige). 3.6 sigue en verde, como corresponde.
+  - `resetOrToast` sin el `return` después del aviso (reinicia también cuando el borrado falla): falla solo 3.6, por `same(old)` (el juego es otro). Los demás siguen en verde.
+
 **Outcome:**
+
+- `test/ui/city_app_test.dart`: `createWithTaps` a nivel de archivo; grupo `AppRoot restart` con 5 tests nuevos: 3.4 con parcela elegida, 3.4 con el formulario abierto, 3.5 sin hábito, 3.3 volver a crear después de reiniciar y 3.6 borrado fallido.
+- Sin cambios en `lib/`.
+- `flutter analyze`: No issues found. `flutter test`: 956 tests, todos pasan.
 
 ## T11 — `main()` monta `AppRoot`: lo avanzado y lo reiniciado sobreviven a reabrir
 
