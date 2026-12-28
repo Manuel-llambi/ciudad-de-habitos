@@ -1,18 +1,19 @@
 # Requirements: Detalle del hábito
 
-**Estado:** Aprobado (2026-12-22)
+**Estado:** Aprobado (2026-12-22). Cambiado el 2026-12-28 por decisión del usuario: la tarjeta queda como la pantalla del diseño (Requirement 4).
 **Fecha:** 2026-12-22
 
 ## Resumen
 
-Una vez creado el hábito, abajo de la pantalla aparece un cajón "Ver mis edificios". Al desplegarlo muestra una tarjeta con el detalle del hábito (nombre, motivo, hora, estado del edificio, barra de 7 días y si se cumplió hoy) y una casilla para cumplir el día, que funciona igual que la del badge. También muestra el botón "Construir nuevo hábito", deshabilitado porque el MVP tiene un solo hábito. Ver `context/spec.md` (sección 5, punto 9), `context/design-system.md` (Detalle del hábito) y las pantallas `sources/screenshots/Home - drawer plegado@2x.png` y `Home - drawer desplegado@2x.png`.
+Una vez creado el hábito, abajo de la pantalla aparece un cajón "Ver mis edificios". Al desplegarlo muestra una tarjeta con el detalle del hábito (nombre, día y si se cumplió hoy, estado del edificio, porcentaje y barra de 7 días), una casilla para cumplir el día, que funciona igual que la del badge, y el botón "Ver en el mapa" deshabilitado (cambiado el 2026-12-28 por decisión del usuario: la tarjeta sigue la pantalla del diseño; ya no muestra el motivo ni la hora). También muestra el botón "Construir nuevo hábito", deshabilitado porque el MVP tiene un solo hábito. Ver `context/spec.md` (sección 5, punto 9), `context/design-system.md` (Detalle del hábito) y las pantallas `sources/screenshots/Home - drawer plegado@2x.png` y `Home - drawer desplegado@2x.png`.
 
 ## Fuera de alcance
 
 - Varios hábitos: el cajón muestra siempre una sola tarjeta (`context/spec.md` §7).
 - Que el botón "Construir nuevo hábito" haga algo, y cualquier mensaje que explique por qué está deshabilitado.
 - El botón flotante "+ Crear hábito" de la pantalla plegada.
-- "Ver en el mapa" en la tarjeta.
+- Que "Ver en el mapa" haga algo: se muestra deshabilitado, sin comportamiento y sin mensaje (cambiado el 2026-12-28 por decisión del usuario; antes quedaba fuera de la tarjeta).
+- Mostrar el motivo y la hora del recordatorio en la tarjeta: se siguen guardando, pero la tarjeta no los muestra (cambiado el 2026-12-28 por decisión del usuario).
 - El cajón con la ciudad vacía: sin hábito, la parte de abajo sigue con la tarjeta de parcela y el formulario, como hoy.
 - Editar el hábito (nombre, motivo, hora) desde la tarjeta.
 - Mensajes de cumplir, de etapa y de inauguración (`Content System` §7.3, §7.4, §7.7).
@@ -63,17 +64,18 @@ Una vez creado el hábito, abajo de la pantalla aparece un cajón "Ver mis edifi
 
 **Criterios de aceptación:**
 
-- 4.1 **Dado** el cajón desplegado, **cuando** se muestra la tarjeta, **entonces** se ve el nombre del hábito y debajo el texto "Edificio residencial".
-- 4.2 **Dado** un hábito con motivo, **cuando** se muestra la tarjeta, **entonces** se ve el motivo completo (hasta 90 caracteres) debajo del encabezado.
-- 4.3 **Dado** un hábito sin motivo (vacío), **cuando** se muestra la tarjeta, **entonces** no aparece la línea del motivo ni queda un hueco en su lugar.
-- 4.4 **Dado** un hábito con N días cumplidos, **cuando** se muestra la tarjeta, **entonces** el chip muestra el nombre del estado de la tabla de `context/spec.md` §5.7: 0 "Parcela marcada", 1 "Excavación", 2 "Cimientos", 3 "Estructura", 4 "Pisos bajos", 5 "Pisos altos", 6 "Techo y vidrios", 7 "Inaugurado".
-- 4.5 **Dado** un hábito con N días cumplidos, **cuando** se muestra la tarjeta, **entonces** el porcentaje es N/7 redondeado al entero más cercano: 0%, 14%, 29%, 43%, 57%, 71%, 86% y 100% (sin espacio, ver design.md) para N = 0 a 7.
+- 4.1 **Dado** el cajón desplegado, **cuando** se muestra la tarjeta, **entonces** se ve el nombre del hábito y debajo el texto del día de 4.7 o 4.8; no se ve "Edificio residencial". (Cambiado el 2026-12-28 por decisión del usuario: antes debajo del nombre iba "Edificio residencial".)
+- 4.2 **Dado** un hábito con motivo, **cuando** se muestra la tarjeta, **entonces** el motivo no se ve; el hábito lo sigue guardando. (Cambiado el 2026-12-28 por decisión del usuario: antes se veía el motivo completo debajo del encabezado.)
+- 4.3 **Dado** un hábito con motivo y el mismo hábito sin motivo, **cuando** se muestra la tarjeta, **entonces** las dos tarjetas miden lo mismo y ninguna tiene un texto vacío ni un hueco. (Cambiado el 2026-12-28 por decisión del usuario: antes, sin motivo, no aparecía la línea del motivo.)
+- 4.4 **Dado** un hábito con N días cumplidos, **cuando** se muestra la tarjeta, **entonces** a la derecha del nombre hay un chip, sin ícono, con el nombre del estado de la tabla de `context/spec.md` §5.7: 0 "Parcela marcada", 1 "Excavación", 2 "Cimientos", 3 "Estructura", 4 "Pisos bajos", 5 "Pisos altos", 6 "Techo y vidrios", 7 "Inaugurado". (Cambiado el 2026-12-28 por decisión del usuario: antes el chip iba con un ícono, a la izquierda de la fila del porcentaje.)
+- 4.5 **Dado** un hábito con N días cumplidos, **cuando** se muestra la tarjeta, **entonces** el porcentaje es N/7 redondeado al entero más cercano: 0%, 14%, 29%, 43%, 57%, 71%, 86% y 100% (sin espacio, ver design.md) para N = 0 a 7, y se ve a la derecha, arriba de la barra. (Ubicación cambiada el 2026-12-28 por decisión del usuario: la fila del porcentaje ya no lleva el chip.)
 - 4.6 **Dado** un hábito con N días cumplidos, **cuando** se muestra la tarjeta, **entonces** la barra está rellena en N/7 de su largo.
-- 4.7 **Dado** un hábito con N días cumplidos y cumplido hoy, **cuando** se muestra la tarjeta, **entonces** el pie dice "Día N de 7 · cumplido hoy" y el borde de la tarjeta es `success.default`.
-- 4.8 **Dado** un hábito con N días cumplidos y sin cumplir hoy, **cuando** se muestra la tarjeta, **entonces** el pie dice "Día N de 7 · pendiente hoy" y el borde de la tarjeta es el normal de la tarjeta.
-- 4.9 **Dado** un hábito con hora de recordatorio, **cuando** se muestra la tarjeta, **entonces** a la derecha del pie se ve un ícono de campana y la hora en formato de 24 h con dos dígitos ("08:00", "21:30").
-- 4.10 **Dado** la tarjeta visible con el hábito cumplido hoy, **cuando** llega la medianoche local, **entonces** el pie pasa a "pendiente hoy" y el borde vuelve al normal, sin tocar nada.
+- 4.7 **Dado** un hábito con N días cumplidos y cumplido hoy, **cuando** se muestra la tarjeta, **entonces** debajo del nombre dice "Día N de 7 · cumplido hoy" y el borde de la tarjeta es `success.default`. (Cambiado el 2026-12-28 por decisión del usuario: antes el texto iba en el pie.)
+- 4.8 **Dado** un hábito con N días cumplidos y sin cumplir hoy, **cuando** se muestra la tarjeta, **entonces** debajo del nombre dice "Día N de 7 · pendiente hoy" y el borde de la tarjeta es el normal de la tarjeta. (Cambiado el 2026-12-28 por decisión del usuario: antes el texto iba en el pie.)
+- 4.9 **Dado** un hábito con hora de recordatorio, **cuando** se muestra la tarjeta, **entonces** no se ven la campana ni la hora; el hábito la sigue guardando. (Cambiado el 2026-12-28 por decisión del usuario: antes, a la derecha del pie, iban la campana y la hora en formato de 24 h.)
+- 4.10 **Dado** la tarjeta visible con el hábito cumplido hoy, **cuando** llega la medianoche local, **entonces** el texto del día pasa a "pendiente hoy" y el borde vuelve al normal, sin tocar nada.
 - 4.11 **Dado** un hábito con 7 días cumplidos, **cuando** se muestra la tarjeta, **entonces** el chip dice "Inaugurado", el porcentaje es 100 % y la barra está llena.
+- 4.12 **Dado** el cajón desplegado, **cuando** se muestra la tarjeta, **entonces** abajo a la derecha, debajo de la barra, está el botón "Ver en el mapa" con el aspecto deshabilitado del `Button` del DS; al tocarlo no pasa nada (ni cambia la pantalla, ni aparece un mensaje, ni se pliega el cajón, ni cambia el hábito), y el lector de pantalla lo anuncia como botón deshabilitado con la etiqueta "Ver en el mapa". (Agregado el 2026-12-28 por decisión del usuario.)
 
 ### Requirement 5: Cumplir el día desde la tarjeta
 
@@ -84,7 +86,7 @@ Una vez creado el hábito, abajo de la pantalla aparece un cajón "Ver mis edifi
 - 5.1 **Dado** un hábito sin cumplir hoy y sin completar, **cuando** se toca la casilla de la tarjeta, **entonces** el hábito suma el día de hoy, igual que al tocar la casilla del badge.
 - 5.2 **Dado** un hábito cumplido hoy, **cuando** se toca la casilla de la tarjeta, **entonces** el hábito resta el día de hoy, igual que al tocar la casilla del badge.
 - 5.3 **Dado** el cajón desplegado, **cuando** se toca la casilla de la tarjeta, **entonces** el cajón sigue desplegado.
-- 5.4 **Dado** un toque en la casilla del badge o en la de la tarjeta, **cuando** cambia el hábito, **entonces** las dos casillas, el chip, el porcentaje, la barra, el pie y el borde muestran el mismo estado.
+- 5.4 **Dado** un toque en la casilla del badge o en la de la tarjeta, **cuando** cambia el hábito, **entonces** las dos casillas, el chip, el porcentaje, la barra, el texto del día y el borde muestran el mismo estado. ("El pie" pasa a "el texto del día" el 2026-12-28: el texto se mudó debajo del nombre.)
 - 5.5 **Dado** un hábito con 7 días cumplidos y sin cumplir hoy (completado otro día), **cuando** se muestra la tarjeta, **entonces** la casilla se ve tildada y deshabilitada, y tocarla no cambia nada.
 - 5.6 **Dado** que el guardado falla, **cuando** se toca la casilla de la tarjeta, **entonces** el hábito vuelve a como estaba antes del toque y aparece el mismo aviso de error que con el badge (`Content System` §7.9).
 
@@ -110,4 +112,5 @@ Una vez creado el hábito, abajo de la pantalla aparece un cajón "Ver mis edifi
 ## Preguntas abiertas
 
 - ~~Textos que no están en el `Content System`~~ **Resuelto (2026-12-22):** se agregaron al `Content System` como §7.10, por pedido del usuario.
+- "Ver en el mapa" no está en el `Content System` (`sources/` es solo lectura): el texto lo decidió el usuario el 2026-12-28 y queda en `context/decisions.md`.
 - Nombres y API de las piezas de `ds_ui` que faltan (cajón, casilla, barra, tarjeta, chip): los define el usuario al construirlas. Hasta entonces, las tareas de interfaz quedan bloqueadas.

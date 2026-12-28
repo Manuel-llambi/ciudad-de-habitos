@@ -1,13 +1,13 @@
 # Tareas — Detalle del hábito
 
-**Estado:** Aprobado (2026-12-22)
+**Estado:** Aprobado (2026-12-22). Cambiado el 2026-12-28: T27 y T28 nuevas (la tarjeta como la pantalla del diseño).
 **Fecha:** 2026-12-22
 **Requisitos:** ./requirements.md
 **Diseño:** ./design.md
 
 ## Resumen de tareas
 
-Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa). Verificación de cada tarea: `flutter analyze && flutter test`. Los tests viven en `test/`, espejando `lib/` (`test/game/habit/`, `test/ui/`).
+Cada tarea es un ciclo TDD (test que falla → implementación → test que pasa). T27 y T28 se agregaron el 2026-12-28 (cambio de la tarjeta por decisión del usuario); van antes de T24 y reemplazan en parte lo hecho en T10–T12 (T27 reacomoda la tarjeta; T28 agrega el botón "Ver en el mapa"). Verificación de cada tarea: `flutter analyze && flutter test`. Los tests viven en `test/`, espejando `lib/` (`test/game/habit/`, `test/ui/`).
 
 Estado del código al planificar (2026-12-22): el dominio no cambia (`Habit`, `Habit.goalDays`, `Habit.isCompleted`, `Habit.isCompletedOn`, `BuildingStage`, `stageFor`, `ReminderTime`, `CalendarDate` ya existen en `lib/domain/`). Ya existen `habitStoreProvider` y `HabitStore.toggleToday` (`lib/game/habit/habit_providers.dart`), `clockProvider` y `todayProvider` (`lib/game/habit/today_provider.dart`), `reduceMotionProvider` (`lib/game/motion/reduce_motion_provider.dart`), `toastProvider` y `ToastMessage` (`lib/ui/toast_provider.dart`). `BuildingBadgeLayer` calcula hoy `checked` y `enabled` en su `build` y tiene el método privado `_toggle` con el aviso de §7.9. `BottomPanel` devuelve `SizedBox.shrink()` cuando existe el hábito. Todavía no existen `habit_detail.dart`, `habit_detail_texts.dart`, `habit_drawer_provider.dart`, `habit_toggle.dart`, `habit_drawer.dart` ni `habit_card.dart`. Los tests de providers usan `ProviderContainer.test()` y `FakeHabitRepository` (`test/game/habit/fake_habit_repository.dart`, con `failNext` y `pending`); los de widgets, `testTextTheme` (`test/ui/test_text_theme.dart`) y `buildAppTheme`; los de la app, `pumpCityApp` de `test/ui/city_app_test.dart`.
 
@@ -40,19 +40,21 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T25 | `checkTodayLabel`: la etiqueta del lector de la casilla, compartida por badge y tarjeta | 6.2 (soporte), 5.4 (soporte) | [x] Hecho |
 | T10 | `HabitCard`: tarjeta, encabezado y motivo | 4.1, 4.2, 4.3 | [x] Hecho |
 | T11 | `HabitCard`: chip de estado, porcentaje y barra | 4.4, 4.5, 4.6, 4.11 | [x] Hecho |
-| T12 | `HabitCard`: pie con día y hora, y borde de estado | 4.7, 4.8, 4.9 | [ ] Pendiente |
+| T12 | `HabitCard`: pie con día y hora, y borde de estado | 4.7, 4.8, 4.9 | [x] Hecho |
 | T13 | `HabitCard`: casilla, deshabilitada, semántica y zona táctil | 5.5, 6.2, 6.3, 5.1 / 5.2 (soporte) | [x] Hecho |
 | T14 | `HabitDrawer` plegado: grab handle, título y conteo | 1.2 | [x] Hecho |
 | T15 | `BottomPanel`: el cajón aparece con el hábito | 1.1, 1.3, 1.5 | [x] Hecho |
 | T16 | `HabitDrawer`: tocar la fila del título; semántica y zona táctil | 1.5 (soporte), 2.1, 2.3, 6.1, 6.3 | [x] Hecho |
 | T17 | `HabitDrawer`: arrastrar para desplegar y plegar | 2.2, 2.4 | [x] Hecho |
 | T18 | `HabitDrawer` desplegado: botón "Construir nuevo hábito" deshabilitado | 3.1, 3.2, 3.3 | [x] Hecho |
-| T19 | `HabitDrawer` desplegado: tarjeta desde `habitDetailProvider` y alto del contenido | 2.5, 4.10, 3.1 (ubicación) | [ ] Pendiente |
-| T20 | `HabitDrawer`: casilla de la tarjeta a `toggleTodayOrToast` sin plegar | 5.1, 5.2, 5.3, 5.6, 5.5 (soporte) | [ ] Pendiente |
+| T19 | `HabitDrawer` desplegado: tarjeta desde `habitDetailProvider` y alto del contenido | 2.5, 4.10, 3.1 (ubicación) | [x] Hecho |
+| T20 | `HabitDrawer`: casilla de la tarjeta a `toggleTodayOrToast` sin plegar | 5.1, 5.2, 5.3, 5.6, 5.5 (soporte) | [x] Hecho |
 | T21 | `HabitDrawer`: animación y "reducir movimiento" | 2.6, 2.7 | [x] Hecho |
-| T22 | `CityApp`: el mapa responde por encima del cajón, plegado y desplegado | 2.8 | [ ] Pendiente |
-| T23 | `CityApp`: badge y tarjeta muestran el mismo estado | 5.4 | [ ] Pendiente |
+| T22 | `CityApp`: el mapa responde por encima del cajón, plegado y desplegado | 2.8 | [x] Hecho |
+| T23 | `CityApp`: badge y tarjeta muestran el mismo estado | 5.4 | [x] Hecho |
 | T26 | `HabitDrawer`: el plegado es el despliegue al revés | 2.6, 2.7 | [x] Hecho |
+| T27 | `HabitCard`: la tarjeta como la pantalla del diseño | 4.1, 4.2, 4.3, 4.4, 4.5, 4.7, 4.8, 4.9, 4.11 | [ ] Pendiente |
+| T28 | `HabitCard`: botón "Ver en el mapa" deshabilitado | 4.12 | [ ] Pendiente |
 | T24 | Verificación en el A55 | 7.1, 7.2 | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -75,17 +77,18 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | 3.1 | T18, T19 |
 | 3.2 | T18 |
 | 3.3 | T18 |
-| 4.1 | T1, T10 |
-| 4.2 | T1, T10 |
-| 4.3 | T1, T10 |
-| 4.4 | T1, T5, T11 |
-| 4.5 | T1, T5, T11 |
+| 4.1 | T1, T10 (reemplazada por T27), T27 |
+| 4.2 | T1, T10 (reemplazada por T27), T27 |
+| 4.3 | T1, T10 (reemplazada por T27), T27 |
+| 4.4 | T1, T5, T11 (en parte reemplazada por T27), T27 |
+| 4.5 | T1, T5, T11, T27 (ubicación) |
 | 4.6 | T1, T11 |
-| 4.7 | T2, T6, T12 |
-| 4.8 | T2, T6, T12 |
-| 4.9 | T1, T6, T12 |
+| 4.7 | T2, T6, T12 (en parte reemplazada por T27), T27 |
+| 4.8 | T2, T6, T12 (en parte reemplazada por T27), T27 |
+| 4.9 | T12 (reemplazada por T27), T27 |
 | 4.10 | T3, T19 |
-| 4.11 | T1, T5, T11 |
+| 4.11 | T1, T5, T11, T27 (chip sin ícono) |
+| 4.12 | T28, T24 (7.2) |
 | 5.1 | T8, T13 (soporte), T20, T24 (7.1) |
 | 5.2 | T8, T13 (soporte), T20 |
 | 5.3 | T20 |
@@ -96,7 +99,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | 6.2 | T25 (soporte), T13 |
 | 6.3 | T13, T16 |
 | 7.1 | T24 |
-| 7.2 | T24 |
+| 7.2 | T24 (con T27 y T28) |
 
 ## T1 — `HabitDetail.of`: datos de la tarjeta, estado, progreso y porcentaje
 
@@ -429,6 +432,7 @@ Test nuevo: `test/ui/habit_card_test.dart`, grupo `header and purpose`. Un helpe
 - 2026-12-23 — La tarjeta es `DsCard` (pin del DS en `35a2c6a`). Recibe el encabezado como propiedades: el nombre va en `title` y "Edificio residencial" en `description`, y el DS les pone el estilo (18/24/700 `text.default` y 14/20/400 `text.muted`) y los apila sin separación. El motivo va en `child`, con el rol Cuerpo de la app (`AppTextStyles.body`, `text.default`), porque el DS no le pone estilo al contenido.
 - 2026-12-23 — No se crea `HabitCard.headerKey`: el encabezado es la fila `Card.Header` de `DsCard`, y los tests lo ubican con `DsCard.headerKey`. La casilla de T13 irá en `leading`, dentro de esa misma fila, así las mediciones desde el encabezado siguen valiendo.
 - 2026-12-23 — Con el detalle se adelanta el borde de estado de T12: `tone` es `success` si `detail.completedToday` y `neutral` si no (tests del grupo `style`, incluido el de 7 días sin hoy, borde neutral). El pie de T12 sigue esperando el `Meter` (T11).
+- 2026-12-28 — **T27 y T28 reemplazan parte de esta tarea** (decisión del usuario: la tarjeta como la pantalla del diseño): "Edificio residencial" deja de ser la descripción (pasa a serlo el texto del día) y el motivo deja de mostrarse; los criterios 4.1–4.3 de acá los reemplazan los de T27. El borde de estado sigue igual.
 
 **Outcome:**
 
@@ -461,6 +465,7 @@ Test: en `test/ui/habit_card_test.dart`, grupo nuevo `stage, percent and meter`,
 - 2026-12-27 — El chip es `DsBadge` (P6) con `icon: Icon(LucideIcons.building)` y `child: Text(stageLabel(detail.stage))`. `DsMeter` le da a la etiqueta todo el ancho de la columna `1fr` (un `Expanded`), y `DsBadge` se estira al ancho que recibe: sin más, el chip ocupaba toda la fila hasta el porcentaje. Se envuelve en `Align(alignment: AlignmentDirectional.centerStart)` (layout, no estilo) para que el chip tenga su propio ancho, como el `Badge` en línea dentro de `Meter.Label` en la web. Se avisa al DS: puede corresponder que `DsMeter` alinee la etiqueta al inicio.
 - 2026-12-27 — `DsCard` tiene un solo `child`: el contenido pasa a ser un `Column` con el motivo (si no está vacío) y el `DsMeter`, separados `spacing.8`, la misma separación que el DS pone entre las partes de la tarjeta. Así el chip queda a `spacing.8` del motivo o, sin motivo, del encabezado (`DsCard.headerKey`; no existe `HabitCard.headerKey`, ver T10), y la comparación de altos de 4.3 (T10) sigue valiendo sin cambiarla.
 - 2026-12-27 — El lector anuncia la barra como un solo nodo de `DsMeter`, con el nombre del estado como etiqueta y el porcentaje como valor ("Estructura", "43%"); el ícono y el texto repetido del valor quedan fuera, como los deja el DS.
+- 2026-12-28 — **T27 y T28 reemplazan parte de esta tarea** (decisión del usuario): el chip sale de la etiqueta de `DsMeter` y pasa al `trailing` de `DsCard`, sin el ícono `building` (y sin el `Align`); `DsMeter` queda sin etiqueta, con el porcentaje y la barra como hasta ahora. Los criterios 4.4 (ícono y ubicación) y "Ubicación" de acá los reemplazan los de T27.
 - 2026-12-27 — Tests (grupo `stage, percent and meter` de `test/ui/habit_card_test.dart`): chip, ícono y porcentaje se buscan dentro de `DsBadge` y de las partes de `DsMeter` (`labelKey`, `valueKey`, `trackKey`, `indicatorKey`); `value`, `min`, `max`, `showValue` y `valueText` se leen de `tester.widget<DsMeter>`. Además de los criterios, se prueba el aspecto del DS: relleno `brand.default` de 0 a 7 días, riel `bg.muted` y chip `brand.subtle`. Prueba del test (mutación revertida): sin el `Align`, falla la ubicación (el borde izquierdo del porcentaje queda pegado al borde derecho del chip).
 
 **Outcome:**
@@ -493,6 +498,7 @@ Test: en `test/ui/habit_card_test.dart`, grupo nuevo `footer and border`, con `p
 - 2026-12-27 — El pie va en el `footer` de `DsCard`, que lo pone `spacing.8` debajo del contenido dentro de un `Align` al final. Adentro, un `Row` con `spaceBetween` ocupa todo el ancho: el día al inicio y, al final, un `Row` con la campana y la hora. Así el día queda alineado con el borde izquierdo del `DsMeter` y la hora con el derecho.
 - 2026-12-27 — El día va en un `Flexible` y la fila tiene `spacing.8` como separación mínima. Con la fuente de los tests (cada letra mide lo mismo que el tamaño de la fuente) "Día 3 de 7 · pendiente hoy" no entraba en 330 y la fila se desbordaba; también puede pasar en el teléfono con texto grande. Ahora el día pasa a dos líneas, y la campana y la hora mantienen su ancho. Con texto normal, `spaceBetween` decide la separación y los 8 no se notan.
 - 2026-12-27 — Tests (grupo `footer and border` de `test/ui/habit_card_test.dart`): el helper del detalle suma `reminder` (por defecto `ReminderTime(8, 0)`); `includeToday` ya existía desde T13. El tono se lee de `tester.widget<DsCard>`. Además de los criterios, se comprueba que el día y la campana estén dentro de `DsCard.footerKey`, y el estilo decidido: tamaño, alto de línea, peso y color del día y de la hora, tamaño y color de la campana, y `spacing.8` entre la campana y la hora. Rojo confirmado: 6 tests fallan porque `find.text('Día 3 de 7 · cumplido hoy')`, la campana y la hora no encuentran nada.
+- 2026-12-28 — **T27 y T28 reemplazan parte de esta tarea** (decisión del usuario): el pie deja de tener el día, la campana y la hora; el día pasa a la descripción de `DsCard` y el `footer` lleva el botón "Ver en el mapa" deshabilitado (T28). El estilo del pie decidido el 2026-12-27 queda reemplazado (`context/decisions.md`, 2026-12-28). El borde de estado sigue igual.
 - 2026-12-27 — Prueba del test (mutaciones revertidas; `habit_card.dart` verificado idéntico por hash): `tone` derivado de `detail.checked` hace fallar el caso de 7 días sin hoy en `footer and border` (4.8) y en `style`; la campana cambiada por `clock` hace fallar 4 casos (4.9 en sus dos casos, el orden y el estilo); el pie en `trailing` (dentro del encabezado) hace fallar los 33 casos por desborde; el día y la hora en `text.default` hacen fallar solo el caso de estilo.
 
 **Outcome:**
@@ -944,10 +950,100 @@ Test: en `test/ui/habit_drawer_test.dart`, grupo `motion` de T21, con sus helper
 
 Hecho. Al plegar, el cajón baja con el botón y la tarjeta a la vista y se van tapando desde abajo, igual que al desplegar pero al revés, sea por toque, arrastre o provider; al terminar se saca el contenido sin que el cajón salte. Si se vuelve a desplegar a mitad, el contenido nunca se va y el cajón sube desde donde estaba. Con "reducir movimiento" (también encendido a mitad del plegado) el contenido se va en el mismo frame. 5 tests nuevos en `test/ui/habit_drawer_test.dart` (45 en el archivo). `flutter analyze` sin issues; 901 tests pasan.
 
+## T27 — `HabitCard`: la tarjeta como la pantalla del diseño
+
+**Requisitos:** 4.1, 4.2, 4.3, 4.4, 4.5 (ubicación), 4.7, 4.8, 4.9, 4.11 (cambiados el 2026-12-28 por decisión del usuario; 4.12, el botón "Ver en el mapa", es de T28)
+**Depende de:** T10–T13 (`HabitCard` con `DsCard`, `DsCheckbox`, `DsBadge` y `DsMeter`), T5 y T6 (`stageLabel`, `percentLabel` y `dayProgressLabel`), T19 (el caso 2.5 de `habit_drawer_test.dart` que lee el motivo), T22 (el comentario del motivo largo en `city_app_test.dart`)
+
+**Descripción:**
+
+Cambio pedido por el usuario en T24 (paso 2) y aprobado el 2026-12-28: la tarjeta tiene que quedar como `sources/screenshots/Home - drawer desplegado@2x.png`, adaptada al MVP (requirements.md, Requirement 4; design.md, `HabitCard`; `context/decisions.md`, 2026-12-28). Esta tarea reacomoda lo que la tarjeta ya muestra y saca lo que deja de mostrarse; el botón nuevo "Ver en el mapa" (4.12) llega en T28. Todo pasa en `lib/ui/habit_card.dart`; los tests que cambian son lecturas de la misma tarjeta.
+
+`HabitCard` reparte las partes de `DsCard` (`outlined`, tono sin cambios) así:
+
+- `leading`: el `MergeSemantics` + `Semantics` + `DsCheckbox` `lg` de T13, sin cambios.
+- `title`: `Text(detail.name)`, sin cambios.
+- `description`: `Text(dayProgressLabel(detail.completedDays, completedToday: detail.completedToday))`, sin estilo propio: el estilo lo pone `DsCard` (el mismo que tenía "Edificio residencial", 14/20/400 `text.muted`).
+- `trailing`: `DsBadge(child: Text(stageLabel(detail.stage)))`, sin `icon` y sin el `Align` de T11. `DsCard` (pin `8feee55`) arma el encabezado como una fila: `leading`, el título y la descripción en un `Expanded` y `trailing` al final, `spacing.16`; el chip queda con su propio ancho, a la derecha.
+- `child`: el `DsMeter` de T11 sin `label` (`value: detail.progress`, `min: 0`, `max: 1`, `showValue: true`, `valueText: percentLabel(detail.percent)`), directo, sin el `Column` ni el motivo. `DsMeter` sin `label` y con `showValue` sigue dibujando la fila de arriba del riel, con el valor al final.
+- `footer`: ninguno en esta tarea (el pie con el día, la campana y la hora se va; T28 pone ahí el botón).
+
+Se borran de `habit_card.dart`: `buildingTypeLabel`, el motivo y su estilo, el `Row` del pie con la campana y `reminderLabel`, el `Align` del chip, el ícono `LucideIcons.building` y los imports que queden sin uso (`lucide_icons_flutter`, `app_text_styles.dart`, `ds_theme.dart` y `ds_tokens`, si `flutter analyze` los marca). El comentario de la clase se actualiza al reparto nuevo, y el de `dayProgressLabel` en `habit_detail_texts.dart` deja de decir "Footer of the card". No se toca `HabitDetail` ni el dominio: `purpose` y `reminder` los usan el formulario, el guardado y sus tests. `buildingTypeLabel` y `reminderLabel` quedan sin uso en `lib/ui/` fuera de sus tests: no se borran en esta tarea (lo decide el usuario; se anota en el Outcome). Si `DsCard` no acepta `trailing` junto con `leading`, `title` y `description` en la misma fila, o `DsMeter` exige `label`, es un hueco del spec: se frena y se pregunta al usuario.
+
+**Test:** en `test/ui/habit_card_test.dart`, con `pumpCard` y el helper del detalle de T10–T13 sin cambios (el motivo por defecto sigue siendo `_purpose`). Rojo: fallan los casos nuevos o cambiados de abajo (por ejemplo, el día no está dentro de `DsCard.headerKey`, el chip tiene ícono y `DsMeter.label` no es `null`). Cambios por grupo:
+
+- `header and purpose` pasa a llamarse `header`:
+  - "4.1" cambia: se ven una vez `'Leer 20 minutos'` y `'Día 0 de 7 · pendiente hoy'`, los dos dentro de `DsCard.headerKey`, el borde de arriba del día por debajo del borde de abajo del nombre; `'Edificio residencial'` con `findsNothing`.
+  - "4.2" cambia: con el motivo de 90 caracteres, `find.text(longPurpose)` con `findsNothing` (y el detalle lo sigue teniendo: `detail.purpose == longPurpose`).
+  - "4.3" cambia: el alto de la tarjeta con `_purpose` y con motivo vacío es el mismo, y ningún `Text` de la tarjeta está vacío o es solo espacios.
+  - **Se borra** "the purpose has the body style in text.default": el motivo ya no se muestra (4.2), no hay estilo que probar.
+  - Nuevo: el texto del día tiene el estilo de la descripción de `DsCard` (14/20/400 `text.muted`, leído del `RichText` como el caso de estilo del pie que se borra).
+- `style`: sin cambios (el borde y la superficie no cambian).
+- `stage, percent and meter`:
+  - "4.4" cambia: con N = 0, 3 y 6, hay un solo `DsBadge` en la tarjeta, dentro de `DsCard.headerKey`, con el nombre del estado; su `icon` es `null` y no hay ningún `Icon` dentro del chip; `DsMeter.label` es `null` y no hay `DsMeter.labelKey` (`findsNothing`).
+  - "4.11" cambia: se quita la lectura del ícono `building`; el resto igual.
+  - "location: chip at the start, percent at the end, bar below" cambia: el chip queda a la derecha del nombre y del día (su borde izquierdo a la derecha del borde derecho de los dos), comparte fila con el nombre (su centro vertical dentro del alto del encabezado) y su borde derecho coincide con el borde derecho del `DsMeter`; el chip tiene su propio ancho (menos de la mitad del `DsMeter`); el porcentaje sigue con el borde derecho en el del `DsMeter` y arriba del riel, y el borde de arriba del riel queda por debajo del borde de abajo del chip.
+  - **Se borra** "location: the same gap below the purpose or the header": ya no hay motivo que separe el encabezado del `DsMeter`. Lo reemplaza un caso nuevo: el borde de arriba del `DsMeter` queda `DsSpacing.s8` debajo del borde de abajo de `DsCard.headerKey` (la separación de las partes de `DsCard`), con motivo y sin motivo.
+  - "4.5", "4.6" y "the DS look" sin cambios. "the meter is announced once, by the stage, with the percent" cambia: `DsMeter` (pin `8feee55`) anuncia un solo nodo con `value: valueText` y, sin `label`, sin etiqueta; el nodo de `DsMeter.rootKey` cumple `isSemantics(value: '43%')` con la etiqueta vacía, hay un solo nodo visible con valor `'43%'` y ninguno con la etiqueta `'Estructura'` y valor (el chip ya no nombra la barra). Que el lector lea "Estructura" desde el chip se comprueba con `find.bySemanticsLabel(RegExp('Estructura'))` (al menos uno); si queda unido a otro texto del encabezado en el mismo nodo, se anota en el Decision log.
+- `footer and border` pasa a llamarse `day and border`:
+  - "4.7" y "4.8" cambian: el texto del día se busca dentro de `DsCard.headerKey` (no en el pie); el borde igual.
+  - **Se borran** "4.9: one bell and the reminder time in 24 h", "4.9: day on the left, bell and time on the right, one row", "order: the footer is below the meter" y "style: 14/20/400 text.muted, bell of size.16 in text.subtle": el día ya no está en el pie, la campana y la hora ya no se muestran (4.9) y el estilo del pie del 2026-12-27 está reemplazado (el estilo del día lo cubre el caso nuevo de `header`). Los reemplaza un caso de 4.9: con `ReminderTime(8, 0)` y `ReminderTime(21, 30)`, ningún `Icon` con `LucideIcons.bell` en la tarjeta y `'08:00'` / `'21:30'` con `findsNothing`.
+- `checkbox`: "location: inside the header, left of the name, same row" cambia solo el texto que lee: `'Día 0 de 7 · pendiente hoy'` en lugar de `'Edificio residencial'`. El resto del grupo sin cambios (6.2 y 6.3 incluidos: la tarjeta no suma puntos de toque).
+
+Tests de otros archivos (solo sus lecturas, sin cambiar la intención):
+
+- `test/ui/habit_drawer_test.dart`: en el caso 2.5 de T19, `expect(find.text(purpose90), findsOneWidget)` pasa a `findsNothing` (el motivo ya no se ve); la comparación de altos con y sin motivo sigue (ahora la diferencia es 0) y el margen de abajo no cambia. En esta tarea sigue habiendo un solo `DsButton` en el cajón: los finders de "Construir nuevo hábito" no cambian (los adapta T28).
+- `test/ui/city_app_test.dart` (T22, T23): no se espera cambiar chequeos. T23 lee el chip como `DsBadge` dentro de `HabitCard`, el porcentaje, `DsMeter.value` y `valueText`, el texto del día con `find.text` y `DsCard.tone`, y todo eso sigue igual. El motivo de 90 caracteres de T22 ya no hace más alto el cajón; se deja (solo el comentario "the tallest drawer" queda viejo y se corrige).
+- `test/ui/bottom_panel_test.dart`, `test/ui/building_badge_test.dart` y `test/ui/habit_detail_texts_test.dart`: sin cambios.
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 4.1 — dentro de `DsCard.headerKey` se ven una vez el nombre y, debajo, el texto del día; "Edificio residencial" no se ve.
+- 4.2 — con un motivo de 90 caracteres, el motivo no se ve.
+- 4.3 — la tarjeta mide lo mismo con motivo y sin motivo, y no tiene `Text` vacíos.
+- 4.4 — con N = 0, 3 y 6, un solo `DsBadge` dentro de `DsCard.headerKey`, a la derecha del nombre y del día y con su borde derecho en el del `DsMeter`, con "Parcela marcada", "Estructura" y "Techo y vidrios", sin ícono (`icon == null`, ningún `Icon` dentro); `DsMeter.label` es `null`.
+- 4.5 (ubicación) — el porcentaje es el valor del `DsMeter` sin etiqueta, alineado a la derecha y arriba del riel; el `DsMeter` queda `DsSpacing.s8` debajo del encabezado.
+- 4.7 / 4.8 — "Día N de 7 · cumplido hoy" o "pendiente hoy" dentro de `DsCard.headerKey`, con el estilo de la descripción de `DsCard`; el borde sigue a `detail.completedToday` (los casos de `style` pasan sin cambios).
+- 4.9 — ni la campana ni la hora se ven.
+- 4.11 — con N = 7, "Inaugurado" sin ícono, "100%" y la barra llena.
+- Lector — el `DsMeter` se anuncia como un solo nodo con el porcentaje como valor y sin el nombre del estado como etiqueta.
+- Diseño — `habit_card.dart` usa `dayProgressLabel`, `stageLabel` y `percentLabel`, sin literales; no usa `buildingTypeLabel`, `reminderLabel`, `detail.purpose`, `detail.reminder`, `LucideIcons`, `AppTextStyles`, `Align`, `Row`, `Column`, `Icon`, `Container`, `DecoratedBox` ni `BoxDecoration` (lectura del código y búsqueda); sigue sin importar `flutter_riverpod` ni ningún provider; `lib/domain/` y `lib/game/habit/habit_detail.dart` sin cambios; los casos de `checkbox` (salvo la lectura de ubicación de arriba) y de `style` pasan sin cambios; los de `habit_drawer_test.dart` (con el cambio de 2.5), `city_app_test.dart`, `bottom_panel_test.dart` y `building_badge_test.dart` pasan; `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
+## T28 — `HabitCard`: botón "Ver en el mapa" deshabilitado
+
+**Requisitos:** 4.12 (agregado el 2026-12-28 por decisión del usuario)
+**Depende de:** T27 (la tarjeta nueva, sin pie, y el grupo `day and border`), T18 (`DsButton` deshabilitado y cómo se prueba), T19–T21 y T26 (los tests de `habit_drawer_test.dart` cuyos finders de "Construir nuevo hábito" hay que adaptar)
+
+**Descripción:**
+
+`HabitCard` pasa a tener `footer: DsButton(variant: DsButtonVariant.ghost, size: DsButtonSize.sm, onPressed: null, child: const Text(viewOnMapLabel))`, sin `icon` (design.md, `HabitCard`; `context/decisions.md`, 2026-12-28). El `footer` de `DsCard` lo pone `spacing.8` debajo del `DsMeter` y lo alinea al final; no se agrega `Align` ni `Row`. El aspecto deshabilitado (`opacity.40`) lo pone `DsButton` solo con `onPressed: null`, como "Construir nuevo hábito" (T18); `DsButton` `sm` mide `size.32` de alto y, deshabilitado, no tiene acción de toque, así que no cuenta para las guías de zona táctil. Se agrega `const viewOnMapLabel = 'Ver en el mapa'` a `habit_detail_texts.dart` (texto decidido por el usuario; no está en el `Content System`). "Ver en el mapa" no tiene comportamiento: `HabitCard` no recibe un callback nuevo.
+
+Con el botón, el cajón desplegado tiene dos `DsButton`. En `test/ui/habit_drawer_test.dart` hay 20 apariciones de `find.byType(DsButton)` (de T14, T16–T21 y T26), una de ellas en el helper `button()` del grupo `title row`, que se usa 7 veces. Las que esperan uno (`findsOneWidget`, `inDrawer(...)`, `tester.widget<DsButton>` y `getRect`) fallan con dos; las `findsNothing` (plegado, sin tarjeta) siguen valiendo. Para que el archivo diga una sola cosa, todas pasan a un helper del archivo que encuentra el botón del cajón, por ejemplo `find.ancestor(of: find.text('Construir nuevo hábito'), matching: find.byType(DsButton))`, sin cambiar qué comprueba cada caso.
+
+**Test:** en `test/ui/habit_card_test.dart`, grupo nuevo `view on map`, con `pumpCard` y el helper del detalle sin cambios; en `test/ui/habit_detail_texts_test.dart`, un caso de `viewOnMapLabel`. El botón se busca con `find.descendant(of: find.byType(HabitCard), matching: find.byType(DsButton))`; el aspecto deshabilitado, con los `Opacity` ancestros del texto, como T18. Los casos de semántica usan `tester.ensureSemantics()` con `handle.dispose()` al final y el filtro `!isMergedIntoParent`, como el grupo `checkbox`. Rojo: el test no compila porque `viewOnMapLabel` no existe (si el test usa el literal, falla porque no hay `DsButton` en la tarjeta).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 4.12 (botón) — un solo `DsButton` en la tarjeta, con `'Ver en el mapa'` una vez dentro de él; `tester.widget<DsButton>` tiene `variant == DsButtonVariant.ghost`, `size == DsButtonSize.sm`, `onPressed == null` e `icon == null`; entre los `Opacity` ancestros del texto hay uno con `DsOpacity.o40`; `viewOnMapLabel == 'Ver en el mapa'`.
+- 4.12 (ubicación, con `tester.getRect`) — el `DsButton` está dentro de `DsCard.footerKey`; su borde de arriba está por debajo del borde de abajo del `DsMeter` y su borde derecho coincide con el borde derecho del `DsMeter` (abajo a la derecha); su ancho es menor que el del `DsMeter` (no se estira).
+- 4.12 (no hace nada) — con un `onToggle` que cuenta llamadas: `await tester.tap(find.text('Ver en el mapa'), warnIfMissed: false)` y `await tester.pump()` no lanzan (`tester.takeException()` es `null`), `onToggle` no se llamó y la tarjeta sigue igual (el valor de la casilla y el texto del día no cambian). Que tampoco cambie el hábito, ni aparezca un aviso, ni se pliegue el cajón está asegurado porque el botón no tiene callback (lectura del código; el cajón no le pasa nada a la tarjeta por él).
+- 4.12 (lector) — `tester.getSemantics` del botón cumple `isSemantics(label: 'Ver en el mapa', isButton: true, hasEnabledState: true, isEnabled: false, hasTapAction: false)`; entre los nodos visibles de la tarjeta hay uno solo con esa etiqueta.
+- Cajón — en `test/ui/habit_drawer_test.dart` todos los `find.byType(DsButton)` que se refieren a "Construir nuevo hábito" pasan al helper del botón del cajón, y cada caso comprueba lo mismo que antes; desplegado, dentro de la `HabitCard` del cajón hay un `DsButton` con "Ver en el mapa" y el de "Construir nuevo hábito" sigue arriba de la tarjeta (T19, 3.1).
+- Zona táctil — siguen pasando sin cambios el caso 6.3 de T13 (`habit_card_test.dart`) y el 6.3 de T16 (`habit_drawer_test.dart`) con `meetsGuideline(iOSTapTargetGuideline)`, y los de 6.2 de T13 que cuentan un solo nodo con acción `tap` en la tarjeta (el botón deshabilitado no tiene acción). Si alguno falla por el botón, es un hueco del spec: se frena y se pregunta al usuario; no se agranda el botón a mano.
+- Diseño — el botón es `DsButton` de `ds_ui`, sin `TextButton`, `ElevatedButton`, `ButtonStyle`, `Opacity`, `Align`, `Row`, `Container`, `DecoratedBox` ni `BoxDecoration` hechos a mano (búsqueda, sin test); `habit_card.dart` usa `viewOnMapLabel`, sin el literal, y no le pasa un `onPressed` distinto de `null` (lectura del código); sigue sin importar `flutter_riverpod` ni ningún provider; los demás casos de `habit_card_test.dart` pasan sin cambios; los de `city_app_test.dart` (T22, T23), `bottom_panel_test.dart` y `building_badge_test.dart` pasan; `flutter analyze` sin issues.
+
+**Decision log:**
+
+**Outcome:**
+
 ## T24 — Verificación en el A55
 
 **Requisitos:** 7.1, 7.2 (y el hallazgo a revisar de `context/decisions.md`, 2026-12-22: "la animación de obra puede quedar en parte detrás del cajón (se revisa en el A55)")
-**Depende de:** T1–T23 y T25 (con ellas T13 y P1–P6)
+**Depende de:** T1–T23 y T25–T28 (con ellas T13 y P1–P6)
 
 **Descripción:**
 
@@ -968,12 +1064,12 @@ Pasos (entre paréntesis, el criterio; al usuario se le dice solo qué hacer y q
    - ¿La tarjeta muestra un día más? El texto de abajo pasa a "Día N+1 de 7 · cumplido hoy", el chip y el porcentaje cambian al estado siguiente, la barra crece y el borde de la tarjeta se pone verde.
    - ¿Se ve el edificio y la animación de obra (camión, polvo, rebote) por encima del cajón, o el cajón la tapa toda o en parte? ¿Se ve la casilla del badge (la etiqueta con el nombre debajo del edificio), tildada? Si algo queda tapado, el usuario dice si le molesta. La respuesta se anota en el Decision log; no hace fallar la tarea (`decisions.md` ya acepta que la animación quede en parte detrás del cajón). Si al usuario le molesta, va al Outcome como decisión pendiente para él, sin cambiar código en esta tarea.
 4. **Plegar y mirar el mapa (7.1).** Tocar "Ver mis edificios" otra vez. El cajón baja. En el mapa, el edificio está en el estado nuevo (el del chip del paso 3) y la casilla del badge está tildada. Si el edificio quedó fuera de la pantalla, el usuario arrastra el mapa con un dedo para encontrarlo.
-5. **Comparar con la pantalla del diseño (7.2).** Desplegar de nuevo y poner al lado la imagen `sources/screenshots/Home - drawer desplegado@2x.png` (quien guía se la muestra o se la manda al teléfono). El usuario confirma, de arriba hacia abajo, que están en el mismo orden y con el mismo estilo: rayita; "Ver mis edificios" y "1 edificio" en la misma fila; botón naranja ancho con "+" y "Construir nuevo hábito", atenuado; tarjeta con la casilla grande a la izquierda del nombre y "Edificio residencial" debajo; el motivo (si el hábito tiene); chip con ícono de edificio y el nombre del estado a la izquierda, porcentaje a la derecha; barra; "Día N de 7 · …" a la izquierda y campana con la hora a la derecha. Diferencias que **no** son fallas (fuera de alcance o decididas el 2026-12-22): no está el botón flotante "+ Crear hábito", no está "Ver en el mapa", hay una sola tarjeta, y la tarjeta suma el motivo y la hora. Tocar el botón "Construir nuevo hábito" no hace nada (3.2). Cualquier otra diferencia se anota en el Decision log y se le pregunta al usuario si es una falla.
+5. **Comparar con la pantalla del diseño (7.2).** Desplegar de nuevo y poner al lado la imagen `sources/screenshots/Home - drawer desplegado@2x.png` (quien guía se la muestra o se la manda al teléfono). El usuario confirma, de arriba hacia abajo, que están en el mismo orden y con el mismo estilo (cambiado el 2026-12-28 por T27 y T28: la tarjeta sigue la pantalla): rayita; "Ver mis edificios" y "1 edificio" en la misma fila; botón naranja ancho con "+" y "Construir nuevo hábito", atenuado; tarjeta con la casilla grande a la izquierda, el nombre y debajo "Día N de 7 · cumplido hoy / pendiente hoy", y a la derecha el chip con el nombre del estado, sin ícono; el porcentaje a la derecha, arriba de la barra; la barra; y abajo a la derecha "Ver en el mapa", atenuado. Tocar "Construir nuevo hábito" y "Ver en el mapa" no hace nada (3.2, 4.12). Diferencias que **no** son fallas (fuera de alcance): no está el botón flotante "+ Crear hábito" y hay una sola tarjeta. Cualquier otra diferencia (también textos distintos de la pantalla, como "Construir nuevo hábito" o "Día N de 7") se anota en el Decision log y se le pregunta al usuario si es una falla.
 6. **Cierre (lo hace quien guía).** Si en el paso 1 se cambiaron los días, restaurar el archivo guardado con la app cerrada y abrirla: el hábito vuelve a como estaba. Si se usó el hábito real y antes de la prueba hoy no estaba cumplido, preguntar al usuario si quiere dejarlo tildado (lo hizo en el paso 3) o destildarlo. `git status` sin cambios en `lib/`, `test/` ni `android/`. `flutter analyze && flutter test`.
 
 Al cerrar la tarea, si todo lo de arriba pasó, se actualiza `context/` (commits `docs(context): ...` propios, separados del de `tasks.md`; `progress.md` también se commitea):
 
-- `context/design-system.md`, "Adopción de ds_ui": las seis filas de esta feature —"Cajón «Ver mis edificios»", "Botón «Construir nuevo hábito» (deshabilitado)", "Tarjeta del hábito, con borde de estado", "Casilla grande de la tarjeta", "Chip de estado del edificio, con ícono" y "Barra de progreso de la tarjeta"— pasan a "conectado (fecha)"; en cada una, la columna "Widget de `ds_ui`" lleva el nombre real del widget usado (el que quedó en los Decision log de T10–T21), "Archivo" pierde "(todavía no existe)", y en la tarjeta y el chip "Componente del DS" lleva el nombre que les dio el DS (P5, P6). No se tocan "Ventana inferior del formulario de hábito" ni "Etiquetas y error al guardar del formulario": son de otra feature y siguen pendientes. Si la fila "Detalle del hábito" del inventario todavía dice "Tarjeta y chip: componentes a definir en el DS", se reemplaza por los nombres del DS.
+- `context/design-system.md`, "Adopción de ds_ui": las siete filas de esta feature (con "Botón «Ver en el mapa» (deshabilitado)", agregada el 2026-12-28) —"Cajón «Ver mis edificios»", "Botón «Construir nuevo hábito» (deshabilitado)", "Tarjeta del hábito, con borde de estado", "Casilla grande de la tarjeta", "Chip de estado del edificio, con ícono" y "Barra de progreso de la tarjeta"— pasan a "conectado (fecha)"; en cada una, la columna "Widget de `ds_ui`" lleva el nombre real del widget usado (el que quedó en los Decision log de T10–T21), "Archivo" pierde "(todavía no existe)", y en la tarjeta y el chip "Componente del DS" lleva el nombre que les dio el DS (P5, P6). No se tocan "Ventana inferior del formulario de hábito" ni "Etiquetas y error al guardar del formulario": son de otra feature y siguen pendientes. Si la fila "Detalle del hábito" del inventario todavía dice "Tarjeta y chip: componentes a definir en el DS", se reemplaza por los nombres del DS.
 - `context/decisions.md`: en la fila del 2026-12-22 "La casilla de la tarjeta cumple el día igual que la del badge y no pliega el cajón", el "(se revisa en el A55)" se reemplaza por el resultado del paso 3 (por ejemplo "revisado en el A55: no molesta"); si al usuario le molestó, queda como decisión pendiente.
 - `context/spec.md`, sección 8 "Features": fila nueva "Detalle del hábito (cajón «Ver mis edificios»)" con el link `[docs/specs/2026-12-22-habit-detail/](../docs/specs/2026-12-22-habit-detail/) (hecha <fecha>)`, después de "Estados 1 a 7 del edificio y animación de avance".
 - `context/progress.md`: la feature en "Hecho recientemente", "Estado actual" y "Próximo paso al retomar" al día, y en "Pendientes" lo que haya quedado del paso 3 o del 5.
@@ -981,9 +1077,9 @@ Al cerrar la tarea, si todo lo de arriba pasó, se actualiza `context/` (commits
 **Criterios de aceptación (trazados desde requirements.md):**
 
 - 7.1 — en los pasos 3 y 4 el usuario confirma en el A55: después de tildar la casilla de la tarjeta, el cajón sigue desplegado; la tarjeta muestra un día más ("Día N+1 de 7 · cumplido hoy", chip, porcentaje y barra del estado siguiente, borde verde); y, al plegarlo, el edificio del mapa está en ese estado nuevo con la casilla del badge tildada.
-- 7.2 — en el paso 5 el usuario confirma que el cajón desplegado coincide en orden y estilo con `sources/screenshots/Home - drawer desplegado@2x.png`, salvo lo fuera de alcance ("+ Crear hábito", "Ver en el mapa", varias tarjetas) y lo agregado a propósito (motivo y hora); cualquier otra diferencia queda en el Decision log con la respuesta del usuario.
+- 7.2 — en el paso 5 el usuario confirma que el cajón desplegado coincide en orden y estilo con `sources/screenshots/Home - drawer desplegado@2x.png`, salvo lo fuera de alcance ("+ Crear hábito" y varias tarjetas), con la tarjeta de T27 y "Ver en el mapa" deshabilitado (T28, 4.12); cualquier otra diferencia queda en el Decision log con la respuesta del usuario.
 - Hallazgo de `decisions.md` (2026-12-22) — en el paso 3 queda anotado en el Decision log si el cajón desplegado tapa la animación de obra o el badge, y si al usuario le molesta; si le molesta, figura en el Outcome como decisión pendiente para el usuario (no hace fallar la tarea).
-- Cierre — el hábito real queda como estaba (o como el usuario eligió en el paso 6), sin datos borrados; `git status` sin cambios en `lib/`, `test/` ni `android/`; `flutter analyze && flutter test` sin issues ni fallas; `context/design-system.md` (seis filas y, si hacía falta, el inventario), `context/decisions.md`, `context/spec.md` y `context/progress.md` actualizados como dice la Descripción, en commits `docs(context): ...`.
+- Cierre — el hábito real queda como estaba (o como el usuario eligió en el paso 6), sin datos borrados; `git status` sin cambios en `lib/`, `test/` ni `android/`; `flutter analyze && flutter test` sin issues ni fallas; `context/design-system.md` (siete filas y, si hacía falta, el inventario), `context/decisions.md`, `context/spec.md` y `context/progress.md` actualizados como dice la Descripción, en commits `docs(context): ...`.
 
 **Decision log:**
 

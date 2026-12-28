@@ -1,6 +1,6 @@
 # Diseño — Detalle del hábito
 
-**Estado:** Aprobado (2026-12-22)
+**Estado:** Aprobado (2026-12-22). Cambiado el 2026-12-28 por decisión del usuario: `HabitCard` sigue la pantalla del diseño (ver `HabitCard`).
 **Fecha:** 2026-12-22
 **Requisitos:** ./requirements.md
 
@@ -84,7 +84,8 @@ final habitDetailProvider = Provider<HabitDetail?>((ref) {
 ```dart
 const drawerTitle = 'Ver mis edificios';
 const buildNewHabitLabel = 'Construir nuevo hábito';
-const buildingTypeLabel = 'Edificio residencial';
+const buildingTypeLabel = 'Edificio residencial'; // unused by the card since 2026-12-28
+const viewOnMapLabel = 'Ver en el mapa';         // added 2026-12-28
 
 /// "1 edificio" for 1, "{n} edificios" otherwise.
 String buildingCountLabel(int count);
@@ -95,7 +96,8 @@ String stageLabel(BuildingStage stage);
 /// "Día {n} de 7 · cumplido hoy" or "Día {n} de 7 · pendiente hoy".
 String dayProgressLabel(int completedDays, {required bool completedToday});
 
-/// 24 h with two digits: "08:00", "21:30".
+/// 24 h with two digits: "08:00", "21:30". Unused by the card since
+/// 2026-12-28 (the card no longer shows the reminder).
 String reminderLabel(ReminderTime reminder);
 
 /// "57%": no space, as in the screen (see "Decisiones").
@@ -110,6 +112,7 @@ String checkTodayLabel(String name);
 ```
 
 - **Depende de:** dominio (`BuildingStage`, `ReminderTime`, `Habit.goalDays`).
+- **Cambio (2026-12-28, decisión del usuario):** se agrega `viewOnMapLabel` ("Ver en el mapa", texto decidido por el usuario; no está en el `Content System`). `buildingTypeLabel` y `reminderLabel` dejan de usarse en la tarjeta; se dejan (y `HabitDetail` sigue teniendo `purpose` y `reminder`) hasta que el usuario decida si se borran.
 
 ### `habitDrawerProvider` (R1: 1.5; R2: 2.1–2.4)
 
@@ -177,7 +180,9 @@ Decisión del usuario (2026-12-23, `context/decisions.md`): el toque, el arrastr
   - **Plegado = despliegue al revés (2.6, aclarado el 2026-12-28 por el hallazgo del usuario en el A55, T24).** Al plegar, el contenido no se saca en el frame del cambio: el cajón baja con el botón y la tarjeta a la vista y se van tapando desde abajo. `AnimatedSize` solo anima cuando cambia el alto de su hijo, así que no alcanza con dejar el contenido: mientras se pliega, el hijo del `AnimatedSize` informa el alto plegado pero dibuja el cajón entero, con un `Align(alignment: Alignment.topCenter, heightFactor: altoPlegado / altoDesplegado)` (el cajón desborda hacia abajo y el recorte del `AnimatedSize`, `Clip.hardEdge` por defecto, lo tapa). Los dos altos salen del layout real (por ejemplo, el alto del cajón desplegado menos lo que hay entre el borde de abajo de la fila del encabezado, `DsDrawer.headerKey`, y el borde de abajo del contenido), como la banda del título, nunca de un número. Cuando el `AnimatedSize` termina (`onEnd`), `HabitDrawer` saca el contenido y el `Align`: el cajón ya mide el alto plegado y no salta. Si se vuelve a desplegar en medio del plegado, el contenido nunca deja de estar y el cajón crece desde donde estaba. Con "reducir movimiento" no hay `AnimatedSize` ni `onEnd`: plegado no hay contenido, en el mismo frame. Mientras se pliega, el área táctil del cajón ya es la plegada (lo que se ve por debajo no responde); no se agrega nada para cambiarlo.
   - **Resuelto (2026-12-23, aprobado por el usuario):** `DsDuration.d300` (`duration.300` del DS) al desplegar y al plegar; curva `Curves.easeOut` al desplegar y `Curves.easeIn` al plegar (`docs/design/motion.md` del DS, DR4 y DR5). El DS no tiene tokens de curva (`motion.md`, OQ1): si el DS los define, reemplazan a estas curvas de Flutter. `AnimatedSize` tiene una sola curva: `HabitDrawer` le pasa `easeOut` cuando el estado nuevo es desplegado y `easeIn` cuando es plegado. Anotado en `context/design-system.md` y `context/decisions.md`.
 
-### `HabitCard` (R4; R5: 5.1–5.5; R6: 6.2, 6.3) — bloqueado por `ds_ui`
+### `HabitCard` (R4; R5: 5.1–5.5; R6: 6.2, 6.3)
+
+**Cambiado el 2026-12-28 por decisión del usuario:** la tarjeta sigue `sources/screenshots/Home - drawer desplegado@2x.png`, adaptada al MVP. Reemplaza el contenido anterior (encabezado con "Edificio residencial", motivo, chip con ícono como etiqueta de la barra y pie con el día y la campana con la hora; ver T10–T12 y `context/decisions.md`, 2026-12-23 y 2026-12-27).
 
 - **Responsabilidad:** la tarjeta del hábito. No lee providers: recibe el detalle y el callback, así se prueba sola.
 - **Interfaz:**
@@ -191,14 +196,16 @@ class HabitCard extends StatelessWidget {
 }
 ```
 
-- **Contenido, de arriba hacia abajo:**
-  - Encabezado: la casilla grande (tildada si `detail.checked`, con etiqueta "Cumplir «{hábito}» hoy"), el nombre y debajo "Edificio residencial".
-  - El motivo, que no se dibuja si está vacío (4.2, 4.3).
-  - El chip con `stageLabel` y, a la derecha, el porcentaje.
-  - La barra rellena en `detail.progress`.
-  - El pie: `dayProgressLabel` a la izquierda y, a la derecha, la campana con `reminderLabel`.
-  - El borde es `success.default` si `detail.completedToday`; si no, el de la tarjeta del DS (4.7, 4.8).
-- **Depende de:** tarjeta, casilla, chip y barra de `ds_ui` (faltan), íconos Lucide (`bell`, `building`), textos del detalle.
+- **Partes de `DsCard` (`outlined`):**
+  - `leading`: la casilla grande `DsCheckbox` `lg` (tildada si `detail.checked`, con etiqueta "Cumplir «{hábito}» hoy"); sin cambios (T13).
+  - `title`: el nombre del hábito.
+  - `description`: `dayProgressLabel(detail.completedDays, completedToday: detail.completedToday)`, "Día N de 7 · cumplido hoy / pendiente hoy" (`Content System`, líneas 311–312), con el estilo que `DsCard` le da a la descripción (4.1, 4.7, 4.8).
+  - `trailing`: el chip `DsBadge` con `stageLabel(detail.stage)`, **sin ícono** (4.4).
+  - `child`: `DsMeter` **sin etiqueta**, con `showValue` y `valueText: percentLabel(detail.percent)`, y la barra en `detail.progress` (rango de 0 a 1) (4.5, 4.6, 4.11).
+  - `footer`: `DsButton` variante `ghost`, tamaño `sm`, `onPressed: null` (deshabilitado, como "Construir nuevo hábito"), texto `viewOnMapLabel`, sin ícono. El `footer` de `DsCard` lo alinea al final (4.12).
+  - El borde es `success.default` si `detail.completedToday`; si no, el de la tarjeta del DS (tono `success` / `neutral`; 4.7, 4.8). Sin cambios.
+- **Ya no muestra:** "Edificio residencial", el motivo, la campana con la hora y el ícono del chip (4.1, 4.2, 4.3, 4.9). El motivo y la hora se siguen guardando y siguen en `HabitDetail`.
+- **Depende de:** `DsCard`, `DsCheckbox`, `DsBadge`, `DsMeter` y `DsButton` de `ds_ui`, textos del detalle. Ya no usa íconos Lucide.
 
 ### `BottomPanel` (R1: 1.1, 1.3)
 
@@ -218,9 +225,10 @@ class HabitCard extends StatelessWidget {
   - Completado (día 7).
   - Error al guardar: el aviso que ya existe.
   - No hay estado de carga, porque el hábito se carga antes de `runApp`.
-- **Componentes usados:** `Drawer`, `Button`, `Checkbox` y `Meter` del DS, más una tarjeta y un chip que el DS todavía no define. Todos se conectan desde `ds_ui`; `lib/ui/` solo los combina. El toque, el arrastre y la animación del cajón son de la app (ver "Gesto y movimiento del cajón"). Ver `context/design-system.md` (Detalle del hábito, Adopción de ds_ui).
+- **Componentes usados:** `Drawer`, `Button`, `Checkbox`, `Meter`, `Card` y `Badge` del DS (el 2026-12-22 la tarjeta y el chip todavía no estaban definidos; hoy son `DsCard` y `DsBadge`). Desde el 2026-12-28 la tarjeta usa también un `Button` `ghost` `sm` deshabilitado ("Ver en el mapa"). Todos se conectan desde `ds_ui`; `lib/ui/` solo los combina. El toque, el arrastre y la animación del cajón son de la app (ver "Gesto y movimiento del cajón"). Ver `context/design-system.md` (Detalle del hábito, Adopción de ds_ui).
 - **Textos de interfaz:**
-  - De las pantallas y del pedido del usuario: "Ver mis edificios", "1 edificio" / "{n} edificios", "Construir nuevo hábito", "Edificio residencial", "Día {n} de 7 · cumplido hoy / pendiente hoy".
+  - De las pantallas y del pedido del usuario: "Ver mis edificios", "1 edificio" / "{n} edificios", "Construir nuevo hábito", "Día {n} de 7 · cumplido hoy / pendiente hoy". "Edificio residencial" ya no se muestra (2026-12-28).
+  - Decidido por el usuario el 2026-12-28, fuera del `Content System`: "Ver en el mapa" (`context/decisions.md`).
   - Del spec §5.7: los nombres de los estados.
   - Del `Content System` §7.9: el aviso de error.
   - Los textos que no están en el `Content System` se agregan ahí (pregunta abierta de requirements).
@@ -244,7 +252,7 @@ class HabitCard extends StatelessWidget {
 | Casilla grande | `Checkbox` | `DsCheckbox` (`size` `lg`; sin parte de etiqueta: la pone la app) | `HabitCard` |
 | Barra de progreso | `Meter` | falta | `HabitCard` |
 | Tarjeta con borde de estado | no existe | falta | `HabitCard` |
-| Chip de estado con ícono | no existe | falta | `HabitCard` |
+| Chip de estado (sin ícono desde 2026-12-28) | `Badge` | `DsBadge` | `HabitCard` |
 
 Las firmas de esas piezas las define el usuario al construirlas. Las tareas de `HabitDrawer` y `HabitCard` se planifican contra el comportamiento de este documento y se ajustan a la API real cuando las piezas existan, como pasó con `DsToast` (T13 de habit-checkbox).
 
@@ -265,10 +273,10 @@ No hay persistencia nueva. `HabitDetail` se calcula; el hábito guardado no camb
 1. Con el cajón desplegado, se toca la casilla de la tarjeta, que llama a `toggleTodayOrToast(ref)`.
 2. `HabitStore.toggleToday()` publica el hábito con hoy cumplido y guarda.
 3. `habitDetailProvider` se recalcula: `completedToday` pasa a verdadero, sube `completedDays` y cambian `stage` y `percent`.
-4. La tarjeta (casilla, chip, porcentaje, barra, pie y borde) y el badge se redibujan con el mismo detalle. La escena arranca la secuencia de obra como siempre.
+4. La tarjeta (casilla, texto del día, chip, porcentaje, barra y borde) y el badge se redibujan con el mismo detalle. La escena arranca la secuencia de obra como siempre.
 5. `habitDrawerProvider` no cambia: el cajón sigue desplegado.
 
-**Medianoche (4.10):** `todayProvider` publica el día nuevo, `habitDetailProvider` se recalcula con `completedToday` en falso y el pie y el borde cambian sin tocar nada.
+**Medianoche (4.10):** `todayProvider` publica el día nuevo, `habitDetailProvider` se recalcula con `completedToday` en falso y el texto del día y el borde cambian sin tocar nada.
 
 ## Manejo de errores
 
@@ -277,7 +285,8 @@ No hay persistencia nueva. `HabitDetail` se calcula; el hábito guardado no camb
 | Falla el guardado al tildar desde la tarjeta | `toggleToday` vuelve atrás; `toggleTodayOrToast` muestra el aviso de §7.9 | 5.6 |
 | Toque en la casilla de un hábito completado otro día | La casilla está deshabilitada (`onToggle: null`) y no hace nada | 5.5 |
 | Toque que cruza la medianoche en un hábito completado | `HabitAlreadyCompletedException`, ignorada como hoy | 5.5 |
-| Motivo vacío | No se dibuja la línea | 4.3 |
+| Motivo vacío o no | La tarjeta no muestra el motivo (desde 2026-12-28): mide lo mismo | 4.3 |
+| Toque en "Ver en el mapa" | `DsButton` con `onPressed: null`; no hace nada | 4.12 |
 | Toque en el botón deshabilitado | `DsButton` con `onPressed: null`; no hace nada | 3.2 |
 
 ## Estrategia de testing
@@ -290,7 +299,7 @@ No hay persistencia nueva. `HabitDetail` se calcula; el hábito guardado no camb
   - `habitDrawerProvider`: arranca plegado; `expand`, `collapse` y `toggle`.
   - `toggleTodayOrToast`: aviso con guardado fallido, nada con `HabitAlreadyCompletedException`. Los tests de `BuildingBadgeLayer` siguen pasando.
 - **Widgets (con las piezas de `ds_ui`):**
-  - `HabitCard`: cada dato, borde, motivo vacío, deshabilitada, semántica y zona táctil.
+  - `HabitCard`: cada parte de `DsCard`, borde, que no se vean motivo, hora ni "Edificio residencial", "Ver en el mapa" deshabilitado, casilla deshabilitada, semántica y zona táctil.
   - `HabitDrawer`: plegado y desplegado, toque de la banda del título, arrastre, animación y reducir movimiento, botón deshabilitado y semántica.
   - `BottomPanel`: sin hábito, después de crearlo y con hábito.
   - Mapa tocable fuera del cajón.
