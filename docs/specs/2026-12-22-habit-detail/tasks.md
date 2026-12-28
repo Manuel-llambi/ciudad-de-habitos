@@ -894,7 +894,13 @@ Test: en `test/ui/city_app_test.dart`, grupo `habit drawer` de T22, con su `pump
 
 **Decision log:**
 
+- 2026-12-28 — Test: subgrupo `5.4 badge and card agree` dentro del grupo `habit drawer` de `test/ui/city_app_test.dart`, con 6 casos: la precondición, badge → tarjeta, tarjeta → badge, los dos destildados cruzados y el guardado que falla. Reutiliza `pumpWith` (con `done: {2020-12-13, 2020-12-14}` y `purpose: ''`), `expandDrawer`, `badgePill` y `liftBadgeAboveDrawer` de T22 sin cambiar sus chequeos. Helpers nuevos del subgrupo: `pumpExpanded`, `tapBadge` (siempre `liftBadgeAboveDrawer` antes del toque), `tapCard` y `expectTwoDayState` / `expectThreeDayState`, que comparten un `expectState` con lo que define la tarea: `BuildingBadge.checked` y `DsCheckbox.value` de la tarjeta, el texto del `DsBadge` dentro de `HabitCard`, el porcentaje, `DsMeter.value` en `closeTo(N / 7)` (y su `valueText`), el pie (y el otro pie con `findsNothing`), `DsCard.tone` (`neutral` o `success`, como T19) y `HabitCard.detail` `same` a `habitDetailProvider`. La casilla de la tarjeta se busca como en T20: `DsCheckbox` dentro de `HabitCard` y se toca su `DsCheckbox.boxKey`. Sin `pumpAndSettle`; cada toque va seguido de `pump()`.
+- 2026-12-28 — Rojo no esperado y no hubo: los 6 casos pasan al primer intento. No se tocó código de producción; `habit_drawer.dart` y `building_badge_layer.dart` observan `habitDetailProvider` con `ref.watch` y ninguno copia el estado de la otra casilla (lectura del código).
+- 2026-12-28 — Prueba del test (mutación, revertida y `git diff lib/` vacío): `HabitDrawer` leyendo `habitDetailProvider` con `ref.read` en vez de `ref.watch` → falla "badge → tarjeta" (la casilla de la tarjeta sigue sin tildar) y también "tarjeta → badge", los dos destildados cruzados y el guardado que falla (`HabitCard.detail` deja de ser el mismo `HabitDetail` del provider); la precondición pasa, como corresponde.
+
 **Outcome:**
+
+Hecho. Un toque en la casilla del badge o en la de la tarjeta deja las dos casillas, el chip, el porcentaje, la barra, el pie y el borde de la tarjeta en el mismo estado, en los dos sentidos y al destildar; un guardado que falla deja todo como estaba, muestra el aviso y el siguiente toque del badge tilda. Sin código de producción nuevo. 6 tests nuevos en `test/ui/city_app_test.dart`. `flutter analyze` sin issues; 896 tests pasan.
 
 ## T24 — Verificación en el A55
 
