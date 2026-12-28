@@ -30,7 +30,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T9 | `DevToolsButton`: cada opción llama a su acción | 2.1 (soporte), 2.8 (soporte), 2.9 (soporte), 3.1 (soporte), 3.6 (soporte) | [x] Hecho |
 | T10 | `AppRoot`: reiniciar con un hábito rearma la app como en la primera apertura | 3.1, 3.2, 3.7 | [x] Hecho |
 | T10b | `AppRoot`: reiniciar desde parcela o formulario, sin hábito, volver a crear y borrado fallido | 3.3, 3.4, 3.5, 3.6 | [x] Hecho |
-| T11 | `main()` monta `AppRoot`: lo avanzado y lo reiniciado sobreviven a reabrir | 2.7, 3.2 | [ ] Pendiente |
+| T11 | `main()` monta `AppRoot`: lo avanzado y lo reiniciado sobreviven a reabrir | 2.7, 3.2 | [x] Hecho |
 | T12 | `CityApp`: avanzar el día libera las casillas sin animación, y de 0 a 7 | 2.1, 2.2, 2.6, 2.10 | [ ] Pendiente |
 | T13 | `CityApp`: el botón no se superpone con la tarjeta, el formulario ni el cajón | 1.4 | [ ] Pendiente |
 | T14 | Verificación en el A55 y cierre de la feature | 1.1, 1.3, 1.4, 2.7, 2.10, 3.1, 3.2, 3.3 (manual) | [ ] Pendiente |
@@ -585,9 +585,24 @@ Rojo: con el `main()` actual (`ProviderScope` sin `appRestartProvider`), elegir 
 - 3.2 — con un hábito guardado, elegir "Reiniciar" deja las preferencias sin la clave `habit` (`containsKey(SharedPrefsHabitRepository.key)` falso) y se ve "Elegí una parcela para construir tu hábito"; después de desmontar y volver a correr `pumpMain` con esa copia (vacía), se ve la bienvenida, `habitStoreProvider` es null y `_decorOf(game)` tiene 45 árboles; `tester.takeException()` es null.
 - Diseño — `main()` monta `AppRoot` sin pasar `showDevTools` y sin `ProviderScope` propio (lectura del código); los tres tests actuales de `main_test.dart` pasan sin cambios con `main()` montando `AppRoot` (ya pasaban con el botón desde T7; acá cambia la raíz); `flutter analyze` sin issues; los tests previos pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- Rojo visto: el test de 3.2 falló con `UnimplementedError: overridden in AppRoot`, lanzado por `resetOrToast` al leer `appRestartProvider` (el `ProviderScope` del `main()` viejo no lo sobrescribe). El de 2.7 quedó en verde de entrada, como se esperaba.
+- Helpers locales del grupo `dev tools`: `chooseFromMenu(tester, label)` y `reopen(tester)` (copia la clave `habit` de las preferencias si está, desmonta con `pumpWidget(const SizedBox.shrink())` y llama a `pumpMain` con la copia). El hábito guardado se arma una vez en el grupo con `Habit.restore` (13 y 14 de diciembre de 2026) y `HabitJsonCodec.encode`. Sin `pumpAndSettle`.
+- Desvío de la Descripción en `chooseFromMenu`: con solo `pump(500 ms)` después de cada toque, el toque sobre la opción no llegaba (la ruta del menú todavía ignoraba los toques en ese cuadro). Se usa `pump()` + `pump(500 ms)`, como `restartFromMenu` de T10.
+- En 3.2, después de "Reiniciar" se espera el `loaded` del juego nuevo (con `runAsync` y dos `pump`, como `restartFromMenu`) antes de desmontar: si se desmonta mientras carga, su `RiverpodAwareGameWidget` llama a `setState` después de `dispose` y `takeException` no da null. Es del test (en el teléfono, cerrar la app termina el proceso); no se tocó `lib/`.
+- La copia usa el elemento de mapa null-aware (`key: ?stored`): `flutter analyze` marca `use_null_aware_elements` con un `if`.
+- Mutaciones (todas revertidas, con el editor):
+  - `advanceDay()` sin `save` (pedida por la tarea): falla 2.7 en lo guardado (`completedDates` 13 y 14 en lugar de 12 y 13).
+  - `resetOrToast` sin `clear()` (extra): falla 3.2 en `containsKey(SharedPrefsHabitRepository.key)` (sigue la clave).
+
 **Outcome:**
+
+- `lib/main.dart`: monta `AppRoot(repository: repo, initialHabit: repo.load())` sin `showDevTools` ni `ProviderScope` propio; se sacaron los imports de `flutter_riverpod`, `habit_providers.dart` y `city_app.dart`. El comentario de `main()` no cambió.
+- `test/main_test.dart`: grupo `dev tools` con 2 tests (2.7 y 3.2) y sus helpers; los tres tests previos sin cambios.
+- `flutter analyze`: No issues found. `flutter test`: 958 tests, todos pasan.
 
 ## T12 — `CityApp`: avanzar el día libera las casillas sin animación, y de 0 a 7
 

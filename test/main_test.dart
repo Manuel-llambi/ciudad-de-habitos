@@ -1,4 +1,5 @@
 import 'package:ciudad_de_habitos/data/habit_json_codec.dart';
+import 'package:ciudad_de_habitos/domain/calendar_date.dart';
 import 'package:ciudad_de_habitos/data/shared_prefs_habit_repository.dart';
 import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
@@ -14,6 +15,7 @@ import 'package:flame_riverpod/flame_riverpod.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'game/city_game_harness.dart';
@@ -118,5 +120,101 @@ void main() {
     expect(game.camera.viewfinder.position, isVectorCloseTo(0, 256));
     expect(containerOf(tester).read(habitStoreProvider), isNull);
     expect(tester.takeException(), isNull);
+  });
+
+  group('dev tools', () {
+    final saved = HabitJsonCodec.encode(
+      Habit.restore(
+        name: 'Leer',
+        purpose: '',
+        reminder: ReminderTime(21, 0),
+        plot: _plot,
+        seed: 1,
+        completedDates: {CalendarDate(2026, 12, 13), CalendarDate(2026, 12, 14)},
+      ),
+    );
+
+    /// Opens the dev tools menu and taps the option labelled [label].
+    Future<void> chooseFromMenu(WidgetTester tester, String label) async {
+      // A first pump() starts the menu route; without it the second tap
+      // lands while the route still ignores pointers.
+      await tester.tap(find.byIcon(LucideIcons.wrench));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text(label));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    /// Copies what is in the device storage now, unmounts the app and runs
+    /// [app.main] again on that copy, as when the app is closed and reopened.
+    Future<CityGame> reopen(WidgetTester tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getString(SharedPrefsHabitRepository.key);
+      final copy = <String, Object>{
+        SharedPrefsHabitRepository.key: ?stored,
+      };
+      await tester.pumpWidget(const SizedBox.shrink());
+      return pumpMain(tester, copy);
+    }
+
+    testWidgets('2.7: an advanced day survives reopening the app', (
+      tester,
+    ) async {
+      final old = await pumpMain(tester, {
+        SharedPrefsHabitRepository.key: saved,
+      });
+
+      await chooseFromMenu(tester, 'Avanzar un día');
+
+      final prefs = await SharedPreferences.getInstance();
+      final stored = HabitJsonCodec.decode(
+        prefs.getString(SharedPrefsHabitRepository.key)!,
+      );
+      expect(stored!.completedDates, {
+        CalendarDate(2026, 12, 12),
+        CalendarDate(2026, 12, 13),
+      });
+
+      final game = await reopen(tester);
+
+      expect(game, isNot(same(old)));
+      final habit = containerOf(tester).read(habitStoreProvider);
+      expect(habit, isNotNull);
+      expect(habit!.name, 'Leer');
+      expect(habit.plot, _plot);
+      expect(habit.completedDates, {
+        CalendarDate(2026, 12, 12),
+        CalendarDate(2026, 12, 13),
+      });
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('3.2: a restart survives reopening the app', (tester) async {
+      await pumpMain(tester, {SharedPrefsHabitRepository.key: saved});
+
+      await chooseFromMenu(tester, 'Reiniciar');
+      // The restart builds a new game; let it load before unmounting, or
+      // its widget calls setState after dispose.
+      final restarted = tester
+          .widget<RiverpodAwareGameWidget<CityGame>>(
+            find.byType(RiverpodAwareGameWidget<CityGame>),
+          )
+          .game!;
+      await tester.runAsync(() => restarted.loaded);
+      await tester.pump();
+      await tester.pump();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey(SharedPrefsHabitRepository.key), isFalse);
+      expect(find.text(_welcome), findsOneWidget);
+
+      final game = await reopen(tester);
+
+      expect(find.text(_welcome), findsOneWidget);
+      expect(containerOf(tester).read(habitStoreProvider), isNull);
+      expect(_decorOf(game), hasLength(45));
+      expect(tester.takeException(), isNull);
+    });
   });
 }
