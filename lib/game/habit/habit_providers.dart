@@ -68,6 +68,24 @@ class HabitStore extends Notifier<Habit?> {
       rethrow;
     }
   }
+
+  /// Moves every completed date one day back (dev tools), so today is free
+  /// again. Publishes the new habit at once, then saves. Does nothing without
+  /// a habit. On [HabitStorageException] restores the previous habit, unless
+  /// a newer change already replaced it, and rethrows.
+  Future<void> advanceDay() async {
+    final before = state;
+    if (before == null) return;
+    final after = before.shiftedBackOneDay();
+    state = after;
+    try {
+      await ref.read(habitRepositoryProvider).save(after);
+    } on HabitStorageException {
+      // A newer change may have replaced the state; only undo our own change.
+      if (identical(state, after)) state = before;
+      rethrow;
+    }
+  }
 }
 
 final habitStoreProvider = NotifierProvider<HabitStore, Habit?>(HabitStore.new);

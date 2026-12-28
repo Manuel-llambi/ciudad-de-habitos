@@ -21,7 +21,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 |----|-------|------------|--------|
 | T1 | `Habit.shiftedBackOneDay()`: corre las fechas un día atrás | 2.1 (soporte), 2.2 (soporte), 2.3, 2.4, 2.5, 2.6 (soporte) | [x] Hecho |
 | T2 | `HabitRepository.clear()`: `SharedPrefsHabitRepository` y `FakeHabitRepository` | 3.2, 3.5, 3.6 (soporte) | [x] Hecho |
-| T3 | `HabitStore.advanceDay()`: publica, guarda y deshace si falla | 2.1, 2.2, 2.6, 2.7 (soporte), 2.8 (vuelta atrás), 2.9 (store) | [ ] Pendiente |
+| T3 | `HabitStore.advanceDay()`: publica, guarda y deshace si falla | 2.1, 2.2, 2.6, 2.7 (soporte), 2.8 (vuelta atrás), 2.9 (store) | [x] Hecho |
 | T4 | `saveErrorToast` compartido y `advanceDayOrToast` | 2.8 | [ ] Pendiente |
 | T5 | `appRestartProvider` y `resetOrToast` | 3.1 (soporte), 3.5 (soporte), 3.6 | [ ] Pendiente |
 | T6 | `DevToolsButton`: llave inglesa arriba a la derecha, zona táctil y etiqueta | 1.1, 1.3, 1.5 | [ ] Pendiente |
@@ -174,9 +174,28 @@ Tests nuevos en `test/game/habit/habit_providers_test.dart`, grupo `advanceDay`,
 - 2.9 — sin hábito, `advanceDay()` termina sin lanzar, el estado sigue null y `saveCount` es 0.
 - Diseño — `advanceDay()` con el comentario de design.md y sin leer `todayProvider` (lectura del código); `flutter analyze` sin issues; los tests previos (incluidos los de `toggleToday`) pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- Helpers locales del grupo `advanceDay`: `habitWith` (misma forma que el de `toggleToday`), `containerWith` (con `clockProvider` fijo en `DateTime(2026, 12, 14, 10)`) y `advance`; constantes `today` (14), `dec12` y `dec13` de diciembre de 2026.
+- 2.1, publicar antes de guardar, 2.7 (soporte) y 2.2 van en tests separados, todos sobre el hábito con 13 y 14 cumplidos. El de publicar antes de guardar compara `fake.saved` con `same` contra el estado al completar `pending`.
+- 2.6 arma los 7 días seguidos terminando hoy (8 a 14 de diciembre).
+- 2.8 (cambio más nuevo) copia la forma del test `4.4` de `toggleToday`: `advanceDay()` queda esperando `first`, `toggleToday()` queda esperando `second` y vuelve a cumplir hoy sobre 12 y 13; la falla tardía de `first` no deshace ese estado.
+- `habitDetailProvider` se lee del mismo contenedor (import de `habit_detail.dart` en el test).
+- Rojo visto: el archivo de tests no compilaba (`The method 'advanceDay' isn't defined for the type 'HabitStore'`).
+- Mutaciones en `HabitStore.advanceDay()` (todas revertidas, con el editor):
+  - No deshacer al fallar (`if (identical(state, after) && false)`): falla 2.8 "a failed save rethrows and restores the state" (1 test).
+  - Deshacer siempre (`state = before` sin `identical`): falla 2.8 "a late failure does not undo a newer change" (1 test).
+  - No relanzar (sin `rethrow`): fallan los dos de 2.8 (2 tests).
+  - Guardar antes de publicar (`state = after` después del `save`): fallan "publishes before the save" y 2.8 "a late failure..." (2 tests).
+  - No guardar: fallan "publishes before the save", 2.7 (soporte) y los dos de 2.8 (4 tests).
+
 **Outcome:**
+
+- `HabitStore.advanceDay()` agregado en `lib/game/habit/habit_providers.dart`, después de `toggleToday()`, con el comentario de design.md y el mismo patrón (publica, guarda, deshace solo si `identical(state, after)` y relanza); no lee `todayProvider`. `toggleToday()` y `FakeHabitRepository` sin cambios.
+- 8 tests nuevos en `test/game/habit/habit_providers_test.dart`, grupo `advanceDay` (el archivo pasa de 16 a 24 tests).
+- `flutter analyze`: No issues found. `flutter test`: 923 tests, todos pasan.
 
 ## T4 — `saveErrorToast` compartido y `advanceDayOrToast`
 
