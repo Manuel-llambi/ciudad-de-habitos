@@ -47,6 +47,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-28: habit-detail T27 hecha por TDD: la tarjeta pone el día ("Día N de 7 · …") como descripción de `DsCard`, el chip `DsBadge` sin ícono en `trailing` y el `DsMeter` sin etiqueta; ya no muestra "Edificio residencial", el motivo, la campana ni la hora. 6 tests borrados (con motivo en el Decision log), 3 nuevos. `buildingTypeLabel` y `reminderLabel` quedan sin uso (decide el usuario). 898 tests, `flutter analyze` sin problemas. Aclaración: `ds_ui` y `ds_tokens` ya se consumen por git con `ref` `8feee55` (no por ruta); la copia local del DS en `fcfd9d7` no cambia `packages/ui_dart` respecto del pin.
 - 2026-12-28: habit-detail T28 hecha por TDD: la tarjeta lleva en el `footer` de `DsCard` el `DsButton` `ghost` `sm` "Ver en el mapa" deshabilitado (`viewOnMapLabel`), abajo a la derecha. Las pruebas del cajón buscan "Construir nuevo hábito" con `buildNewHabitButton()`. 904 tests, `flutter analyze` sin problemas.
 - 2026-12-28: feature "Detalle del hábito" completa (T1–T28, `docs/specs/2026-12-22-habit-detail/`). T24 verificada en el A55: cajón que despliega y pliega deslizándose, casilla de la tarjeta que cumple sin plegar, mapa en la etapa nueva y tarjeta igual a la pantalla del diseño; la animación de obra no queda tapada. Hábito real intacto. 904 tests, `flutter analyze` sin problemas.
+- 2026-12-28: se borran `buildingTypeLabel` y `reminderLabel` (sin uso desde T27; decisión del usuario). 903 tests, `flutter analyze` sin problemas. PR de habit-detail abierto a `main`.
 
 ## Decisiones tácticas
 
@@ -79,7 +80,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-habit-detail completa en la rama `feat/habit-card-footer-drawer`: abrir el PR a `main`. Decidir con el usuario si se borran `buildingTypeLabel` y `reminderLabel` (`lib/ui/habit_detail_texts.dart`), que quedaron sin uso desde T27. Después, elegir la próxima feature de "Pendientes". Seguir explicando cada test en lenguaje simple.
+habit-detail completa en la rama `feat/habit-card-footer-drawer`: PR abierto a `main` (falta mergearlo). Después, elegir la próxima feature de "Pendientes". Seguir explicando cada test en lenguaje simple.
 
 ## Bloqueos
 
