@@ -43,7 +43,7 @@ Una vez creado el hábito, abajo de la pantalla aparece un cajón "Ver mis edifi
 - 2.3 **Dado** el cajón desplegado, **cuando** se toca la fila del título, **entonces** el cajón se pliega.
 - 2.4 **Dado** el cajón desplegado, **cuando** se arrastra hacia abajo, **entonces** el cajón se pliega.
 - 2.5 **Dado** el cajón desplegado, **cuando** se mide su alto, **entonces** mide lo que ocupa su contenido (título, botón y tarjeta) y el resto de la pantalla sigue mostrando el mapa.
-- 2.6 **Dado** "reducir movimiento" apagado, **cuando** el cajón se despliega o se pliega, **entonces** se desliza, con una duración de la escala de tokens del DS (la animación es de la app; ver design.md, "Gesto y movimiento del cajón").
+- 2.6 **Dado** "reducir movimiento" apagado, **cuando** el cajón se despliega o se pliega, **entonces** se desliza, con una duración de la escala de tokens del DS (la animación es de la app; ver design.md, "Gesto y movimiento del cajón"). El plegado es el despliegue al revés: el contenido sigue a la vista mientras el cajón baja y se va tapando desde abajo; no desaparece antes de que el cajón empiece a bajar (cambio pedido por el usuario en el A55, 2026-12-28).
 - 2.7 **Dado** "reducir movimiento" encendido, **cuando** el cajón se despliega o se pliega, **entonces** cambia en el mismo frame, sin deslizarse.
 - 2.8 **Dado** el cajón plegado o desplegado, **cuando** se arrastra o se toca el mapa por encima del cajón, **entonces** el mapa responde como siempre (arrastre, zoom y casilla del badge).
 

@@ -52,6 +52,7 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | T21 | `HabitDrawer`: animación y "reducir movimiento" | 2.6, 2.7 | [x] Hecho |
 | T22 | `CityApp`: el mapa responde por encima del cajón, plegado y desplegado | 2.8 | [ ] Pendiente |
 | T23 | `CityApp`: badge y tarjeta muestran el mismo estado | 5.4 | [ ] Pendiente |
+| T26 | `HabitDrawer`: el plegado es el despliegue al revés | 2.6, 2.7 | [ ] Pendiente |
 | T24 | Verificación en el A55 | 7.1, 7.2 | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -68,8 +69,8 @@ La feature está partida (design.md, Resumen): **T1–T9 y T25 son lógica y tex
 | 2.3 | T7, T16 |
 | 2.4 | T7, T17 |
 | 2.5 | T19 |
-| 2.6 | T21 |
-| 2.7 | T21 |
+| 2.6 | T21, T26 |
+| 2.7 | T21, T26 |
 | 2.8 | T22 |
 | 3.1 | T18, T19 |
 | 3.2 | T18 |
@@ -902,6 +903,37 @@ Test: en `test/ui/city_app_test.dart`, grupo `habit drawer` de T22, con su `pump
 
 Hecho. Un toque en la casilla del badge o en la de la tarjeta deja las dos casillas, el chip, el porcentaje, la barra, el pie y el borde de la tarjeta en el mismo estado, en los dos sentidos y al destildar; un guardado que falla deja todo como estaba, muestra el aviso y el siguiente toque del badge tilda. Sin código de producción nuevo. 6 tests nuevos en `test/ui/city_app_test.dart`. `flutter analyze` sin issues; 896 tests pasan.
 
+## T26 — `HabitDrawer`: el plegado es el despliegue al revés
+
+**Requisitos:** 2.6 (aclarado el 2026-12-28), 2.7 (que "reducir movimiento" siga en un frame)
+**Depende de:** T17 (arrastre, para el caso de arrastre), T19 (contenido desplegado con botón y tarjeta, y con ella T18), T21 (`AnimatedSize`, `motionDuration`, curvas y el camino sin `AnimatedSize` de "reducir movimiento")
+
+**Descripción:**
+
+Hallazgo del usuario en el A55 (T24, paso 2): al plegar, el botón y la tarjeta desaparecen de golpe y después baja la cabeza del cajón. Hoy `HabitDrawer` le pasa el contenido a `DsDrawer` solo con `habitDrawerProvider` en `true`: al plegar lo saca en el mismo frame, el `DsDrawer` se achica de golpe a la fila del título y el `AnimatedSize` (con `alignment: Alignment.topCenter`) baja esa superficie chica dentro de un recuadro que todavía mide el alto desplegado. Al desplegar el contenido está desde el primer frame y el `AnimatedSize` lo va mostrando a medida que crece; el plegado tiene que ser eso mismo, al revés (requirements.md 2.6; design.md, "Gesto y movimiento del cajón", Animación, "Plegado = despliegue al revés").
+
+No alcanza con dejar el contenido hasta el final: `AnimatedSize` solo anima cuando cambia el alto de su hijo, y si el contenido sigue el alto no cambia, no hay animación y `onEnd` nunca llega. Cambio (design.md): mientras se pliega, `HabitDrawer` le sigue pasando el contenido a `DsDrawer` y envuelve el cajón, dentro del `AnimatedSize`, en un `Align(alignment: Alignment.topCenter, heightFactor: altoPlegado / altoDesplegado)`: el hijo informa el alto plegado (el `AnimatedSize` anima hacia él) pero dibuja el cajón entero, que desborda hacia abajo y queda tapado por el recorte del `AnimatedSize`. Los dos altos salen del layout real, como la banda de T16 (por ejemplo, el alto desplegado del `DsDrawer` menos la distancia entre el borde de abajo de `DsDrawer.headerKey` y el borde de abajo del contenido), nunca de un número. En el `onEnd` del `AnimatedSize` saca el contenido y el `Align`; el cajón ya mide el alto plegado y no salta. Sin `AnimationController` propio. Si en medio del plegado se vuelve a desplegar (toque, arrastre o `expand()`), el contenido nunca deja de estar y el cajón crece desde donde estaba. Con "reducir movimiento" no hay `AnimatedSize` ni `onEnd` (T21): plegado no hay contenido, en el mismo frame, también si se enciende en medio de un plegado. Mientras se pliega, el área táctil del cajón ya es la plegada; tocar lo que todavía se ve del contenido no está en el spec y no se agrega nada para bloquearlo ni para habilitarlo.
+
+Las guardas de plegado de T14–T21 leen "sin botón ni tarjeta" después de `pumpAndSettle()` (revisado el 2026-12-28 en `test/ui/habit_drawer_test.dart`), que es después del `onEnd`: no se espera cambiarlas. Si alguna lee la ausencia antes de que termine el plegado, se ajusta solo ese chequeo para leerla al terminar y se anota en el Decision log. Los casos de T21 que leen el `AnimatedSize` (duración, alineación, curvas) y que no hay `AnimatedSize` con "reducir movimiento" siguen igual.
+
+Test: en `test/ui/habit_drawer_test.dart`, grupo `motion` de T21, con sus helpers (`pumpWithHabit`, `titleTop`, `expandedTop`, `animatedSize`, `d`). `topPlegado` y `topDesplegado` se miden como en T21. "Mitad del plegado" es: cajón desplegado y quieto (`expand()` y `pumpAndSettle()`), el cambio a plegado, `await tester.pump()` y `await tester.pump(d ~/ 2)`. El alto desplegado del `DsDrawer` (`tester.getRect(find.byType(DsDrawer)).height`) se mide quieto antes de plegar. Rojo: falla el caso de mitad del plegado porque la `HabitCard` y el `DsButton` ya no están en el árbol (y el `DsDrawer` mide el alto plegado).
+
+**Criterios de aceptación (trazados desde requirements.md):**
+
+- 2.6 (plegar con el toque) — "reducir movimiento" apagado, a mitad del plegado por un toque de la fila: `habitDrawerProvider` ya es `false`, `tester.hasRunningAnimations` es `true`, se ven una vez la `HabitCard` y el `DsButton`, el `DsDrawer` mide su alto desplegado (la superficie no se achicó) y el `top` del título está estrictamente entre `topDesplegado` y `topPlegado`. Al terminar (`await tester.pump(d ~/ 2)` y `pumpAndSettle()`): el `top` es `topPlegado`, la `HabitCard` y el `DsButton` ya no están (`findsNothing`) y el `DsDrawer` mide su alto plegado (el que tenía al montar).
+- 2.6 (se tapa desde abajo, como al desplegar) — a mitad del plegado: el borde de arriba del `DsDrawer` coincide con el del `AnimatedSize` de `HabitDrawer` y el `DsDrawer` es al menos tan alto como el `AnimatedSize` (la superficie llena todo lo que se ve: no queda un hueco transparente debajo de la cabeza, que es lo que pasa hoy); el borde de abajo del `AnimatedSize` es el de la pantalla y su alto está estrictamente entre el alto plegado y el desplegado del `DsDrawer`; el `AnimatedSize` recorta (`clipBehavior` distinto de `Clip.none`).
+- 2.6 (sin salto al final) — el `top` del título en el último frame del plegado (`await tester.pump(d ~/ 2)` y `await tester.pump()`) es igual al que deja el `pumpAndSettle()` posterior, que ya no tiene contenido: sacar el contenido en el `onEnd` no mueve el cajón.
+- 2.6 (vuelta atrás) — a mitad del plegado, `expand()`, `await tester.pump()`: la `HabitCard` y el `DsButton` siguen a la vista (una vez cada uno) y, con `pumpAndSettle()`, el `top` del título es `topDesplegado`, `habitDrawerProvider` es `true` y el `DsDrawer` mide su alto desplegado. Un `collapse()` después de eso pliega con el primer criterio.
+- 2.6 (arrastre y provider) — lo mismo que el primer criterio plegando con un arrastre hacia abajo desde el grab handle (como T17, `tester.dragFrom(tester.getCenter(grabber), Offset(0, 200))`) y con `collapse()` desde el provider.
+- 2.7 — "reducir movimiento" encendido desde antes de montar, desplegado: tocar la fila y un solo `await tester.pump()` deja `hasRunningAnimations` en `false`, el `top` en `topPlegado` y ni `HabitCard` ni `DsButton` (`findsNothing`). Y encendido en caliente a mitad de un plegado (`set(true)` y `await tester.pump()`): ya no están la `HabitCard` ni el `DsButton` y el `top` es `topPlegado`.
+- Diseño — `habit_drawer.dart` no usa `AnimationController`, `SlideTransition`, `SizeTransition`, `DraggableScrollableSheet`, `ClipRect`, `IgnorePointer` ni `AbsorbPointer`, ni altos literales (`SizedBox`/`ConstrainedBox` con alto); el `heightFactor` sale de altos medidos del layout (lectura del código y búsqueda, sin test); los tests de T14–T21 siguen pasando sin cambios en sus chequeos (salvo lo que prevé la Descripción, anotado en el Decision log); los de `bottom_panel_test.dart` y `city_app_test.dart` (T22, T23) pasan; `tester.takeException()` es `null`; `flutter analyze` sin issues.
+
+**Decision log:**
+
+- 2026-12-28 — Tarea nueva por el hallazgo del usuario en T24 (paso 2). Se aclaró 2.6 en requirements.md.
+
+**Outcome:**
+
 ## T24 — Verificación en el A55
 
 **Requisitos:** 7.1, 7.2 (y el hallazgo a revisar de `context/decisions.md`, 2026-12-22: "la animación de obra puede quedar en parte detrás del cajón (se revisa en el A55)")
@@ -944,5 +976,10 @@ Al cerrar la tarea, si todo lo de arriba pasó, se actualiza `context/` (commits
 - Cierre — el hábito real queda como estaba (o como el usuario eligió en el paso 6), sin datos borrados; `git status` sin cambios en `lib/`, `test/` ni `android/`; `flutter analyze && flutter test` sin issues ni fallas; `context/design-system.md` (seis filas y, si hacía falta, el inventario), `context/decisions.md`, `context/spec.md` y `context/progress.md` actualizados como dice la Descripción, en commits `docs(context): ...`.
 
 **Decision log:**
+
+- 2026-12-28 — Antes de empezar: copia del archivo guardado en el scratchpad (hábito real "leer", 1 día, hoy cumplido). `flutter run` en debug en el A55; app instalada a las 11:07.
+- 2026-12-28 — Paso 1: el cajón plegado se ve como se espera (rayita, "Ver mis edificios", "1 edificio").
+- 2026-12-28 — Paso 2: el despliegue se desliza bien. **Hallazgo del usuario:** al plegar, el contenido desaparece de golpe y después baja la cabeza del cajón; pide que el plegado sea el mismo movimiento que el despliegue, al revés. Causa: `HabitDrawer` le saca el contenido a `DsDrawer` en el mismo frame en que pasa a plegado, y el `AnimatedSize` achica un cajón ya vacío. Se abre T26 y se aclara 2.6 en requirements.md.
+- 2026-12-28 — Paso 2: **Hallazgo del usuario:** la tarjeta tiene que quedar como la pantalla del diseño (`sources/screenshots/Home - drawer desplegado@2x.png`), no como la armó el spec. Cambio de spec en curso (brainstorming). T24 se frena hasta tener T26 y el cambio de la tarjeta; se retoma desde el paso 1.
 
 **Outcome:**
