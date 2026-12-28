@@ -1,6 +1,6 @@
 # Progreso
 
-**Última actualización:** 2026-12-27
+**Última actualización:** 2026-12-28
 
 ## Estado actual
 
@@ -40,6 +40,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 - 2026-12-23: la casilla grande de la tarjeta del hábito es `DsCheckbox` `lg` de `ds_ui` (rama `feat/ds-checkbox-habit-card`; P3 resuelto). habit-detail T13 hecha por TDD. La caja de 44×44 no pasa la guía de Android de 48×48; el usuario decidió quedarse con 44×44 y quitar esa guía del criterio. El pin del DS pasa de `a714dc6` a `2f7e1b0` (`main` del DS, con `DsCheckbox`) (`decisions.md`, 2026-12-23).
 - 2026-12-27: la barra de progreso de la tarjeta del hábito es `DsMeter` de `ds_ui` (rama `feat/ds-meter-habit-card`; P4 resuelto). habit-detail T11 hecha por TDD: un solo `DsMeter` con el chip `DsBadge` (ícono `building`, `stageLabel`) como etiqueta, el porcentaje (`percentLabel`) como valor y la barra llena en `N / 7`. El relleno es siempre `brand.default` (el usuario sacó `level` del `Meter` del DS). El pin del DS pasa de `2f7e1b0` a `8feee55` (`main` del DS, con `DsMeter`) (`decisions.md`, 2026-12-27). 863 tests, `flutter analyze` sin problemas.
 - 2026-12-27: habit-detail T12 y T19 hechas por TDD (rama `feat/habit-card-footer-drawer`). T12: pie de la tarjeta en el `footer` de `DsCard` (día a la izquierda; campana `size.16` `text.subtle` y hora a la derecha, texto 14/20/400 `text.muted`, estilo decidido por el usuario porque el DS no se lo da; `decisions.md` 2026-12-27). El texto del día puede pasar a dos renglones con letra grande y deja al menos `spacing.8` antes de la campana. T19: el cajón desplegado muestra la `HabitCard` debajo del botón, separados `DsSpacing.s16` (el espacio del `DsDrawer` abajo), con el `detail` de `habitDetailProvider` y `onToggle: null`; el cajón mide su contenido. 874 tests, `flutter analyze` sin problemas.
+- 2026-12-28: habit-detail T20 hecha por TDD (rama `feat/habit-card-footer-drawer`): la casilla de la tarjeta del cajón tilda y destilda hoy con `toggleTodayOrToast`, igual que el badge (aviso de error incluido), sin plegar el cajón. Al habilitarse, la casilla (44×44) hacía fallar la guía de Android de 48×48 en el test 6.3 de T16; el usuario decidió quitar esa guía también ahí, como en T13. 881 tests, `flutter analyze` sin problemas.
 
 ## Decisiones tácticas
 
@@ -72,7 +73,7 @@ Fases 1 y 2 terminadas, el terreno de la escena y la selección de parcela. Domi
 
 ## Próximo paso al retomar
 
-habit-detail en la rama `feat/habit-drawer`: la lógica (T1–T9, T25), la tarjeta (T10) y el cajón (T14–T18 y T21: plegado, toque, arrastre, botón deshabilitado y animación) están hechos. Falta verlos en el A55: deslizamiento, toque de la fila, arrastre desde el botón, y cómo se ve el plegado (el contenido desaparece de golpe y la superficie baja deslizándose). La casilla (T13) es `DsCheckbox` desde 2026-12-23, con zona táctil de 44×44. El chip, el porcentaje y la barra (T11) son `DsBadge` dentro de `DsMeter` desde 2026-12-27. Ya no hay piezas de `ds_ui` pendientes. T12 (pie) y T19 (tarjeta en el cajón) hechas el 2026-12-27 en la rama `feat/habit-card-footer-drawer`; siguen T20 (casilla de la tarjeta), T22–T24. El mockup de `sources/screenshots/` es solo referencia visual: manda el spec aprobado. Seguir explicando cada test en lenguaje simple.
+habit-detail en la rama `feat/habit-drawer`: la lógica (T1–T9, T25), la tarjeta (T10) y el cajón (T14–T18 y T21: plegado, toque, arrastre, botón deshabilitado y animación) están hechos. Falta verlos en el A55: deslizamiento, toque de la fila, arrastre desde el botón, y cómo se ve el plegado (el contenido desaparece de golpe y la superficie baja deslizándose). La casilla (T13) es `DsCheckbox` desde 2026-12-23, con zona táctil de 44×44. El chip, el porcentaje y la barra (T11) son `DsBadge` dentro de `DsMeter` desde 2026-12-27. Ya no hay piezas de `ds_ui` pendientes. T12 (pie) y T19 (tarjeta en el cajón) hechas el 2026-12-27 en la rama `feat/habit-card-footer-drawer`; T20 (casilla de la tarjeta) hecha el 2026-12-28; siguen T22–T24. El mockup de `sources/screenshots/` es solo referencia visual: manda el spec aprobado. Seguir explicando cada test en lenguaje simple.
 
 ## Bloqueos
 
