@@ -78,7 +78,7 @@ WorkerFrame workerFrameAt(WorkerId id, double seconds) => switch (id) {
   // B has no route of its own: it is A half a loop later (1.6).
   WorkerId.groundB => _groundFrame(seconds + groundBOffsetSeconds),
   WorkerId.roof1 => _roof1Frame(seconds),
-  _ => throw UnimplementedError('workerFrameAt($id)'),
+  WorkerId.roof2 => _roof2Frame(seconds),
 };
 
 // Ground route (1.3, 1.4, 2.1): a diamond 1.3 times the plot, walked
@@ -268,7 +268,27 @@ WorkerFrame _roof1Frame(double seconds) => _legFrame(
   waitLayer: WorkerLayer.front,
 );
 
-/// The frame [t] seconds into a route of [legs]; after the last leg the
+// Roof worker 2 (4.4; `t2*`): always at R looking right, it hammers in two
+// stops of the loop and stands still with its arm down the rest of it.
+// Position from the roof origin. The stop starts are exact.
+const _r = Offset(-8, 8.8);
+const _roof2StopStarts = [0.90, 9.02];
+
+final List<_Leg> _roof2Legs = [
+  for (final s in _roof2StopStarts)
+    _Leg(s, s + _stopSeconds, _r, _r, WorkerFacing.right, WorkerLayer.front, 0),
+];
+
+// Outside the stops it "waits" at R: walk pose, no bob, no sparkle.
+WorkerFrame _roof2Frame(double seconds) => _legFrame(
+  seconds % workerLoopSeconds,
+  _roof2Legs,
+  waitAt: _r,
+  waitFacing: WorkerFacing.right,
+  waitLayer: WorkerLayer.front,
+);
+
+/// The frame [t] seconds into a route of [legs]; outside every leg the
 /// worker waits still at [waitAt], with its arm down.
 WorkerFrame _legFrame(
   double t,

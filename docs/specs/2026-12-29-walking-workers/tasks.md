@@ -29,7 +29,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T6 | Chispa y `sparkleLook` | 2.3 | [x] Hecho |
 | T7 | Obrero B: media vuelta de atraso | 1.6, 1.7, 2.5 | [x] Hecho |
 | T8 | Obrero de arriba 1 | 4.3, 4.5 | [x] Hecho |
-| T9 | Obrero de arriba 2 | 4.4, 4.5 | [ ] Pendiente |
+| T9 | Obrero de arriba 2 | 4.4, 4.5 | [x] Hecho |
 | T10 | `workerStillFrame`: cuadros fijos con reducir movimiento | 6.1, 6.2, 6.3 | [ ] Pendiente |
 | T11 | Alias de `SceneColors` y `paintWorker` con el brazo abajo | 7.1, 7.2, 1.9, 6.2 | [ ] Pendiente |
 | T12 | `paintWorker` con el brazo arriba y el martillo | 7.1, 2.2 (soporte) | [ ] Pendiente |
@@ -423,9 +423,21 @@ Reglas de los tests (las de T8): nunca `==` de `WorkerFrame` entre tiempos disti
 - 4.5 (soporte: capa; que la escena lo dibuje delante lo prueba T16) — `layer == front` en todas las muestras, en los bordes ±1 ms y en los bordes exactos.
 - Invariantes de `WorkerFrame` — en todas las muestras, en los bordes ±1 ms y en los bordes exactos (`t` y `t ± 1e-9`): si `pose != walk`, `bob` es 0 (`closeTo`, 1e-12); si `sparkle != null`, `pose == hammerDown` y `sparkle ∈ [0; 1)`.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- El obrero 2 reutiliza `_Leg` y `_legFrame`: `_roof2Legs` tiene solo las dos paradas en R (`_Leg(s, s + _stopSeconds, R, R, right, front, 0)` para `s` = 0,90 y 9,02), y el resto del bucle es el estado por defecto de `_legFrame` (`waitAt: R`, `waitFacing: right`, `waitLayer: front`), que ya da `pose: walk`, `bob: 0` y `sparkle: null`, como pide la descripción. `_legFrame` admite tramos no contiguos porque busca el tramo que contiene `t` y, si no hay ninguno, devuelve la espera. El tiempo se envuelve con `t % workerLoopSeconds`, como A. Golpes y chispa salen de `_strike(t − s)`; no se copian.
+- El fin de cada parada se calcula como `s + _stopSeconds`, igual que los tests (`s + 1,5`), en lugar de escribir 2,40 y 10,52 como literales.
+- Los tests usan helpers nuevos: `_r`, `_frame2`, `_roof2Starts`, `_inRoof2Stop` (clasifica con `t % workerLoopSeconds`, igual que el código), `_stopEdgeOffsets` (inicio, subidas y bajadas de brazo, fines de chispa y fin de parada), `_roof2Edges` (`s + offset`), `_roof2EdgesMs` y `_roof2EdgesExact`; y reutilizan `_halfSamples`, `_runs`, `_downs`, `_expectInvariants` y `_expectSameFrame`.
+- Rojo: con `roof2` todavía lanzando `UnimplementedError`, fallaron los 8 tests nuevos por ese motivo.
+- Mutaciones revertidas: (1) la espera mirando a la izquierda hace fallar "siempre en R mirando a la derecha"; (2) el tiempo envuelto con `roof1CycleSeconds` en vez de `workerLoopSeconds` (cuatro paradas por bucle) hace fallar "dos paradas", "bordes de parada", "3 golpes" y "chispa"; (3) la primera parada en 1,00 en vez de 0,90 (confundir el inicio con la primera subida de brazo) hace fallar los mismos cuatro. Las tres se revirtieron y el archivo volvió a verde.
+
 **Outcome:**
+
+- `lib/game/building/workers/worker_timeline.dart`: `workerFrameAt(WorkerId.roof2, t)` siempre en R (−8; 8,8), mirando a la derecha, sin rebote y delante, con dos paradas de martillar de 1,5 s en 0,90 y 9,02 del bucle. Ya no queda ningún `UnimplementedError` en `workerFrameAt`.
+- `test/game/building/workers/worker_timeline_test.dart`: 8 tests nuevos (siempre en R mirando a la derecha, dos paradas por bucle, bordes de parada, 3 golpes, chispa, bucle de 14,84 s, capa e invariantes); 58 en total en el archivo.
+- `flutter analyze` sin problemas; `flutter test` con 1025 tests en verde, corrido en tres partes con `--concurrency=1` por falta de memoria (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 603; `test/ui`: 339).
 
 ## T10 — `workerStillFrame`: cuadros fijos con reducir movimiento
 
