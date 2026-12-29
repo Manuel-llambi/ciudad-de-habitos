@@ -33,7 +33,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T11 | `main()` monta `AppRoot`: lo avanzado y lo reiniciado sobreviven a reabrir | 2.7, 3.2 | [x] Hecho |
 | T12 | `CityApp`: avanzar el día libera las casillas sin animación, y de 0 a 7 | 2.1, 2.2, 2.6, 2.10 | [x] Hecho |
 | T13 | `CityApp`: el botón no se superpone con la tarjeta, el formulario ni el cajón | 1.4 | [x] Hecho |
-| T14 | Verificación en el A55 y cierre de la feature | 1.1, 1.3, 1.4, 2.7, 2.10, 3.1, 3.2, 3.3 (manual) | [ ] Pendiente |
+| T14 | Verificación en el A55 y cierre de la feature | 1.1, 1.3, 1.4, 2.7, 2.10, 3.1, 3.2, 3.3 (manual) | [x] Hecho |
 
 ### Cobertura de requisitos
 
@@ -701,6 +701,8 @@ Para T14: en el Decision log se anota el alto del formulario sin teclado y el ma
 
 ## T14 — Verificación en el A55 y cierre de la feature
 
+**Estado:** [x] Hecho
+
 **Requisitos:** 1.1, 1.3, 1.4, 2.7, 2.10, 3.1, 3.2, 3.3 (revisión manual; y `context/spec.md` §6, "Las herramientas de prueba permiten ver los 8 estados en pocos minutos")
 **Depende de:** T1–T13 (incluida T10b)
 
@@ -742,4 +744,15 @@ Al cerrar la tarea, si todo lo de arriba pasó, se actualiza `context/` (commits
 
 **Decision log:**
 
+- 2026-12-29, preparación: con la app cerrada se copió el guardado del A55 a `scratchpad/prefs-backup-devtools.xml` (391 bytes, con `flutter.habit`): hábito "leer", parcela (8, 7), un día cumplido (2026-12-28; hoy, 29, sin cumplir). Instalación con `flutter build apk --debug` (APK de las 09:36) + `adb install -r` + `monkey`.
+- Margen de T13 (400 × 800, sin teclado): botón `Rect.fromLTRB(344, 8, 392, 56)`, formulario de alto 528, margen `form.top - button.bottom` = 216.
+- Paso 1 (1.1, 1.3): el usuario confirma la llave inglesa arriba a la derecha, sin taparse con la barra de estado, fácil de tocar; menú con "Avanzar un día" arriba y "Reiniciar" abajo; tocar fuera lo cierra.
+- Paso 2 (3.1): "Reiniciar" sin confirmación vuelve a la primera apertura (árboles también donde estaba el edificio, sin edificio, etiqueta ni cajón, tarjeta "Elegí una parcela…", llave inglesa visible).
+- Paso 3 (3.2): al cerrar y reabrir sigue sin hábito.
+- Paso 4 (1.4, 3.3): con el teclado abierto el usuario ve la llave inglesa entera, con poco espacio libre hasta el formulario. La captura salió tarde (ya sin teclado; `scratchpad/devtools-keyboard.png`): muestra el hábito nuevo en "parcela marcada", con obreros, el badge y el cajón plegado, y la llave inglesa sin tapar. No quedó captura con el teclado abierto.
+- Pasos 4 (repetición con captura), 5 (los 8 estados cronometrados) y 6 (reabrir después de avanzar): no se hicieron; el usuario dio la verificación por buena y pidió cerrar la feature. Lo cubren los tests automáticos de T12 (2.10, de 0 a 7), T11 (2.7, reabrir) y T13 (1.4 sin teclado). Por eso la casilla de `context/spec.md` §6 ("ver los 8 estados en pocos minutos") queda sin marcar.
+- Paso 7: con la app cerrada se restauró la copia con `adb push` + `run-as cp`; el archivo sacado de nuevo es idéntico byte a byte (`cmp`) y la app se reabrió. Sin cambios en `lib/`, `test/` ni `android/` durante la prueba.
+
 **Outcome:**
+
+Verificación en el A55 de los pasos 1 a 4: botón, menú, "Reiniciar", reabrir sin hábito y crear de nuevo con la llave inglesa visible con el teclado abierto (poco margen, sin tapar). Pasos 5 y 6 y la captura con teclado no se hicieron, por decisión del usuario; quedan cubiertos por T11–T13. Hábito real restaurado (idéntico byte a byte). 967 tests, `flutter analyze` sin problemas.
