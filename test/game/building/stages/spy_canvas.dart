@@ -4,7 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// One drawing call recorded by [SpyCanvas].
 class Shape {
-  Shape(this.method, this.paint, this.bounds, [this.outline]);
+  Shape(
+    this.method,
+    this.paint,
+    this.bounds, [
+    this.outline,
+    this.args = const [],
+  ]);
 
   final Symbol method;
   final Paint? paint;
@@ -13,6 +19,10 @@ class Shape {
   /// The drawn shape as a path (a rect, oval or path call), for outline
   /// checks; null for calls without a shape.
   final Path? outline;
+
+  /// The positional arguments of the call, such as the offsets of
+  /// `translate`, the factors of `scale` or the [Picture] of `drawPicture`.
+  final List<Object?> args;
 
   int get color => paint!.color.toARGB32();
 }
@@ -64,7 +74,15 @@ class SpyCanvas implements Canvas {
       bounds = Rect.fromPoints(p1, p2).inflate(paint!.strokeWidth / 2);
       outline = Path()..addRect(bounds);
     }
-    calls.add(Shape(invocation.memberName, paint, bounds, outline));
+    calls.add(
+      Shape(
+        invocation.memberName,
+        paint,
+        bounds,
+        outline,
+        List.unmodifiable(invocation.positionalArguments),
+      ),
+    );
     return null;
   }
 }

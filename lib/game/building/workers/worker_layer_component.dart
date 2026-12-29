@@ -37,14 +37,29 @@ class WorkerLayerComponent extends PositionComponent {
   @visibleForTesting
   List<WorkerFrame> get frames => [for (final w in _workers()) w.frame];
 
+  /// The recorded figures, at most two: [WorkerPose.walk] (arm down, also
+  /// used by [WorkerPose.hammerDown]) and [WorkerPose.hammerUp].
+  final Map<WorkerPose, Picture> _pictures = {};
+
+  @visibleForTesting
+  Map<WorkerPose, Picture> get pictures => Map.unmodifiable(_pictures);
+
   /// Draws each visible worker on its feet, furthest back first, and its
-  /// sparkle right after it. The bob is added by [paintWorker]; the sparkle
-  /// adds none (there is only a sparkle with the arm down, where the bob is
-  /// 0) and is mirrored with the facing. No canvas transforms.
+  /// sparkle right after it. Each worker replays the recorded figure of its
+  /// pose moved to its feet plus its bob, and mirrored when it faces left.
+  /// The sparkle is drawn outside that transform, in layer coordinates: it
+  /// adds no bob (there is only a sparkle with the arm down, where the bob
+  /// is 0) and its x is mirrored with the facing.
   @override
   void render(Canvas canvas) {
     for (final (id: _, :frame, :feet) in _workers()) {
-      paintWorker(canvas, feet, frame);
+      canvas
+        ..save()
+        ..translate(feet.dx, feet.dy + frame.bob);
+      if (frame.facing == WorkerFacing.left) canvas.scale(-1, 1);
+      canvas
+        ..drawPicture(_pictureOf(frame))
+        ..restore();
       if (frame.sparkle case final progress?) {
         final dx = frame.facing == WorkerFacing.left
             ? -sparkleOffset.dx
@@ -52,6 +67,39 @@ class WorkerLayerComponent extends PositionComponent {
         paintSparkle(canvas, feet + Offset(dx, sparkleOffset.dy), progress);
       }
     }
+  }
+
+  /// The figure of [frame]'s pose, recorded the first time it is needed:
+  /// on the origin, facing right and without bob.
+  Picture _pictureOf(WorkerFrame frame) {
+    final pose = frame.pose == WorkerPose.hammerUp
+        ? WorkerPose.hammerUp
+        : WorkerPose.walk;
+    return _pictures.putIfAbsent(pose, () {
+      final recorder = PictureRecorder();
+      paintWorker(
+        Canvas(recorder),
+        Offset.zero,
+        WorkerFrame(
+          position: Offset.zero,
+          facing: WorkerFacing.right,
+          pose: pose,
+          bob: 0,
+          layer: frame.layer,
+          sparkle: null,
+        ),
+      );
+      return recorder.endRecording();
+    });
+  }
+
+  @override
+  void onRemove() {
+    for (final picture in _pictures.values) {
+      picture.dispose();
+    }
+    _pictures.clear();
+    super.onRemove();
   }
 
   /// The visible workers of this layer now, furthest back (smallest feet

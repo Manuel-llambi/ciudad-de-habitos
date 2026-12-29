@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:ciudad_de_habitos/domain/building_stage.dart';
@@ -9,6 +8,7 @@ import 'package:ciudad_de_habitos/game/terrain/scene_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../stages/spy_canvas.dart';
+import 'worker_pixels.dart';
 
 /// A frame of [pose] without sparkle; by default facing right and without
 /// bob.
@@ -31,47 +31,6 @@ SpyCanvas spyWorker(WorkerFrame frame, {Offset feet = Offset.zero}) {
   final spy = SpyCanvas();
   paintWorker(spy, feet, frame);
   return spy;
-}
-
-/// A worker rasterized with its feet at the image point [_feet] and an
-/// outer `scale(10)`, so one base unit is `10 * workerScale` = 13.5 px.
-class WorkerPixels {
-  WorkerPixels._(this._bytes);
-
-  // Room for the raised hammer: 280 / 13.5 ≈ 20.7 base units above the
-  // feet, 160 / 13.5 ≈ 11.9 to each side.
-  static const _size = 320;
-  static const _feet = Offset(160, 280);
-  static const _pxPerUnit = 10 * workerScale;
-
-  final ByteData _bytes;
-
-  /// Rasterizes [frame]; the image and picture are released right away.
-  static Future<WorkerPixels> of(WorkerFrame frame) async {
-    final recorder = PictureRecorder();
-    final canvas = Canvas(recorder)
-      ..translate(_feet.dx, _feet.dy)
-      ..scale(10);
-    paintWorker(canvas, Offset.zero, frame);
-    final picture = recorder.endRecording();
-    final image = await picture.toImage(_size, _size);
-    final bytes = (await image.toByteData(format: ImageByteFormat.rawRgba))!;
-    image.dispose();
-    picture.dispose();
-    return WorkerPixels._(bytes);
-  }
-
-  /// RGBA of the pixel at ([x]; [y]) base units from the feet, as ARGB.
-  int at(double x, double y) {
-    final px = (_feet.dx + x * _pxPerUnit).floor();
-    final py = (_feet.dy + y * _pxPerUnit).floor();
-    final i = (py * _size + px) * 4;
-    final [r, g, b, a] = [for (var k = 0; k < 4; k++) _bytes.getUint8(i + k)];
-    return a << 24 | r << 16 | g << 8 | b;
-  }
-
-  /// Alpha of the pixel at ([x]; [y]) base units from the feet.
-  int alphaAt(double x, double y) => at(x, y) >> 24 & 0xFF;
 }
 
 const _bodyColors = [
@@ -215,6 +174,28 @@ void main() {
         );
       expect(spy.shapes.single.bounds, const Rect.fromLTRB(-1, -21, 11, 1));
       expect(realTopHeight(spy), 21);
+    });
+
+    test('records the arguments of translate, scale and drawPicture', () {
+      final recorder = PictureRecorder();
+      Canvas(recorder).drawCircle(Offset.zero, 1, Paint());
+      final picture = recorder.endRecording();
+      addTearDown(picture.dispose);
+      final spy = SpyCanvas()
+        ..translate(3, -4)
+        ..scale(-1, 1)
+        ..drawPicture(picture);
+      final [translate, scale, draw] = spy.calls;
+      expect(translate.method, #translate);
+      expect(translate.args, [3.0, -4.0]);
+      expect(scale.method, #scale);
+      expect(scale.args, [-1.0, 1.0]);
+      expect(draw.method, #drawPicture);
+      expect(identical(draw.args.first, picture), isTrue);
+      for (final call in spy.calls) {
+        expect(call.bounds, isNull, reason: '${call.method}');
+        expect(call.paint, isNull, reason: '${call.method}');
+      }
     });
   });
 
@@ -540,20 +521,10 @@ void main() {
     });
 
     // Sample points of T11 (arm down) and T12 (arm up), including the
-    // shadow-only and the transparent ones.
-    const armDownSamples = [
-      (-1.4, -1.8), (1.4, -1.8), (-3.8, -4.0), (3.8, -4.0), //
-      (-1.5, -6.2), (-1.5, -3.8), (1.5, -6.2), (-1.5, -5.1), //
-      (1.5, -5.1), (-1.2, -7.4), (1.2, -7.4), (-0.8, -8.0), //
-      (0.9, -8.0), (-1.8, -10.0), (0.0, -11.0), (1.8, -10.0), //
-      (-2.0, -9.15), (2.0, -9.15), (1.4, -0.5), (0.0, -13.0), //
-      (6.0, -8.0),
-    ];
-    const armUpSamples = [
-      (4.5, -16.7), (6.3, -16.7), (5.2, -13.8), (4.1, -9.4), //
-      (-0.8, -9.1), (0.9, -9.1), (2.8, -7.0), (3.8, -5.0),
-    ];
-    const shadowOnly = (4.5, 0.8);
+    // shadow-only and the transparent ones (worker_pixels.dart).
+    const armDownSamples = workerArmDownSamples;
+    const armUpSamples = workerArmUpSamples;
+    const shadowOnly = workerShadowOnlySample;
 
     for (final pose in WorkerPose.values) {
       test(

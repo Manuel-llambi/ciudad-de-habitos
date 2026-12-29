@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:ciudad_de_habitos/domain/building_stage.dart';
 import 'package:ciudad_de_habitos/game/building/workers/paint_worker.dart';
 import 'package:ciudad_de_habitos/game/building/workers/worker_layer_component.dart';
@@ -6,6 +8,7 @@ import 'package:ciudad_de_habitos/game/terrain/scene_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../stages/spy_canvas.dart';
+import 'worker_pixels.dart';
 
 /// A crew whose values the test sets by hand.
 class FakeCrew implements WorkerCrew {
@@ -69,47 +72,54 @@ bool _inSparkleRgb(Shape call) =>
     call.paint != null &&
     _rgb(call.color) == _rgb(argb(SceneColors.workerSparkle));
 
-bool _sameCall(Shape a, Shape b) {
-  if (a.method != b.method) return false;
-  if (a.paint?.color.toARGB32() != b.paint?.color.toARGB32()) return false;
-  final (p, q) = (a.bounds, b.bounds);
-  if (p == null || q == null) return p == q;
-  const tolerance = 1e-5;
-  return (p.left - q.left).abs() <= tolerance &&
-      (p.top - q.top).abs() <= tolerance &&
-      (p.right - q.right).abs() <= tolerance &&
-      (p.bottom - q.bottom).abs() <= tolerance;
-}
+/// The recorded figure a frame of [pose] is drawn with: walk and
+/// hammerDown share the arm-down one.
+WorkerPose _pictureKey(WorkerPose pose) =>
+    pose == WorkerPose.hammerUp ? WorkerPose.hammerUp : WorkerPose.walk;
 
-/// Index in [calls] where [part] starts as a contiguous run, or -1. Like
-/// `indexOfRun`, but bounds within 1e-5 (feet computed in the test can
-/// differ from the layer's in the last bit).
-int _runStart(List<Shape> calls, List<Shape> part) {
-  for (var i = 0; i + part.length <= calls.length; i++) {
-    var ok = true;
-    for (var j = 0; j < part.length && ok; j++) {
-      ok = _sameCall(calls[i + j], part[j]);
-    }
-    if (ok) return i;
+/// The `save` … `restore` blocks of [spy], in order, as (start, length).
+List<(int, int)> _blocks(SpyCanvas spy) {
+  final blocks = <(int, int)>[];
+  var open = 0;
+  var start = -1;
+  for (var i = 0; i < spy.calls.length; i++) {
+    final method = spy.calls[i].method;
+    if (method == #save && open++ == 0) start = i;
+    if (method == #restore && --open == 0) blocks.add((start, i - start + 1));
   }
-  return -1;
+  return blocks;
 }
 
-/// The run of `paintWorker` calls of each worker in [workers] within
-/// `spy.calls`, as (start, length); each run must be there.
-List<(int, int)> _workerRuns(SpyCanvas spy, List<_Draw> workers) => [
-  for (final (:feet, :frame) in workers)
-    () {
-      final body = callsOf((c) => paintWorker(c, feet, frame));
-      final start = _runStart(spy.calls, body);
-      expect(start, isNot(-1), reason: 'the run of the worker on $feet');
-      return (start, body.length);
-    }(),
-];
+/// The run of each worker in [workers] within `spy.calls`, as (start,
+/// length): its `save` … `restore` block, the one whose `translate` puts
+/// the figure on its feet plus its bob (within 1e-5: feet computed in the
+/// test can differ from the layer's in the last bit). Each run must be
+/// there.
+List<(int, int)> _workerRuns(SpyCanvas spy, List<_Draw> workers) {
+  final blocks = _blocks(spy);
+  return [
+    for (final (:feet, :frame) in workers)
+      () {
+        final run = blocks.where((b) {
+          final translate = spy.calls
+              .skip(b.$1)
+              .take(b.$2)
+              .where((c) => c.method == #translate)
+              .firstOrNull;
+          if (translate == null) return false;
+          final [dx as double, dy as double] = translate.args;
+          return (dx - feet.dx).abs() <= 1e-5 &&
+              (dy - (feet.dy + frame.bob)).abs() <= 1e-5;
+        }).firstOrNull;
+        expect(run, isNotNull, reason: 'the run of the worker on $feet');
+        return run!;
+      }(),
+  ];
+}
 
 /// The sparkles drawn on [spy]: drawPath calls in the RGB of
-/// `workerSparkle` outside the `paintWorker` run of every worker in
-/// [workers] (the helmet, of the same RGB, is inside its run).
+/// `workerSparkle` outside the `save` … `restore` block of every worker in
+/// [workers] (the helmet, of the same RGB, is inside its recorded figure).
 List<Shape> _sparklesOf(SpyCanvas spy, List<_Draw> workers) {
   final runs = _workerRuns(spy, workers);
   return [
@@ -120,59 +130,73 @@ List<Shape> _sparklesOf(SpyCanvas spy, List<_Draw> workers) {
   ];
 }
 
-/// Renders [layer] on a new [SpyCanvas]. Every render of these tests also
-/// checks that the layer uses no canvas transforms (valid until T18).
+/// Renders [layer] on a new [SpyCanvas].
 SpyCanvas _render(WorkerLayerComponent layer) {
   final spy = SpyCanvas();
   layer.render(spy);
-  for (final call in spy.calls) {
-    expect(
-      call.method,
-      isNot(anyOf(#translate, #scale, #transform, #rotate, #skew)),
-      reason: 'no canvas transforms',
-    );
-  }
   return spy;
 }
 
 /// Compares the whole of `spy.calls` with the drawing of [expected], call by
-/// call: each worker with `paintWorker` on its feet and, if it has one, its
-/// sparkle right after it. Same method, same ARGB and bounds side by side
-/// within 1e-9 (1e-5 for paths: `Path.getBounds()` is float32, so feet
-/// computed in another order of operations can move it by its last bit).
+/// call. Each worker is `save`; `translate` to its feet plus its bob
+/// (within 1e-9); `scale(-1, 1)` only when it faces left; `drawPicture` of
+/// the figure of [layer] for its pose; `restore`; and then, if it has one,
+/// its sparkle in layer coordinates: same method, same ARGB and bounds side
+/// by side within 1e-9 (1e-5 for paths: `Path.getBounds()` is float32, so
+/// feet computed in another order of operations can move it by its last
+/// bit).
 void expectDraws(
   SpyCanvas spy,
+  WorkerLayerComponent layer,
   List<({Offset feet, WorkerFrame frame})> expected, {
   String reason = '',
 }) {
-  final want = <Shape>[
-    for (final (:feet, :frame) in expected) ...[
-      ...callsOf((c) => paintWorker(c, feet, frame)),
-      if (frame.sparkle case final progress?)
-        ...callsOf(
-          (c) => paintSparkle(c, _sparkleCenter(feet, frame.facing), progress),
-        ),
-    ],
-  ];
   final got = spy.calls;
-  expect(got, hasLength(want.length), reason: '$reason: number of calls');
-  for (var i = 0; i < want.length; i++) {
-    final why = '$reason: call $i';
-    expect(got[i].method, want[i].method, reason: why);
-    expect(
-      got[i].paint?.color.toARGB32(),
-      want[i].paint?.color.toARGB32(),
-      reason: why,
-    );
-    final (g, w) = (got[i].bounds, want[i].bounds);
-    expect(g == null, w == null, reason: why);
-    if (g == null || w == null) continue;
-    final tolerance = want[i].method == #drawPath ? 1e-5 : 1e-9;
-    expect(g.left, closeTo(w.left, tolerance), reason: why);
-    expect(g.top, closeTo(w.top, tolerance), reason: why);
-    expect(g.right, closeTo(w.right, tolerance), reason: why);
-    expect(g.bottom, closeTo(w.bottom, tolerance), reason: why);
+  var i = 0;
+  Shape next(Symbol method, String why) {
+    expect(i, lessThan(got.length), reason: '$why: missing $method');
+    final call = got[i++];
+    expect(call.method, method, reason: '$why: call ${i - 1}');
+    return call;
   }
+
+  for (final (:feet, :frame) in expected) {
+    final why = '$reason: worker on $feet';
+    next(#save, why);
+    final [dx as double, dy as double] = next(#translate, why).args;
+    expect(dx, closeTo(feet.dx, 1e-9), reason: '$why: translate x');
+    expect(dy, closeTo(feet.dy + frame.bob, 1e-9), reason: '$why: translate y');
+    if (frame.facing == WorkerFacing.left) {
+      expect(next(#scale, why).args, [-1.0, 1.0], reason: '$why: scale');
+    }
+    final picture = next(#drawPicture, why).args.first;
+    expect(
+      identical(picture, layer.pictures[_pictureKey(frame.pose)]),
+      isTrue,
+      reason: '$why: the recorded figure of ${frame.pose}',
+    );
+    next(#restore, why);
+    if (frame.sparkle case final progress?) {
+      final center = _sparkleCenter(feet, frame.facing);
+      for (final w in callsOf((c) => paintSparkle(c, center, progress))) {
+        final g = next(w.method, '$why: sparkle');
+        expect(
+          g.paint?.color.toARGB32(),
+          w.paint?.color.toARGB32(),
+          reason: '$why: sparkle color',
+        );
+        expect(g.bounds == null, w.bounds == null, reason: '$why: sparkle');
+        if (g.bounds == null) continue;
+        final (a, b) = (g.bounds!, w.bounds!);
+        final tolerance = w.method == #drawPath ? 1e-5 : 1e-9;
+        expect(a.left, closeTo(b.left, tolerance), reason: '$why: sparkle');
+        expect(a.top, closeTo(b.top, tolerance), reason: '$why: sparkle');
+        expect(a.right, closeTo(b.right, tolerance), reason: '$why: sparkle');
+        expect(a.bottom, closeTo(b.bottom, tolerance), reason: '$why: sparkle');
+      }
+    }
+  }
+  expect(got, hasLength(i), reason: '$reason: no extra calls');
 }
 
 void main() {
@@ -532,8 +556,8 @@ void main() {
         final frontDraws = [
           (feet: workerFrameAt(_b, 0).position, frame: workerFrameAt(_b, 0)),
         ];
-        expectDraws(backSpy, backDraws, reason: 'back, $why');
-        expectDraws(frontSpy, frontDraws, reason: 'front, $why');
+        expectDraws(backSpy, back, backDraws, reason: 'back, $why');
+        expectDraws(frontSpy, front, frontDraws, reason: 'front, $why');
         expect(_sparklesOf(backSpy, backDraws), isEmpty, reason: why);
         expect(_sparklesOf(frontSpy, frontDraws), isEmpty, reason: why);
       }
@@ -550,7 +574,7 @@ void main() {
         crew.workerSeconds = s;
         for (final layer in [back, front]) {
           final frames = layer.frames;
-          expectDraws(_render(layer), [
+          expectDraws(_render(layer), layer, [
             for (final f in frames) (feet: f.position, frame: f),
           ], reason: '${layer.layer} at $s');
           for (final f in frames) {
@@ -576,14 +600,14 @@ void main() {
         (4.0, [_b, _a]),
       ]) {
         crew.workerSeconds = s;
-        expectDraws(_render(back), drawsOf(order), reason: 'at $s');
+        expectDraws(_render(back), back, drawsOf(order), reason: 'at $s');
       }
     });
 
     test('1.9: the layer does not add the bob (it is added once)', () {
       for (final facing in WorkerFacing.values) {
         // Guard: A walking with bob <= -1.0, facing [facing], first in its
-        // layer, so the first painted call is its shadow.
+        // layer, so the first translate is its own.
         final s = _samples.firstWhere((s) {
           crew.workerSeconds = s;
           final a = expected(_a);
@@ -596,15 +620,11 @@ void main() {
         crew.workerSeconds = s;
         final a = expected(_a);
         final spy = _render(a.layer == _back ? back : front);
-        final shadow = spy.shapes.first;
+        final translate = spy.calls.firstWhere((c) => c.method == #translate);
         final why = '$facing at $s';
-        expect(shadow.method, #drawOval, reason: why);
-        expect(shadow.color, argb(SceneColors.workerShadow), reason: why);
-        final dx = facing == WorkerFacing.left ? -1.4 : 1.4;
-        final center =
-            a.position + Offset(dx * workerScale, 0.2 * workerScale + a.bob);
-        expect(shadow.bounds!.center.dx, closeTo(center.dx, 0.01), reason: why);
-        expect(shadow.bounds!.center.dy, closeTo(center.dy, 0.01), reason: why);
+        final [dx as double, dy as double] = translate.args;
+        expect(dx, closeTo(a.position.dx, 1e-9), reason: why);
+        expect(dy, closeTo(a.position.dy + a.bob, 1e-9), reason: why);
       }
     });
 
@@ -632,14 +652,10 @@ void main() {
         ];
         final sparkles = _sparklesOf(spy, draws);
         expect(sparkles, hasLength(1), reason: why);
-        final body = callsOf((c) => paintWorker(c, frame.position, frame));
-        final start = indexOfRun(spy.calls, body);
-        expect(start, isNot(-1), reason: why);
-        expect(
-          spy.calls.indexOf(sparkles.single),
-          start + body.length,
-          reason: why,
-        );
+        final (start, length) = _workerRuns(spy, [
+          (feet: frame.position, frame: frame),
+        ]).single;
+        expect(spy.calls.indexOf(sparkles.single), start + length, reason: why);
         final center = sparkles.single.bounds!.center;
         expect(center.dx, closeTo(frame.position.dx + dx, 0.01), reason: why);
         expect(center.dy, closeTo(frame.position.dy - 15, 0.01), reason: why);
@@ -661,7 +677,7 @@ void main() {
         final why = 'bounceY $bounceY';
         final spy = _render(front);
         final draws = drawsOf([WorkerId.roof1, WorkerId.roof2, _b]);
-        expectDraws(spy, draws, reason: why);
+        expectDraws(spy, front, draws, reason: why);
         final feet = feetOf(WorkerId.roof2);
         expect(feet.dx, closeTo(-8, 1e-6), reason: why);
         expect(feet.dy, closeTo(feetY, 1e-6), reason: why);
@@ -691,6 +707,7 @@ void main() {
           crew.bounceY = bounceY;
           expectDraws(
             _render(front),
+            front,
             drawsOf([WorkerId.roof1, WorkerId.roof2, _a]),
             reason: '$stage, bounceY $bounceY',
           );
@@ -709,5 +726,176 @@ void main() {
         }
       }
     });
+  });
+
+  group('recorded figures (T18)', () {
+    const keys = {WorkerPose.walk, WorkerPose.hammerUp};
+
+    tearDown(() {
+      back.onRemove();
+      front.onRemove();
+    });
+
+    test('8.1: two figures, each recorded once and reused', () {
+      crew.stage = BuildingStage.upperFloors;
+      final firstSeen = {
+        _back: <WorkerPose, Picture>{},
+        _front: <WorkerPose, Picture>{},
+      };
+      for (final s in _samples) {
+        crew.workerSeconds = s;
+        for (final layer in [back, front]) {
+          final frames = layer.frames;
+          final spy = _render(layer);
+          final pictures = layer.pictures;
+          final why = '${layer.layer} at $s';
+          expect(keys, containsAll(pictures.keys), reason: why);
+          for (final MapEntry(:key, value: picture) in pictures.entries) {
+            final first = firstSeen[layer.layer]!.putIfAbsent(
+              key,
+              () => picture,
+            );
+            expect(identical(picture, first), isTrue, reason: '$key, $why');
+          }
+          final draws = spy.calls.where((c) => c.method == #drawPicture);
+          expect(draws, hasLength(frames.length), reason: why);
+          for (final draw in draws) {
+            expect(
+              pictures.values.any((p) => identical(p, draw.args.first)),
+              isTrue,
+              reason: why,
+            );
+          }
+          for (final shape in spy.shapes) {
+            expect(_inSparkleRgb(shape), isTrue, reason: why);
+          }
+        }
+      }
+      expect(front.pictures.keys.toSet(), keys);
+      expect(back.pictures, isNotEmpty);
+    });
+
+    test('8.1: nothing is recorded without workers', () {
+      for (final stage in [BuildingStage.inaugurated, null]) {
+        crew.stage = stage;
+        for (final reduceMotion in [false, true]) {
+          crew.reduceMotion = reduceMotion;
+          for (final s in [0.0, 5.9, 11.95]) {
+            crew.workerSeconds = s;
+            _render(back);
+            _render(front);
+            final why = '$stage, reduceMotion $reduceMotion, at $s';
+            expect(back.pictures, isEmpty, reason: why);
+            expect(front.pictures, isEmpty, reason: why);
+          }
+        }
+      }
+    });
+
+    test('8.1: onRemove releases the figures; a later render records new '
+        'ones', () {
+      crew.stage = BuildingStage.upperFloors;
+      for (final s in _samples) {
+        crew.workerSeconds = s;
+        _render(front);
+        if (front.pictures.length == 2) break;
+      }
+      final old = front.pictures.values.toList();
+      expect(old, hasLength(2));
+
+      front.onRemove();
+      for (final picture in old) {
+        expect(picture.debugDisposed, isTrue);
+      }
+      expect(front.pictures, isEmpty);
+
+      for (final s in [1.25, 5.9]) {
+        crew.workerSeconds = s;
+        final draws = _render(front).calls
+            .where((c) => c.method == #drawPicture)
+            .toList();
+        expect(draws, isNotEmpty, reason: 'at $s');
+        for (final draw in draws) {
+          final picture = draw.args.first! as Picture;
+          expect(picture.debugDisposed, isFalse, reason: 'at $s');
+          expect(old.any((p) => identical(p, picture)), isFalse);
+        }
+      }
+    });
+
+    // (description, guard on A's frame)
+    final cases = <(String, bool Function(WorkerFrame))>[
+      (
+        'walking facing left with bob <= -1.0',
+        (a) =>
+            a.pose == WorkerPose.walk &&
+            a.facing == WorkerFacing.left &&
+            a.bob <= -1.0,
+      ),
+      (
+        'walking facing right with bob <= -1.0',
+        (a) =>
+            a.pose == WorkerPose.walk &&
+            a.facing == WorkerFacing.right &&
+            a.bob <= -1.0,
+      ),
+      (
+        'hammerUp facing left',
+        (a) => a.pose == WorkerPose.hammerUp && a.facing == WorkerFacing.left,
+      ),
+      (
+        'hammerDown with a sparkle facing left',
+        (a) =>
+            a.pose == WorkerPose.hammerDown &&
+            a.sparkle != null &&
+            a.facing == WorkerFacing.left,
+      ),
+    ];
+    for (final (name, guard) in cases) {
+      test('1.9 / 7.3: A $name looks the same as paintWorker', () async {
+        // Guard: A's frame is the wanted one and A is alone in its layer.
+        final s = _samples.firstWhere((s) {
+          crew.workerSeconds = s;
+          final a = expected(_a);
+          final layer = a.layer == _back ? back : front;
+          return guard(a) && layer.frames.length == 1;
+        });
+        crew.workerSeconds = s;
+        final a = expected(_a);
+        final layer = a.layer == _back ? back : front;
+        final feet = a.position;
+        final got = await WorkerPixels.ofPainter(layer.render, feet: feet);
+        final want = await WorkerPixels.ofPainter((canvas) {
+          paintWorker(canvas, feet, a);
+          if (a.sparkle case final progress?) {
+            paintSparkle(canvas, _sparkleCenter(feet, a.facing), progress);
+          }
+        }, feet: feet);
+
+        final sign = a.facing == WorkerFacing.left ? -1.0 : 1.0;
+        Offset point(double x, double y) =>
+            Offset(sign * x * workerScale, y * workerScale + a.bob);
+        final samples = [
+          ...workerArmDownSamples,
+          if (a.pose == WorkerPose.hammerUp) ...workerArmUpSamples,
+        ];
+        var opaque = 0;
+        for (final (x, y) in samples) {
+          final p = point(x, y);
+          expect(got.atLayer(p), want.atLayer(p), reason: '($x; $y) at $s');
+          if (want.atLayer(p) >> 24 == 0xFF) opaque++;
+        }
+        expect(opaque, greaterThan(samples.length ~/ 2), reason: 'opaque');
+        final (sx, sy) = workerShadowOnlySample;
+        final shadow = point(sx, sy);
+        expect(got.atLayer(shadow) >> 24, closeTo(0x21, 2), reason: 'shadow');
+        expect(want.atLayer(shadow) >> 24, closeTo(0x21, 2), reason: 'shadow');
+        if (a.sparkle != null) {
+          final center = _sparkleCenter(Offset.zero, a.facing);
+          expect(want.atLayer(center) >> 24, greaterThan(0), reason: 'sparkle');
+          expect(got.atLayer(center), want.atLayer(center), reason: 'sparkle');
+        }
+      });
+    }
   });
 }
