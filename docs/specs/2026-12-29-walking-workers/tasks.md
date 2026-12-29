@@ -21,7 +21,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
-| T1 | `worker_timeline.dart`: tipos, `WorkerFrame` y etapas con obreros y alto de arriba | 1.1, 1.2, 4.1, 4.2, 5.6 (soporte: qué etapas y a qué alto; la escena se prueba en T16, T19, T21) | [ ] Pendiente |
+| T1 | `worker_timeline.dart`: tipos, `WorkerFrame` y etapas con obreros y alto de arriba | 1.1, 1.2, 4.1, 4.2, 5.6 (soporte: qué etapas y a qué alto; la escena se prueba en T16, T19, T21) | [x] Hecho |
 | T2 | Obrero A: posición en el recorrido, paradas y bucle | 1.3, 1.4, 1.5, 2.1 | [ ] Pendiente |
 | T3 | Obrero A: mirada y capa | 1.8, 2.4, 3.1, 3.2, 3.3 | [ ] Pendiente |
 | T4 | Obrero A: rebote al caminar | 1.9 | [ ] Pendiente |
@@ -108,9 +108,21 @@ Tests en `test/game/building/workers/worker_timeline_test.dart` (carpeta nueva),
 - `WorkerFrame` con los mismos seis campos es `==` y tiene el mismo `hashCode`; cambiando cualquiera de los seis (uno por vez, incluido `sparkle` de `null` a un número) deja de ser `==`.
 - Pureza — el test lee el fuente (`File('lib/game/building/workers/worker_timeline.dart')`) y comprueba que no contiene `package:flame` ni `package:flutter`, como el test "value equality and pure Dart" de `test/game/building/truck_route_test.dart`.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- `stageHasRoofWorkers(stage)` se define como `roofWorkerHeight(stage) != null`: así la equivalencia "alto no nulo si y solo si hay obreros de arriba" se cumple por construcción y la tabla de estados vive en un solo `switch` (`roofWorkerHeight`). El test igual recorre los 8 estados y `null` contra el conjunto esperado.
+- `roofWorkerHeight` devuelve las fórmulas de design.md con `slabThickness` y `floorHeight` (sin números escritos a mano); `stageHasGroundWorkers` es `stage != null && stage != inaugurated`.
+- El test de igualdad arma un `WorkerFrame` base y una copia por campo cambiado (seis variantes, incluida `sparkle` de `null` a 0,5); además comprueba que `toString` nombra la clase.
+- Rojo: el test falló al compilar porque `worker_timeline.dart` no existía (motivo correcto). En Windows, `flutter test` queda colgado tras un error de compilación; se corre con `timeout`.
+- Mutaciones revertidas: (1) sacar `sparkle` del `==` hace fallar "WorkerFrame value equality on its six fields"; (2) sumar una losa al alto de `roofAndGlass` (88 en vez de 84) hace fallar "roof worker height from the slab and floor sizes". Las dos se revirtieron y el test volvió a verde.
+
 **Outcome:**
+
+- `lib/game/building/workers/worker_timeline.dart` (nuevo, Dart puro: `dart:ui`, `building_stage.dart` y `stage_shapes.dart`): `WorkerId`, `WorkerPose`, `WorkerFacing`, `WorkerLayer`, `WorkerFrame` (con `==`, `hashCode` y `toString`), `workerLoopSeconds`, `groundBOffsetSeconds`, `roof1CycleSeconds`, `stageHasGroundWorkers`, `stageHasRoofWorkers` y `roofWorkerHeight`.
+- `test/game/building/workers/worker_timeline_test.dart` (nuevo): 6 tests.
+- `flutter analyze` sin problemas; `flutter test` con 973 tests en verde.
 
 ## T2 — Obrero A: posición en el recorrido, paradas y bucle
 
