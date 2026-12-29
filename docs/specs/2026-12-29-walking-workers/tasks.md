@@ -35,7 +35,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T12 | `paintWorker` con el brazo arriba y el martillo | 7.1, 2.2 (soporte) | [x] Hecho |
 | T13 | `paintWorker`: espejo y rebote | 7.3, 1.9 | [x] Hecho |
 | T14 | `paintSparkle` | 2.3, 7.1 (color) | [x] Hecho |
-| T15 | Encuadre: los obreros entran en 136 px de alto y ±92 de ancho | 4.1, 7.2 (soporte; encuadre de `design-system.md`) | [ ] Pendiente |
+| T15 | Encuadre: los obreros entran en 136 px de alto y ±92 de ancho | 4.1, 7.2 (soporte; encuadre de `design-system.md`) | [x] Hecho |
 | T16 | `WorkerLayerComponent`: qué obreros dibuja cada capa | 1.1, 1.2, 3.1, 3.2, 3.3, 4.1, 4.2, 4.5, 6.1–6.3 (soporte) | [ ] Pendiente |
 | T17 | `WorkerLayerComponent`: dónde y cómo dibuja cada obrero | 1.8, 1.9, 2.3, 4.1, 7.3 (en escena) | [ ] Pendiente |
 | T18 | `WorkerLayerComponent`: figuras grabadas una vez y liberadas | 8.1 (soporte), 1.9, 7.3 (en escena, con figuras grabadas) | [ ] Pendiente |
@@ -665,9 +665,20 @@ Puede quedar en verde apenas se escribe (lo prevé el Resumen). Entonces se prue
 - 7.2 (soporte: el obrero de 1,35 × la base, con sombra y martillo, entra a lo ancho) — en todos los estados de 0 a 6 y en todos los instantes y cuadros fijos, `left` ≥ −92 y `right` ≤ 92. En cada estado, el `right` máximo medido está en [90,99; 91,04] y el `left` mínimo en [−91,04; −90,99] (el obrero llegando a la esquina derecha mirando a la derecha y a la izquierda mirando a la izquierda, 1 ms antes del borde).
 - Medición válida — en todas las combinaciones medidas, `SpyCanvas.calls` no tiene `scale`, `translate`, `transform`, `rotate` ni `skew`, y toda llamada de `shapes` tiene `bounds` no nulo.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- El grupo nuevo de `paint_worker_test.dart` mide, por estado, la unión de los bounds de `SpyCanvas.shapes` sobre todos los instantes y los cuadros fijos (un `SpyCanvas` nuevo por instante, con todos los obreros visibles y sus chispas). Los pies se escriben a mano: los del suelo en `frame.position`; los de arriba en `frame.position + (0; −roofWorkerHeight(stage)! · 1,05)`. Las validaciones de medición (sin transformaciones, `bounds` no nulo) se hacen dentro del mismo recorrido, sobre cada canvas.
+- Los bordes de las esquinas de A se calculan como el código (distancias entre los vértices y las paradas P1 y P2 con `Offset.lerp`, a 36 px/s, más las paradas de 1,5 s); los de B son esos bordes − `groundBOffsetSeconds` envueltos a [0; 14,84). Un test aparte comprueba que dan 4,08390, 10,75170, 11,50390 y 3,33170 (±1e-4).
+- Un solo test por estado (7) comprueba alto ≤ 136, alto medido igual al previsto (±0,05), `left` ≥ −92, `right` ≤ 92 y los extremos de ancho en [90,99; 91,04]; así cada estado se recorre una sola vez.
+- Medido (igual al cálculo de la Descripción): alto 57,7325 en los estados 0 a 3 (float32 de `Path.getBounds()`: 57,73249…), 97,895 en el 4, 131,495 en el 5 y 127,295 en el 6; ancho de −90,9978 a 90,9978 en todos los estados (el obrero 1 ms antes de la esquina, 0,032 px antes del borde de 91,03). No hay hueco de diseño.
+- Quedó en verde apenas se escribió, como prevé el Resumen. Mutaciones revertidas: (1) `roofWorkerHeight(upperFloors)` en 100 hace fallar solo el estado 5 con alto 144,095 > 136 (100 · 1,05 + 15,2 + 23,895; la Descripción estimaba ≈ 143,5); (2) el radio x de la sombra en 5,4 hace fallar los 7 estados con `left` = −92,348 < −92. Ambas se revirtieron y el archivo volvió a verde.
+
 **Outcome:**
+
+- `test/game/building/workers/paint_worker_test.dart`: grupo "framing" con 8 tests (bordes de las esquinas calculados; por cada estado de 0 a 6, encuadre de 136 px de alto y ±92 px de ancho, alto previsto alcanzado y extremos de ancho en [90,99; 91,04], con medición válida). No cambia nada de `lib/`.
+- `flutter analyze` sin problemas; `flutter test` con 1113 tests en verde, corrido en tres partes con `--concurrency=1` (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 691; `test/ui`: 339).
 
 ## T16 — `WorkerLayerComponent`: qué obreros dibuja cada capa
 

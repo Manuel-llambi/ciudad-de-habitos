@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:ciudad_de_habitos/domain/building_stage.dart';
 import 'package:ciudad_de_habitos/game/building/workers/paint_worker.dart';
 import 'package:ciudad_de_habitos/game/building/workers/worker_timeline.dart';
 import 'package:ciudad_de_habitos/game/terrain/scene_colors.dart';
@@ -744,5 +745,150 @@ void main() {
     test('sparkleOffset is (13; -15) px from the feet', () {
       expect(sparkleOffset, const Offset(13, -15));
     });
+  });
+
+  group('framing: every worker fits 136 px tall and ±92 px wide', () {
+    // The building framing (design-system.md) and the "Framing" property of
+    // design.md, measured on the bounds of every drawing call. paintWorker
+    // and paintSparkle use no canvas transforms (T13, T14), so SpyCanvas
+    // bounds are the real ones.
+    const maxHeight = 136.0;
+    const maxHalfWidth = 92.0;
+    const transforms = {#scale, #translate, #transform, #rotate, #skew};
+    // Top of the roof workers: the highest bounceY of a construction
+    // sequence (`_maxBounceY = 0.05` in sequence_timeline.dart).
+    const maxBounceY = 1.05;
+
+    // Corner edges of worker A, computed as the code does (T2-T3): walk
+    // top -> P1, stop, walk P1 -> right corner; then right -> P2, stop,
+    // P2 -> bottom, bottom -> left corner.
+    const top = Offset(0, -41.6);
+    const right = Offset(83.2, 0);
+    const bottom = Offset(0, 41.6);
+    const left = Offset(-83.2, 0);
+    final p1 = Offset.lerp(top, right, 0.5)!;
+    final p2 = Offset.lerp(right, bottom, 0.55)!;
+    double walk(Offset from, Offset to) => (to - from).distance / 36;
+    final rightCorner = walk(top, p1) + 1.5 + walk(p1, right);
+    final leftCorner =
+        rightCorner +
+        walk(right, p2) +
+        1.5 +
+        walk(p2, bottom) +
+        walk(bottom, left);
+    double wrap(double s) => s % workerLoopSeconds;
+    final cornerEdges = {
+      WorkerId.groundA: [rightCorner, leftCorner],
+      WorkerId.groundB: [
+        wrap(rightCorner - groundBOffsetSeconds),
+        wrap(leftCorner - groundBOffsetSeconds),
+      ],
+    };
+
+    test('the corner edges are the planned ones', () {
+      expect(rightCorner, closeTo(4.08390, 1e-4));
+      expect(leftCorner, closeTo(10.75170, 1e-4));
+      expect(cornerEdges[WorkerId.groundB]![0], closeTo(11.50390, 1e-4));
+      expect(cornerEdges[WorkerId.groundB]![1], closeTo(3.33170, 1e-4));
+    });
+
+    List<WorkerId> visible(BuildingStage stage) => [
+      if (stageHasGroundWorkers(stage)) ...[WorkerId.groundA, WorkerId.groundB],
+      if (stageHasRoofWorkers(stage)) ...[WorkerId.roof1, WorkerId.roof2],
+    ];
+
+    // Feet as the layer draws them (T17), written out here on purpose:
+    // ground workers on their position, roof workers raised by the roof
+    // height at the highest bounce (the bounce does not move them in x).
+    Offset feetOf(BuildingStage stage, WorkerId id, WorkerFrame frame) =>
+        id == WorkerId.groundA || id == WorkerId.groundB
+        ? frame.position
+        : frame.position + Offset(0, -roofWorkerHeight(stage)! * maxBounceY);
+
+    void paintFrame(
+      Canvas canvas,
+      BuildingStage stage,
+      WorkerId id,
+      WorkerFrame frame,
+    ) {
+      final feet = feetOf(stage, id, frame);
+      paintWorker(canvas, feet, frame);
+      final sparkle = frame.sparkle;
+      if (sparkle != null) {
+        final dx = frame.facing == WorkerFacing.left
+            ? -sparkleOffset.dx
+            : sparkleOffset.dx;
+        paintSparkle(canvas, feet + Offset(dx, sparkleOffset.dy), sparkle);
+      }
+    }
+
+    /// The union of every drawing call of [stage] over all the instants and
+    /// still frames, checking on the way that each measurement is valid.
+    Rect measure(BuildingStage stage) {
+      final ids = visible(stage);
+      final instants = [
+        for (var k = 0; k <= 1483; k++) k / 100,
+        for (final id in ids)
+          for (final edge in cornerEdges[id] ?? const <double>[]) ...[
+            edge - 0.001,
+            edge + 0.001,
+          ],
+      ];
+      Rect? box;
+      void measureCanvas(SpyCanvas spy, String why) {
+        expect(
+          spy.calls.where((c) => transforms.contains(c.method)),
+          isEmpty,
+          reason: why,
+        );
+        for (final shape in spy.shapes) {
+          expect(shape.bounds, isNotNull, reason: why);
+          box = box == null
+              ? shape.bounds!
+              : box!.expandToInclude(shape.bounds!);
+        }
+      }
+
+      for (final s in instants) {
+        final spy = SpyCanvas();
+        for (final id in ids) {
+          paintFrame(spy, stage, id, workerFrameAt(id, s));
+        }
+        measureCanvas(spy, '$stage at $s');
+      }
+      final still = SpyCanvas();
+      for (final id in ids) {
+        paintFrame(still, stage, id, workerStillFrame(id));
+      }
+      measureCanvas(still, '$stage still');
+      return box!;
+    }
+
+    // Planned highest drawing per stage: roof worker 1 at Q1 with the arm
+    // up (roofWorkerHeight * 1.05 + 15.2 + 17.7 * 1.35) in stages 4-6; a
+    // ground worker at the top corner (41.6 + 11.95 * 1.35) in stages 0-3.
+    const plannedHeight = {
+      BuildingStage.plotMarked: 57.7325,
+      BuildingStage.excavation: 57.7325,
+      BuildingStage.foundations: 57.7325,
+      BuildingStage.structure: 57.7325,
+      BuildingStage.lowerFloors: 97.895,
+      BuildingStage.upperFloors: 131.495,
+      BuildingStage.roofAndGlass: 127.295,
+    };
+
+    for (final MapEntry(key: stage, value: planned) in plannedHeight.entries) {
+      test('4.1 / 7.2 $stage fits the framing and reaches the worst case', () {
+        final box = measure(stage);
+        expect(-box.top, lessThanOrEqualTo(maxHeight), reason: 'height');
+        expect(-box.top, closeTo(planned, 0.05), reason: 'height');
+        expect(box.left, greaterThanOrEqualTo(-maxHalfWidth), reason: 'left');
+        expect(box.right, lessThanOrEqualTo(maxHalfWidth), reason: 'right');
+        // A worker reaching the right corner facing right, and the left
+        // corner facing left, 1 ms before the edge: its floor shadow.
+        expect(box.right, inInclusiveRange(90.99, 91.04), reason: 'right');
+        expect(box.left, inInclusiveRange(-91.04, -90.99), reason: 'left');
+      });
+    }
   });
 }
