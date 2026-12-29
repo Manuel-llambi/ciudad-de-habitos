@@ -122,6 +122,14 @@ const _facingAtEdges = [
   (_right, _right), // walk 7 -> wait at the top corner
 ];
 
+/// Half bounces of walks 1 to 7, from design.md's table (`gbob`).
+const _halfBobs = [7, 7, 8, 6, 15, 6, 8];
+
+/// Bob amplitude, px.
+const _bobHeight = 1.6;
+
+double _bobA(double t) => _frameA(t).bob;
+
 /// Front from the right corner (end of walk 2) to the left corner (end of
 /// walk 5).
 bool _inFront(double t) {
@@ -282,6 +290,91 @@ void main() {
     key(_edges[7] + _ms, _right, _back, const Offset(-45.76, -18.72));
     key(14.3, _right, _back);
     expect(_same(_posA(14.3), _posA(14.3 + _ms)), isFalse, reason: 'walks');
+  });
+
+  test('A bob stays between -1.6 and 0 (1.9, amplitude)', () {
+    for (var k = 0; k <= 14839; k++) {
+      final t = k / 1000;
+      final bob = _bobA(t);
+      expect(bob, greaterThanOrEqualTo(-_bobHeight - 1e-9), reason: 'at $t');
+      expect(bob, lessThanOrEqualTo(1e-9), reason: 'at $t');
+    }
+  });
+
+  test('A bob is a triangle wave of n half bounces per walk (1.9, shape)', () {
+    for (var i = 0; i < _walks.length; i++) {
+      final (start, end) = _walks[i];
+      final n = _halfBobs[i];
+      final h = (end - start) / n;
+      for (var j = 1; j < n; j++) {
+        expect(
+          _bobA(start + j * h),
+          closeTo(j.isOdd ? -_bobHeight : 0, _eps),
+          reason: 'walk ${i + 1}, j = $j',
+        );
+      }
+      for (var j = 0; j < n; j++) {
+        expect(
+          _bobA(start + (j + 0.5) * h),
+          closeTo(-_bobHeight / 2, _eps),
+          reason: 'walk ${i + 1}, j = $j + 0.5',
+        );
+      }
+    }
+  });
+
+  test('A bob turns n - 1 times on each walk (1.9, bounce count)', () {
+    for (var i = 0; i < _walks.length; i++) {
+      final (start, end) = _walks[i];
+      final bobs = [
+        for (var k = 0; k <= 14839; k++)
+          if (k / 1000 > start + _ms && k / 1000 < end - _ms) _bobA(k / 1000),
+      ];
+      var turns = 0;
+      var lastSign = 0;
+      for (var s = 1; s < bobs.length; s++) {
+        final diff = bobs[s] - bobs[s - 1];
+        if (diff == 0) continue;
+        final sign = diff > 0 ? 1 : -1;
+        if (lastSign != 0 && sign != lastSign) turns++;
+        lastSign = sign;
+      }
+      expect(turns, _halfBobs[i] - 1, reason: 'walk ${i + 1}');
+    }
+  });
+
+  test('A bob starts at 0 and ends up or down by n parity (1.9, edges)', () {
+    for (var i = 0; i < _walks.length; i++) {
+      final (start, end) = _walks[i];
+      final n = _halfBobs[i];
+      final step = _bobHeight * _ms / ((end - start) / n);
+      final first = _bobA(start + _ms);
+      expect(first, greaterThan(-step - 1e-9), reason: 'start of ${i + 1}');
+      expect(first, lessThanOrEqualTo(0), reason: 'start of ${i + 1}');
+      expect(
+        _bobA(end - _ms),
+        closeTo(n.isOdd ? -_bobHeight : 0, step + 1e-9),
+        reason: 'end of walk ${i + 1}',
+      );
+    }
+    // Walks 1, 2 and 5 are odd: they must actually end up.
+    expect(_halfBobs.where((n) => n.isOdd).length, 3);
+  });
+
+  test('A does not bob while still (WorkerFrame invariant, 1.9)', () {
+    for (final (start, end, _) in _stops) {
+      final times = [
+        start + _ms,
+        end - _ms,
+        for (var k = 0; k <= 14839; k++)
+          if (k / 1000 > start + _ms && k / 1000 < end - _ms) k / 1000,
+      ];
+      for (final t in times) {
+        expect(_bobA(t), closeTo(0, 1e-12), reason: 'stopped at $t');
+      }
+    }
+    expect(_bobA(14.837), closeTo(0, 1e-12));
+    expect(_bobA(14.8399), closeTo(0, 1e-12));
   });
 
   test('ground workers from plotMarked to roofAndGlass (1.1, 1.2)', () {

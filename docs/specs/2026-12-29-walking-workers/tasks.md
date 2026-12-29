@@ -24,7 +24,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T1 | `worker_timeline.dart`: tipos, `WorkerFrame` y etapas con obreros y alto de arriba | 1.1, 1.2, 4.1, 4.2, 5.6 (soporte: qué etapas y a qué alto; la escena se prueba en T16, T19, T21) | [x] Hecho |
 | T2 | Obrero A: posición en el recorrido, paradas y bucle | 1.3, 1.4, 1.5, 2.1 | [x] Hecho |
 | T3 | Obrero A: mirada y capa | 1.8, 2.4, 3.1, 3.2, 3.3 | [x] Hecho |
-| T4 | Obrero A: rebote al caminar | 1.9 | [ ] Pendiente |
+| T4 | Obrero A: rebote al caminar | 1.9 | [x] Hecho |
 | T5 | Golpes de martillo en las paradas | 2.2, 1.9 (brazo abajo) | [ ] Pendiente |
 | T6 | Chispa y `sparkleLook` | 2.3 | [ ] Pendiente |
 | T7 | Obrero B: media vuelta de atraso | 1.6, 1.7, 2.5 | [ ] Pendiente |
@@ -220,9 +220,21 @@ Reglas de los tests (las de T2): bordes calculados (1,29195 · 2,79195 · 4,0839
 - 1.9 (bordes) — 1 ms después del inicio de cada tramo, `bob ∈ (−1,6 · 0,001 / h − 1e-9; 0]`, es decir, arranca en 0; 1 ms antes del fin, `bob` está a menos de `1,6 · 0,001 / h + 1e-9` de −1,6 en los tramos 1, 2 y 5 y de 0 en los tramos 3, 4, 6 y 7.
 - Quieto (invariante de `WorkerFrame`: `bob == 0` si el obrero no se mueve) — `bob` es 0 (`closeTo`, 1e-12) con muestras `k / 1000` dentro de P1, P2 y P3 a más de 1 ms de sus bordes, 1 ms después de cada inicio y 1 ms antes de cada fin de parada, y en la espera de la esquina de arriba en 14,837 y 14,8399 s.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- La onda vive en una función privada reutilizable, `_bob(tau, duration, halfBobs)`, que recibe los segundos desde el inicio del tramo, la duración y la cantidad de medios rebotes; T8 puede usarla con su propia `d = 1,9` y `n = 11`. La amplitud es la constante privada `_bobHeight = 1,6`.
+- Cada `_Leg` guarda también `halfBobs` (7, 7, 8, 6, 15, 6, 8 en los tramos 1 a 7, de la tabla de design.md; 0 en las paradas). `_groundFrame` calcula el `bob` solo si el tramo tiene medios rebotes; en las paradas y en la espera de la esquina de arriba queda en 0. La duración del tramo es la misma de T2, así `h = d / n` sale de los bordes calculados.
+- Los tests usan una tabla propia `_halfBobs` y los bordes calculados de forma independiente (`_walks`, `_stops`); las muestras son `k / 1000`. El conteo de rebotes cuenta cambios de signo de la diferencia entre muestras consecutivas, ignorando diferencias nulas.
+- Rojo: 3 tests nuevos (forma, cantidad de rebotes y bordes) fallaron porque `bob` seguía fijo en 0 (motivo correcto). Los de amplitud y de quieto pasaban desde el inicio, porque 0 cumple los dos.
+- Mutaciones revertidas: (1) `bob` positivo (`+1,6 · tri`) hace fallar amplitud, forma y bordes; (2) paradas con 8 medios rebotes en vez de 0 hace fallar "quieto"; (3) tramo 5 con 14 medios rebotes en vez de 15 hace fallar forma, cantidad de rebotes y bordes. Las tres se revirtieron y el test volvió a verde.
+
 **Outcome:**
+
+- `lib/game/building/workers/worker_timeline.dart`: `bob` del obrero A con la onda triangular (`_bob`) y los medios rebotes de cada tramo.
+- `test/game/building/workers/worker_timeline_test.dart`: 5 tests nuevos (amplitud, forma, cantidad de rebotes, bordes y quieto); 22 en total en el archivo.
+- `flutter analyze` sin problemas; `flutter test` con 989 tests en verde, corrido en tres partes con `--concurrency=1` por falta de memoria (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 567; `test/ui`: 339).
 
 ## T5 — Golpes de martillo en las paradas
 

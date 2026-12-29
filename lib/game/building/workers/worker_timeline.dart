@@ -87,9 +87,23 @@ const _left = Offset(-83.2, 0);
 const _walkSpeed = 36.0;
 const _stopSeconds = 1.5;
 
+/// Height of the walking bob, px (1.9).
+const _bobHeight = 1.6;
+
+/// Walking bob (1.9): a triangle wave of [halfBobs] half bounces over a walk
+/// of [duration] seconds, [tau] seconds into it. It starts at 0, goes up to
+/// -[_bobHeight] on the even halves and back to 0 on the odd ones.
+double _bob(double tau, double duration, int halfBobs) {
+  final x = tau / (duration / halfBobs);
+  final half = x.floor();
+  final rise = x - half;
+  final tri = half.isEven ? rise : 1 - rise;
+  return -_bobHeight * tri;
+}
+
 /// One piece of the route: from [from] to [to] (equal on a stop) starting
-/// at [start] seconds and lasting [duration], looking to [facing] and drawn
-/// on [layer].
+/// at [start] seconds and lasting [duration], looking to [facing], drawn
+/// on [layer] and bobbing [halfBobs] half bounces (0 on a stop).
 class _Leg {
   const _Leg(
     this.start,
@@ -98,6 +112,7 @@ class _Leg {
     this.to,
     this.facing,
     this.layer,
+    this.halfBobs,
   );
 
   final double start;
@@ -106,6 +121,7 @@ class _Leg {
   final Offset to;
   final WorkerFacing facing;
   final WorkerLayer layer;
+  final int halfBobs;
 
   double get end => start + duration;
 }
@@ -116,20 +132,21 @@ class _Leg {
 ///
 /// Walking, it looks the way it moves in x; stopped, at the building (x = 0)
 /// (1.8, 2.4). From the right corner to the left corner it walks the front
-/// sides, in front of the building; the rest, behind it (3.1-3.3).
+/// sides, in front of the building; the rest, behind it (3.1-3.3). Each walk
+/// bobs the half bounces of the reference (`gbob`) (1.9).
 final List<_Leg> _groundLegs = () {
   final legs = <_Leg>[];
   var t = 0.0;
-  void walk(Offset from, Offset to, WorkerLayer layer) {
+  void walk(Offset from, Offset to, WorkerLayer layer, int halfBobs) {
     final duration = (to - from).distance / _walkSpeed;
     final facing = to.dx > from.dx ? WorkerFacing.right : WorkerFacing.left;
-    legs.add(_Leg(t, duration, from, to, facing, layer));
+    legs.add(_Leg(t, duration, from, to, facing, layer, halfBobs));
     t += duration;
   }
 
   void stop(Offset at, WorkerLayer layer) {
     final facing = at.dx > 0 ? WorkerFacing.left : WorkerFacing.right;
-    legs.add(_Leg(t, _stopSeconds, at, at, facing, layer));
+    legs.add(_Leg(t, _stopSeconds, at, at, facing, layer, 0));
     t += _stopSeconds;
   }
 
@@ -138,16 +155,16 @@ final List<_Leg> _groundLegs = () {
   final p1 = Offset.lerp(_top, _right, 0.5)!;
   final p2 = Offset.lerp(_right, _bottom, 0.55)!;
   final p3 = Offset.lerp(_left, _top, 0.45)!;
-  walk(_top, p1, back);
+  walk(_top, p1, back, 7);
   stop(p1, back);
-  walk(p1, _right, back);
-  walk(_right, p2, front);
+  walk(p1, _right, back, 7);
+  walk(_right, p2, front, 8);
   stop(p2, front);
-  walk(p2, _bottom, front);
-  walk(_bottom, _left, front);
-  walk(_left, p3, back);
+  walk(p2, _bottom, front, 6);
+  walk(_bottom, _left, front, 15);
+  walk(_left, p3, back, 6);
   stop(p3, back);
-  walk(p3, _top, back);
+  walk(p3, _top, back, 8);
   return legs;
 }();
 
@@ -157,21 +174,25 @@ WorkerFrame _groundFrame(double seconds) {
   var position = _top;
   var facing = WorkerFacing.right;
   var layer = WorkerLayer.back;
+  // Still (stops and the wait): no bob.
+  var bob = 0.0;
   for (final leg in _groundLegs) {
     if (t >= leg.start && t < leg.end) {
-      final progress = math.min((t - leg.start) / leg.duration, 1.0);
+      final tau = t - leg.start;
+      final progress = math.min(tau / leg.duration, 1.0);
       position = Offset.lerp(leg.from, leg.to, progress)!;
       facing = leg.facing;
       layer = leg.layer;
+      if (leg.halfBobs > 0) bob = _bob(tau, leg.duration, leg.halfBobs);
       break;
     }
   }
-  // pose, bob and sparkle are filled in by later tasks.
+  // pose and sparkle are filled in by later tasks.
   return WorkerFrame(
     position: position,
     facing: facing,
     pose: WorkerPose.walk,
-    bob: 0,
+    bob: bob,
     layer: layer,
     sparkle: null,
   );
