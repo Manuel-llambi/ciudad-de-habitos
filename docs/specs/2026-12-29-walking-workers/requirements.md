@@ -1,6 +1,7 @@
 # Requirements: Obreros que caminan
 
 **Estado:** Aprobado (2026-12-29)
+Cambios 2026-12-29 (decisión del usuario, revisión de design): 1.7, 1.9, 2.5, 6.2, 7.1.
 **Fecha:** 2026-12-29
 
 ## Resumen
@@ -30,9 +31,9 @@ Hoy los obreros de la obra martillan quietos delante del edificio (`context/desi
 - 1.4 **Dado** los obreros del suelo, **cuando** caminan, **entonces** avanzan a velocidad constante de 36 px por segundo sobre el suelo del mapa.
 - 1.5 **Dado** el obrero A, **cuando** pasan 14,84 s, **entonces** completó una vuelta entera y vuelve a estar en la misma posición y haciendo lo mismo que al empezar (bucle).
 - 1.6 **Dado** el obrero B, **cuando** se lo compara con A, **entonces** hace exactamente lo mismo que A con 7,42 s de atraso (media vuelta).
-- 1.7 **Dado** un hábito recién creado, **cuando** aparecen los obreros, **entonces** arrancan en el segundo 0 del bucle: A en la esquina de arriba del recorrido y B en la de abajo.
+- 1.7 **Dado** un hábito recién creado, **cuando** aparecen los obreros, **entonces** arrancan en el segundo 0 del bucle: A en la esquina de arriba del recorrido y B en el punto que le corresponde por su atraso de 7,42 s (1.6), en el costado delantero derecho, unos 27 px antes de la esquina de abajo, a la que llega a los 0,75 s.
 - 1.8 **Dado** un obrero del suelo que camina, **cuando** avanza hacia la izquierda o hacia la derecha de la pantalla, **entonces** mira hacia donde avanza.
-- 1.9 **Dado** un obrero del suelo que camina, **cuando** se lo mira en el tiempo, **entonces** rebota hacia arriba 1,6 px y vuelve, una y otra vez, con el martillo abajo.
+- 1.9 **Dado** un obrero del suelo que camina, **cuando** se lo mira en el tiempo, **entonces** rebota hacia arriba 1,6 px y vuelve, una y otra vez, con el brazo abajo y sin martillo a la vista.
 
 ### Requirement 2: Paradas a martillar
 
@@ -44,7 +45,7 @@ Hoy los obreros de la obra martillan quietos delante del edificio (`context/desi
 - 2.2 **Dado** un obrero del suelo detenido, **cuando** pasa la parada, **entonces** da 3 golpes de martillo (brazo arriba 0,2 s, brazo abajo 0,25 s) y no se mueve de lugar.
 - 2.3 **Dado** un obrero que martilla, **cuando** baja el brazo en cada golpe, **entonces** aparece una chispa amarilla de cuatro puntas junto al martillo, que crece y se apaga en menos de 0,3 s.
 - 2.4 **Dado** un obrero del suelo detenido, **cuando** martilla, **entonces** mira hacia el edificio.
-- 2.5 **Dado** los obreros A y B, **cuando** pasa cualquier momento del bucle, **entonces** nunca están detenidos los dos al mismo tiempo.
+- 2.5 **Dado** los obreros A y B, **cuando** pasa cualquier momento del bucle, **entonces** nunca están detenidos los dos al mismo tiempo durante más de 0,5 s seguidos: coinciden detenidos solo dos veces por bucle, de 5,505 a 5,994 s (A en el costado delantero derecho, B en el trasero izquierdo) y de 12,925 a 13,414 s (A en el trasero izquierdo, B en el delantero derecho), como en la referencia.
 
 ### Requirement 3: Delante o detrás del edificio
 
@@ -88,7 +89,7 @@ Hoy los obreros de la obra martillan quietos delante del edificio (`context/desi
 **Criterios de aceptación:**
 
 - 6.1 **Dado** "reducir movimiento" activado, **cuando** se muestra la escena, **entonces** cada obrero está quieto en una parada fija: A en la parada del costado delantero derecho, B en la del costado trasero izquierdo, y los de arriba en su punto de martillar.
-- 6.2 **Dado** "reducir movimiento" activado, **cuando** pasa el tiempo, **entonces** los obreros no caminan, no rebotan, tienen el martillo abajo, miran hacia el edificio (los del suelo) y no aparece ninguna chispa.
+- 6.2 **Dado** "reducir movimiento" activado, **cuando** pasa el tiempo, **entonces** los obreros no caminan, no rebotan, tienen el brazo abajo sin martillo a la vista, miran hacia el edificio (los del suelo) y no aparece ninguna chispa.
 - 6.3 **Dado** "reducir movimiento" activado, **cuando** se dibuja la escena, **entonces** A queda delante del edificio y B detrás, según el costado en el que está su parada.
 - 6.4 **Dado** la app abierta, **cuando** se activa o desactiva "reducir movimiento" en el teléfono, **entonces** los obreros pasan de inmediato a quietos o a moverse, sin reiniciar la app.
 
@@ -98,7 +99,7 @@ Hoy los obreros de la obra martillan quietos delante del edificio (`context/desi
 
 **Criterios de aceptación:**
 
-- 7.1 **Dado** un obrero, **cuando** se dibuja, **entonces** se ve como en la referencia: cabeza redonda con casco, chaleco con franja, pantalón, una sombra ovalada en el piso y un martillo con mango y cabeza, con los colores definidos en `context/design-system.md`.
+- 7.1 **Dado** un obrero, **cuando** se dibuja, **entonces** se ve como en la referencia: cabeza redonda con casco, chaleco con franja, pantalón, una sombra ovalada en el piso y un martillo con mango y cabeza que solo se ve cuando levanta el brazo para golpear (al caminar y con el brazo abajo no se dibuja), con los colores definidos en `context/design-system.md`.
 - 7.2 **Dado** un obrero, **cuando** se mide su dibujo, **entonces** mide unos 13 × 16 px (1,35 veces la figura base de la referencia) sobre el mapa de tiles de 64 × 32.
 - 7.3 **Dado** un obrero que mira a la izquierda, **cuando** se dibuja, **entonces** es el mismo dibujo que mirando a la derecha, espejado.
 
