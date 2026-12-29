@@ -32,7 +32,7 @@ Algunas tareas de integración (T10b, T12, T13) prueban comportamiento que sale 
 | T10b | `AppRoot`: reiniciar desde parcela o formulario, sin hábito, volver a crear y borrado fallido | 3.3, 3.4, 3.5, 3.6 | [x] Hecho |
 | T11 | `main()` monta `AppRoot`: lo avanzado y lo reiniciado sobreviven a reabrir | 2.7, 3.2 | [x] Hecho |
 | T12 | `CityApp`: avanzar el día libera las casillas sin animación, y de 0 a 7 | 2.1, 2.2, 2.6, 2.10 | [x] Hecho |
-| T13 | `CityApp`: el botón no se superpone con la tarjeta, el formulario ni el cajón | 1.4 | [ ] Pendiente |
+| T13 | `CityApp`: el botón no se superpone con la tarjeta, el formulario ni el cajón | 1.4 | [x] Hecho |
 | T14 | Verificación en el A55 y cierre de la feature | 1.1, 1.3, 1.4, 2.7, 2.10, 3.1, 3.2, 3.3 (manual) | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -682,9 +682,22 @@ Para T14: en el Decision log se anota el alto del formulario sin teclado y el ma
 - 1.4 — en cada uno de los cinco montajes, el elemento comparado se encuentra una vez y su rectángulo tiene alto mayor que 0 (el test no compara contra algo ausente), y `button.overlaps(otro)` es falso para: la tarjeta de bienvenida, la tarjeta con la parcela elegida, el formulario abierto, el cajón plegado y el cajón desplegado (`habitDrawerProvider` verdadero y rectángulo quieto).
 - Diseño — sin cambios en `lib/`; la mutación `Alignment.bottomRight` hace fallar los cinco casos y se revierte, anotada; alto del formulario y margen anotados; sin `pumpAndSettle` ni `find.byType(DsToast)` suelto (lectura del código); `flutter analyze` sin issues; los tests previos pasan.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- No hubo código de producción nuevo: los cinco tests quedaron en verde apenas se escribieron (el botón ocupa arriba a la derecha y lo demás está alineado abajo, como dice design.md).
+- Subgrupo `1.4: does not overlap` dentro de `dev tools button`, que reusa `iconButton()` de T7 para el rectángulo del botón. Helpers locales: `rectOf` (el elemento se encuentra una vez y tiene alto mayor que 0), `expectNoOverlap` (`button.overlaps(otro)` falso), `choosePlot` (`plotSelectionProvider.notifier.select(const Plot(4, 7))`, `pump()` y "Parcela lista" a la vista) y `pumpWithHabit` (`FakeHabitRepository` y el `savedHabit` de T7, en `Plot(12, 3)`: para el cajón la parcela no importa). El cajón es `find.descendant(of: find.byType(HabitDrawer), matching: find.byType(DsDrawer))`; la tarjeta, `find.byType(PlotCard)`; el formulario, `find.byType(HabitFormSheet)`.
+- Desplegado: `expand()`, `pump()`, `pump(HabitDrawer.motionDuration)`, y se comprueba que el rectángulo del cajón no cambia con otro `pump()`, además de `habitDrawerProvider` verdadero. Plegado: `habitDrawerProvider` falso. Sin `pumpAndSettle`.
+- Medidas para T14 (pantalla de 400 × 800, sin teclado, leídas con un `print` temporal ya sacado): botón `Rect.fromLTRB(344, 8, 392, 56)`; formulario `Rect.fromLTRB(0, 272, 400, 800)`, o sea **alto del formulario 528** lógicos; **margen `form.top - button.bottom` = 272 - 56 = 216** lógicos. Es cuánto puede subir el formulario con el teclado antes de tocar la llave inglesa.
+- Mutación (revertida, con el editor): `Alignment.bottomRight` en lugar de `Alignment.topRight` en `DevToolsButton`: fallan los cinco casos (bienvenida, parcela elegida, formulario, cajón plegado y desplegado), todos en `overlaps` (`Expected: false, Actual: <true>`).
+
 **Outcome:**
+
+- `test/ui/city_app_test.dart`: subgrupo `1.4: does not overlap` dentro del grupo `dev tools button`, con 5 tests nuevos (tarjeta de bienvenida, tarjeta con parcela elegida, formulario abierto, cajón plegado y cajón desplegado) y sus helpers locales.
+- Sin cambios en `lib/`.
+- Alto del formulario sin teclado: 528 lógicos; margen hasta el botón: 216 lógicos.
+- `flutter analyze`: No issues found. `flutter test`: 967 tests, todos pasan.
 
 ## T14 — Verificación en el A55 y cierre de la feature
 

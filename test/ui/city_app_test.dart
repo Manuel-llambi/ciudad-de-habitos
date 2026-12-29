@@ -1451,6 +1451,92 @@ void main() {
         ToastHost,
       ]);
     });
+
+    group('1.4: does not overlap', () {
+      final drawer = find.descendant(
+        of: find.byType(HabitDrawer),
+        matching: find.byType(DsDrawer),
+      );
+
+      /// The rect of the single widget [other] finds, checked to be there.
+      Rect rectOf(WidgetTester tester, Finder other) {
+        expect(other, findsOneWidget);
+        final rect = tester.getRect(other);
+        expect(rect.height, greaterThan(0));
+        return rect;
+      }
+
+      void expectNoOverlap(WidgetTester tester, Finder other) {
+        final button = tester.getRect(iconButton());
+        expect(button.overlaps(rectOf(tester, other)), isFalse);
+      }
+
+      Future<void> choosePlot(WidgetTester tester) async {
+        containerOf(
+          tester,
+        ).read(plotSelectionProvider.notifier).select(const Plot(4, 7));
+        await tester.pump();
+        expect(find.text('Parcela lista'), findsOneWidget);
+      }
+
+      Future<void> pumpWithHabit(WidgetTester tester) => pumpCityApp(
+        tester,
+        showDevTools: true,
+        overrides: [
+          habitRepositoryProvider.overrideWithValue(FakeHabitRepository()),
+          initialHabitProvider.overrideWithValue(savedHabit),
+        ],
+      );
+
+      testWidgets('the welcome card', (tester) async {
+        await pumpCityApp(tester, showDevTools: true);
+
+        expect(find.text(_welcome), findsOneWidget);
+        expectNoOverlap(tester, find.byType(PlotCard));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the card with a plot chosen', (tester) async {
+        await pumpCityApp(tester, showDevTools: true);
+        await choosePlot(tester);
+
+        expectNoOverlap(tester, find.byType(PlotCard));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the open habit form', (tester) async {
+        await pumpCityApp(tester, showDevTools: true);
+        await choosePlot(tester);
+        await tester.tap(_buttonOf('Construir acá'));
+        await tester.pump();
+
+        expect(find.text('Nuevo hábito'), findsOneWidget);
+        expectNoOverlap(tester, find.byType(HabitFormSheet));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the folded drawer', (tester) async {
+        await pumpWithHabit(tester);
+
+        expect(containerOf(tester).read(habitDrawerProvider), isFalse);
+        expectNoOverlap(tester, drawer);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the unfolded drawer', (tester) async {
+        await pumpWithHabit(tester);
+        containerOf(tester).read(habitDrawerProvider.notifier).expand();
+        await tester.pump();
+        await tester.pump(HabitDrawer.motionDuration);
+        final rect = rectOf(tester, drawer);
+        await tester.pump();
+        expect(tester.getRect(drawer), rect);
+
+        expect(containerOf(tester).read(habitDrawerProvider), isTrue);
+        expectNoOverlap(tester, drawer);
+        expect(tester.takeException(), isNull);
+      });
+    });
   });
 
   group('AppRoot restart', () {
