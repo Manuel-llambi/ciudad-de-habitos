@@ -10,6 +10,8 @@
 | **Interfaz** (`lib/ui/`) | Todo lo que se dibuja con widgets: ventanas, tarjetas, botones, campos, casilla, badges, avisos, barras, textos e íconos. También lo que flota sobre el mapa, como el badge del edificio | **Solo del DS**: componentes de `ds_ui` y tokens de `ds_tokens` |
 | **Escena** (`lib/game/`) | Todo lo que dibuja Flame: terreno, vegetación, parcela y parcela fantasma, edificio, grúa, obreros, camión, polvo, confeti | **Arte propio**: colores, medidas y tiempos libres, definidos en las secciones de escena de este documento |
 
+Excepción: las herramientas de prueba (botón de llave inglesa y su menú, solo en la versión `debug`) quedan fuera de esta regla y usan widgets de Flutter, porque nunca llegan a la persona de prueba (`decisions.md`, 2026-12-28). No son deuda ni van a "Fuera del DS".
+
 **Interfaz**
 
 - Cada pieza es un componente de `ds_ui`. `lib/ui/` solo los compone: elige variante, ícono, texto y ubicación, y no redefine su estilo.

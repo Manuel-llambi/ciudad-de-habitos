@@ -4,6 +4,7 @@ import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
 import 'package:ciudad_de_habitos/game/building/building_component.dart';
+import 'package:ciudad_de_habitos/game/building/construction_sequence.dart';
 import 'package:ciudad_de_habitos/game/building/sequence_timeline.dart';
 import 'package:ciudad_de_habitos/game/building/stage_transition.dart';
 import 'package:ciudad_de_habitos/game/building/truck_route.dart';
@@ -17,10 +18,12 @@ import 'package:ciudad_de_habitos/game/plot/ghost_plot_component.dart';
 import 'package:ciudad_de_habitos/game/plot/plot_selection.dart';
 import 'package:ciudad_de_habitos/game/scatter/plot_clearing.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
+import 'package:ciudad_de_habitos/ui/app_root.dart';
 import 'package:ciudad_de_habitos/ui/bottom_panel.dart';
 import 'package:ciudad_de_habitos/ui/building_badge.dart';
 import 'package:ciudad_de_habitos/ui/building_badge_layer.dart';
 import 'package:ciudad_de_habitos/ui/city_app.dart';
+import 'package:ciudad_de_habitos/ui/dev_tools_button.dart';
 import 'package:ciudad_de_habitos/ui/habit_card.dart';
 import 'package:ciudad_de_habitos/ui/habit_drawer.dart';
 import 'package:ciudad_de_habitos/ui/habit_drawer_provider.dart';
@@ -47,10 +50,12 @@ const _welcome = 'Elegí una parcela para construir tu hábito';
 
 /// Mounts [CityApp] on a 400 x 800 logical screen with a local test font
 /// (no network), with optional provider [overrides], and waits for the game
-/// to load.
+/// to load. [showDevTools] is false by default, so the dev tools button is
+/// left out as in a release build.
 Future<CityGame> pumpCityApp(
   WidgetTester tester, {
   List<Override> overrides = const [],
+  bool showDevTools = false,
 }) async {
   tester.view
     ..physicalSize = const Size(400, 800)
@@ -60,7 +65,7 @@ Future<CityGame> pumpCityApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: overrides,
-      child: const CityApp(textTheme: testTextTheme),
+      child: CityApp(textTheme: testTextTheme, showDevTools: showDevTools),
     ),
   );
   final game = tester
@@ -79,6 +84,52 @@ CityGame _gameOf(WidgetTester tester) => tester
       find.byType(RiverpodAwareGameWidget<CityGame>),
     )
     .game!;
+
+/// Mounts [AppRoot] over [repo] on a 400 x 800 logical screen with a local
+/// test font and the dev tools button on, and waits for the game to load.
+Future<CityGame> pumpAppRoot(
+  WidgetTester tester, {
+  required FakeHabitRepository repo,
+  Habit? initialHabit,
+}) async {
+  tester.view
+    ..physicalSize = const Size(400, 800)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    AppRoot(
+      repository: repo,
+      initialHabit: initialHabit,
+      showDevTools: true,
+      textTheme: testTextTheme,
+    ),
+  );
+  final game = _gameOf(tester);
+  await tester.runAsync(() => game.loaded);
+  await tester.pump();
+  await tester.pump();
+  return game;
+}
+
+/// Chooses "Reiniciar" in the dev tools menu, lets the restart run and
+/// returns the [CityGame] in the tree once loaded: a new one after a
+/// restart, the same one if nothing restarted. No pumpAndSettle: the Flame
+/// scene asks for frames forever, so the menu motion (300 ms) gets fixed
+/// pumps.
+Future<CityGame> restartFromMenu(WidgetTester tester) async {
+  await tester.tap(find.byIcon(LucideIcons.wrench));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.tap(find.text('Reiniciar'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  final game = _gameOf(tester);
+  await tester.runAsync(() => game.loaded);
+  await tester.pump();
+  await tester.pump();
+  return game;
+}
 
 GhostPlotComponent _ghostOf(CityGame game) =>
     game.world.children.whereType<GhostPlotComponent>().single;
@@ -103,6 +154,21 @@ Finder _cardContent() => find.descendant(
     (w) => w is Text || w is Icon || w is ButtonStyleButton,
   ),
 );
+
+/// Creates the habit 'Leer' on the plot at (4, 7) with real taps.
+Future<void> createWithTaps(WidgetTester tester) async {
+  await tester.tapAt(const Offset(129.6, 352));
+  await tester.pump();
+  await tester.tap(_buttonOf('Construir acá'));
+  await tester.pump();
+  await tester.enterText(find.byType(TextField).at(0), 'Leer');
+  await tester.pump();
+  await tester.ensureVisible(_buttonOf('Empezar obra'));
+  await tester.pump();
+  await tester.tap(_buttonOf('Empezar obra'));
+  await tester.pump();
+  await tester.pump();
+}
 
 void main() {
   testWidgets('the city scene fills the whole screen', (tester) async {
@@ -389,21 +455,6 @@ void main() {
     void expectOffsetClose(Offset actual, Offset expected) {
       expect(actual.dx, closeTo(expected.dx, 0.5));
       expect(actual.dy, closeTo(expected.dy, 0.5));
-    }
-
-    /// Creates the habit 'Leer' on the plot at (4, 7) with real taps.
-    Future<void> createWithTaps(WidgetTester tester) async {
-      await tester.tapAt(const Offset(129.6, 352));
-      await tester.pump();
-      await tester.tap(_buttonOf('Construir acá'));
-      await tester.pump();
-      await tester.enterText(find.byType(TextField).at(0), 'Leer');
-      await tester.pump();
-      await tester.ensureVisible(_buttonOf('Empezar obra'));
-      await tester.pump();
-      await tester.tap(_buttonOf('Empezar obra'));
-      await tester.pump();
-      await tester.pump();
     }
 
     testWidgets('1.1 / 2.1: no habit, no building and no badge', (
@@ -1314,6 +1365,648 @@ void main() {
       await pumpCityApp(tester);
 
       expect(containerOf(tester).read(reduceMotionProvider), isFalse);
+    });
+  });
+
+  group('dev tools button', () {
+    final savedHabit = Habit.create(
+      name: 'Leer',
+      reminder: ReminderTime(21, 0),
+      plot: const Plot(12, 3),
+      seed: 1,
+    );
+
+    final devTools = find.byType(DevToolsButton);
+
+    /// The tappable button inside [DevToolsButton]; the whole widget fills
+    /// the screen because of its Align.
+    Finder iconButton() =>
+        find.descendant(of: devTools, matching: find.byType(IconButton));
+
+    testWidgets('1.1: shown top right without a habit', (tester) async {
+      await pumpCityApp(tester, showDevTools: true);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(_welcome), findsOneWidget);
+      expect(devTools, findsOneWidget);
+      final rect = tester.getRect(iconButton());
+      expect(rect.right, 400 - DsSpacing.s8);
+      expect(rect.top, DsSpacing.s8);
+    });
+
+    testWidgets('1.1: shown with a habit', (tester) async {
+      await pumpCityApp(
+        tester,
+        showDevTools: true,
+        overrides: [initialHabitProvider.overrideWithValue(savedHabit)],
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(BuildingBadge), findsOneWidget);
+      expect(devTools, findsOneWidget);
+    });
+
+    testWidgets('1.2: left out by default and when showDevTools is false', (
+      tester,
+    ) async {
+      await pumpCityApp(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(devTools, findsNothing);
+      expect(find.byIcon(LucideIcons.wrench), findsNothing);
+
+      await pumpCityApp(tester, showDevTools: false);
+
+      expect(tester.takeException(), isNull);
+      expect(devTools, findsNothing);
+      expect(find.byIcon(LucideIcons.wrench), findsNothing);
+    });
+
+    testWidgets('sits above the badge layer and below the bottom panel', (
+      tester,
+    ) async {
+      await pumpCityApp(tester, showDevTools: true);
+
+      final stack = tester.widget<Stack>(
+        find
+            .ancestor(
+              of: find.byType(RiverpodAwareGameWidget<CityGame>),
+              matching: find.byType(Stack),
+            )
+            .first,
+      );
+      final types = [
+        for (final child in stack.children)
+          switch (child) {
+            Positioned(:final child) => child.runtimeType,
+            Align(:final child?) => child.runtimeType,
+            _ => child.runtimeType,
+          },
+      ];
+      expect(types, [
+        ReduceMotionSync,
+        BuildingBadgeLayer,
+        DevToolsButton,
+        BottomPanel,
+        ToastHost,
+      ]);
+    });
+
+    group('1.4: does not overlap', () {
+      final drawer = find.descendant(
+        of: find.byType(HabitDrawer),
+        matching: find.byType(DsDrawer),
+      );
+
+      /// The rect of the single widget [other] finds, checked to be there.
+      Rect rectOf(WidgetTester tester, Finder other) {
+        expect(other, findsOneWidget);
+        final rect = tester.getRect(other);
+        expect(rect.height, greaterThan(0));
+        return rect;
+      }
+
+      void expectNoOverlap(WidgetTester tester, Finder other) {
+        final button = tester.getRect(iconButton());
+        expect(button.overlaps(rectOf(tester, other)), isFalse);
+      }
+
+      Future<void> choosePlot(WidgetTester tester) async {
+        containerOf(
+          tester,
+        ).read(plotSelectionProvider.notifier).select(const Plot(4, 7));
+        await tester.pump();
+        expect(find.text('Parcela lista'), findsOneWidget);
+      }
+
+      Future<void> pumpWithHabit(WidgetTester tester) => pumpCityApp(
+        tester,
+        showDevTools: true,
+        overrides: [
+          habitRepositoryProvider.overrideWithValue(FakeHabitRepository()),
+          initialHabitProvider.overrideWithValue(savedHabit),
+        ],
+      );
+
+      testWidgets('the welcome card', (tester) async {
+        await pumpCityApp(tester, showDevTools: true);
+
+        expect(find.text(_welcome), findsOneWidget);
+        expectNoOverlap(tester, find.byType(PlotCard));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the card with a plot chosen', (tester) async {
+        await pumpCityApp(tester, showDevTools: true);
+        await choosePlot(tester);
+
+        expectNoOverlap(tester, find.byType(PlotCard));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the open habit form', (tester) async {
+        await pumpCityApp(tester, showDevTools: true);
+        await choosePlot(tester);
+        await tester.tap(_buttonOf('Construir acá'));
+        await tester.pump();
+
+        expect(find.text('Nuevo hábito'), findsOneWidget);
+        expectNoOverlap(tester, find.byType(HabitFormSheet));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the folded drawer', (tester) async {
+        await pumpWithHabit(tester);
+
+        expect(containerOf(tester).read(habitDrawerProvider), isFalse);
+        expectNoOverlap(tester, drawer);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the unfolded drawer', (tester) async {
+        await pumpWithHabit(tester);
+        containerOf(tester).read(habitDrawerProvider.notifier).expand();
+        await tester.pump();
+        await tester.pump(HabitDrawer.motionDuration);
+        final rect = rectOf(tester, drawer);
+        await tester.pump();
+        expect(tester.getRect(drawer), rect);
+
+        expect(containerOf(tester).read(habitDrawerProvider), isTrue);
+        expectNoOverlap(tester, drawer);
+        expect(tester.takeException(), isNull);
+      });
+    });
+  });
+
+  group('AppRoot restart', () {
+    const plot = Plot(12, 3);
+    final habit = Habit.restore(
+      name: 'Leer',
+      purpose: '',
+      reminder: ReminderTime(21, 0),
+      plot: plot,
+      seed: 1,
+      completedDates: {CalendarDate(2026, 12, 13), CalendarDate(2026, 12, 14)},
+    );
+
+    testWidgets('3.1 / 3.2 / 3.7: restarting with a habit rebuilds the app '
+        'as on the first launch', (tester) async {
+      final repo = FakeHabitRepository()..saved = habit;
+      final old = await pumpAppRoot(tester, repo: repo, initialHabit: habit);
+
+      // Before: the habit is on screen and its plot has no trees.
+      expect(find.byType(BuildingBadge), findsOneWidget);
+      expect(find.byType(HabitDrawer), findsOneWidget);
+      expect(find.text(_welcome), findsNothing);
+      expect(_decorOf(old).where((c) => touchesPlot(c.decor, plot)), isEmpty);
+
+      final game = await restartFromMenu(tester);
+
+      // 3.1: no confirmation and the menu is closed.
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Avanzar un día'), findsNothing);
+      expect(find.text('Reiniciar'), findsNothing);
+
+      // 3.1: a new game, as on the first launch.
+      expect(game, isNot(same(old)));
+      expect(_decorOf(game), hasLength(45));
+      expect(
+        _decorOf(game).where((c) => touchesPlot(c.decor, plot)),
+        isNotEmpty,
+      );
+      expect(game.world.children.whereType<BuildingComponent>(), isEmpty);
+      expect(_ghostOf(game).isVisible, isFalse);
+      expect(game.camera.viewfinder.position, isVectorCloseTo(0, 256));
+      expect(game.camera.viewfinder.zoom, MapConfig.initialZoom);
+
+      // 3.1: the welcome card, no badge, no drawer and no toast.
+      expect(find.text(_welcome), findsOneWidget);
+      expect(find.byType(BuildingBadge), findsNothing);
+      expect(find.byType(HabitDrawer), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(ToastHost),
+          matching: find.byType(DsToast),
+        ),
+        findsNothing,
+      );
+      expect(containerOf(tester).read(toastProvider), isNull);
+      expect(containerOf(tester).read(habitStoreProvider), isNull);
+
+      // 3.2: the saved habit is gone.
+      expect(repo.saved, isNull);
+      expect(repo.clearCount, 1);
+
+      // 3.7: the dev tools button is still there.
+      expect(find.byType(DevToolsButton), findsOneWidget);
+      expect(find.byIcon(LucideIcons.wrench), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('3.4: restarting with a plot chosen clears the choice', (
+      tester,
+    ) async {
+      final old = await pumpAppRoot(tester, repo: FakeHabitRepository());
+      await tester.tapAt(const Offset(129.6, 352));
+      await tester.pump();
+      expect(find.text('Parcela lista'), findsOneWidget);
+      expect(
+        containerOf(tester).read(plotSelectionProvider),
+        const ChoosingPlot(Plot(4, 7)),
+      );
+
+      final game = await restartFromMenu(tester);
+
+      expect(game, isNot(same(old)));
+      expect(find.text(_welcome), findsOneWidget);
+      expect(find.text('Parcela lista'), findsNothing);
+      expect(containerOf(tester).read(plotSelectionProvider), const NoPlot());
+      expect(_ghostOf(game).isVisible, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('3.4: restarting with the form open closes it', (tester) async {
+      final old = await pumpAppRoot(tester, repo: FakeHabitRepository());
+      await tester.tapAt(const Offset(129.6, 352));
+      await tester.pump();
+      await tester.tap(_buttonOf('Construir acá'));
+      await tester.pump();
+      expect(find.byType(HabitFormSheet), findsOneWidget);
+
+      // The wrench sits under the form's veil, which ignores pointers.
+      final game = await restartFromMenu(tester);
+
+      expect(game, isNot(same(old)));
+      expect(find.byType(HabitFormSheet), findsNothing);
+      expect(find.text(_welcome), findsOneWidget);
+      expect(containerOf(tester).read(plotSelectionProvider), const NoPlot());
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('3.5: restarting with no habit works and shows no toast', (
+      tester,
+    ) async {
+      final repo = FakeHabitRepository();
+      expect(repo.saved, isNull);
+      final old = await pumpAppRoot(tester, repo: repo);
+
+      final game = await restartFromMenu(tester);
+
+      expect(game, isNot(same(old)));
+      expect(find.text(_welcome), findsOneWidget);
+      expect(repo.clearCount, 1);
+      expect(containerOf(tester).read(toastProvider), isNull);
+      expect(
+        find.descendant(
+          of: find.byType(ToastHost),
+          matching: find.byType(DsToast),
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('3.3: after a restart a new habit can be created', (
+      tester,
+    ) async {
+      final repo = FakeHabitRepository()..saved = habit;
+      await pumpAppRoot(tester, repo: repo, initialHabit: habit);
+
+      final game = await restartFromMenu(tester);
+      await createWithTaps(tester);
+
+      final saved = repo.saved;
+      expect(saved, isNotNull);
+      expect(saved!.name, 'Leer');
+      expect(saved.plot, const Plot(4, 7));
+      expect(saved.completedDates, isEmpty);
+      expect(repo.saveCount, 1);
+      expect(
+        containerOf(tester).read(habitDetailProvider)!.stage,
+        BuildingStage.plotMarked,
+      );
+
+      // A new building shows no stage until its start sequence has run.
+      final travel = truckRouteFor(const Plot(4, 7)).travelTime;
+      final start = sequenceLength(
+        StageTransition.start,
+        SequenceStyle.full,
+        travel: travel,
+      );
+      final end = start.inMicroseconds / Duration.microsecondsPerSecond;
+      game.update(0);
+      for (var t = 0.0; t < end; t += 0.01) {
+        game.update(0.01);
+      }
+
+      final building = game.world.children
+          .whereType<BuildingComponent>()
+          .single;
+      expect(building.plot, const Plot(4, 7));
+      expect(building.stage, BuildingStage.plotMarked);
+      expect(find.byType(BuildingBadge), findsOneWidget);
+      expect(
+        tester.widget<BuildingBadge>(find.byType(BuildingBadge)).name,
+        'Leer',
+      );
+      expect(find.byType(HabitDrawer), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('3.6: a failed delete keeps the habit and shows a toast', (
+      tester,
+    ) async {
+      final repo = FakeHabitRepository()
+        ..saved = habit
+        ..failNextClear = true;
+      final old = await pumpAppRoot(tester, repo: repo, initialHabit: habit);
+
+      final game = await restartFromMenu(tester);
+
+      expect(game, same(old));
+      expect(find.byType(BuildingBadge), findsOneWidget);
+      expect(find.byType(HabitDrawer), findsOneWidget);
+      expect(find.text(_welcome), findsNothing);
+      expect(containerOf(tester).read(habitStoreProvider), isNotNull);
+      expect(repo.saved, same(habit));
+      expect(repo.clearCount, 1);
+      final toast = find.descendant(
+        of: find.byType(ToastHost),
+        matching: find.byType(DsToast),
+      );
+      expect(
+        find.descendant(
+          of: toast,
+          matching: find.text('No pudimos guardar los cambios.'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: toast,
+          matching: find.text('Probá de nuevo en un rato.'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      // Lets the toast timer run out.
+      await tester.pump(ToastNotifier.visibleFor);
+    });
+  });
+
+  group('advance a day', () {
+    const plot = Plot(4, 7);
+    final badgePill = find.descendant(
+      of: find.byType(BuildingBadge),
+      matching: find.byKey(DsCheckboxChip.pillKey),
+    );
+    final card = find.byType(HabitCard);
+    final cardCheckbox = find.descendant(
+      of: card,
+      matching: find.byType(DsCheckbox),
+    );
+    final cardChip = find.descendant(of: card, matching: find.byType(DsBadge));
+    final hostToast = find.descendant(
+      of: find.byType(ToastHost),
+      matching: find.byType(DsToast),
+    );
+    late FakeHabitRepository repo;
+
+    Habit habitWith(Set<CalendarDate> done) => Habit.restore(
+      name: 'Leer',
+      purpose: '',
+      reminder: ReminderTime(21, 0),
+      // As in 'habit drawer': with the drawer expanded the badge is not at
+      // the map edge.
+      plot: plot,
+      seed: 1,
+      completedDates: done,
+    );
+
+    /// Mounts the app on 2026-12-14 10:00 with [habit], the dev tools on and
+    /// "reduce motion" turned on by the system (not by overriding the
+    /// provider: ReduceMotionSync would publish the system value over it).
+    Future<CityGame> pumpWith(WidgetTester tester, {Habit? habit}) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final game = await pumpCityApp(
+        tester,
+        showDevTools: true,
+        overrides: [
+          clockProvider.overrideWithValue(() => DateTime(2026, 12, 14, 10)),
+          habitRepositoryProvider.overrideWithValue(repo),
+          initialHabitProvider.overrideWithValue(habit),
+        ],
+      );
+      expect(containerOf(tester).read(reduceMotionProvider), isTrue);
+      return game;
+    }
+
+    BuildingComponent buildingOf(CityGame game) =>
+        game.world.children.whereType<BuildingComponent>().single;
+
+    Iterable<ConstructionSequence> sequencesOf(CityGame game) =>
+        game.world.children.whereType<ConstructionSequence>();
+
+    /// Runs the scene until no construction sequence is left, failing after
+    /// 10 simulated seconds instead of looping forever.
+    void settleScene(CityGame game) {
+      game.update(0);
+      var elapsed = 0.0;
+      while (sequencesOf(game).isNotEmpty) {
+        if (elapsed >= 10) fail('a construction sequence ran past 10 s');
+        game.update(0.01);
+        elapsed += 0.01;
+      }
+    }
+
+    /// Chooses "Avanzar un día" in the dev tools menu. No pumpAndSettle: the
+    /// Flame scene asks for frames forever. The last update(0) mounts what
+    /// world.add left pending, so a new sequence would be in world.children.
+    Future<void> advanceDayFromMenu(WidgetTester tester, CityGame game) async {
+      await tester.tap(find.byIcon(LucideIcons.wrench));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Avanzar un día'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      game.update(0);
+      await tester.pump();
+    }
+
+    /// Expands the drawer through the provider and waits out its motion.
+    Future<void> expandDrawer(WidgetTester tester) async {
+      containerOf(tester).read(habitDrawerProvider.notifier).expand();
+      await tester.pump();
+      await tester.pump(HabitDrawer.motionDuration);
+    }
+
+    BuildingBadge badgeOf(WidgetTester tester) =>
+        tester.widget<BuildingBadge>(find.byType(BuildingBadge));
+
+    DsCheckbox cardBoxOf(WidgetTester tester) =>
+        tester.widget<DsCheckbox>(cardCheckbox);
+
+    Habit storeOf(WidgetTester tester) =>
+        containerOf(tester).read(habitStoreProvider)!;
+
+    HabitDetail detailOf(WidgetTester tester) =>
+        containerOf(tester).read(habitDetailProvider)!;
+
+    setUp(() => repo = FakeHabitRepository());
+
+    testWidgets('2.1: advancing frees both checkboxes', (tester) async {
+      final game = await pumpWith(
+        tester,
+        habit: habitWith({
+          CalendarDate(2026, 12, 13),
+          CalendarDate(2026, 12, 14),
+        }),
+      );
+      await expandDrawer(tester);
+
+      expect(badgeOf(tester).checked, isTrue);
+      expect(cardBoxOf(tester).value, isTrue);
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.text('Día 2 de 7 · cumplido hoy'),
+        ),
+        findsOneWidget,
+      );
+
+      await advanceDayFromMenu(tester, game);
+
+      expect(badgeOf(tester).checked, isFalse);
+      expect(badgeOf(tester).onToggle, isNotNull);
+      expect(cardBoxOf(tester).value, isFalse);
+      expect(cardBoxOf(tester).onChanged, isNotNull);
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.text('Día 2 de 7 · pendiente hoy'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Día 2 de 7 · cumplido hoy'), findsNothing);
+      expect(storeOf(tester).completedDates, {
+        CalendarDate(2026, 12, 12),
+        CalendarDate(2026, 12, 13),
+      });
+      expect(containerOf(tester).read(toastProvider), isNull);
+      expect(hostToast, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2.2: advancing plays no animation', (tester) async {
+      final game = await pumpWith(
+        tester,
+        habit: habitWith({
+          CalendarDate(2026, 12, 13),
+          CalendarDate(2026, 12, 14),
+        }),
+      );
+      await expandDrawer(tester);
+      final building = buildingOf(game);
+
+      expect(sequencesOf(game), isEmpty);
+      expect(building.stage, BuildingStage.foundations);
+
+      await advanceDayFromMenu(tester, game);
+      await tester.pump(const Duration(milliseconds: 100));
+      game.update(0);
+      await tester.pump(const Duration(milliseconds: 100));
+      game.update(0);
+
+      expect(sequencesOf(game), isEmpty);
+      expect(buildingOf(game), same(building));
+      expect(building.stage, BuildingStage.foundations);
+      expect(detailOf(tester).stage, BuildingStage.foundations);
+      expect(storeOf(tester).completedCount, 2);
+      expect(
+        find.descendant(of: cardChip, matching: find.text('Cimientos')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2.6: a finished habit stays locked after advancing', (
+      tester,
+    ) async {
+      final game = await pumpWith(
+        tester,
+        habit: habitWith({
+          for (var day = 7; day <= 13; day++) CalendarDate(2026, 12, day),
+        }),
+      );
+      await expandDrawer(tester);
+
+      void expectLocked() {
+        expect(badgeOf(tester).checked, isTrue);
+        expect(badgeOf(tester).onToggle, isNull);
+        expect(cardBoxOf(tester).value, isTrue);
+        expect(cardBoxOf(tester).onChanged, isNull);
+      }
+
+      expectLocked();
+
+      await advanceDayFromMenu(tester, game);
+
+      expectLocked();
+      expect(storeOf(tester).completedDates, {
+        for (var day = 6; day <= 12; day++) CalendarDate(2026, 12, day),
+      });
+      expect(storeOf(tester).isCompleted, isTrue);
+      expect(buildingOf(game).stage, BuildingStage.inaugurated);
+      expect(detailOf(tester).stage, BuildingStage.inaugurated);
+      expect(sequencesOf(game), isEmpty);
+      expect(
+        find.descendant(of: cardChip, matching: find.text('Inaugurado')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2.10: checking and advancing seven times goes from 0 to 7', (
+      tester,
+    ) async {
+      final game = await pumpWith(tester);
+      await createWithTaps(tester);
+      // A new building shows no stage until its start sequence has run.
+      settleScene(game);
+      expect(buildingOf(game).stage, BuildingStage.plotMarked);
+
+      final shown = <BuildingStage?>[];
+      for (var i = 1; i <= 7; i++) {
+        await tester.tap(badgePill);
+        await tester.pump();
+        expect(detailOf(tester).stage, BuildingStage.values[i]);
+
+        settleScene(game);
+        expect(buildingOf(game).stage, BuildingStage.values[i]);
+        shown.add(buildingOf(game).stage);
+
+        await advanceDayFromMenu(tester, game);
+        expect(sequencesOf(game), isEmpty);
+        expect(buildingOf(game).stage, BuildingStage.values[i]);
+        if (i < 7) {
+          expect(badgeOf(tester).checked, isFalse);
+          expect(badgeOf(tester).onToggle, isNotNull);
+        }
+      }
+
+      expect(shown, BuildingStage.values.sublist(1));
+      expect(storeOf(tester).isCompleted, isTrue);
+      expect(badgeOf(tester).checked, isTrue);
+      expect(badgeOf(tester).onToggle, isNull);
+      expect(repo.saveCount, 15);
+      expect(tester.takeException(), isNull);
     });
   });
 }

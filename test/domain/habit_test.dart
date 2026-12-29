@@ -140,6 +140,119 @@ void main() {
     });
   });
 
+  group('Habit.shiftedBackOneDay', () {
+    Habit restoreOn(Set<CalendarDate> dates) => Habit.restore(
+      name: 'Leer 20 minutos',
+      purpose: 'Para dormir mejor',
+      reminder: ReminderTime(21, 0),
+      plot: const Plot(6, 7),
+      seed: 1234567,
+      completedDates: dates,
+    );
+
+    test('2.1 moves the 13th and 14th to the 12th and 13th', () {
+      final shifted = restoreOn({
+        const CalendarDate(2026, 12, 13),
+        const CalendarDate(2026, 12, 14),
+      }).shiftedBackOneDay();
+
+      expect(
+        shifted.completedDates,
+        equals({
+          const CalendarDate(2026, 12, 12),
+          const CalendarDate(2026, 12, 13),
+        }),
+      );
+      expect(shifted.isCompletedOn(const CalendarDate(2026, 12, 14)), isFalse);
+    });
+
+    test('2.4 crosses month and year ends, with and without leap years', () {
+      final cases = {
+        const CalendarDate(2028, 3, 1): const CalendarDate(2028, 2, 29),
+        const CalendarDate(2027, 3, 1): const CalendarDate(2027, 2, 28),
+        const CalendarDate(2027, 1, 1): const CalendarDate(2026, 12, 31),
+      };
+
+      cases.forEach((from, to) {
+        expect(
+          restoreOn({from}).shiftedBackOneDay().completedDates,
+          equals({to}),
+          reason: 'from $from',
+        );
+      });
+    });
+
+    test('2.2 / 2.5 keeps count and stage for 0 to 7 dates', () {
+      final start = const CalendarDate(2026, 12, 6);
+      final datasets = <Set<CalendarDate>>[
+        for (var n = 0; n <= Habit.goalDays; n++)
+          {for (var i = 0; i < n; i++) start.addDays(i)},
+        // Skipped days, and the newest is not "today".
+        {
+          const CalendarDate(2026, 12, 7),
+          const CalendarDate(2026, 12, 9),
+          const CalendarDate(2026, 12, 12),
+        },
+      ];
+
+      for (final dates in datasets) {
+        final habit = restoreOn(dates);
+        final shifted = habit.shiftedBackOneDay();
+
+        expect(
+          shifted.completedDates,
+          equals({for (final d in dates) d.addDays(-1)}),
+          reason: 'for $dates',
+        );
+        expect(shifted.completedCount, habit.completedCount);
+        expect(shifted.stage, habit.stage);
+      }
+    });
+
+    test('2.6 a completed habit stays completed with seven shifted dates', () {
+      final dates = {
+        for (var i = 0; i < 7; i++) const CalendarDate(2026, 12, 8).addDays(i),
+      };
+      final habit = restoreOn(dates);
+      final shifted = habit.shiftedBackOneDay();
+
+      expect(
+        shifted.completedDates,
+        equals({for (final d in dates) d.addDays(-1)}),
+      );
+      expect(shifted.completedCount, 7);
+      expect(shifted.stage, habit.stage);
+      expect(shifted.isCompleted, isTrue);
+    });
+
+    test('2.3 keeps name, purpose, reminder, plot and seed', () {
+      final habit = restoreOn({const CalendarDate(2026, 12, 14)});
+      final shifted = habit.shiftedBackOneDay();
+
+      expect(habit.purpose, isNotEmpty);
+      expect(shifted.name, habit.name);
+      expect(shifted.purpose, habit.purpose);
+      expect(shifted.reminder, habit.reminder);
+      expect(shifted.plot, habit.plot);
+      expect(shifted.seed, habit.seed);
+    });
+
+    test('a habit without dates stays without dates', () {
+      expect(restoreOn({}).shiftedBackOneDay().completedDates, isEmpty);
+    });
+
+    test('keeps the original habit unchanged', () {
+      final dates = {
+        const CalendarDate(2026, 12, 13),
+        const CalendarDate(2026, 12, 14),
+      };
+      final habit = restoreOn(dates);
+      habit.shiftedBackOneDay();
+
+      expect(habit.completedDates, equals(dates));
+    });
+  });
+
   group('completed habit', () {
     final dia7 = dia1.addDays(6);
     final sixDays = [for (var i = 0; i < 6; i++) dia1.addDays(i)];

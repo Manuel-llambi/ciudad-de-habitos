@@ -5,6 +5,7 @@ import 'package:ciudad_de_habitos/domain/habit.dart';
 import 'package:ciudad_de_habitos/domain/habit_exceptions.dart';
 import 'package:ciudad_de_habitos/domain/plot.dart';
 import 'package:ciudad_de_habitos/domain/reminder_time.dart';
+import 'package:ciudad_de_habitos/game/habit/habit_detail.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -279,6 +280,145 @@ void main() {
       );
 
       expect(c.read(habitStoreProvider), same(before));
+      expect(fake.saveCount, 0);
+    });
+  });
+
+  group('advanceDay', () {
+    const today = CalendarDate(2026, 12, 14);
+    const dec12 = CalendarDate(2026, 12, 12);
+    const dec13 = CalendarDate(2026, 12, 13);
+
+    Habit habitWith(Set<CalendarDate> dates) => Habit.restore(
+      name: 'Leer',
+      purpose: 'Para dormir',
+      reminder: ReminderTime(21, 0),
+      plot: const Plot(6, 7),
+      seed: 1,
+      completedDates: dates,
+    );
+
+    ProviderContainer containerWith(Habit? habit) => ProviderContainer.test(
+      overrides: [
+        habitRepositoryProvider.overrideWithValue(fake),
+        initialHabitProvider.overrideWithValue(habit),
+        clockProvider.overrideWithValue(() => DateTime(2026, 12, 14, 10)),
+      ],
+    );
+
+    Future<void> advance(ProviderContainer c) =>
+        c.read(habitStoreProvider.notifier).advanceDay();
+
+    test('2.1 frees today: the dates move one day back', () async {
+      final c = containerWith(habitWith({dec13, today}));
+
+      await advance(c);
+
+      expect(c.read(habitStoreProvider)!.completedDates, {dec12, dec13});
+      final detail = c.read(habitDetailProvider)!;
+      expect(detail.completedToday, isFalse);
+      expect(detail.checked, isFalse);
+      expect(detail.toggleEnabled, isTrue);
+    });
+
+    test('publishes before the save', () async {
+      final c = containerWith(habitWith({dec13, today}));
+      fake.pending = Completer<void>();
+
+      final advancing = advance(c);
+      expect(c.read(habitStoreProvider)!.completedDates, {dec12, dec13});
+      expect(fake.saved, isNull);
+
+      fake.pending!.complete();
+      await advancing;
+      expect(fake.saved, same(c.read(habitStoreProvider)));
+    });
+
+    test('2.7 (support) saves the moved dates once', () async {
+      final c = containerWith(habitWith({dec13, today}));
+
+      await advance(c);
+
+      expect(fake.saved!.completedDates, {dec12, dec13});
+      expect(fake.saveCount, 1);
+    });
+
+    test('2.2 keeps the count and the stage', () async {
+      final c = containerWith(habitWith({dec13, today}));
+      final countBefore = c.read(habitStoreProvider)!.completedCount;
+      final stageBefore = c.read(habitDetailProvider)!.stage;
+
+      await advance(c);
+
+      expect(c.read(habitStoreProvider)!.completedCount, countBefore);
+      expect(c.read(habitDetailProvider)!.stage, stageBefore);
+    });
+
+    test('2.6 a finished habit stays finished and locked', () async {
+      final c = containerWith(
+        habitWith({for (var i = 0; i < 7; i++) today.addDays(-i)}),
+      );
+
+      await advance(c);
+
+      final habit = c.read(habitStoreProvider)!;
+      expect(habit.completedCount, 7);
+      expect(habit.isCompleted, isTrue);
+      final detail = c.read(habitDetailProvider)!;
+      expect(detail.toggleEnabled, isFalse);
+      expect(detail.checked, isTrue);
+    });
+
+    test('2.8 a failed save rethrows and restores the state', () async {
+      final c = containerWith(habitWith({dec13, today}));
+      final before = c.read(habitStoreProvider);
+      fake.failNext = true;
+
+      await expectLater(advance(c), throwsA(isA<HabitStorageException>()));
+
+      final habit = c.read(habitStoreProvider);
+      expect(habit, same(before));
+      expect(habit!.completedDates, {dec13, today});
+      expect(fake.saved, isNull);
+      expect(fake.saveCount, 1);
+    });
+
+    test('2.8 a late failure does not undo a newer change', () async {
+      final c = containerWith(habitWith({dec13, today}));
+      final before = c.read(habitStoreProvider);
+
+      final first = fake.pending = Completer<void>();
+      final advancing = advance(c);
+
+      final second = fake.pending = Completer<void>();
+      final toggling = c.read(habitStoreProvider.notifier).toggleToday();
+      final afterToggle = c.read(habitStoreProvider);
+      expect(afterToggle!.completedDates, {dec12, dec13, today});
+
+      final advanceFails = expectLater(
+        advancing,
+        throwsA(isA<HabitStorageException>()),
+      );
+      first.completeError(const HabitStorageException('late'));
+      await advanceFails;
+
+      final habit = c.read(habitStoreProvider);
+      expect(habit, same(afterToggle));
+      expect(habit, isNot(same(before)));
+      expect(habit!.completedDates, {dec12, dec13, today});
+
+      second.complete();
+      await toggling;
+      expect(fake.saved, same(afterToggle));
+      expect(fake.saveCount, 2);
+    });
+
+    test('2.9 does nothing without a habit', () async {
+      final c = containerWith(null);
+
+      await advance(c);
+
+      expect(c.read(habitStoreProvider), isNull);
       expect(fake.saveCount, 0);
     });
   });

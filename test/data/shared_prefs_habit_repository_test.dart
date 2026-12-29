@@ -42,7 +42,8 @@ Future<SharedPreferences> prefsWith(Map<String, Object> values) async {
   return SharedPreferences.getInstance();
 }
 
-/// Prefs whose writes fail: [setString] returns false or throws.
+/// Prefs whose writes and deletes fail: [setString] and [remove] return
+/// false or throw.
 class _FailingPrefs implements SharedPreferences {
   _FailingPrefs({required this.throws});
 
@@ -51,6 +52,12 @@ class _FailingPrefs implements SharedPreferences {
   @override
   Future<bool> setString(String key, String value) async {
     if (throws) throw Exception('disk full');
+    return false;
+  }
+
+  @override
+  Future<bool> remove(String key) async {
+    if (throws) throw Exception('disk error');
     return false;
   }
 
@@ -127,6 +134,54 @@ void main() {
       final repo = SharedPrefsHabitRepository(_FailingPrefs(throws: true));
 
       expect(repo.save(restoreWith()), throwsA(isA<HabitStorageException>()));
+    });
+  });
+
+  group('clear', () {
+    test(
+      '3.2 deletes the saved habit and a new repository loads null',
+      () async {
+        final prefs = await prefsWith({});
+        final repo = SharedPrefsHabitRepository(prefs);
+        await repo.save(restoreWith());
+
+        await repo.clear();
+
+        expect(prefs.containsKey('habit'), isFalse);
+        expect(SharedPrefsHabitRepository(prefs).load(), isNull);
+      },
+    );
+
+    test('3.5 clearing with nothing saved does not throw', () async {
+      final prefs = await prefsWith({});
+      final repo = SharedPrefsHabitRepository(prefs);
+
+      await expectLater(repo.clear(), completes);
+
+      expect(repo.load(), isNull);
+    });
+
+    test('leaves other keys untouched', () async {
+      final prefs = await prefsWith({
+        'habit': exampleJson,
+        'other': 'kept',
+      });
+
+      await SharedPrefsHabitRepository(prefs).clear();
+
+      expect(prefs.getString('other'), 'kept');
+    });
+
+    test('3.6 throws HabitStorageException when remove returns false', () {
+      final repo = SharedPrefsHabitRepository(_FailingPrefs(throws: false));
+
+      expect(repo.clear(), throwsA(isA<HabitStorageException>()));
+    });
+
+    test('3.6 throws HabitStorageException when remove throws', () {
+      final repo = SharedPrefsHabitRepository(_FailingPrefs(throws: true));
+
+      expect(repo.clear(), throwsA(isA<HabitStorageException>()));
     });
   });
 }
