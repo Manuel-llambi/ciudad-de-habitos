@@ -130,6 +130,19 @@ const _bobHeight = 1.6;
 
 double _bobA(double t) => _frameA(t).bob;
 
+WorkerPose _poseA(double t) => _frameA(t).pose;
+
+/// Pose changes inside a stop as (seconds after its start, before, after),
+/// from design.md ("Martillo y chispa").
+const _poseChanges = [
+  (0.1, WorkerPose.hammerDown, WorkerPose.hammerUp),
+  (0.3, WorkerPose.hammerUp, WorkerPose.hammerDown),
+  (0.55, WorkerPose.hammerDown, WorkerPose.hammerUp),
+  (0.75, WorkerPose.hammerUp, WorkerPose.hammerDown),
+  (1.0, WorkerPose.hammerDown, WorkerPose.hammerUp),
+  (1.2, WorkerPose.hammerUp, WorkerPose.hammerDown),
+];
+
 /// Front from the right corner (end of walk 2) to the left corner (end of
 /// walk 5).
 bool _inFront(double t) {
@@ -375,6 +388,86 @@ void main() {
     }
     expect(_bobA(14.837), closeTo(0, 1e-12));
     expect(_bobA(14.8399), closeTo(0, 1e-12));
+  });
+
+  test('A strikes three times at every stop (2.2, strikes)', () {
+    for (final (s, _, _) in _stops) {
+      for (final (offset, before, after) in _poseChanges) {
+        final t = s + offset;
+        expect(_poseA(t - _ms), before, reason: 'before s + $offset ($s)');
+        expect(_poseA(t + _ms), after, reason: 'after s + $offset ($s)');
+      }
+    }
+  });
+
+  test('A raises the hammer exactly 3 times per stop (2.2, count)', () {
+    for (final (s, end, _) in _stops) {
+      var runs = 0;
+      var wasUp = false;
+      for (var k = 0; k <= 14839; k++) {
+        final t = k / 1000;
+        if (t < s || t >= end) continue;
+        final pose = _poseA(t);
+        expect(pose, isNot(WorkerPose.walk), reason: 'stopped at $t');
+        final up = pose == WorkerPose.hammerUp;
+        if (up && !wasUp) runs++;
+        wasUp = up;
+      }
+      expect(runs, 3, reason: 'stop at $s');
+    }
+  });
+
+  test('A does not move while hammering (2.2)', () {
+    for (var k = 0; k <= 14839; k++) {
+      final t = k / 1000;
+      if (_poseA(t) == WorkerPose.walk) continue;
+      final stop = _stops.where((s) => t >= s.$1 && t < s.$2);
+      expect(stop, hasLength(1), reason: 'hammering outside a stop at $t');
+      _expectAt(t, stop.single.$3);
+    }
+  });
+
+  test('A switches between walk and hammerDown at the stop edges (2.2, 1.9)',
+      () {
+    for (final shift in [0.0, workerLoopSeconds, 3 * workerLoopSeconds]) {
+      for (final (s, end, _) in _stops) {
+        final (start, stop) = (s + shift, end + shift);
+        expect(_poseA(start - _ms), WorkerPose.walk, reason: 'before $start');
+        expect(_poseA(start + _ms), WorkerPose.hammerDown, reason: '$start');
+        expect(_poseA(stop - _ms), WorkerPose.hammerDown, reason: '$stop');
+        expect(_poseA(stop + _ms), WorkerPose.walk, reason: 'after $stop');
+      }
+    }
+  });
+
+  test('A walks with the arm down outside the stops (1.9)', () {
+    for (var k = 0; k <= 14839; k++) {
+      final t = k / 1000;
+      if (_stops.any((s) => t >= s.$1 && t < s.$2)) continue;
+      expect(_poseA(t), WorkerPose.walk, reason: 'walking at $t');
+    }
+    expect(_poseA(14.837), WorkerPose.walk);
+    expect(_poseA(14.8399), WorkerPose.walk);
+  });
+
+  test('A does not bob while hammering (WorkerFrame invariant)', () {
+    final times = [
+      for (var k = 0; k <= 14839; k++) k / 1000,
+      for (final (s, _, _) in _stops) ...[
+        s,
+        s - 1e-9,
+        s + 1e-9,
+        for (final (offset, _, _) in _poseChanges) ...[
+          s + offset - _ms,
+          s + offset + _ms,
+        ],
+      ],
+    ];
+    for (final t in times) {
+      final frame = _frameA(t);
+      if (frame.pose == WorkerPose.walk) continue;
+      expect(frame.bob, closeTo(0, 1e-12), reason: '${frame.pose} at $t');
+    }
   });
 
   test('ground workers from plotMarked to roofAndGlass (1.1, 1.2)', () {

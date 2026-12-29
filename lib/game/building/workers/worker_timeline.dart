@@ -101,6 +101,24 @@ double _bob(double tau, double duration, int halfBobs) {
   return -_bobHeight * tri;
 }
 
+// Hammer strikes (2.2): three strikes per stop, the first one raised
+// 0.1 s in, one every 0.45 s, the arm up 0.2 s each.
+const _strikeCount = 3;
+const _firstStrikeSeconds = 0.1;
+const _strikeEverySeconds = 0.45;
+const _armUpSeconds = 0.2;
+
+/// Hammer strikes (2.2, `gpa`/`gpb`) [tau] seconds into a 1.5 s stop
+/// (0 <= tau < 1.5): the arm is up for 0.2 s from 0.1 + 0.45k (k = 0, 1,
+/// 2) and down the rest of the stop. Shared by every worker that hammers.
+WorkerPose _strikePose(double tau) {
+  for (var k = 0; k < _strikeCount; k++) {
+    final up = _firstStrikeSeconds + _strikeEverySeconds * k;
+    if (tau >= up && tau < up + _armUpSeconds) return WorkerPose.hammerUp;
+  }
+  return WorkerPose.hammerDown;
+}
+
 /// One piece of the route: from [from] to [to] (equal on a stop) starting
 /// at [start] seconds and lasting [duration], looking to [facing], drawn
 /// on [layer] and bobbing [halfBobs] half bounces (0 on a stop).
@@ -124,6 +142,9 @@ class _Leg {
   final int halfBobs;
 
   double get end => start + duration;
+
+  /// A stop: it does not move.
+  bool get isStop => from == to;
 }
 
 /// Worker A's legs, from the side length and the stop fractions (0.5 of
@@ -176,6 +197,8 @@ WorkerFrame _groundFrame(double seconds) {
   var layer = WorkerLayer.back;
   // Still (stops and the wait): no bob.
   var bob = 0.0;
+  // Walking and waiting: arm down (1.9).
+  var pose = WorkerPose.walk;
   for (final leg in _groundLegs) {
     if (t >= leg.start && t < leg.end) {
       final tau = t - leg.start;
@@ -184,14 +207,15 @@ WorkerFrame _groundFrame(double seconds) {
       facing = leg.facing;
       layer = leg.layer;
       if (leg.halfBobs > 0) bob = _bob(tau, leg.duration, leg.halfBobs);
+      if (leg.isStop) pose = _strikePose(tau);
       break;
     }
   }
-  // pose and sparkle are filled in by later tasks.
+  // sparkle is filled in by a later task.
   return WorkerFrame(
     position: position,
     facing: facing,
-    pose: WorkerPose.walk,
+    pose: pose,
     bob: bob,
     layer: layer,
     sparkle: null,

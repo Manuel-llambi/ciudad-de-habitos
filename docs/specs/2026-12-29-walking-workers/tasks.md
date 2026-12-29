@@ -25,7 +25,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T2 | Obrero A: posición en el recorrido, paradas y bucle | 1.3, 1.4, 1.5, 2.1 | [x] Hecho |
 | T3 | Obrero A: mirada y capa | 1.8, 2.4, 3.1, 3.2, 3.3 | [x] Hecho |
 | T4 | Obrero A: rebote al caminar | 1.9 | [x] Hecho |
-| T5 | Golpes de martillo en las paradas | 2.2, 1.9 (brazo abajo) | [ ] Pendiente |
+| T5 | Golpes de martillo en las paradas | 2.2, 1.9 (brazo abajo) | [x] Hecho |
 | T6 | Chispa y `sparkleLook` | 2.3 | [ ] Pendiente |
 | T7 | Obrero B: media vuelta de atraso | 1.6, 1.7, 2.5 | [ ] Pendiente |
 | T8 | Obrero de arriba 1 | 4.3, 4.5 | [ ] Pendiente |
@@ -256,9 +256,21 @@ Reglas de los tests (las de T2–T4): bordes de parada calculados, nunca los red
 - 1.9 (brazo abajo al caminar) — en todas las muestras `k / 1000` fuera de las tres paradas la pose es `walk`, también en la espera de la esquina de arriba (14,837 y 14,8399 s); `hammerUp` nunca aparece fuera de una parada. Que `walk` se dibuje sin martillo lo prueba T11.
 - Invariante de `WorkerFrame` — en todas las muestras `k / 1000` del bucle, en los cambios de pose ±1 ms y en `t = s`, `s ± 1e-9` de cada parada: si `pose != walk`, `bob` es 0 (`closeTo`, 1e-12).
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- Los golpes viven en una función privada reutilizable, `_strikePose(tau)`, que recibe los segundos desde el inicio de la parada y devuelve `hammerUp` en `[0,1 + 0,45k; 0,3 + 0,45k)` para `k = 0, 1, 2` y `hammerDown` en el resto. Los números salen de constantes privadas (`_strikeCount = 3`, `_firstStrikeSeconds = 0,1`, `_strikeEverySeconds = 0,45`, `_armUpSeconds = 0,2`). T6 puede extenderla para devolver también la chispa, y T8 y T9 llamarla con su propio `τ`.
+- `_Leg` expone `isStop` (`from == to`); `_groundFrame` usa `_strikePose` solo en las paradas, así al caminar y en la espera de la esquina de arriba la pose queda en `walk`. Como la pose y el `bob` salen del mismo tramo, en el borde `s` de cada parada los dos cambian juntos y el invariante se cumple de cualquier lado que caiga el `double`.
+- Los tests usan una tabla propia `_poseChanges` (segundos desde el inicio de la parada y pose de cada lado) y los inicios de parada calculados de forma independiente (`_stops`).
+- Rojo: 3 tests nuevos (golpes, cantidad y bordes de parada) fallaron porque `pose` seguía fija en `walk` (motivo correcto). "No se mueve", "brazo abajo al caminar" y el invariante pasaban desde el inicio, porque con `walk` siempre se cumplen.
+- Mutaciones revertidas: (1) aplicar `_strikePose` a todos los tramos (no solo a las paradas) hace fallar "no se mueve", "brazo abajo al caminar", bordes de parada y el invariante; (2) paradas con 8 medios rebotes en vez de 0 hace fallar el invariante (y el "quieto" de T4); (3) cuatro golpes en vez de tres hace fallar la cantidad y los bordes de parada. Las tres se revirtieron y el test volvió a verde.
+
 **Outcome:**
+
+- `lib/game/building/workers/worker_timeline.dart`: `pose` del obrero A con los tres golpes de martillo en cada parada (`_strikePose`) y `walk` al caminar y en la espera.
+- `test/game/building/workers/worker_timeline_test.dart`: 6 tests nuevos (golpes, cantidad, no se mueve, bordes de parada, brazo abajo al caminar e invariante); 28 en total en el archivo.
+- `flutter analyze` sin problemas; `flutter test` con 995 tests en verde, corrido en tres partes con `--concurrency=1` por falta de memoria (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 573; `test/ui`: 339).
 
 ## T6 — Chispa y `sparkleLook`
 
