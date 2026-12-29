@@ -80,7 +80,8 @@ class BuildingComponent extends PositionComponent implements WorkerCrew {
   double _workerSeconds = 0;
 
   /// Seconds of the worker loop, 0..[workerLoopSeconds]. Starts at 0 when
-  /// the component is created.
+  /// the component is created; runs only while the stage shows workers;
+  /// never resets on a stage change.
   @override
   double get workerSeconds => _workerSeconds;
 
@@ -100,7 +101,9 @@ class BuildingComponent extends PositionComponent implements WorkerCrew {
 
   @override
   void update(double dt) {
-    _workerSeconds = (_workerSeconds + dt) % workerLoopSeconds;
+    if (stageHasGroundWorkers(stage)) {
+      _workerSeconds = (_workerSeconds + dt) % workerLoopSeconds;
+    }
   }
 
   @override

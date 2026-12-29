@@ -40,7 +40,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T17 | `WorkerLayerComponent`: dónde y cómo dibuja cada obrero | 1.8, 1.9, 2.3, 4.1, 7.3 (en escena) | [x] Hecho |
 | T18 | `WorkerLayerComponent`: figuras grabadas una vez y liberadas | 8.1 (soporte), 1.9, 7.3 (en escena, con figuras grabadas) | [x] Hecho |
 | T19 | `BuildingComponent`: las dos capas reemplazan a `WorkersComponent` | 1.1, 1.2, 3.1, 3.2, 4.1, 4.2, 6.4 | [x] Hecho |
-| T20 | `BuildingComponent`: reloj de los obreros | 1.7, 5.2, 5.5, 6.4 (reloj) | [ ] Pendiente |
+| T20 | `BuildingComponent`: reloj de los obreros | 1.7, 5.2, 5.5, 6.4 (reloj) | [x] Hecho |
 | T21 | `BuildingComponent`: obreros de arriba en los cambios de etapa y con el rebote | 5.3, 5.4, 5.5, 5.6, 5.1 (soporte: rebote) | [ ] Pendiente |
 | T22 | `HabitSiteComponent`: los obreros siguen durante las secuencias de obra | 5.1, 5.2, 5.3, 5.4 (de punta a punta) | [ ] Pendiente |
 | T23 | Verificación en el A55 y cierre de la feature | 1.2, 1.3 (pregunta abierta), 1.7–1.9, 2.1–2.4, 3.1–3.3, 4.1, 4.3–4.5, 5.1–5.6, 6.1–6.4, 7.1, 7.2, 8.1 (manual) | [ ] Pendiente |
@@ -925,9 +925,20 @@ Rojo esperado: "sin etapa → `workerSeconds == 0` tras `update(5)`" y "en `inau
 - `dt` grande — con `plotMarked` y el reloj en `s`, `update(100)` deja `workerSeconds` `closeTo` (1e-9) `(s + 100) % workerLoopSeconds`, dentro de `[0; workerLoopSeconds)`. Lo mismo con `s = 0` (≈ 10,96, orientativo).
 - 6.4 (reloj) — con `structure`, reloj en `s` y `reduceMotion = true`: `update(0,5)` lleva el reloj a `(s + 0,5) % workerLoopSeconds` y los `frames` siguen siendo los de `workerStillFrame`. Al poner `reduceMotion = false`, sin `update`, los `frames` son los de `workerFrameAt(id, workerSeconds)` con el reloj avanzado, no con `s`.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- `update(dt)` avanza `_workerSeconds = (_workerSeconds + dt) % workerLoopSeconds` solo si `stageHasGroundWorkers(stage)`, como en design.md. `showStage` y `reduceMotion` no cambiaron (ninguno toca el reloj). El comentario de `workerSeconds` pasa al texto de design.md ("runs only while the stage shows workers; never resets on a stage change").
+- Grupo nuevo `worker clock` en `building_component_test.dart` con `BuildingComponent` sin montar, `b.update(dt)` a mano y valores absolutos del reloj. 7 tests: "1.7 no stage, the clock stays at 0", "1.7 back to no stage, the clock stays at 0", "1.7 the first workers start the loop at 0" (cada capa comparada con `==` contra `[workerFrameAt(groundA, 0)]` atrás y `[workerFrameAt(groundB, 0)]` adelante; A en (0; −41,6) con `closeTo` 1e-6; tras `update(0,5)`, reloj en 0,5 y cuadros en 0,5), "5.2 a stage change does not reset the clock" (con la guarda de A en `front` y `pose != walk` en 5,9), "5.5 / 1.2 inaugurated stops the clock, a correction resumes it", "a large dt wraps the clock into the loop" (con `s = 0` y `s = 3`) y "6.4 the clock runs on with reduce motion" (además comprueba que ningún cuadro es el de A con `s`).
+- Rojo: "1.7 no stage…" y "1.7 back to no stage…" fallaron con 5,0 en lugar de 0, y "5.5 / 1.2…" con 8,0 en lugar de 3,0, por el `update` de T19 que avanza siempre, como se esperaba. "1.7 the first workers…", 5.2, `dt` grande y 6.4 pasaron desde el principio (guardas de regresión).
+- Mutaciones revertidas: (1) `_workerSeconds = 0` en `showStage` hace fallar "5.2…" y "5.5 / 1.2…"; (2) sacar el `%` de `update` hace fallar "a large dt…"; (3) no avanzar el reloj con `reduceMotion` activo (`&& !reduceMotion` en la condición) hace fallar "6.4 the clock runs on with reduce motion". Todas se revirtieron y el archivo volvió a verde.
+
 **Outcome:**
+
+- `lib/game/building/building_component.dart`: `update` avanza el reloj solo con obreros del suelo; comentario de `workerSeconds` actualizado.
+- `test/game/building/building_component_test.dart`: grupo `worker clock` con 7 tests.
+- `flutter analyze` sin problemas; `flutter test` con 1140 tests en verde, corrido en tres partes con `--concurrency=1` (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 718; `test/ui`: 339).
 
 ## T21 — `BuildingComponent`: obreros de arriba en los cambios de etapa y con el rebote
 

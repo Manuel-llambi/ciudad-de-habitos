@@ -526,4 +526,128 @@ void main() {
       expectCrew(b, _ground);
     });
   });
+
+  // Unmounted: no game runs update, so the clock holds absolute values.
+  group('worker clock', () {
+    BuildingComponent unmounted([BuildingStage? stage]) =>
+        BuildingComponent(plot: const Plot(6, 7), stage: stage);
+
+    test('1.7 no stage, the clock stays at 0', () {
+      final b = unmounted();
+      expect(b.workerSeconds, 0);
+      b.update(5);
+      expect(b.workerSeconds, 0);
+    });
+
+    test('1.7 back to no stage, the clock stays at 0', () {
+      final b = unmounted(BuildingStage.plotMarked);
+      b.showStage(null);
+      b.update(5);
+      expect(b.workerSeconds, 0);
+    });
+
+    test('1.7 the first workers start the loop at 0', () {
+      final b = unmounted();
+      b.showStage(BuildingStage.plotMarked);
+      expect(b.backWorkers.frames, [workerFrameAt(WorkerId.groundA, 0)]);
+      expect(b.frontWorkers.frames, [workerFrameAt(WorkerId.groundB, 0)]);
+      final a = workerFrameAt(WorkerId.groundA, 0).position;
+      expect(a.dx, closeTo(0, 1e-6));
+      expect(a.dy, closeTo(-41.6, 1e-6));
+
+      b.update(0.5);
+      expect(b.workerSeconds, 0.5);
+      expect(b.backWorkers.frames, [workerFrameAt(WorkerId.groundA, 0.5)]);
+      expect(b.frontWorkers.frames, [workerFrameAt(WorkerId.groundB, 0.5)]);
+    });
+
+    test('5.2 a stage change does not reset the clock', () {
+      final b = unmounted(BuildingStage.plotMarked);
+      b.update(5.9);
+      final s = b.workerSeconds;
+      expect(s, 5.9);
+      final a = workerFrameAt(WorkerId.groundA, s);
+      expect(a.layer, WorkerLayer.front);
+      expect(a.pose, isNot(WorkerPose.walk));
+
+      const up = [
+        BuildingStage.excavation,
+        BuildingStage.foundations,
+        BuildingStage.structure,
+        BuildingStage.lowerFloors,
+        BuildingStage.upperFloors,
+        BuildingStage.roofAndGlass,
+      ];
+      for (final stage in [
+        ...up,
+        ...up.reversed.skip(1),
+        BuildingStage.plotMarked,
+      ]) {
+        b.showStage(stage);
+        expect(b.workerSeconds, s, reason: '$stage');
+        expect(
+          framesOf(b).where((f) => f == a),
+          hasLength(1),
+          reason: '$stage',
+        );
+      }
+    });
+
+    test('5.5 / 1.2 inaugurated stops the clock, a correction resumes it', () {
+      final b = unmounted(BuildingStage.roofAndGlass);
+      b.update(3);
+      final s = b.workerSeconds;
+
+      b.showStage(BuildingStage.inaugurated);
+      b.update(5);
+      expect(b.workerSeconds, s);
+
+      b.showStage(BuildingStage.roofAndGlass);
+      final frames = framesOf(b);
+      expect(frames, hasLength(_all.length));
+      for (final id in _all) {
+        expect(
+          frames.where((f) => f == workerFrameAt(id, s)),
+          hasLength(1),
+          reason: '$id',
+        );
+      }
+      b.update(0.5);
+      expect(b.workerSeconds, (s + 0.5) % workerLoopSeconds);
+    });
+
+    test('a large dt wraps the clock into the loop', () {
+      for (final dt in [0.0, 3.0]) {
+        final b = unmounted(BuildingStage.plotMarked);
+        b.update(dt);
+        final s = b.workerSeconds;
+        b.update(100);
+        expect(
+          b.workerSeconds,
+          closeTo((s + 100) % workerLoopSeconds, 1e-9),
+          reason: 's = $s',
+        );
+        expect(b.workerSeconds, greaterThanOrEqualTo(0));
+        expect(b.workerSeconds, lessThan(workerLoopSeconds));
+      }
+    });
+
+    test('6.4 the clock runs on with reduce motion', () {
+      final b = unmounted(BuildingStage.structure);
+      b.update(3);
+      final s = b.workerSeconds;
+      b.reduceMotion = true;
+      b.update(0.5);
+      expect(b.workerSeconds, (s + 0.5) % workerLoopSeconds);
+      expectCrew(b, _ground, still: true);
+
+      b.reduceMotion = false;
+      expect(b.workerSeconds, (s + 0.5) % workerLoopSeconds);
+      expectCrew(b, _ground);
+      expect(
+        framesOf(b).where((f) => f == workerFrameAt(WorkerId.groundA, s)),
+        isEmpty,
+      );
+    });
+  });
 }
