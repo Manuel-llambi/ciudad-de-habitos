@@ -1,0 +1,159 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import '../../terrain/scene_colors.dart';
+import '../stages/stage_shapes.dart';
+import 'worker_timeline.dart';
+
+/// Size of the worker figure relative to the reference drawing
+/// (`sources/animacion/ObrerosCaminando.html`): one base unit is
+/// [workerScale] px.
+const workerScale = 1.35;
+
+/// One worker standing on [feet], facing right, in the arm-down drawing
+/// (reference pose "a") shared by [WorkerPose.walk] and
+/// [WorkerPose.hammerDown]: no hammer is drawn.
+///
+/// Every shape is computed from [feet] in base units times [workerScale];
+/// `frame.position` is not used (the caller places the feet). The shadow
+/// halves are clipped at a vertical line, between save and restore.
+void paintWorker(Canvas canvas, Offset feet, WorkerFrame frame) {
+  Offset at(double x, double y) => feet + Offset(x, y) * workerScale;
+  Rect box(double x, double y, double w, double h) =>
+      at(x, y) & Size(w, h) * workerScale;
+  RRect rounded(double x, double y, double w, double h, double r) =>
+      RRect.fromRectAndRadius(
+        box(x, y, w, h),
+        Radius.circular(r * workerScale),
+      );
+
+  /// Paints [draw] only where x (base units) is right of [fromX].
+  void rightOf(double fromX, void Function() draw) {
+    canvas
+      ..save()
+      ..clipRect(
+        Rect.fromLTRB(
+          at(fromX, 0).dx,
+          at(0, -40).dy,
+          at(30, 0).dx,
+          at(0, 20).dy,
+        ),
+      );
+    draw();
+    canvas.restore();
+  }
+
+  /// Paints [draw] only where x (base units) is left of [toX].
+  void leftOf(double toX, void Function() draw) {
+    canvas
+      ..save()
+      ..clipRect(
+        Rect.fromLTRB(
+          at(-30, 0).dx,
+          at(0, -40).dy,
+          at(toX, 0).dx,
+          at(0, 20).dy,
+        ),
+      );
+    draw();
+    canvas.restore();
+  }
+
+  // Floor shadow, under everything.
+  canvas.drawOval(
+    Rect.fromCenter(
+      center: at(1.4, 0.2),
+      width: 2 * 4.4 * workerScale,
+      height: 2 * 1.5 * workerScale,
+    ),
+    fill(SceneColors.workerShadow),
+  );
+
+  // Legs: left light, right in shadow.
+  canvas
+    ..drawRRect(rounded(-2.6, -3.6, 2.4, 3.6, 1), fill(SceneColors.workerPants))
+    ..drawRRect(
+      rounded(0.2, -3.6, 2.4, 3.6, 1),
+      fill(SceneColors.workerPantsShadow),
+    );
+
+  // Arms down: left light, right in shadow.
+  canvas
+    ..drawRRect(
+      rounded(-4.7, -6.6, 1.8, 3.4, 0.9),
+      fill(SceneColors.workerSkinLight),
+    )
+    ..drawRRect(
+      rounded(2.9, -6.6, 1.8, 3.4, 0.9),
+      fill(SceneColors.workerSkinShadow),
+    );
+
+  // Vest, with its right half in shadow.
+  final vest = rounded(-3.2, -7.0, 6.4, 3.9, 1.5);
+  canvas.drawRRect(vest, fill(SceneColors.orange));
+  rightOf(0, () => canvas.drawRRect(vest, fill(SceneColors.workerVestShadow)));
+
+  // Reflective stripe, with its right half in shadow.
+  final stripe = box(-3.2, -5.5, 6.4, 0.8);
+  canvas.drawRect(stripe, fill(SceneColors.cream));
+  rightOf(
+    0,
+    () => canvas.drawRect(stripe, fill(SceneColors.workerStripeShadow)),
+  );
+
+  // Head, with its right half in shadow, and the eyes.
+  final headCenter = at(0, -8.5);
+  const headRadius = 1.95 * workerScale;
+  canvas.drawCircle(headCenter, headRadius, fill(SceneColors.workerSkinLight));
+  rightOf(
+    0,
+    () => canvas.drawCircle(
+      headCenter,
+      headRadius,
+      fill(SceneColors.workerSkinShadow),
+    ),
+  );
+  canvas
+    ..drawCircle(
+      at(-0.8, -8.0),
+      0.38 * workerScale,
+      fill(SceneColors.workerPantsShadow),
+    )
+    ..drawCircle(
+      at(0.9, -8.0),
+      0.38 * workerScale,
+      fill(SceneColors.workerPantsShadow),
+    );
+
+  // Helmet: half an ellipse on y = -9.3, light on the left of x = -0.9,
+  // shadow on the right of x = 1.1.
+  final helmet = Path()
+    ..arcTo(
+      Rect.fromCenter(
+        center: at(0, -9.3),
+        width: 2 * 2.85 * workerScale,
+        height: 2 * 2.65 * workerScale,
+      ),
+      math.pi,
+      math.pi,
+      true,
+    )
+    ..close();
+  canvas.drawPath(helmet, fill(SceneColors.workerHelmet));
+  leftOf(
+    -0.9,
+    () => canvas.drawPath(helmet, fill(SceneColors.workerHelmetLight)),
+  );
+  rightOf(
+    1.1,
+    () => canvas.drawPath(helmet, fill(SceneColors.workerHelmetShadow)),
+  );
+
+  // Brim, with its right half in shadow.
+  final brim = rounded(-3.4, -9.6, 6.8, 0.9, 0.45);
+  canvas.drawRRect(brim, fill(SceneColors.workerHelmetLight));
+  rightOf(
+    0,
+    () => canvas.drawRRect(brim, fill(SceneColors.workerHelmetShadow)),
+  );
+}

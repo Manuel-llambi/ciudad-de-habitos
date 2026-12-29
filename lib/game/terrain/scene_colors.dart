@@ -96,16 +96,26 @@ abstract final class SceneColors {
   static const counterweightShadow = Color(0xFF554C43);
 
   // Worker: the helmet reuses the crane tones, the vest light is [orange]
-  // with a [cream] stripe, the pants are `neutral.700` like the scaffold
-  // poles, and eyes and hammer share the street lamp ink.
+  // with a [cream] stripe (its shadow half shares the fence shadow), the
+  // pants are `neutral.700` like the scaffold poles and the eyes are
+  // [workerPantsShadow]. The hammer uses the dark soil (handle) and steel
+  // (head) tones; the floor shadow is the [contactShadow] and the sparkle
+  // is [yellow]. [workerInk] is only for the old `paintWorker` of
+  // `workers_component.dart` and goes away with it.
   static const workerHelmetLight = craneLight;
   static const workerHelmet = crane;
   static const workerHelmetShadow = craneShadow;
   static const workerVestShadow = fenceCapShadow;
+  static const workerStripeShadow = fenceShadow;
   static const workerSkinLight = Color(0xFFF0B98D);
   static const workerSkinShadow = Color(0xFFD99A6C);
   static const workerPants = scaffoldPole;
   static const workerPantsShadow = Color(0xFF5E554B);
+  static const workerHammerHandle = soilDark;
+  static const workerHammerHead = steel;
+  static const workerHammerHeadShadow = steelShadow;
+  static const workerShadow = contactShadow;
+  static const workerSparkle = yellow;
   static const workerInk = lampPost;
 
   // Dump truck: orange cab with glass windows, a steel bed and wheels in

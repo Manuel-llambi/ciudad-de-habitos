@@ -31,7 +31,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T8 | Obrero de arriba 1 | 4.3, 4.5 | [x] Hecho |
 | T9 | Obrero de arriba 2 | 4.4, 4.5 | [x] Hecho |
 | T10 | `workerStillFrame`: cuadros fijos con reducir movimiento | 6.1, 6.2, 6.3 | [ ] Pendiente |
-| T11 | Alias de `SceneColors` y `paintWorker` con el brazo abajo | 7.1, 7.2, 1.9, 6.2 | [ ] Pendiente |
+| T11 | Alias de `SceneColors` y `paintWorker` con el brazo abajo | 7.1, 7.2, 1.9, 6.2 | [x] Hecho |
 | T12 | `paintWorker` con el brazo arriba y el martillo | 7.1, 2.2 (soporte) | [ ] Pendiente |
 | T13 | `paintWorker`: espejo y rebote | 7.3, 1.9 | [ ] Pendiente |
 | T14 | `paintSparkle` | 2.3, 7.1 (color) | [ ] Pendiente |
@@ -489,9 +489,23 @@ Los alias se prueban como los del camión y el polvo (`truck_component_test.dart
 - 7.2 (medidas, `SpyCanvas`) — la unión de los bounds de las llamadas con `Paint` (`SpyCanvas.shapes`; los `clipRect` no cuentan) salvo la sombra mide 9,4·1,35 × 11,95·1,35 px (≈ 12,69 × 16,13; ±0,05), está centrada en `feet.dx` (±0,01) y su borde de abajo está en `feet.dy` (±0,01). Se prueba en dos pies distintos (por ejemplo (0; 0) y (10; 20)) para ver que todo se mueve con `feet`.
 - 1.9 / 6.2 (sin martillo con el brazo abajo) — en `walk` y en `hammerDown` no hay ninguna llamada en `workerHammerHandle`, `workerHammerHead` ni `workerHammerHeadShadow` (los tres son tonos distintos de los del cuerpo, así que la comprobación no pasa por casualidad), y los dos dibujos son iguales (`expectSameCalls`). Cambiar `frame.position` no cambia las llamadas.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- Los alias siguen el estilo de los del camión y el polvo: constantes que apuntan a otro token de `SceneColors`, sin literales. `scene_colors.dart` no importa `ds_tokens`; los tonos de escena son literales locales con alias, así que se mantuvo ese patrón. `workerStripeShadow` va junto a `workerVestShadow` y el resto después de `workerPantsShadow`; el comentario del bloque del obrero se actualizó (ojos en `workerPantsShadow`, martillo en tierra oscura y acero, `workerInk` solo para el `paintWorker` viejo).
+- Las mitades en sombra se dibujan repitiendo la forma entera dentro de un `clipRect` (entre `save` / `restore`), como los `clip-path` de la referencia: `x ≥ 0` para chaleco, franja, cabeza y ala; `x < −0,9` (luz) y `x > 1,1` (sombra) para el casco. El rectángulo de recorte se calcula desde `feet` con los mismos límites que la referencia (de −40 a 20 en y). El casco es un `Path` con `arcTo` de π a 2π sobre la elipse de centro (0; −9,3) y radios 2,85 × 2,65, cerrado por la base.
+- La sombra en el piso usa `workerShadow` (`contactShadow`, 13 %), no el `#2B231D` al 15 % de la referencia, según design-system.md.
+- Ayudante de píxeles: la clase `WorkerPixels` de `paint_worker_test.dart` rasteriza un `WorkerFrame` en una imagen de 240 × 240 con los pies en (120; 200) y `scale(10)`, libera imagen y picture enseguida y expone `at(x, y)` (ARGB del píxel a (x; y) unidades base de los pies) y `alphaAt(x, y)`. También quedan `workerFrame(pose, {position})` y `spyWorker(frame, {feet})` para T12–T13.
+- Rojo: los tests de alias fallaron al compilar por los miembros inexistentes; con `paintWorker` vacío fallaron 13 de los 17 tests de dibujo por ausencia de llamadas o de píxeles. Pasaron enseguida "do not repeat their literal" (los literales ya aparecían una sola vez), "shows no hammer" y "ignores frame.position" (con cero llamadas).
+- Mutaciones revertidas: (1) `workerShadow` escrito como literal `Color(0x212B2520)` hace fallar "worker tokens do not repeat their literal"; (2) sumar `frame.position` a los pies hace fallar "ignores frame.position" en las dos poses; (3) la mitad en sombra del ala en `workerHammerHead` hace fallar "shows no hammer", "fills only with the worker colors" y "puts each part in its place and tone" en las dos poses. Todas se revirtieron y el archivo volvió a verde.
+
 **Outcome:**
+
+- `lib/game/terrain/scene_colors.dart`: alias `workerStripeShadow`, `workerHammerHandle`, `workerHammerHead`, `workerHammerHeadShadow`, `workerShadow` y `workerSparkle`, y comentario del bloque del obrero actualizado.
+- `lib/game/building/workers/paint_worker.dart` (nuevo): `workerScale = 1.35` y `paintWorker(canvas, feet, frame)` con la pose "a" de la referencia (brazo abajo, sin martillo, mirando a la derecha, sin rebote) para `walk` y `hammerDown`.
+- `test/game/building/workers/paint_worker_test.dart` (nuevo): 19 tests (2 de alias; por cada pose con brazo abajo: colores, sombra primero, medidas en dos pies, sin martillo, `position` ignorada, píxeles por parte y sombra/transparencia; y `walk` = `hammerDown`), con los ayudantes `workerFrame`, `spyWorker` y `WorkerPixels` para T12–T13.
+- `flutter analyze` sin problemas; `flutter test` con 1044 tests en verde, corrido en tres partes con `--concurrency=1` por falta de memoria (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 622; `test/ui`: 339).
 
 ## T12 — `paintWorker` con el brazo arriba y el martillo
 
