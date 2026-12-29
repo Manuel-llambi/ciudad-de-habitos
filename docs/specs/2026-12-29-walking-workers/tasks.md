@@ -34,7 +34,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T11 | Alias de `SceneColors` y `paintWorker` con el brazo abajo | 7.1, 7.2, 1.9, 6.2 | [x] Hecho |
 | T12 | `paintWorker` con el brazo arriba y el martillo | 7.1, 2.2 (soporte) | [x] Hecho |
 | T13 | `paintWorker`: espejo y rebote | 7.3, 1.9 | [x] Hecho |
-| T14 | `paintSparkle` | 2.3, 7.1 (color) | [ ] Pendiente |
+| T14 | `paintSparkle` | 2.3, 7.1 (color) | [x] Hecho |
 | T15 | Encuadre: los obreros entran en 136 px de alto y ±92 de ancho | 4.1, 7.2 (soporte; encuadre de `design-system.md`) | [ ] Pendiente |
 | T16 | `WorkerLayerComponent`: qué obreros dibuja cada capa | 1.1, 1.2, 3.1, 3.2, 3.3, 4.1, 4.2, 4.5, 6.1–6.3 (soporte) | [ ] Pendiente |
 | T17 | `WorkerLayerComponent`: dónde y cómo dibuja cada obrero | 1.8, 1.9, 2.3, 4.1, 7.3 (en escena) | [ ] Pendiente |
@@ -611,9 +611,20 @@ Tests en `paint_worker_test.dart` con `SpyCanvas`, en dos centros distintos ((0;
 - 2.3 (cuatro puntas) — en el pico (escala `s = 1,3`), con el contorno registrado (`Shape.outline.contains`): `center` y `center + (±1,0; ±1,0)·s` están adentro, `center + (0; ±3,5)·s` y `center + (±3,5; 0)·s` también (las cuatro puntas), y `center + (±1,6; ±1,6)·s` está afuera (dentro de un rombo con esas puntas, pero fuera de la estrella: las curvas pasan por (±1,25; ±1,25)·s).
 - `sparkleOffset` — es `Offset(13, -15)`.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- La estrella se arma una sola vez en el campo privado de nivel superior `_sparkleStar` (`final`, inicializado por una función), con `moveTo(0, −r)`, cuatro `cubicTo` con puntos de control a 0,18·r y 0,28·r (los mismos de la referencia) y `close`. `paintSparkle` dibuja `_sparkleStar.transform(matriz)` con una matriz 4 × 4 (`Float64List`, orden por columnas) de escala `look.scale` y traslación a `center`, en un único `drawPath` relleno con `fill(SceneColors.workerSparkle.withValues(alpha: look.opacity))`. No hay `save`, `restore` ni transformaciones del canvas.
+- El criterio de alfa se prueba en dos tests: uno compara el alfa con `sparkleLook(progress).opacity` en los cinco `progress` y los dos centros, y otro fija los valores concretos (1 en 0 y en el pico, 0,5 en `0,17 / 0,24`, 0 en 1). Los bounds de `Path.getBounds()` vienen en float32; la tolerancia de ±0,01 del criterio alcanza de sobra.
+- Rojo: primero falló la compilación (`paintSparkle` y `sparkleOffset` sin definir). Con un esbozo vacío (`paintSparkle` sin dibujar y `sparkleOffset = Offset.zero`) fallaron 5 de los 6 tests por la razón esperada (ninguna llamada, `sparkleOffset` en (0; 0)); pasó enseguida "uses no canvas transforms nor save / restore", porque sin llamadas no hay transformaciones.
+- Mutaciones revertidas: (1) un `canvas.translate(0, 0)` antes del `drawPath` hace fallar "uses no canvas transforms nor save / restore" (y los que exigen una sola llamada); (2) reemplazar las curvas por rectas (un rombo con las mismas puntas) hace fallar solo "has four points: the diagonals curve in", porque (±1,6; ±1,6)·s queda adentro del rombo. Ambas se revirtieron y el archivo volvió a verde.
+
 **Outcome:**
+
+- `lib/game/building/workers/paint_worker.dart`: constante pública `sparkleOffset = Offset(13, -15)`, estrella `_sparkleStar` armada una vez y `paintSparkle(canvas, center, progress)`, que dibuja una copia escalada por `sparkleLook` y llevada a `center` en un único `drawPath` amarillo (`workerSparkle`) con el alfa de `sparkleLook`, sin transformaciones del canvas.
+- `test/game/building/workers/paint_worker_test.dart`: grupo `paintSparkle` con 6 tests (una llamada `drawPath` rellena con RGB de `workerSparkle` y alfa de `sparkleLook`; alfas concretos; sin transformaciones ni `save` / `restore`; bounds cuadrados centrados de lado `2 · 4,2 · escala`; cuatro puntas con `outline.contains`; `sparkleOffset`), en los centros (0; 0) y (10; 20).
+- `flutter analyze` sin problemas; `flutter test` con 1100 tests en verde, corrido en tres partes con `--concurrency=1` (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 678; `test/ui`: 339).
 
 ## T15 — Encuadre: los obreros entran en 136 px de alto y ±92 de ancho
 

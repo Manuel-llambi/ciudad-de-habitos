@@ -626,4 +626,123 @@ void main() {
       }
     });
   });
+
+  group('paintSparkle', () {
+    const centers = [Offset.zero, Offset(10, 20)];
+    const progresses = [0.0, 0.05 / 0.24, 0.1 / 0.24, 0.17 / 0.24, 1.0];
+    const peak = 0.1 / 0.24;
+
+    SpyCanvas spySparkle(Offset center, double progress) {
+      final spy = SpyCanvas();
+      paintSparkle(spy, center, progress);
+      return spy;
+    }
+
+    test('2.3 draws one filled yellow path faded by sparkleLook', () {
+      for (final center in centers) {
+        for (final progress in progresses) {
+          final reason = 'center $center, progress $progress';
+          final calls = spySparkle(center, progress).calls;
+          expect(calls, hasLength(1), reason: reason);
+          final call = calls.single;
+          expect(call.method, #drawPath, reason: reason);
+          expect(call.paint!.style, PaintingStyle.fill, reason: reason);
+          final color = call.paint!.color;
+          expect(
+            color.withValues(alpha: 1).toARGB32(),
+            SceneColors.workerSparkle.toARGB32(),
+            reason: reason,
+          );
+          expect(
+            color.a,
+            closeTo(sparkleLook(progress).opacity, 1 / 255),
+            reason: reason,
+          );
+        }
+      }
+    });
+
+    test(
+      '2.3 alpha is 1 at the start and the peak, 0.5 fading, 0 at the end',
+      () {
+        double alpha(double progress) =>
+            spySparkle(Offset.zero, progress).calls.single.paint!.color.a;
+        expect(alpha(0), closeTo(1, 1 / 255));
+        expect(alpha(peak), closeTo(1, 1 / 255));
+        expect(alpha(0.17 / 0.24), closeTo(0.5, 1 / 255));
+        expect(alpha(1), closeTo(0, 1 / 255));
+      },
+    );
+
+    test('2.3 uses no canvas transforms nor save / restore', () {
+      const banned = {
+        #save,
+        #restore,
+        #translate,
+        #scale,
+        #transform,
+        #rotate,
+        #skew,
+      };
+      for (final center in centers) {
+        for (final progress in progresses) {
+          expect(
+            spySparkle(center, progress).calls.map((c) => c.method),
+            everyElement(isNot(isIn(banned))),
+            reason: 'center $center, progress $progress',
+          );
+        }
+      }
+    });
+
+    test(
+      '2.3 bounds are a square centered on center, scaled by sparkleLook',
+      () {
+        for (final center in centers) {
+          for (final progress in progresses) {
+            final reason = 'center $center, progress $progress';
+            final bounds = spySparkle(center, progress).calls.single.bounds!;
+            final side = 2 * 4.2 * sparkleLook(progress).scale;
+            expect(bounds.center.dx, closeTo(center.dx, 0.01), reason: reason);
+            expect(bounds.center.dy, closeTo(center.dy, 0.01), reason: reason);
+            expect(bounds.width, closeTo(side, 0.01), reason: reason);
+            expect(bounds.height, closeTo(side, 0.01), reason: reason);
+          }
+        }
+        double side(double progress) =>
+            spySparkle(Offset.zero, progress).calls.single.bounds!.width;
+        expect(side(0), closeTo(4.2, 0.01));
+        expect(side(peak), closeTo(10.92, 0.01));
+        expect(side(1), closeTo(3.36, 0.01));
+      },
+    );
+
+    test('2.3 has four points: the diagonals curve in', () {
+      const s = 1.3;
+      for (final center in centers) {
+        final outline = spySparkle(center, peak).calls.single.outline!;
+        void expectInside(Offset p, bool inside) => expect(
+          outline.contains(center + p * s),
+          inside,
+          reason: 'center $center, point $p',
+        );
+
+        expectInside(Offset.zero, true);
+        for (final sx in [-1.0, 1.0]) {
+          for (final sy in [-1.0, 1.0]) {
+            expectInside(Offset(sx, sy), true);
+            expectInside(Offset(sx * 1.6, sy * 1.6), false);
+          }
+        }
+        for (final sign in [-1.0, 1.0]) {
+          expectInside(Offset(0, sign * 3.5), true);
+          expectInside(Offset(sign * 3.5, 0), true);
+        }
+      }
+    });
+
+    test('sparkleOffset is (13; -15) px from the feet', () {
+      expect(sparkleOffset, const Offset(13, -15));
+    });
+  });
 }

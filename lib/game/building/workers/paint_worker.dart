@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 
 import '../../terrain/scene_colors.dart';
@@ -207,6 +208,50 @@ void paintWorker(Canvas canvas, Offset feet, WorkerFrame frame) {
   rightOf(
     0,
     () => canvas.drawRRect(brim, fill(SceneColors.workerHelmetShadow)),
+  );
+}
+
+/// Center of the sparkle from the feet of a worker facing right, in screen
+/// px (not times [workerScale]); the caller mirrors its x with the facing.
+const sparkleOffset = Offset(13, -15);
+
+/// Radius of the sparkle star at scale 1, in px.
+const _sparkleRadius = 4.2;
+
+/// The four-point star of the reference (`gpop`), centered at the origin:
+/// each point is a cubic with control points at 0.18 and 0.28 of the
+/// radius. Symmetric about both axes, so it is never mirrored. Built once.
+final Path _sparkleStar = () {
+  const r = _sparkleRadius;
+  const a = 0.18 * r;
+  const b = 0.28 * r;
+  return Path()
+    ..moveTo(0, -r)
+    ..cubicTo(a, -b, b, -a, r, 0)
+    ..cubicTo(b, a, a, b, 0, r)
+    ..cubicTo(-a, b, -b, a, -r, 0)
+    ..cubicTo(-b, -a, -a, -b, 0, -r)
+    ..close();
+}();
+
+/// The four-point sparkle centered at [center], at [progress] (0..1):
+/// scaled about its center and faded by [sparkleLook].
+///
+/// One filled `drawPath` of a copy of the star already scaled and moved to
+/// [center], without canvas transforms, so recorded bounds are the drawn
+/// ones.
+void paintSparkle(Canvas canvas, Offset center, double progress) {
+  final look = sparkleLook(progress);
+  final s = look.scale;
+  final matrix = Float64List.fromList([
+    s, 0, 0, 0, //
+    0, s, 0, 0, //
+    0, 0, 1, 0, //
+    center.dx, center.dy, 0, 1, //
+  ]);
+  canvas.drawPath(
+    _sparkleStar.transform(matrix),
+    fill(SceneColors.workerSparkle.withValues(alpha: look.opacity)),
   );
 }
 
