@@ -36,7 +36,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T13 | `paintWorker`: espejo y rebote | 7.3, 1.9 | [x] Hecho |
 | T14 | `paintSparkle` | 2.3, 7.1 (color) | [x] Hecho |
 | T15 | Encuadre: los obreros entran en 136 px de alto y ±92 de ancho | 4.1, 7.2 (soporte; encuadre de `design-system.md`) | [x] Hecho |
-| T16 | `WorkerLayerComponent`: qué obreros dibuja cada capa | 1.1, 1.2, 3.1, 3.2, 3.3, 4.1, 4.2, 4.5, 6.1–6.3 (soporte) | [ ] Pendiente |
+| T16 | `WorkerLayerComponent`: qué obreros dibuja cada capa | 1.1, 1.2, 3.1, 3.2, 3.3, 4.1, 4.2, 4.5, 6.1–6.3 (soporte) | [x] Hecho |
 | T17 | `WorkerLayerComponent`: dónde y cómo dibuja cada obrero | 1.8, 1.9, 2.3, 4.1, 7.3 (en escena) | [ ] Pendiente |
 | T18 | `WorkerLayerComponent`: figuras grabadas una vez y liberadas | 8.1 (soporte), 1.9, 7.3 (en escena, con figuras grabadas) | [ ] Pendiente |
 | T19 | `BuildingComponent`: las dos capas reemplazan a `WorkersComponent` | 1.1, 1.2, 3.1, 3.2, 4.1, 4.2, 6.4 | [ ] Pendiente |
@@ -716,9 +716,21 @@ Tests en `test/game/building/workers/worker_layer_component_test.dart` con un `W
 
 **Notas para tareas siguientes:** T17 dibuja `frames` en ese orden con los mismos pies (reusar el ayudante de pies). T18 no debe cambiar `frames`: sus tests siguen en verde sin tocarlos. T19–T21 se apoyan en que `frames` lee `crew` en cada llamada (criterio "En vivo").
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- `frames` y la futura `render` (T17) comparten una sola lista privada, `_workers()`, de registros `(id, frame, feet)` ya filtrada y ordenada; `frames` es esa lista sin `id` ni `feet`. Los pies salen del ayudante privado `_feetOf(id, frame, stage)` (los del suelo en `position`; los de arriba en `position + (0; −roofWorkerHeight(stage)! · crew.bounceY)`), así no choca con `workerFeet` de `workers_component.dart` y el orden y el dibujo no pueden divergir.
+- Orden: por `feet.dy` de menor a mayor; en caso de empate exacto (dos obreros que se cruzan a la misma `y`) se desempata por el índice de `WorkerId`, porque `List.sort` de Dart no es estable y así el orden no parpadea. Los criterios de orden no cambian: el desempate solo actúa con `y` iguales.
+- `render` no se sobrescribe todavía (la de `PositionComponent` no dibuja nada); la agrega T17.
+- Rojo: con un esqueleto que devolvía `frames` vacío fallaron 13 de 16 tests. Pasaron de entrada, como se esperaba, los bordes calculados (4,08390, 10,75170, 11,50390 y 3,33170), "1.2 / 4.2" (capas vacías) y "la `y` de pies nunca baja" (vacío). Mutaciones revertidas: (1) sin ordenar, fallan "En vivo", los dos órdenes explícitos y "la `y` de pies nunca baja"; (2) `stage != null` en vez de `stageHasGroundWorkers`, fallan "1.2 / 4.2" y "En vivo"; (3) sin el alto de los de arriba en los pies, falla "la `y` de pies nunca baja". Las tres se revirtieron y el archivo volvió a verde.
+- Hallazgo: ignorar solo `bounceY` (usar 1) no hace fallar ningún test de T16, y es correcto: en la capa `front` los obreros del suelo tienen `y ≥ 0` y los de arriba `y ≤ 8,8 − 56 = −47,2`, así que el rebote (a lo sumo 4,4 px) nunca cambia el orden. Que `bounceY` mueva los pies lo prueban T17 (pies de 1 y 2 con 1 y 1,05) y T21.
+
 **Outcome:**
+
+- `lib/game/building/workers/worker_layer_component.dart`: `WorkerCrew` (`workerSeconds`, `stage`, `reduceMotion`, `bounceY`) y `WorkerLayerComponent({required layer, required crew})` con el getter `@visibleForTesting frames`, calculado en cada llamada sin cache ni `update`.
+- `test/game/building/workers/worker_layer_component_test.dart`: 16 tests con un `FakeCrew` mutable y dos capas (`back` y `front`) sin juego montado (bordes calculados; 1.1 / 4.2; 4.1; 1.2 / 4.2; 3.1 / 3.2 / 4.5; 3.3 en el bucle y en los bordes ± 1 ms y la costura, con `plotMarked` y `upperFloors`; 6.1–6.3 cuadros fijos y cambio de `reduceMotion`; En vivo; A y B solo comparten capa detrás en las ventanas previstas; órdenes en 3,4 / 4,0 / 10,82 / 11,42; `[roof1, roof2, A]` con `lowerFloors` en 5,9 y `bounceY` 1 y 1,05; `y` de pies que nunca baja dentro de una capa).
+- `flutter analyze` sin problemas; `flutter test` con 1129 tests en verde, corrido en tres partes con `--concurrency=1` (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 707; `test/ui`: 339).
 
 ## T17 — `WorkerLayerComponent`: dónde y cómo dibuja cada obrero
 
