@@ -16,6 +16,8 @@ import 'package:ciudad_de_habitos/game/terrain/decor_pictures.dart';
 import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'stages/spy_canvas.dart' as stages;
+
 /// Records every call; keeps the pictures passed to `drawPicture`.
 class SpyCanvas implements Canvas {
   final List<Invocation> calls = [];
@@ -648,6 +650,196 @@ void main() {
         framesOf(b).where((f) => f == workerFrameAt(WorkerId.groundA, s)),
         isEmpty,
       );
+    });
+  });
+
+  // Unmounted, as in `worker clock`: the clock holds absolute values, and
+  // the first render after a change is the next call to the layers.
+  group('roof workers', () {
+    BuildingComponent unmounted(BuildingStage stage) =>
+        BuildingComponent(plot: const Plot(6, 7), stage: stage);
+
+    const roofIds = [WorkerId.roof1, WorkerId.roof2];
+
+    /// Frames of the layers of [b] equal to the one of [id] at [seconds].
+    Iterable<WorkerFrame> framesOfWorker(
+      BuildingComponent b,
+      WorkerId id,
+      double seconds,
+    ) => framesOf(b).where((f) => f == workerFrameAt(id, seconds));
+
+    /// The worker whose frame at [seconds] is [frame].
+    WorkerId idOf(WorkerFrame frame, double seconds) =>
+        _all.singleWhere((id) => workerFrameAt(id, seconds) == frame);
+
+    /// The `translate` of each worker [layer] draws, in drawing order.
+    List<Offset> translatesOf(WorkerLayerComponent layer) {
+      final spy = stages.SpyCanvas();
+      layer.render(spy);
+      return [
+        for (final call in spy.calls.where((c) => c.method == #translate))
+          Offset(call.args[0]! as double, call.args[1]! as double),
+      ];
+    }
+
+    /// The i-th `translate` of the front layer is its i-th frame raised to
+    /// the roof height of the current stage times the bounce (roof workers)
+    /// or left on the ground (ground workers), plus its bob.
+    void expectHeights(BuildingComponent b, {String? reason}) {
+      final seconds = b.workerSeconds;
+      final frames = b.frontWorkers.frames;
+      final translates = translatesOf(b.frontWorkers);
+      expect(translates, hasLength(frames.length), reason: reason);
+      for (var i = 0; i < frames.length; i++) {
+        final frame = frames[i];
+        final id = idOf(frame, seconds);
+        final lift = roofIds.contains(id)
+            ? roofWorkerHeight(b.stage)! * b.bounceY
+            : 0.0;
+        final why = '$id ${reason ?? ''}';
+        expect(translates[i].dx, closeTo(frame.position.dx, 1e-9), reason: why);
+        expect(
+          translates[i].dy,
+          closeTo(frame.position.dy - lift + frame.bob, 1e-9),
+          reason: why,
+        );
+      }
+    }
+
+    test('5.3 the roof workers join on the ground workers clock', () {
+      final b = unmounted(BuildingStage.structure);
+      b.update(2);
+      expect(b.workerSeconds, 2);
+      for (final id in roofIds) {
+        expect(workerFrameAt(id, 2), isNot(workerFrameAt(id, 0)));
+      }
+      expectCrew(b, _ground);
+      for (final id in roofIds) {
+        expect(framesOfWorker(b, id, 2), isEmpty, reason: '$id');
+      }
+
+      b.showStage(BuildingStage.lowerFloors);
+      expect(b.workerSeconds, 2);
+      expectCrew(b, _all);
+      for (final id in roofIds) {
+        expect(
+          b.frontWorkers.frames.where((f) => f == workerFrameAt(id, 2)),
+          hasLength(1),
+          reason: '$id',
+        );
+      }
+      expectHeights(b);
+    });
+
+    test('5.4 the roof workers leave in the next render', () {
+      final b = unmounted(BuildingStage.lowerFloors);
+      b.update(2);
+      final s = b.workerSeconds;
+      expectCrew(b, _all);
+
+      b.showStage(BuildingStage.structure);
+      expectCrew(b, _ground);
+      for (final id in roofIds) {
+        expect(framesOfWorker(b, id, s), isEmpty, reason: '$id');
+      }
+      expect(
+        translatesOf(b.frontWorkers),
+        hasLength(b.frontWorkers.frames.length),
+      );
+      expectHeights(b);
+    });
+
+    test('5.5 inaugurated draws no workers in the next render', () {
+      final b = unmounted(BuildingStage.roofAndGlass);
+      b.update(2);
+      expectCrew(b, _all);
+
+      b.showStage(BuildingStage.inaugurated);
+      for (final layer in [b.backWorkers, b.frontWorkers]) {
+        expect(layer.frames, isEmpty, reason: '${layer.layer}');
+        final spy = stages.SpyCanvas();
+        layer.render(spy);
+        expect(spy.calls, isEmpty, reason: '${layer.layer}');
+      }
+    });
+
+    test('5.6 the roof workers stand on the current stage height', () {
+      final b = unmounted(BuildingStage.lowerFloors);
+      b.update(2);
+      expect(b.bounceY, 1);
+      for (final stage in [
+        BuildingStage.lowerFloors,
+        BuildingStage.upperFloors,
+        BuildingStage.roofAndGlass,
+        BuildingStage.upperFloors,
+        BuildingStage.lowerFloors,
+      ]) {
+        b.showStage(stage);
+        expectHeights(b, reason: '$stage');
+        for (final id in roofIds) {
+          expect(
+            b.frontWorkers.frames.where((f) => f == workerFrameAt(id, 2)),
+            hasLength(1),
+            reason: '$id $stage',
+          );
+        }
+      }
+    });
+
+    test('5.1 (support) a new building does not bounce', () {
+      expect(BuildingComponent(plot: const Plot(6, 7)).bounceY, 1);
+      expect(building().bounceY, 1);
+    });
+
+    test('5.1 (support) the roof workers follow the bounce, not the ground '
+        'ones', () {
+      for (final stage in [
+        BuildingStage.lowerFloors,
+        BuildingStage.upperFloors,
+        BuildingStage.roofAndGlass,
+      ]) {
+        final b = unmounted(stage);
+        b.update(2);
+        final back = b.backWorkers.frames;
+        final front = b.frontWorkers.frames;
+        final backAtRest = translatesOf(b.backWorkers);
+        final frontAtRest = translatesOf(b.frontWorkers);
+        expectHeights(b, reason: '$stage at rest');
+
+        b.setBounce(1.012, 1.05);
+        expect(b.bounceY, 1.05, reason: '$stage');
+        expect(b.stagePicture.scale, Vector2(1.012, 1.05), reason: '$stage');
+        expect(b.backWorkers.scale, Vector2(1, 1), reason: '$stage');
+        expect(b.frontWorkers.scale, Vector2(1, 1), reason: '$stage');
+        expect(b.backWorkers.frames, back, reason: '$stage');
+        expect(b.frontWorkers.frames, front, reason: '$stage');
+        expectHeights(b, reason: '$stage bouncing');
+        // Ground workers keep the args they had at rest, in both layers.
+        expect(translatesOf(b.backWorkers), backAtRest, reason: '$stage');
+        final frontBouncing = translatesOf(b.frontWorkers);
+        for (var i = 0; i < front.length; i++) {
+          final id = idOf(front[i], 2);
+          if (roofIds.contains(id)) {
+            expect(
+              frontBouncing[i].dy,
+              closeTo(
+                frontAtRest[i].dy - roofWorkerHeight(stage)! * 0.05,
+                1e-9,
+              ),
+              reason: '$id $stage',
+            );
+          } else {
+            expect(frontBouncing[i], frontAtRest[i], reason: '$id $stage');
+          }
+        }
+
+        b.setBounce(1, 1);
+        expect(b.bounceY, 1, reason: '$stage');
+        expect(translatesOf(b.backWorkers), backAtRest, reason: '$stage');
+        expect(translatesOf(b.frontWorkers), frontAtRest, reason: '$stage');
+        expect(b.backWorkers.frames, back, reason: '$stage');
+        expect(b.frontWorkers.frames, front, reason: '$stage');
+      }
     });
   });
 }

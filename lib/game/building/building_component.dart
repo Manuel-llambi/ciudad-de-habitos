@@ -90,14 +90,22 @@ class BuildingComponent extends PositionComponent implements WorkerCrew {
   @override
   bool reduceMotion = false;
 
-  /// The roof workers do not follow the bounce yet: always 1.
+  double _bounceY = 1;
+
+  /// Vertical scale of the bounce set by [setBounce]; 1 when not bouncing.
+  /// A stage change does not touch it.
   @override
-  double get bounceY => 1;
+  double get bounceY => _bounceY;
 
   /// Scales the stage drawing by [x] wide and [y] high from its base (the
-  /// plot diamond center), for the bounce. Only the drawing scales: crane
-  /// and workers stay as they are. Whoever sets it puts it back to (1, 1).
-  void setBounce(double x, double y) => _stagePicture.scale = Vector2(x, y);
+  /// plot diamond center), for the bounce. Only the drawing scales: the
+  /// roof workers follow the slab with [y] (through [bounceY]); the ground
+  /// workers and the crane stay as they are. Whoever sets it puts it back
+  /// to (1, 1).
+  void setBounce(double x, double y) {
+    _stagePicture.scale = Vector2(x, y);
+    _bounceY = y;
+  }
 
   @override
   void update(double dt) {

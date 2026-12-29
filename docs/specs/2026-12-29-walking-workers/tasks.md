@@ -41,7 +41,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T18 | `WorkerLayerComponent`: figuras grabadas una vez y liberadas | 8.1 (soporte), 1.9, 7.3 (en escena, con figuras grabadas) | [x] Hecho |
 | T19 | `BuildingComponent`: las dos capas reemplazan a `WorkersComponent` | 1.1, 1.2, 3.1, 3.2, 4.1, 4.2, 6.4 | [x] Hecho |
 | T20 | `BuildingComponent`: reloj de los obreros | 1.7, 5.2, 5.5, 6.4 (reloj) | [x] Hecho |
-| T21 | `BuildingComponent`: obreros de arriba en los cambios de etapa y con el rebote | 5.3, 5.4, 5.5, 5.6, 5.1 (soporte: rebote) | [ ] Pendiente |
+| T21 | `BuildingComponent`: obreros de arriba en los cambios de etapa y con el rebote | 5.3, 5.4, 5.5, 5.6, 5.1 (soporte: rebote) | [x] Hecho |
 | T22 | `HabitSiteComponent`: los obreros siguen durante las secuencias de obra | 5.1, 5.2, 5.3, 5.4 (de punta a punta) | [ ] Pendiente |
 | T23 | Verificación en el A55 y cierre de la feature | 1.2, 1.3 (pregunta abierta), 1.7–1.9, 2.1–2.4, 3.1–3.3, 4.1, 4.3–4.5, 5.1–5.6, 6.1–6.4, 7.1, 7.2, 8.1 (manual) | [ ] Pendiente |
 
@@ -966,9 +966,21 @@ Rojo esperado: los criterios de `bounceY` (devuelve 1 desde T19). 5.3–5.6 sin 
 
 **Notas para tareas siguientes:** T22 prueba 5.1–5.4 de punta a punta con `HabitSiteComponent` montado (reloj leído en el momento, regla de T19); no repite las alturas.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- `setBounce(x, y)` escala `stagePicture` como antes y además guarda `y` en el campo privado `_bounceY` (empieza en 1), que devuelve `bounceY`. `showStage` no lo toca y las capas no se escalan. Se actualizaron los comentarios de `bounceY` y de `setBounce` (los de arriba siguen la losa con `y`; los del suelo y la grúa no). No cambió `WorkerLayerComponent`.
+- Grupo nuevo `roof workers` en `building_component_test.dart`, con el arnés de T20 (`BuildingComponent` sin montar, `b.update(dt)` a mano y valores absolutos del reloj). Para leer los `args` de `translate` se importa `test/game/building/stages/spy_canvas.dart` con prefijo `stages`, porque el archivo ya tiene su propio `SpyCanvas` (basado en `Invocation`, sin `args`). Ayudantes locales: `translatesOf(layer)` (los `translate` de `layer.render` en orden), `idOf(frame, s)` (el obrero cuyo cuadro en `s` es `==` a `frame`) y `expectHeights(b)` (regla "Alturas": el `translate` i-ésimo de `frontWorkers` contra `frontWorkers.frames[i]`, `closeTo` 1e-9, con `roofWorkerHeight(b.stage)! · b.bounceY` para los de arriba y sin alto para los del suelo).
+- 6 tests: "5.3 the roof workers join on the ground workers clock" (con las guardas de 1 y 2 distintos en 0 y en 2; `expectCrew` con un solo `b.workerSeconds` para los cuatro), "5.4 the roof workers leave in the next render", "5.5 inaugurated draws no workers in the next render" (cada capa sin cuadros y sin llamadas sobre un `SpyCanvas` nuevo), "5.6 the roof workers stand on the current stage height" (`lowerFloors` → `upperFloors` → `roofAndGlass` → `upperFloors` → `lowerFloors`), "5.1 (support) a new building does not bounce" y "5.1 (support) the roof workers follow the bounce, not the ground ones" (en los estados 4 a 6: `bounceY == 1,05`, `stagePicture.scale` (1,012; 1,05), capas en (1, 1), mismos `frames`, los de arriba suben `roofWorkerHeight · 0,05`, A y B con los mismos `args` en las dos capas, y todo vuelve a lo de reposo tras `setBounce(1, 1)`).
+- Rojo: solo falló "5.1 (support) the roof workers follow the bounce…", con `bounceY` 1,0 en lugar de 1,05, como se esperaba. "5.1 (support) a new building does not bounce" y 5.3–5.6 pasaron desde el principio (salen de T16–T19).
+- Mutaciones revertidas en `worker_layer_component.dart`: (1) alto fijo `roofWorkerHeight(BuildingStage.lowerFloors)` en los pies de los de arriba hace fallar "5.6…" y "5.1 (support) the roof workers follow the bounce…"; (2) guardar la lista de obreros del primer cálculo (cache en `_workers()`) hace fallar 5.3, 5.4, 5.5, 5.6 y "5.1 (support) the roof workers follow the bounce…". Las dos se revirtieron y el archivo volvió a verde.
+
 **Outcome:**
+
+- `lib/game/building/building_component.dart`: `bounceY` devuelve el `y` guardado por `setBounce` (empieza en 1); comentarios de `bounceY` y `setBounce` actualizados.
+- `test/game/building/building_component_test.dart`: grupo `roof workers` con 6 tests y los ayudantes `translatesOf`, `idOf` y `expectHeights`.
+- `flutter analyze` sin problemas; `flutter test` con 1146 tests en verde, corrido en tres partes con `--concurrency=1` (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 724; `test/ui`: 339).
 
 ## T22 — `HabitSiteComponent`: los obreros siguen durante las secuencias de obra
 
