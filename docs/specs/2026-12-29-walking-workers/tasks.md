@@ -33,7 +33,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T10 | `workerStillFrame`: cuadros fijos con reducir movimiento | 6.1, 6.2, 6.3 | [ ] Pendiente |
 | T11 | Alias de `SceneColors` y `paintWorker` con el brazo abajo | 7.1, 7.2, 1.9, 6.2 | [x] Hecho |
 | T12 | `paintWorker` con el brazo arriba y el martillo | 7.1, 2.2 (soporte) | [x] Hecho |
-| T13 | `paintWorker`: espejo y rebote | 7.3, 1.9 | [ ] Pendiente |
+| T13 | `paintWorker`: espejo y rebote | 7.3, 1.9 | [x] Hecho |
 | T14 | `paintSparkle` | 2.3, 7.1 (color) | [ ] Pendiente |
 | T15 | Encuadre: los obreros entran en 136 px de alto y ±92 de ancho | 4.1, 7.2 (soporte; encuadre de `design-system.md`) | [ ] Pendiente |
 | T16 | `WorkerLayerComponent`: qué obreros dibuja cada capa | 1.1, 1.2, 3.1, 3.2, 3.3, 4.1, 4.2, 4.5, 6.1–6.3 (soporte) | [ ] Pendiente |
@@ -571,9 +571,23 @@ Tests en `paint_worker_test.dart`, con `SpyCanvas` (lista completa `calls`, incl
 - 1.9 (sin rebote = T11–T12) — con `bob = 0` y `facing: right`, las llamadas son idénticas (`expectSameCalls` sobre `calls`) a las de un cuadro igual con otra `position` (sigue sin usarse) y los tests de T11–T12 pasan sin tocarlos.
 - Canvas limpio — en toda combinación de pose, mirada y `bob`, la cantidad de `save` es igual a la de `restore` y, recorriendo `calls` en orden, nunca hay más `restore` que `save` acumulados.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- En `paintWorker`, `base = feet + (0; frame.bob)` reemplaza a `feet` en todo el dibujo, sombra del piso incluida. El ayudante `right(x, y)` da el punto mirando a la derecha (subido con la pose); `at(x, y)` lo refleja sobre x = `base.dx` cuando `facing == left`, y `facing(Rect)` refleja un rectángulo (`Rect.fromLTRB(2·fx − r, t, 2·fx − l, b)`). Los rect, rect redondeados, el óvalo de la sombra y los `clipRect` se arman mirando a la derecha y pasan por `facing`; los extremos de las líneas y los centros de los círculos usan `at`. El casco es media elipse centrada en x = 0, simétrica, así que solo se refleja su centro. Mirando a la derecha `facing` devuelve el mismo rectángulo, así que el dibujo de T11–T12 no cambia.
+- `rightOf` y `leftOf` pasan a ser atajos de un único `clipped(fromX, toX, draw)`, que arma el recorte mirando a la derecha y lo refleja con la figura; sigue habiendo un `save` / `restore` por recorte.
+- Tolerancia: los bounds de `drawPath` (el casco) salen de `Path.getBounds()`, que el motor calcula en float32; con `bob` distinto de 0 difieren hasta ≈ 1e-6 del desplazamiento exacto. La comparación lado por lado usa 1e-9 para todas las llamadas salvo `drawPath`, que usa 1e-5 (precisión de float32 a estas magnitudes). Es la única desviación respecto del texto de los criterios.
+- Ayudantes de test: `workerFrame` acepta `facing` y `bob` opcionales (por defecto `right` y 0, así los tests de T11–T12 no cambian). Los puntos de muestra de píxeles de T11 y T12 se repiten como listas de coordenadas en el grupo nuevo, sin tocar los tests anteriores.
+- Rojo: fallaron 36 de los 42 tests nuevos por la razón esperada (llamadas sin reflejar, bounds sin `bob`, píxeles del lado equivocado). Pasaron enseguida "uses no transforms and balances save" (3) y "without bob facing right ignores frame.position" (3).
+- Mutaciones revertidas: (1) un `canvas.translate(0, 0)` al principio hace fallar "uses no transforms" en las tres poses; (2) sumar `frame.position` a `base` hace fallar "ignores frame.position" en las tres poses; (3) quitar el `restore` de `clipped` hace fallar el balance de `save` / `restore` en las tres poses (6 `save` abiertos) y, al acumularse los recortes, los tests de píxeles; (4) no reflejar los `clipRect` hace fallar el espejo con `SpyCanvas` (6) y los de píxeles (4); (5) calcular la sombra desde `feet` en lugar de `base` hace fallar los 24 tests de rebote. Todas se revirtieron y el archivo volvió a verde.
+- Corrida de `test/game`: en la primera pasada la VM de Dart se quedó sin memoria al compilar `dust_cloud_component_test.dart` (657 en verde y 15 de ese archivo sin completar); ese archivo corrido solo dio 19 de 19 en verde. No tiene relación con esta tarea.
+
 **Outcome:**
+
+- `lib/game/building/workers/paint_worker.dart`: `paintWorker` dibuja desde `feet + (0; frame.bob)` (sombra incluida) y, mirando a la izquierda, con todas las coordenadas reflejadas sobre la vertical de los pies (sombra, martillo y recortes de las mitades en sombra), sin transformaciones del canvas.
+- `test/game/building/workers/paint_worker_test.dart`: `workerFrame` con `facing` y `bob` opcionales; 42 tests nuevos (espejo llamada por llamada en tres poses y dos pies: 6; rebote de −1,6 y −0,8 en tres poses, dos miradas y dos pies: 24; sin transformaciones y `save` / `restore` balanceados: 3; `position` ignorada: 3; sombra a la izquierda y ancho de `hammerUp` espejado: 2; espejo en píxeles por pose: 3; luces y sombras intercambiadas: 1).
+- `flutter analyze` sin problemas; `flutter test` con 1094 tests en verde, corrido en tres partes con `--concurrency=1` (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 672; `test/ui`: 339).
 
 ## T14 — `paintSparkle`
 

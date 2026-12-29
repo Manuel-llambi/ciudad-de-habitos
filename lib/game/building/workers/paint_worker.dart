@@ -10,68 +10,89 @@ import 'worker_timeline.dart';
 /// [workerScale] px.
 const workerScale = 1.35;
 
-/// One worker standing on [feet], facing right.
+/// One worker standing on [feet] plus `frame.bob` px, facing
+/// `frame.facing`.
 ///
 /// [WorkerPose.walk] and [WorkerPose.hammerDown] share the arm-down drawing
 /// (reference pose "a"): no hammer is drawn. [WorkerPose.hammerUp] is
 /// reference pose "b": the body (not the floor shadow) rises 1.1 base units
 /// and the right arm is raised as a round-capped line holding the hammer.
 ///
-/// Every shape is computed from [feet] in base units times [workerScale];
-/// `frame.position` is not used (the caller places the feet). The shadow
-/// halves are clipped at a vertical line, between save and restore.
+/// Every shape is computed from `feet + (0; frame.bob)` in base units times
+/// [workerScale]; `frame.position` is not used (the caller places the feet).
+/// The bob is in screen px and lifts the whole figure, floor shadow
+/// included. Facing left mirrors the whole drawing (shadow, hammer and clips
+/// included) about the vertical through the feet; the mirrored coordinates
+/// are computed here, without canvas transforms, so recorded bounds are the
+/// drawn ones. The shadow halves are clipped at a vertical line, between
+/// save and restore.
 void paintWorker(Canvas canvas, Offset feet, WorkerFrame frame) {
   final armUp = frame.pose == WorkerPose.hammerUp;
   final lift = armUp ? -1.1 : 0.0;
+  final base = feet + Offset(0, frame.bob);
+  final mirrored = frame.facing == WorkerFacing.left;
 
-  /// A body point, lifted with the pose.
-  Offset at(double x, double y) => feet + Offset(x, y + lift) * workerScale;
+  /// [r], drawn facing right, as it is drawn facing `frame.facing`.
+  Rect facing(Rect r) => mirrored
+      ? Rect.fromLTRB(
+          2 * base.dx - r.right,
+          r.top,
+          2 * base.dx - r.left,
+          r.bottom,
+        )
+      : r;
+
+  /// A body point facing right, lifted with the pose.
+  Offset right(double x, double y) => base + Offset(x, y + lift) * workerScale;
+
+  /// A body point, lifted with the pose and facing `frame.facing`.
+  Offset at(double x, double y) {
+    final p = right(x, y);
+    return mirrored ? Offset(2 * base.dx - p.dx, p.dy) : p;
+  }
+
   Rect box(double x, double y, double w, double h) =>
-      at(x, y) & Size(w, h) * workerScale;
+      facing(right(x, y) & Size(w, h) * workerScale);
   RRect rounded(double x, double y, double w, double h, double r) =>
       RRect.fromRectAndRadius(
         box(x, y, w, h),
         Radius.circular(r * workerScale),
       );
 
-  /// Paints [draw] only where x (base units) is right of [fromX].
-  void rightOf(double fromX, void Function() draw) {
+  /// Paints [draw] only where x (base units, facing right) is between
+  /// [fromX] and [toX]; mirrored with the figure.
+  void clipped(double fromX, double toX, void Function() draw) {
     canvas
       ..save()
       ..clipRect(
-        Rect.fromLTRB(
-          at(fromX, 0).dx,
-          at(0, -40).dy,
-          at(30, 0).dx,
-          at(0, 20).dy,
+        facing(
+          Rect.fromLTRB(
+            right(fromX, 0).dx,
+            right(0, -40).dy,
+            right(toX, 0).dx,
+            right(0, 20).dy,
+          ),
         ),
       );
     draw();
     canvas.restore();
   }
+
+  /// Paints [draw] only where x (base units) is right of [fromX].
+  void rightOf(double fromX, void Function() draw) => clipped(fromX, 30, draw);
 
   /// Paints [draw] only where x (base units) is left of [toX].
-  void leftOf(double toX, void Function() draw) {
-    canvas
-      ..save()
-      ..clipRect(
-        Rect.fromLTRB(
-          at(-30, 0).dx,
-          at(0, -40).dy,
-          at(toX, 0).dx,
-          at(0, 20).dy,
-        ),
-      );
-    draw();
-    canvas.restore();
-  }
+  void leftOf(double toX, void Function() draw) => clipped(-30, toX, draw);
 
-  // Floor shadow, under everything; it stays on the floor in every pose.
+  // Floor shadow, under everything; it does not rise with hammerUp, but it
+  // bobs with the figure.
   canvas.drawOval(
-    Rect.fromCenter(
-      center: feet + const Offset(1.4, 0.2) * workerScale,
-      width: 2 * 4.4 * workerScale,
-      height: 2 * 1.5 * workerScale,
+    facing(
+      Rect.fromCenter(
+        center: base + const Offset(1.4, 0.2) * workerScale,
+        width: 2 * 4.4 * workerScale,
+        height: 2 * 1.5 * workerScale,
+      ),
     ),
     fill(SceneColors.workerShadow),
   );

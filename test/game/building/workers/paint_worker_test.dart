@@ -9,16 +9,21 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../stages/spy_canvas.dart';
 
-/// A frame of [pose] facing right, without bob or sparkle.
-WorkerFrame workerFrame(WorkerPose pose, {Offset position = Offset.zero}) =>
-    WorkerFrame(
-      position: position,
-      facing: WorkerFacing.right,
-      pose: pose,
-      bob: 0,
-      layer: WorkerLayer.front,
-      sparkle: null,
-    );
+/// A frame of [pose] without sparkle; by default facing right and without
+/// bob.
+WorkerFrame workerFrame(
+  WorkerPose pose, {
+  Offset position = Offset.zero,
+  WorkerFacing facing = WorkerFacing.right,
+  double bob = 0,
+}) => WorkerFrame(
+  position: position,
+  facing: facing,
+  pose: pose,
+  bob: bob,
+  layer: WorkerLayer.front,
+  sparkle: null,
+);
 
 /// Recorded calls of [frame] painted on [feet].
 SpyCanvas spyWorker(WorkerFrame frame, {Offset feet = Offset.zero}) {
@@ -385,6 +390,203 @@ void main() {
       }
       expect(pixels.alphaAt(3.8, -5.0), 0, reason: 'no arm down');
       expect(pixels.alphaAt(4.5, 0.8), closeTo(0x21, 2));
+    });
+  });
+
+  group('paintWorker mirrored and bobbing', () {
+    const feets = [Offset.zero, Offset(10, 20)];
+    const transforms = {#scale, #translate, #transform, #rotate, #skew};
+
+    /// Side by side; path bounds come from the engine in float32, so they
+    /// are only that precise.
+    void expectSides(Shape actual, Rect expected, String reason) {
+      final tolerance = actual.method == #drawPath ? 1e-5 : 1e-9;
+      final a = actual.bounds!;
+      expect(a.left, closeTo(expected.left, tolerance), reason: reason);
+      expect(a.top, closeTo(expected.top, tolerance), reason: reason);
+      expect(a.right, closeTo(expected.right, tolerance), reason: reason);
+      expect(a.bottom, closeTo(expected.bottom, tolerance), reason: reason);
+    }
+
+    /// Same method and paint (color, style, width, cap), call by call.
+    void expectSamePaints(List<Shape> actual, List<Shape> expected) {
+      expect(actual, hasLength(expected.length));
+      for (var i = 0; i < expected.length; i++) {
+        final a = actual[i];
+        final e = expected[i];
+        expect(a.method, e.method, reason: 'call $i');
+        expect(a.paint == null, e.paint == null, reason: 'call $i');
+        if (e.paint == null) continue;
+        expect(a.paint!.color, e.paint!.color, reason: 'call $i');
+        expect(a.paint!.style, e.paint!.style, reason: 'call $i');
+        expect(a.paint!.strokeWidth, e.paint!.strokeWidth, reason: '$i');
+        expect(a.paint!.strokeCap, e.paint!.strokeCap, reason: 'call $i');
+      }
+    }
+
+    List<Shape> callsFor(
+      WorkerPose pose, {
+      WorkerFacing facing = WorkerFacing.right,
+      double bob = 0,
+      Offset feet = Offset.zero,
+    }) => spyWorker(
+      workerFrame(pose, facing: facing, bob: bob),
+      feet: feet,
+    ).calls;
+
+    for (final pose in WorkerPose.values) {
+      for (final feet in feets) {
+        test('7.3 $pose facing left mirrors every call on $feet', () {
+          final right = callsFor(pose, feet: feet);
+          final left = callsFor(pose, facing: WorkerFacing.left, feet: feet);
+          expect(right, isNotEmpty);
+          expectSamePaints(left, right);
+          for (var i = 0; i < right.length; i++) {
+            final r = right[i].bounds;
+            if (r == null) {
+              expect(left[i].bounds, isNull, reason: 'call $i');
+              continue;
+            }
+            final fx = feet.dx;
+            expectSides(
+              left[i],
+              Rect.fromLTRB(2 * fx - r.right, r.top, 2 * fx - r.left, r.bottom),
+              'call $i ${right[i].method}',
+            );
+          }
+        });
+
+        for (final bob in const [-1.6, -0.8]) {
+          for (final facing in WorkerFacing.values) {
+            test('1.9 $pose $facing with bob $bob rises $bob px on $feet', () {
+              final still = callsFor(pose, facing: facing, feet: feet);
+              final bobbing = callsFor(
+                pose,
+                facing: facing,
+                bob: bob,
+                feet: feet,
+              );
+              expect(still, isNotEmpty);
+              expectSamePaints(bobbing, still);
+              for (var i = 0; i < still.length; i++) {
+                final s = still[i].bounds;
+                if (s == null) {
+                  expect(bobbing[i].bounds, isNull, reason: 'call $i');
+                  continue;
+                }
+                expectSides(
+                  bobbing[i],
+                  s.shift(Offset(0, bob)),
+                  'call $i ${still[i].method}',
+                );
+              }
+              // The floor shadow rises too.
+              final shadow = bobbing.firstWhere((c) => c.paint != null);
+              expect(shadow.method, #drawOval);
+              expect(shadow.color, argb(SceneColors.workerShadow));
+            });
+          }
+        }
+      }
+
+      test('7.3 / canvas $pose uses no transforms and balances save', () {
+        for (final facing in WorkerFacing.values) {
+          for (final bob in const [0.0, -1.6]) {
+            final calls = callsFor(pose, facing: facing, bob: bob);
+            final why = '$facing bob $bob';
+            expect(
+              calls.where((c) => transforms.contains(c.method)),
+              isEmpty,
+              reason: why,
+            );
+            var open = 0;
+            for (final c in calls) {
+              if (c.method == #save) open++;
+              if (c.method == #restore) open--;
+              expect(open, greaterThanOrEqualTo(0), reason: why);
+            }
+            expect(open, 0, reason: why);
+            expect(calls.where((c) => c.method == #save), isNotEmpty);
+          }
+        }
+      });
+
+      test('1.9 $pose without bob facing right ignores frame.position', () {
+        expectSameCalls(
+          spyWorker(workerFrame(pose, position: const Offset(-25, 41))).calls,
+          spyWorker(workerFrame(pose)).calls,
+        );
+      });
+    }
+
+    test('7.3 walk facing left has its floor shadow on the left', () {
+      final shadow = callsFor(
+        WorkerPose.walk,
+        facing: WorkerFacing.left,
+      ).firstWhere((c) => c.paint != null);
+      expect(shadow.method, #drawOval);
+      expect(shadow.bounds!.center.dx, closeTo(-1.4 * workerScale, 0.01));
+      expect(shadow.bounds!.center.dy, closeTo(0.2 * workerScale, 0.01));
+    });
+
+    test('7.3 hammerUp facing left spans x from -7.2 to 4.7 base units', () {
+      final body = spyWorker(
+        workerFrame(WorkerPose.hammerUp, facing: WorkerFacing.left),
+      ).shapes.skip(1).map((s) => s.bounds!);
+      final box = body.reduce((a, b) => a.expandToInclude(b));
+      expect(box.left, closeTo(-7.2 * workerScale, 0.05));
+      expect(box.right, closeTo(4.7 * workerScale, 0.05));
+    });
+
+    // Sample points of T11 (arm down) and T12 (arm up), including the
+    // shadow-only and the transparent ones.
+    const armDownSamples = [
+      (-1.4, -1.8), (1.4, -1.8), (-3.8, -4.0), (3.8, -4.0), //
+      (-1.5, -6.2), (-1.5, -3.8), (1.5, -6.2), (-1.5, -5.1), //
+      (1.5, -5.1), (-1.2, -7.4), (1.2, -7.4), (-0.8, -8.0), //
+      (0.9, -8.0), (-1.8, -10.0), (0.0, -11.0), (1.8, -10.0), //
+      (-2.0, -9.15), (2.0, -9.15), (1.4, -0.5), (0.0, -13.0), //
+      (6.0, -8.0),
+    ];
+    const armUpSamples = [
+      (4.5, -16.7), (6.3, -16.7), (5.2, -13.8), (4.1, -9.4), //
+      (-0.8, -9.1), (0.9, -9.1), (2.8, -7.0), (3.8, -5.0),
+    ];
+    const shadowOnly = (4.5, 0.8);
+
+    for (final pose in WorkerPose.values) {
+      test(
+        '7.3 $pose facing left is the pixel mirror of facing right',
+        () async {
+          final right = await WorkerPixels.of(workerFrame(pose));
+          final left = await WorkerPixels.of(
+            workerFrame(pose, facing: WorkerFacing.left),
+          );
+          final samples = pose == WorkerPose.hammerUp
+              ? armUpSamples
+              : armDownSamples;
+          for (final (x, y) in samples) {
+            expect(left.at(-x, y), right.at(x, y), reason: '($x; $y)');
+          }
+          final (sx, sy) = shadowOnly;
+          expect(right.alphaAt(sx, sy), closeTo(0x21, 2));
+          expect(left.alphaAt(-sx, sy), closeTo(0x21, 2));
+        },
+      );
+    }
+
+    test('7.3 facing left swaps light and shadow sides', () async {
+      final walk = await WorkerPixels.of(
+        workerFrame(WorkerPose.walk, facing: WorkerFacing.left),
+      );
+      expect(walk.at(1.4, -1.8), argb(SceneColors.workerPants));
+      expect(walk.at(-1.4, -1.8), argb(SceneColors.workerPantsShadow));
+      expect(walk.at(1.8, -10.0), argb(SceneColors.workerHelmetLight));
+      final up = await WorkerPixels.of(
+        workerFrame(WorkerPose.hammerUp, facing: WorkerFacing.left),
+      );
+      expect(up.at(-4.5, -16.7), argb(SceneColors.workerHammerHead));
+      expect(up.at(-6.3, -16.7), argb(SceneColors.workerHammerHeadShadow));
     });
   });
 
