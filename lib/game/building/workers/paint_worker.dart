@@ -10,15 +10,22 @@ import 'worker_timeline.dart';
 /// [workerScale] px.
 const workerScale = 1.35;
 
-/// One worker standing on [feet], facing right, in the arm-down drawing
-/// (reference pose "a") shared by [WorkerPose.walk] and
-/// [WorkerPose.hammerDown]: no hammer is drawn.
+/// One worker standing on [feet], facing right.
+///
+/// [WorkerPose.walk] and [WorkerPose.hammerDown] share the arm-down drawing
+/// (reference pose "a"): no hammer is drawn. [WorkerPose.hammerUp] is
+/// reference pose "b": the body (not the floor shadow) rises 1.1 base units
+/// and the right arm is raised as a round-capped line holding the hammer.
 ///
 /// Every shape is computed from [feet] in base units times [workerScale];
 /// `frame.position` is not used (the caller places the feet). The shadow
 /// halves are clipped at a vertical line, between save and restore.
 void paintWorker(Canvas canvas, Offset feet, WorkerFrame frame) {
-  Offset at(double x, double y) => feet + Offset(x, y) * workerScale;
+  final armUp = frame.pose == WorkerPose.hammerUp;
+  final lift = armUp ? -1.1 : 0.0;
+
+  /// A body point, lifted with the pose.
+  Offset at(double x, double y) => feet + Offset(x, y + lift) * workerScale;
   Rect box(double x, double y, double w, double h) =>
       at(x, y) & Size(w, h) * workerScale;
   RRect rounded(double x, double y, double w, double h, double r) =>
@@ -59,10 +66,10 @@ void paintWorker(Canvas canvas, Offset feet, WorkerFrame frame) {
     canvas.restore();
   }
 
-  // Floor shadow, under everything.
+  // Floor shadow, under everything; it stays on the floor in every pose.
   canvas.drawOval(
     Rect.fromCenter(
-      center: at(1.4, 0.2),
+      center: feet + const Offset(1.4, 0.2) * workerScale,
       width: 2 * 4.4 * workerScale,
       height: 2 * 1.5 * workerScale,
     ),
@@ -77,16 +84,40 @@ void paintWorker(Canvas canvas, Offset feet, WorkerFrame frame) {
       fill(SceneColors.workerPantsShadow),
     );
 
-  // Arms down: left light, right in shadow.
-  canvas
-    ..drawRRect(
-      rounded(-4.7, -6.6, 1.8, 3.4, 0.9),
-      fill(SceneColors.workerSkinLight),
-    )
-    ..drawRRect(
+  // Left arm down, in light.
+  canvas.drawRRect(
+    rounded(-4.7, -6.6, 1.8, 3.4, 0.9),
+    fill(SceneColors.workerSkinLight),
+  );
+  if (armUp) {
+    // Right arm raised, in shadow, holding the hammer; its round end goes
+    // under the vest drawn next.
+    canvas
+      ..drawLine(
+        at(3.2, -6.0),
+        at(5.0, -10.6),
+        _stroke(SceneColors.workerSkinShadow, 1.8),
+      )
+      ..drawLine(
+        at(5.0, -10.4),
+        at(5.4, -15.0),
+        _stroke(SceneColors.workerHammerHandle, 1.1),
+      )
+      ..drawRRect(
+        rounded(3.6, -16.6, 3.6, 2.0, 0.5),
+        fill(SceneColors.workerHammerHead),
+      )
+      ..drawRRect(
+        rounded(5.4, -16.6, 1.8, 2.0, 0.5),
+        fill(SceneColors.workerHammerHeadShadow),
+      );
+  } else {
+    // Right arm down, in shadow.
+    canvas.drawRRect(
       rounded(2.9, -6.6, 1.8, 3.4, 0.9),
       fill(SceneColors.workerSkinShadow),
     );
+  }
 
   // Vest, with its right half in shadow.
   final vest = rounded(-3.2, -7.0, 6.4, 3.9, 1.5);
@@ -157,3 +188,10 @@ void paintWorker(Canvas canvas, Offset feet, WorkerFrame frame) {
     () => canvas.drawRRect(brim, fill(SceneColors.workerHelmetShadow)),
   );
 }
+
+/// A round-capped line paint [width] base units wide.
+Paint _stroke(Color color, double width) => Paint()
+  ..color = color
+  ..style = PaintingStyle.stroke
+  ..strokeWidth = width * workerScale
+  ..strokeCap = StrokeCap.round;

@@ -32,7 +32,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T9 | Obrero de arriba 2 | 4.4, 4.5 | [x] Hecho |
 | T10 | `workerStillFrame`: cuadros fijos con reducir movimiento | 6.1, 6.2, 6.3 | [ ] Pendiente |
 | T11 | Alias de `SceneColors` y `paintWorker` con el brazo abajo | 7.1, 7.2, 1.9, 6.2 | [x] Hecho |
-| T12 | `paintWorker` con el brazo arriba y el martillo | 7.1, 2.2 (soporte) | [ ] Pendiente |
+| T12 | `paintWorker` con el brazo arriba y el martillo | 7.1, 2.2 (soporte) | [x] Hecho |
 | T13 | `paintWorker`: espejo y rebote | 7.3, 1.9 | [ ] Pendiente |
 | T14 | `paintSparkle` | 2.3, 7.1 (color) | [ ] Pendiente |
 | T15 | Encuadre: los obreros entran en 136 px de alto y ±92 de ancho | 4.1, 7.2 (soporte; encuadre de `design-system.md`) | [ ] Pendiente |
@@ -528,9 +528,22 @@ Como en T11, las coordenadas se calculan ya subidas y desde `feet` (`SpyCanvas` 
 - 2.2 (soporte: sube el cuerpo, no la sombra) — la primera llamada con `Paint` es la misma `drawOval` en `workerShadow` que en `walk` (mismos bounds); cada llamada con `Paint` de `walk` salvo la sombra y el brazo derecho aparece en `hammerUp`, en el mismo orden relativo, con el mismo método y color y los bounds desplazados (0; −1,1·1,35 = −1,485) (±0,01). En píxeles, los ojos están en (−0,8; −9,1) y (0,9; −9,1) (`workerPantsShadow`) y en (4,5; 0,8) sigue habiendo solo sombra (alfa 0x21 ±2).
 - Orden — el `drawLine` del brazo derecho y los dos rect del martillo van antes de la primera llamada en `orange` (chaleco); en píxeles, (2,8; −7,0), donde el extremo redondeado del brazo se mete bajo el chaleco, es `workerVestShadow`.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- `SpyCanvas` calcula los bounds de `drawLine` con `Rect.fromPoints(p1, p2).inflate(strokeWidth / 2)` y usa ese rectángulo como `outline`. No existe un archivo de test propio de `SpyCanvas`, así que su test quedó en `paint_worker_test.dart` (grupo `SpyCanvas`), junto a los demás de esta tarea.
+- En `paintWorker`, `lift` vale −1,1 en `hammerUp` y 0 en las otras poses; el ayudante `at` lo suma a todas las partes del cuerpo y la sombra del piso se calcula directamente desde `feet`, sin `lift`. El brazo derecho bajo y el bloque brazo levantado + martillo son ramas de un mismo `if`, en el lugar del brazo derecho de T11 (antes del chaleco). Las líneas usan un ayudante privado `_stroke(color, ancho)` (trazo, `StrokeCap.round`, ancho ×`workerScale`); `stage_shapes.dart` solo tiene `fill`.
+- Ayudante de píxeles: la imagen de 240 × 240 con los pies en (120; 200) solo alcanzaba ≈ 14,8 unidades base sobre los pies y el martillo llega a 17,7 (el primer rojo fue un `RangeError` al muestrear (4,5; −16,7)). Se agrandó a 320 × 320 con los pies en (160; 280) (≈ 20,7 unidades hacia arriba y ≈ 11,9 a cada lado). Los 19 tests de T11 siguen en verde sin cambios.
+- Rojo: con la imagen ya agrandada fallaron los 8 tests nuevos por la razón esperada (bounds `null` en `drawLine`, sin líneas ni martillo, medidas de la pose "a", cuerpo sin subir, píxeles transparentes en el martillo).
+- Mutaciones revertidas: (1) calcular la sombra del piso con `at` (sube con el cuerpo) hace fallar "hammerUp lifts the body by 1.1 base units, not the shadow" y el test de píxeles (alfa de la sombra en (4,5; 0,8)); (2) dibujar el chaleco naranja antes de los brazos hace fallar solo "hammerUp draws the arm and the hammer before the vest" (el píxel (2,8; −7,0) sigue en `workerVestShadow` porque la mitad en sombra se dibuja después, y el orden relativo con `walk` se conserva porque la mutación afecta a las dos poses). Ambas se revirtieron y el archivo volvió a verde.
+
 **Outcome:**
+
+- `test/game/building/stages/spy_canvas.dart`: `SpyCanvas` registra bounds y `outline` de `drawLine`.
+- `lib/game/building/workers/paint_worker.dart`: pose `hammerUp` (pose "b" de la referencia): cuerpo subido 1,1 unidades base, sombra en el piso, brazo derecho levantado y mango como líneas de punta redonda, cabeza del martillo con su mitad derecha en sombra, todo antes del chaleco.
+- `test/game/building/workers/paint_worker_test.dart`: 8 tests nuevos (1 de `SpyCanvas`; en `hammerUp`: brazo y martillo con `SpyCanvas` en dos pies, colores, medidas en dos pies, cuerpo subido sin la sombra, orden antes del chaleco y píxeles del martillo, el brazo, los ojos, la sombra y el hueco del brazo bajo); ayudante `WorkerPixels` agrandado a 320 × 320.
+- `flutter analyze` sin problemas; `flutter test` con 1052 tests en verde, corrido en tres partes con `--concurrency=1` (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 630; `test/ui`: 339).
 
 ## T13 — `paintWorker`: espejo y rebote
 

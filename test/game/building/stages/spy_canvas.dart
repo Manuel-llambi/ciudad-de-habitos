@@ -22,7 +22,8 @@ class Shape {
 /// Shared by the stage painter tests. Extends the spy in
 /// `decor_painters_test.dart` with the method name and
 /// the bounds of the shape (the [Rect], [RRect.outerRect],
-/// [Path.getBounds] or the square around a circle).
+/// [Path.getBounds], the square around a circle, or the box around a line
+/// grown by half its stroke width).
 class SpyCanvas implements Canvas {
   final calls = <Shape>[];
 
@@ -56,6 +57,13 @@ class SpyCanvas implements Canvas {
       outline = Path()..addOval(bounds);
     }
     final paint = invocation.positionalArguments.whereType<Paint>().firstOrNull;
+    if (invocation.memberName == #drawLine) {
+      // The box between the two ends grown by half the stroke width on each
+      // side: exact for round caps, which reach that far in every direction.
+      final [p1 as Offset, p2 as Offset, ...] = invocation.positionalArguments;
+      bounds = Rect.fromPoints(p1, p2).inflate(paint!.strokeWidth / 2);
+      outline = Path()..addRect(bounds);
+    }
     calls.add(Shape(invocation.memberName, paint, bounds, outline));
     return null;
   }

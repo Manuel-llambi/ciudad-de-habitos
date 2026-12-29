@@ -32,8 +32,10 @@ SpyCanvas spyWorker(WorkerFrame frame, {Offset feet = Offset.zero}) {
 class WorkerPixels {
   WorkerPixels._(this._bytes);
 
-  static const _size = 240;
-  static const _feet = Offset(120, 200);
+  // Room for the raised hammer: 280 / 13.5 ≈ 20.7 base units above the
+  // feet, 160 / 13.5 ≈ 11.9 to each side.
+  static const _size = 320;
+  static const _feet = Offset(160, 280);
   static const _pxPerUnit = 10 * workerScale;
 
   final ByteData _bytes;
@@ -193,6 +195,197 @@ void main() {
         expect(pixels.alphaAt(6.0, -8.0), 0, reason: 'right of the arm');
       });
     }
+  });
+
+  group('SpyCanvas', () {
+    test('records drawLine bounds grown by half the stroke width', () {
+      final spy = SpyCanvas()
+        ..drawLine(
+          Offset.zero,
+          const Offset(10, -20),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
+        );
+      expect(spy.shapes.single.bounds, const Rect.fromLTRB(-1, -21, 11, 1));
+      expect(realTopHeight(spy), 21);
+    });
+  });
+
+  group('paintWorker with the arm up', () {
+    const up = 1.1 * workerScale;
+    final hammerColors = [
+      SceneColors.workerHammerHandle,
+      SceneColors.workerHammerHead,
+      SceneColors.workerHammerHeadShadow,
+    ].map(argb).toSet();
+
+    test('7.1 hammerUp draws the raised arm and the hammer', () {
+      for (final feet in const [Offset.zero, Offset(10, 20)]) {
+        Offset at(double x, double y) => feet + Offset(x, y) * workerScale;
+        final shapes = spyWorker(
+          workerFrame(WorkerPose.hammerUp),
+          feet: feet,
+        ).calls.where((s) => s.paint != null).toList();
+
+        final lines = shapes.where((s) => s.method == #drawLine).toList();
+        expect(lines, hasLength(2));
+        for (final l in lines) {
+          expect(l.paint!.style, PaintingStyle.stroke);
+          expect(l.paint!.strokeCap, StrokeCap.round);
+        }
+        final [arm, handle] = lines;
+        expect(arm.color, argb(SceneColors.workerSkinShadow));
+        expect(arm.paint!.strokeWidth, closeTo(1.8 * workerScale, 0.01));
+        expect(handle.color, argb(SceneColors.workerHammerHandle));
+        expect(handle.paint!.strokeWidth, closeTo(1.1 * workerScale, 0.01));
+        void expectLine(Shape line, Offset a, Offset b) {
+          final half = line.paint!.strokeWidth / 2;
+          final expected = Rect.fromPoints(a, b).inflate(half);
+          expect(line.bounds!.left, closeTo(expected.left, 0.01));
+          expect(line.bounds!.top, closeTo(expected.top, 0.01));
+          expect(line.bounds!.right, closeTo(expected.right, 0.01));
+          expect(line.bounds!.bottom, closeTo(expected.bottom, 0.01));
+        }
+
+        expectLine(arm, at(3.2, -7.1), at(5.0, -11.7));
+        expectLine(handle, at(5.0, -11.5), at(5.4, -16.1));
+
+        final headIndex = shapes.indexWhere(
+          (s) => s.color == argb(SceneColors.workerHammerHead),
+        );
+        final shadowIndex = shapes.indexWhere(
+          (s) => s.color == argb(SceneColors.workerHammerHeadShadow),
+        );
+        expect(
+          shapes.where((s) => s.color == argb(SceneColors.workerHammerHead)),
+          hasLength(1),
+        );
+        expect(
+          shapes.where(
+            (s) => s.color == argb(SceneColors.workerHammerHeadShadow),
+          ),
+          hasLength(1),
+        );
+        expect(shadowIndex, greaterThan(headIndex));
+        void expectBox(Shape s, Offset topLeft, double w, double h) {
+          expect(s.method, #drawRRect);
+          expect(s.bounds!.left, closeTo(topLeft.dx, 0.01));
+          expect(s.bounds!.top, closeTo(topLeft.dy, 0.01));
+          expect(s.bounds!.width, closeTo(w * workerScale, 0.01));
+          expect(s.bounds!.height, closeTo(h * workerScale, 0.01));
+        }
+
+        expectBox(shapes[headIndex], at(3.6, -17.7), 3.6, 2.0);
+        expectBox(shapes[shadowIndex], at(5.4, -17.7), 1.8, 2.0);
+      }
+    });
+
+    test('7.1 hammerUp uses the body colors plus the hammer, no ink', () {
+      final used = spyWorker(workerFrame(WorkerPose.hammerUp)).shapes
+          .map((s) => s.color)
+          .toSet();
+      expect(used, {..._bodyColors.map(argb), ...hammerColors});
+      expect(used, isNot(contains(argb(SceneColors.workerInk))));
+    });
+
+    for (final feet in const [Offset.zero, Offset(10, 20)]) {
+      test('7.1 hammerUp reaches 17.7 base units above $feet', () {
+        final body = spyWorker(
+          workerFrame(WorkerPose.hammerUp),
+          feet: feet,
+        ).shapes.skip(1).map((s) => s.bounds!);
+        final box = body.reduce((a, b) => a.expandToInclude(b));
+        expect(box.left, closeTo(feet.dx - 4.7 * workerScale, 0.05));
+        expect(box.right, closeTo(feet.dx + 7.2 * workerScale, 0.05));
+        expect(box.top, closeTo(feet.dy - 17.7 * workerScale, 0.05));
+        expect(box.bottom, closeTo(feet.dy - 1.1 * workerScale, 0.05));
+      });
+    }
+
+    test('2.2 hammerUp lifts the body by 1.1 base units, not the shadow', () {
+      const feet = Offset(10, 20);
+      final walk = spyWorker(
+        workerFrame(WorkerPose.walk),
+        feet: feet,
+      ).shapes.toList();
+      final upShapes = spyWorker(
+        workerFrame(WorkerPose.hammerUp),
+        feet: feet,
+      ).shapes.toList();
+
+      // Same floor shadow first.
+      expect(upShapes.first.method, walk.first.method);
+      expect(upShapes.first.color, walk.first.color);
+      expect(upShapes.first.bounds, walk.first.bounds);
+
+      // Walk body without the right arm (the shadow-skin rounded rect).
+      final walkBody = walk
+          .skip(1)
+          .where(
+            (s) =>
+                !(s.method == #drawRRect &&
+                    s.color == argb(SceneColors.workerSkinShadow)),
+          )
+          .toList();
+      expect(walkBody, hasLength(walk.length - 2));
+      final upBody = upShapes
+          .skip(1)
+          .where(
+            (s) => s.method != #drawLine && !hammerColors.contains(s.color),
+          )
+          .toList();
+      expect(upBody, hasLength(walkBody.length));
+      for (var i = 0; i < walkBody.length; i++) {
+        final w = walkBody[i];
+        final u = upBody[i];
+        expect(u.method, w.method, reason: 'call $i');
+        expect(u.color, w.color, reason: 'call $i');
+        final shifted = w.bounds!.shift(const Offset(0, -up));
+        expect(u.bounds!.left, closeTo(shifted.left, 0.01), reason: '$i');
+        expect(u.bounds!.top, closeTo(shifted.top, 0.01), reason: '$i');
+        expect(u.bounds!.right, closeTo(shifted.right, 0.01), reason: '$i');
+        expect(u.bounds!.bottom, closeTo(shifted.bottom, 0.01), reason: '$i');
+      }
+    });
+
+    test('hammerUp draws the arm and the hammer before the vest', () {
+      final shapes = spyWorker(workerFrame(WorkerPose.hammerUp)).shapes
+          .toList();
+      final vest = shapes.indexWhere(
+        (s) => s.color == argb(SceneColors.orange),
+      );
+      expect(vest, greaterThan(0));
+      final before = shapes.take(vest);
+      expect(before.where((s) => s.method == #drawLine), hasLength(2));
+      expect(
+        before.where(
+          (s) =>
+              s.color == argb(SceneColors.workerHammerHead) ||
+              s.color == argb(SceneColors.workerHammerHeadShadow),
+        ),
+        hasLength(2),
+      );
+    });
+
+    test('7.1 / 2.2 hammerUp puts the hammer and the body in place', () async {
+      final pixels = await WorkerPixels.of(workerFrame(WorkerPose.hammerUp));
+      final expected = <(double, double), Color>{
+        (4.5, -16.7): SceneColors.workerHammerHead,
+        (6.3, -16.7): SceneColors.workerHammerHeadShadow,
+        (5.2, -13.8): SceneColors.workerHammerHandle,
+        (4.1, -9.4): SceneColors.workerSkinShadow,
+        (-0.8, -9.1): SceneColors.workerPantsShadow,
+        (0.9, -9.1): SceneColors.workerPantsShadow,
+        // The round end of the arm goes under the vest.
+        (2.8, -7.0): SceneColors.workerVestShadow,
+      };
+      for (final MapEntry(key: (x, y), value: color) in expected.entries) {
+        expect(pixels.at(x, y), argb(color), reason: '($x; $y)');
+      }
+      expect(pixels.alphaAt(3.8, -5.0), 0, reason: 'no arm down');
+      expect(pixels.alphaAt(4.5, 0.8), closeTo(0x21, 2));
+    });
   });
 
   group('worker tokens', () {
