@@ -23,7 +23,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 |----|-------|------------|--------|
 | T1 | `worker_timeline.dart`: tipos, `WorkerFrame` y etapas con obreros y alto de arriba | 1.1, 1.2, 4.1, 4.2, 5.6 (soporte: qué etapas y a qué alto; la escena se prueba en T16, T19, T21) | [x] Hecho |
 | T2 | Obrero A: posición en el recorrido, paradas y bucle | 1.3, 1.4, 1.5, 2.1 | [x] Hecho |
-| T3 | Obrero A: mirada y capa | 1.8, 2.4, 3.1, 3.2, 3.3 | [ ] Pendiente |
+| T3 | Obrero A: mirada y capa | 1.8, 2.4, 3.1, 3.2, 3.3 | [x] Hecho |
 | T4 | Obrero A: rebote al caminar | 1.9 | [ ] Pendiente |
 | T5 | Golpes de martillo en las paradas | 2.2, 1.9 (brazo abajo) | [ ] Pendiente |
 | T6 | Chispa y `sparkleLook` | 2.3 | [ ] Pendiente |
@@ -184,9 +184,20 @@ Reglas de los tests (las de T2): bordes calculados, nunca los redondeos de 3 dec
 - 3.3 — 1 ms antes de la esquina derecha `back` y 1 ms después `front`; 1 ms antes de la esquina izquierda `front` y 1 ms después `back`; lo mismo sumando 14,84 y 3·14,84 al tiempo (envuelto). Que el obrero no aparezca en las dos capas a la vez lo prueba T16 en la escena.
 - Cuadros clave de design.md (solo tiempos del HTML): 0,6 s camina mirando a la derecha, `back`; 5,9 s detenido en P2 (37,44; 22,88) mirando a la izquierda, `front`; borde calculado de inicio de P3 (11,91446 s) + 1 ms, detenido en P3 (−45,76; −18,72) mirando a la derecha, `back`; 14,3 s camina hacia la esquina de arriba mirando a la derecha, `back`.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- Cada tramo de `_Leg` guarda también su `facing` y su `layer`. La mirada no se escribe a mano: al caminar sale del signo de `to.dx − from.dx`, y en una parada mira hacia x = 0 (`left` si `dx > 0`, `right` si no). La capa se indica al armar el recorrido (`front` en los tramos 3, P2, 4 y 5; `back` en el resto), así el cambio cae en el borde calculado de cada esquina y cada instante tiene una sola capa. En la espera de la esquina de arriba quedan los valores por defecto: `right` y `back`.
+- Los tests reutilizan los bordes calculados de forma independiente (`_edges`, `_walks`, `_stops`) y agregan una tabla de mirada a cada lado de los 10 bordes tomada de design.md, y `_inFront` para la capa (envuelta con `% workerLoopSeconds`). `pose`, `bob` y `sparkle` siguen provisorios y no se miran.
+- Rojo: 6 tests nuevos fallaron porque `facing` y `layer` seguían fijos en `right` y `back` (motivo correcto).
+- Mutaciones revertidas: (1) tramo 6 en `front` hace fallar 3.1/3.2 y 3.3; (2) todas las paradas mirando a la izquierda hace fallar 2.4, los bordes y los cuadros clave; (3) la espera de la esquina de arriba mirando a la izquierda hace fallar 1.8 y los bordes. Las tres se revirtieron y el test volvió a verde.
+
 **Outcome:**
+
+- `lib/game/building/workers/worker_timeline.dart`: `facing` y `layer` del obrero A según la tabla de tramos.
+- `test/game/building/workers/worker_timeline_test.dart`: 6 tests nuevos (1.8, bordes 1.8/2.4, 2.4, 3.1/3.2, 3.3 y cuadros clave); 17 en total en el archivo.
+- `flutter analyze` sin problemas; `flutter test` con 984 tests en verde, corrido en tres partes con `--concurrency=1` por falta de memoria (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 562; `test/ui`: 339).
 
 ## T4 — Obrero A: rebote al caminar
 

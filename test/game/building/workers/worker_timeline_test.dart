@@ -99,6 +99,36 @@ void _expectAt(double t, Offset expected) {
 
 bool _same(Offset a, Offset b) => (a - b).distance <= _eps;
 
+WorkerFrame _frameA(double t) => workerFrameAt(WorkerId.groundA, t);
+
+const _left = WorkerFacing.left;
+const _right = WorkerFacing.right;
+const _back = WorkerLayer.back;
+const _front = WorkerLayer.front;
+
+/// Facing on each side of each edge, (before, after), from design.md's
+/// table: walk 1 | P1 | walk 2 | walk 3 | P2 | walk 4 | walk 5 | walk 6 |
+/// P3 | walk 7 | wait.
+const _facingAtEdges = [
+  (_right, _left), // walk 1 -> P1
+  (_left, _right), // P1 -> walk 2
+  (_right, _left), // walk 2 -> walk 3 (right corner)
+  (_left, _left), // walk 3 -> P2
+  (_left, _left), // P2 -> walk 4
+  (_left, _left), // walk 4 -> walk 5 (bottom corner)
+  (_left, _right), // walk 5 -> walk 6 (left corner)
+  (_right, _right), // walk 6 -> P3
+  (_right, _right), // P3 -> walk 7
+  (_right, _right), // walk 7 -> wait at the top corner
+];
+
+/// Front from the right corner (end of walk 2) to the left corner (end of
+/// walk 5).
+bool _inFront(double t) {
+  final w = t % workerLoopSeconds;
+  return w >= _edges[2] && w < _edges[6];
+}
+
 void main() {
   test('computed segment edges match the planned values', () {
     const planned = [
@@ -174,6 +204,84 @@ void main() {
       final t = bottom + k * (left - bottom) / 50;
       expect(_same(_posA(t), _posA(t + _ms)), isFalse, reason: 'front-left $t');
     }
+  });
+
+  test('A faces the way it walks in x and right while waiting (1.8)', () {
+    for (final (start, end) in _walks) {
+      for (final t in _samples) {
+        if (t <= start + _ms || t >= end - _ms) continue;
+        final dx = _posA(t + _ms).dx - _posA(t).dx;
+        expect(dx, isNot(closeTo(0, 1e-9)), reason: 'moving in x at $t');
+        expect(
+          _frameA(t).facing,
+          dx > 0 ? _right : _left,
+          reason: 'facing at $t',
+        );
+      }
+    }
+    expect(_frameA(14.837).facing, _right);
+    expect(_frameA(14.8399).facing, _right);
+  });
+
+  test('A facing on each side of every edge (1.8, 2.4)', () {
+    for (var i = 0; i < _edges.length; i++) {
+      final (before, after) = _facingAtEdges[i];
+      expect(_frameA(_edges[i] - _ms).facing, before, reason: 'before $i');
+      expect(_frameA(_edges[i] + _ms).facing, after, reason: 'after $i');
+    }
+  });
+
+  test('A faces the building while stopped (2.4)', () {
+    for (final (start, end, at) in _stops) {
+      for (final t in [start + _ms, (start + end) / 2, end - _ms]) {
+        final frame = _frameA(t);
+        expect(frame.position.dx, closeTo(at.dx, _eps), reason: 'at $t');
+        expect(
+          frame.facing,
+          at.dx > 0 ? _left : _right,
+          reason: 'building side at $t',
+        );
+      }
+    }
+  });
+
+  test('A is in front from the right to the left corner (3.1, 3.2)', () {
+    expect(_edges[2], closeTo(4.08390, 1e-4));
+    expect(_edges[6], closeTo(10.75170, 1e-4));
+    for (final t in _samples) {
+      expect(
+        _frameA(t).layer,
+        _inFront(t) ? _front : _back,
+        reason: 'layer at $t',
+      );
+    }
+  });
+
+  test('A switches layer exactly at the side corners (3.3)', () {
+    for (final shift in [0.0, workerLoopSeconds, 3 * workerLoopSeconds]) {
+      final right = _edges[2] + shift;
+      final left = _edges[6] + shift;
+      expect(_frameA(right - _ms).layer, _back, reason: 'before right $shift');
+      expect(_frameA(right + _ms).layer, _front, reason: 'after right $shift');
+      expect(_frameA(left - _ms).layer, _front, reason: 'before left $shift');
+      expect(_frameA(left + _ms).layer, _back, reason: 'after left $shift');
+    }
+  });
+
+  test('A key frames from the reference (1.8, 2.4, 3.1, 3.2)', () {
+    void key(double t, WorkerFacing facing, WorkerLayer layer, [Offset? at]) {
+      final frame = _frameA(t);
+      expect(frame.facing, facing, reason: 'facing at $t');
+      expect(frame.layer, layer, reason: 'layer at $t');
+      if (at != null) _expectAt(t, at);
+    }
+
+    key(0.6, _right, _back);
+    expect(_same(_posA(0.6), _posA(0.6 + _ms)), isFalse, reason: 'walks');
+    key(5.9, _left, _front, const Offset(37.44, 22.88));
+    key(_edges[7] + _ms, _right, _back, const Offset(-45.76, -18.72));
+    key(14.3, _right, _back);
+    expect(_same(_posA(14.3), _posA(14.3 + _ms)), isFalse, reason: 'walks');
   });
 
   test('ground workers from plotMarked to roofAndGlass (1.1, 1.2)', () {

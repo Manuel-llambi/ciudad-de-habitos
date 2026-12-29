@@ -88,14 +88,24 @@ const _walkSpeed = 36.0;
 const _stopSeconds = 1.5;
 
 /// One piece of the route: from [from] to [to] (equal on a stop) starting
-/// at [start] seconds and lasting [duration].
+/// at [start] seconds and lasting [duration], looking to [facing] and drawn
+/// on [layer].
 class _Leg {
-  const _Leg(this.start, this.duration, this.from, this.to);
+  const _Leg(
+    this.start,
+    this.duration,
+    this.from,
+    this.to,
+    this.facing,
+    this.layer,
+  );
 
   final double start;
   final double duration;
   final Offset from;
   final Offset to;
+  final WorkerFacing facing;
+  final WorkerLayer layer;
 
   double get end => start + duration;
 }
@@ -103,53 +113,66 @@ class _Leg {
 /// Worker A's legs, from the side length and the stop fractions (0.5 of
 /// the back-right side, 0.55 of the front-right, 0.45 of the back-left).
 /// What is left of the loop after the last leg, it waits at the top corner.
+///
+/// Walking, it looks the way it moves in x; stopped, at the building (x = 0)
+/// (1.8, 2.4). From the right corner to the left corner it walks the front
+/// sides, in front of the building; the rest, behind it (3.1-3.3).
 final List<_Leg> _groundLegs = () {
   final legs = <_Leg>[];
   var t = 0.0;
-  void walk(Offset from, Offset to) {
+  void walk(Offset from, Offset to, WorkerLayer layer) {
     final duration = (to - from).distance / _walkSpeed;
-    legs.add(_Leg(t, duration, from, to));
+    final facing = to.dx > from.dx ? WorkerFacing.right : WorkerFacing.left;
+    legs.add(_Leg(t, duration, from, to, facing, layer));
     t += duration;
   }
 
-  void stop(Offset at) {
-    legs.add(_Leg(t, _stopSeconds, at, at));
+  void stop(Offset at, WorkerLayer layer) {
+    final facing = at.dx > 0 ? WorkerFacing.left : WorkerFacing.right;
+    legs.add(_Leg(t, _stopSeconds, at, at, facing, layer));
     t += _stopSeconds;
   }
 
+  const back = WorkerLayer.back;
+  const front = WorkerLayer.front;
   final p1 = Offset.lerp(_top, _right, 0.5)!;
   final p2 = Offset.lerp(_right, _bottom, 0.55)!;
   final p3 = Offset.lerp(_left, _top, 0.45)!;
-  walk(_top, p1);
-  stop(p1);
-  walk(p1, _right);
-  walk(_right, p2);
-  stop(p2);
-  walk(p2, _bottom);
-  walk(_bottom, _left);
-  walk(_left, p3);
-  stop(p3);
-  walk(p3, _top);
+  walk(_top, p1, back);
+  stop(p1, back);
+  walk(p1, _right, back);
+  walk(_right, p2, front);
+  stop(p2, front);
+  walk(p2, _bottom, front);
+  walk(_bottom, _left, front);
+  walk(_left, p3, back);
+  stop(p3, back);
+  walk(p3, _top, back);
   return legs;
 }();
 
 WorkerFrame _groundFrame(double seconds) {
   final t = seconds % workerLoopSeconds;
-  var position = _top; // Waiting at the top corner after the last leg.
+  // Waiting at the top corner after the last leg: looking right, behind.
+  var position = _top;
+  var facing = WorkerFacing.right;
+  var layer = WorkerLayer.back;
   for (final leg in _groundLegs) {
     if (t >= leg.start && t < leg.end) {
       final progress = math.min((t - leg.start) / leg.duration, 1.0);
       position = Offset.lerp(leg.from, leg.to, progress)!;
+      facing = leg.facing;
+      layer = leg.layer;
       break;
     }
   }
-  // facing, pose, bob, layer and sparkle are filled in by later tasks.
+  // pose, bob and sparkle are filled in by later tasks.
   return WorkerFrame(
     position: position,
-    facing: WorkerFacing.right,
+    facing: facing,
     pose: WorkerPose.walk,
     bob: 0,
-    layer: WorkerLayer.back,
+    layer: layer,
     sparkle: null,
   );
 }
