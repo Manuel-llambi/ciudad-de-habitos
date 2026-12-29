@@ -27,7 +27,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T4 | Obrero A: rebote al caminar | 1.9 | [x] Hecho |
 | T5 | Golpes de martillo en las paradas | 2.2, 1.9 (brazo abajo) | [x] Hecho |
 | T6 | Chispa y `sparkleLook` | 2.3 | [x] Hecho |
-| T7 | Obrero B: media vuelta de atraso | 1.6, 1.7, 2.5 | [ ] Pendiente |
+| T7 | Obrero B: media vuelta de atraso | 1.6, 1.7, 2.5 | [x] Hecho |
 | T8 | Obrero de arriba 1 | 4.3, 4.5 | [ ] Pendiente |
 | T9 | Obrero de arriba 2 | 4.4, 4.5 | [ ] Pendiente |
 | T10 | `workerStillFrame`: cuadros fijos con reducir movimiento | 6.1, 6.2, 6.3 | [ ] Pendiente |
@@ -334,9 +334,21 @@ Reglas de los tests (las de T2–T6): bordes calculados (1,29195 · 2,79195 · 4
 
 **Nota para tareas siguientes:** B en `reduceMotion` (P3, derecha, `back`) no sale de esta función: es `workerStillFrame` (T10).
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- `workerFrameAt(WorkerId.groundB, t)` es `_groundFrame(t + groundBOffsetSeconds)`: una sola línea en el `switch`, sin tabla propia. El envoltorio `% workerLoopSeconds` de `_groundFrame` hace que valga para cualquier `t ≥ 0`. `roof1` y `roof2` siguen lanzando `UnimplementedError` (T8, T9).
+- Los tests usan helpers nuevos: `_frameB`, `_expectSameFrame` ("coincide campo a campo": `facing`, `pose` y `layer` con `==`; `dx`, `dy`, `bob` y `sparkle` con `closeTo` 1e-6; `sparkle` `null` en los dos o número en los dos), `_stoppedA`/`_stoppedB` (`pose != walk`) y `_bothStoppedWindows` (extremos calculados como `s_P2`, `s_P3 − 7,42 + 1,5`, `s_P2 + 7,42` y `s_P3 + 1,5` desde `_stops`).
+- Rojo: con `groundB` todavía lanzando `UnimplementedError`, fallaron 6 de los 7 tests nuevos por ese motivo. El test "2.5 (ventanas)" pasaba desde el inicio porque solo comprueba la aritmética de los extremos con los inicios de parada de A (no llama a B); queda cubierto por las mutaciones de abajo a través de "2.5 (bordes)" y "2.5 (resto del bucle)".
+- Mutaciones revertidas: (1) atraso de 7,43 s en vez de 7,42 hace fallar 1.6, los dos de 1.7 y los dos de 2.5 que llaman a B (1.5 para B sigue en verde, como corresponde: el bucle no depende del atraso); (2) B sin atraso (igual a A) hace fallar los mismos cinco; (3) un atraso que crece en cada vuelta (`7,42 · (1 + t ~/ 14,84)`) hace fallar solo 1.5 para B. Las tres se revirtieron y el archivo volvió a verde.
+- Restar 7,42 envuelto da lo mismo que sumarlo (7,42 es media vuelta), así que la mutación "signo cambiado" sería equivalente y no se usó.
+
 **Outcome:**
+
+- `lib/game/building/workers/worker_timeline.dart`: `workerFrameAt` devuelve el cuadro del obrero B como el de A 7,42 s después.
+- `test/game/building/workers/worker_timeline_test.dart`: 7 tests nuevos (1.6, 1.5 para B, arranque y llegada a la esquina de abajo de 1.7, y ventanas, bordes y resto del bucle de 2.5); 41 en total en el archivo.
+- `flutter analyze` sin problemas; `flutter test` con 1008 tests en verde, corrido en tres partes con `--concurrency=1` por falta de memoria (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 586; `test/ui`: 339).
 
 ## T8 — Obrero de arriba 1
 

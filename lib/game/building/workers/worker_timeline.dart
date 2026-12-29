@@ -75,6 +75,8 @@ const roof1CycleSeconds = 7.42;
 /// The frame of [id] at [seconds] of the loop (any value >= 0; it wraps).
 WorkerFrame workerFrameAt(WorkerId id, double seconds) => switch (id) {
   WorkerId.groundA => _groundFrame(seconds),
+  // B has no route of its own: it is A half a loop later (1.6).
+  WorkerId.groundB => _groundFrame(seconds + groundBOffsetSeconds),
   _ => throw UnimplementedError('workerFrameAt($id)'),
 };
 

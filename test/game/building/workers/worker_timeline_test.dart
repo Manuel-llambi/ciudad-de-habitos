@@ -153,6 +153,48 @@ List<double> _downs(double s) => [
   for (var k = 0; k < 3; k++) s + 0.3 + 0.45 * k,
 ];
 
+WorkerFrame _frameB(double t) => workerFrameAt(WorkerId.groundB, t);
+
+/// "Coincide campo a campo": enums with ==, doubles with closeTo, and the
+/// sparkle null in both or a number in both. Never WorkerFrame == across
+/// different times (the wrap does not give the same double).
+void _expectSameFrame(WorkerFrame actual, WorkerFrame expected, String why) {
+  expect(actual.facing, expected.facing, reason: 'facing, $why');
+  expect(actual.pose, expected.pose, reason: 'pose, $why');
+  expect(actual.layer, expected.layer, reason: 'layer, $why');
+  expect(
+    actual.position.dx,
+    closeTo(expected.position.dx, _eps),
+    reason: 'dx, $why',
+  );
+  expect(
+    actual.position.dy,
+    closeTo(expected.position.dy, _eps),
+    reason: 'dy, $why',
+  );
+  expect(actual.bob, closeTo(expected.bob, _eps), reason: 'bob, $why');
+  final (a, e) = (actual.sparkle, expected.sparkle);
+  expect(a == null, e == null, reason: 'sparkle null in both, $why');
+  if (a != null && e != null) {
+    expect(a, closeTo(e, _eps), reason: 'sparkle, $why');
+  }
+}
+
+bool _stoppedA(double t) => _frameA(t).pose != WorkerPose.walk;
+
+bool _stoppedB(double t) => _frameB(t).pose != WorkerPose.walk;
+
+/// The two windows with both workers stopped (2.5), from the computed stop
+/// starts: A at P2 while B is at P3, then A at P3 while B is at P2.
+List<(double, double)> get _bothStoppedWindows {
+  final sP2 = _stops[1].$1;
+  final sP3 = _stops[2].$1;
+  return [
+    (sP2, sP3 - groundBOffsetSeconds + _stop),
+    (sP2 + groundBOffsetSeconds, sP3 + _stop),
+  ];
+}
+
 /// Front from the right corner (end of walk 2) to the left corner (end of
 /// walk 5).
 bool _inFront(double t) {
@@ -621,6 +663,157 @@ void main() {
           check(t, born: true);
         }
       }
+    }
+  });
+
+  test('B does what A does half a loop later (1.6)', () {
+    for (var k = 0; k <= 14839; k++) {
+      final t = k / 1000;
+      _expectSameFrame(
+        _frameB(t),
+        _frameA(t + groundBOffsetSeconds),
+        'B($t) vs A(t + 7.42)',
+      );
+      if (t >= 7.42) {
+        _expectSameFrame(
+          _frameB(t),
+          _frameA(t - 7.42),
+          'B($t) vs A(t - 7.42)',
+        );
+      }
+    }
+  });
+
+  test('B loops every 14.84 s (1.5 for B)', () {
+    for (final t in _samples) {
+      for (final later in [t + workerLoopSeconds, t + 3 * workerLoopSeconds]) {
+        _expectSameFrame(_frameB(later), _frameB(t), 'B($later) vs B($t)');
+      }
+    }
+  });
+
+  test('B starts on the front-right side, 27 px from the bottom (1.7)', () {
+    final p2 = _stops[1].$3;
+    const bottom = Offset(0, 41.6);
+    final walk4 = 0.45 * _side;
+    final d = _speed * (groundBOffsetSeconds - _edges[4]);
+    final expected = p2 + (bottom - p2) * (d / walk4);
+    final start = _frameB(0);
+    expect(start.facing, _left);
+    expect(start.layer, _front);
+    expect(start.pose, WorkerPose.walk);
+    expect(start.sparkle, isNull);
+    expect(start.position.dx, closeTo(expected.dx, _eps));
+    expect(start.position.dy, closeTo(expected.dy, _eps));
+    expect(start.position.dx, closeTo(24.1, 0.05));
+    expect(start.position.dy, closeTo(29.6, 0.05));
+    expect(d, closeTo(14.94, 0.01));
+    expect((start.position - bottom).distance, closeTo(walk4 - d, _eps));
+    expect(walk4 - d, closeTo(27, 0.1));
+  });
+
+  test('B reaches the bottom corner at ~0.748 s and goes on (1.7)', () {
+    const bottom = Offset(0, 41.6);
+    final arrival = _edges[5] - groundBOffsetSeconds;
+    expect(arrival, closeTo(0.748, _ms));
+    final at = _frameB(arrival).position;
+    expect(at.dx, closeTo(bottom.dx, _eps));
+    expect(at.dy, closeTo(bottom.dy, _eps));
+    final before = _frameB(arrival - _ms);
+    expect((before.position - bottom).distance, greaterThan(0));
+    expect(before.facing, _left);
+    final after = _frameB(arrival + _ms);
+    expect(_same(after.position, bottom), isFalse, reason: 'left the corner');
+    expect(after.facing, _left);
+    expect(after.layer, _front);
+  });
+
+  test('A and B are both stopped in two short windows (2.5, windows)', () {
+    final [(start1, end1), (start2, end2)] = _bothStoppedWindows;
+    expect(start1, closeTo(5.505, _ms));
+    expect(end1, closeTo(5.994, _ms));
+    expect(start2, closeTo(12.925, _ms));
+    expect(end2, closeTo(13.414, _ms));
+    // B's stops are A's shifted 7.42 s back, wrapped.
+    final shifted = [
+      for (final (s, _, _) in _stops)
+        (s - groundBOffsetSeconds) % workerLoopSeconds,
+    ];
+    expect(shifted[0], closeTo(8.71195, 1e-4));
+    expect(shifted[1], closeTo(12.92505, 1e-4));
+    expect(shifted[2], closeTo(4.49446, 1e-4));
+  });
+
+  test('A and B stop together exactly inside the windows (2.5, edges)', () {
+    final [(start1, end1), (start2, end2)] = _bothStoppedWindows;
+    void both(double t) {
+      expect(_stoppedA(t), isTrue, reason: 'A stopped at $t');
+      expect(_stoppedB(t), isTrue, reason: 'B stopped at $t');
+    }
+
+    void only({required bool a, required double t}) {
+      expect(_stoppedA(t), a, reason: 'A at $t');
+      expect(_stoppedB(t), !a, reason: 'B at $t');
+    }
+
+    both(start1 + _ms);
+    both(end1 - _ms);
+    both(start2 + _ms);
+    both(end2 - _ms);
+    only(a: false, t: start1 - _ms);
+    only(a: true, t: end1 + _ms);
+    only(a: true, t: start2 - _ms);
+    only(a: false, t: end2 + _ms);
+
+    final (p2, p3) = (_stops[1].$3, _stops[2].$3);
+    void positions(double t, Offset a, Offset b) {
+      final (pa, pb) = (_frameA(t).position, _frameB(t).position);
+      expect(pa.dx, closeTo(a.dx, _eps), reason: 'A dx at $t');
+      expect(pa.dy, closeTo(a.dy, _eps), reason: 'A dy at $t');
+      expect(pb.dx, closeTo(b.dx, _eps), reason: 'B dx at $t');
+      expect(pb.dy, closeTo(b.dy, _eps), reason: 'B dy at $t');
+    }
+
+    for (final t in [start1 + _ms, (start1 + end1) / 2, end1 - _ms]) {
+      positions(t, p2, p3);
+    }
+    for (final t in [start2 + _ms, (start2 + end2) / 2, end2 - _ms]) {
+      positions(t, p3, p2);
+    }
+  });
+
+  test('A and B are never both stopped elsewhere (2.5, rest of loop)', () {
+    final windows = _bothStoppedWindows;
+    var runs = 0;
+    var runLength = 0;
+    final lengths = <int>[];
+    for (var k = 0; k <= 14839; k++) {
+      final t = k / 1000;
+      final both = _stoppedA(t) && _stoppedB(t);
+      final inside = windows.any((w) => t >= w.$1 && t < w.$2);
+      final deepInside = windows.any(
+        (w) => t >= w.$1 + _ms && t < w.$2 - _ms,
+      );
+      if (both) {
+        expect(inside, isTrue, reason: 'both stopped outside windows at $t');
+      }
+      if (deepInside) expect(both, isTrue, reason: 'both stopped at $t');
+      if (both) {
+        if (runLength == 0) runs++;
+        runLength++;
+      } else if (runLength > 0) {
+        lengths.add(runLength);
+        runLength = 0;
+      }
+      final (p1Start, p1End, _) = _stops[0];
+      if (t >= p1Start && t < p1End) {
+        expect(_stoppedB(t), isFalse, reason: 'B walks during A at P1, $t');
+      }
+    }
+    if (runLength > 0) lengths.add(runLength);
+    expect(runs, 2);
+    for (final length in lengths) {
+      expect(length, lessThan(500));
     }
   });
 
