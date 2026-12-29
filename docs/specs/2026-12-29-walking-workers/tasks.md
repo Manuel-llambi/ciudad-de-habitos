@@ -22,7 +22,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | ID | Tarea | Requisitos | Estado |
 |----|-------|------------|--------|
 | T1 | `worker_timeline.dart`: tipos, `WorkerFrame` y etapas con obreros y alto de arriba | 1.1, 1.2, 4.1, 4.2, 5.6 (soporte: qué etapas y a qué alto; la escena se prueba en T16, T19, T21) | [x] Hecho |
-| T2 | Obrero A: posición en el recorrido, paradas y bucle | 1.3, 1.4, 1.5, 2.1 | [ ] Pendiente |
+| T2 | Obrero A: posición en el recorrido, paradas y bucle | 1.3, 1.4, 1.5, 2.1 | [x] Hecho |
 | T3 | Obrero A: mirada y capa | 1.8, 2.4, 3.1, 3.2, 3.3 | [ ] Pendiente |
 | T4 | Obrero A: rebote al caminar | 1.9 | [ ] Pendiente |
 | T5 | Golpes de martillo en las paradas | 2.2, 1.9 (brazo abajo) | [ ] Pendiente |
@@ -148,9 +148,21 @@ Números y márgenes de los tests:
 - 1.5 — la posición en `t` y en `t + 14,84` coincide campo a campo con `closeTo` (muestras de todo el bucle, y también `t + 3·14,84`); desde el final del tramo 7 (≈ 14,8356 s) hasta 14,84 s queda en (0; −41,6) (se prueba en 14,837 y 14,8399).
 - 2.1 — la posición no cambia entre 1 ms después del inicio y 1 ms antes del fin de cada parada: P1 (≈ 1,292–2,792 s) en (41,6; −20,8), P2 (≈ 5,505–7,005 s) en (37,44; 22,88) y P3 (≈ 11,914–13,414 s) en (−45,76; −18,72); 1 ms antes del inicio y 1 ms después del fin de cada parada la posición es distinta de la de la parada (se está moviendo). Fuera de las tres paradas y de la espera final, la posición en `t` y en `t + 1 ms` siempre difiere; en el costado delantero izquierdo (de (0; 41,6) a (−83,2; 0)) nunca se detiene.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- El recorrido se arma una sola vez en una lista privada de tramos (`_Leg`: inicio, duración, desde, hasta; en las paradas desde = hasta). Las paradas P1, P2 y P3 salen de `Offset.lerp` sobre los vértices con 0,5 / 0,55 / 0,45, y la duración de cada caminata es largo / 36 px/s; ningún segundo se escribe a mano. Pasado el último tramo, la posición queda en la esquina de arriba (espera hasta 14,84 s).
+- No se exponen constantes de bordes: el test calcula sus propios bordes desde `L = 41,6·√5`, 36 px/s y las fracciones, de forma independiente del código, y además comprueba que coinciden con los valores planificados (1,29195 … 14,83560 s, ±1e-4).
+- `workerFrameAt` lanza `UnimplementedError` para `groundB`, `roof1` y `roof2` (T7–T9). Los campos `facing`, `pose`, `bob`, `layer` y `sparkle` quedan provisorios y los tests no los miran.
+- Rojo: el test falló al compilar porque `workerFrameAt` no existía (motivo correcto).
+- Mutaciones revertidas: (1) velocidad 37 en vez de 36 hace fallar 1.3, 1.4, 1.5 y 2.1; (2) P2 al 50 % en vez del 55 % hace fallar 2.1; (3) sacar el `% workerLoopSeconds` hace fallar 1.5. Las tres se revirtieron y el test volvió a verde.
+
 **Outcome:**
+
+- `lib/game/building/workers/worker_timeline.dart`: `workerFrameAt` (solo `groundA`) con el recorrido del suelo, las tres paradas y el bucle.
+- `test/game/building/workers/worker_timeline_test.dart`: 5 tests nuevos (bordes calculados, 1.3, 1.4, 1.5, 2.1); 11 en total en el archivo.
+- `flutter analyze` sin problemas; `flutter test` con 978 tests en verde. Por falta de memoria en la máquina (el compilador de Dart se quedó sin memoria y hubo caídas del JIT), la suite se corrió en tres partes con `--concurrency=1` (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 556; `test/ui`: 339).
 
 ## T3 — Obrero A: mirada y capa
 

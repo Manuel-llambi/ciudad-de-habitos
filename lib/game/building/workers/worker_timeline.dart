@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../../domain/building_stage.dart';
@@ -70,6 +71,88 @@ const groundBOffsetSeconds = 7.42;
 
 /// Cycle of roof worker 1, played twice per loop (4.3).
 const roof1CycleSeconds = 7.42;
+
+/// The frame of [id] at [seconds] of the loop (any value >= 0; it wraps).
+WorkerFrame workerFrameAt(WorkerId id, double seconds) => switch (id) {
+  WorkerId.groundA => _groundFrame(seconds),
+  _ => throw UnimplementedError('workerFrameAt($id)'),
+};
+
+// Ground route (1.3, 1.4, 2.1): a diamond 1.3 times the plot, walked
+// top -> right -> bottom -> left corner at 36 px/s, with three 1.5 s stops.
+const _top = Offset(0, -41.6);
+const _right = Offset(83.2, 0);
+const _bottom = Offset(0, 41.6);
+const _left = Offset(-83.2, 0);
+const _walkSpeed = 36.0;
+const _stopSeconds = 1.5;
+
+/// One piece of the route: from [from] to [to] (equal on a stop) starting
+/// at [start] seconds and lasting [duration].
+class _Leg {
+  const _Leg(this.start, this.duration, this.from, this.to);
+
+  final double start;
+  final double duration;
+  final Offset from;
+  final Offset to;
+
+  double get end => start + duration;
+}
+
+/// Worker A's legs, from the side length and the stop fractions (0.5 of
+/// the back-right side, 0.55 of the front-right, 0.45 of the back-left).
+/// What is left of the loop after the last leg, it waits at the top corner.
+final List<_Leg> _groundLegs = () {
+  final legs = <_Leg>[];
+  var t = 0.0;
+  void walk(Offset from, Offset to) {
+    final duration = (to - from).distance / _walkSpeed;
+    legs.add(_Leg(t, duration, from, to));
+    t += duration;
+  }
+
+  void stop(Offset at) {
+    legs.add(_Leg(t, _stopSeconds, at, at));
+    t += _stopSeconds;
+  }
+
+  final p1 = Offset.lerp(_top, _right, 0.5)!;
+  final p2 = Offset.lerp(_right, _bottom, 0.55)!;
+  final p3 = Offset.lerp(_left, _top, 0.45)!;
+  walk(_top, p1);
+  stop(p1);
+  walk(p1, _right);
+  walk(_right, p2);
+  stop(p2);
+  walk(p2, _bottom);
+  walk(_bottom, _left);
+  walk(_left, p3);
+  stop(p3);
+  walk(p3, _top);
+  return legs;
+}();
+
+WorkerFrame _groundFrame(double seconds) {
+  final t = seconds % workerLoopSeconds;
+  var position = _top; // Waiting at the top corner after the last leg.
+  for (final leg in _groundLegs) {
+    if (t >= leg.start && t < leg.end) {
+      final progress = math.min((t - leg.start) / leg.duration, 1.0);
+      position = Offset.lerp(leg.from, leg.to, progress)!;
+      break;
+    }
+  }
+  // facing, pose, bob, layer and sparkle are filled in by later tasks.
+  return WorkerFrame(
+    position: position,
+    facing: WorkerFacing.right,
+    pose: WorkerPose.walk,
+    bob: 0,
+    layer: WorkerLayer.back,
+    sparkle: null,
+  );
+}
 
 /// Whether [stage] shows ground workers A and B (1.1, 1.2): stages 0..6.
 bool stageHasGroundWorkers(BuildingStage? stage) =>

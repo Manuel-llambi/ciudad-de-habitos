@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:ciudad_de_habitos/domain/building_stage.dart';
 import 'package:ciudad_de_habitos/game/building/stages/stage_shapes.dart';
@@ -39,7 +40,142 @@ WorkerFrame _copy({
   sparkle: sparkle ?? _base.sparkle,
 );
 
+// Ground route of worker A, computed here independently from the code:
+// side L = 41.6·√5, 36 px/s, stops of 1.5 s at 0.5 / 0.55 / 0.45 of a side.
+final _side = 41.6 * math.sqrt(5);
+const _speed = 36.0;
+const _stop = 1.5;
+final _sideSeconds = _side / _speed;
+
+/// Ends of walk 1, P1, walk 2, walk 3, P2, walk 4, walk 5, walk 6, P3, walk 7.
+final _edges = () {
+  final edges = <double>[];
+  var t = 0.0;
+  void add(double seconds) => edges.add(t += seconds);
+  add(0.5 * _sideSeconds); // walk 1
+  add(_stop); // P1
+  add(0.5 * _sideSeconds); // walk 2
+  add(0.55 * _sideSeconds); // walk 3
+  add(_stop); // P2
+  add(0.45 * _sideSeconds); // walk 4
+  add(_sideSeconds); // walk 5
+  add(0.45 * _sideSeconds); // walk 6
+  add(_stop); // P3
+  add(0.55 * _sideSeconds); // walk 7
+  return edges;
+}();
+
+/// The seven walk segments as (start, end), in seconds of the loop.
+final _walks = [
+  (0.0, _edges[0]),
+  (_edges[1], _edges[2]),
+  (_edges[2], _edges[3]),
+  (_edges[4], _edges[5]),
+  (_edges[5], _edges[6]),
+  (_edges[6], _edges[7]),
+  (_edges[8], _edges[9]),
+];
+
+/// The three stops as (start, end, position).
+final _stops = [
+  (_edges[0], _edges[1], const Offset(41.6, -20.8)),
+  (_edges[3], _edges[4], const Offset(37.44, 22.88)),
+  (_edges[7], _edges[8], const Offset(-45.76, -18.72)),
+];
+
+const _ms = 0.001;
+const _eps = 1e-6;
+
+/// Loop samples k / 100, k = 0..1483.
+final _samples = [for (var k = 0; k <= 1483; k++) k / 100];
+
+Offset _posA(double t) => workerFrameAt(WorkerId.groundA, t).position;
+
+void _expectAt(double t, Offset expected) {
+  final p = _posA(t);
+  expect(p.dx, closeTo(expected.dx, _eps), reason: 'dx at $t');
+  expect(p.dy, closeTo(expected.dy, _eps), reason: 'dy at $t');
+}
+
+bool _same(Offset a, Offset b) => (a - b).distance <= _eps;
+
 void main() {
+  test('computed segment edges match the planned values', () {
+    const planned = [
+      1.29195, 2.79195, 4.08390, 5.50505, 7.00505, //
+      8.16780, 10.75170, 11.91446, 13.41446, 14.83560,
+    ];
+    for (var i = 0; i < planned.length; i++) {
+      expect(_edges[i], closeTo(planned[i], 1e-4), reason: 'edge $i');
+    }
+  });
+
+  test('A walks the diamond top, right, bottom, left (1.3)', () {
+    _expectAt(0, const Offset(0, -41.6));
+    _expectAt(_edges[2], const Offset(83.2, 0));
+    _expectAt(_edges[5], const Offset(0, 41.6));
+    _expectAt(_edges[6], const Offset(-83.2, 0));
+    for (final t in _samples) {
+      final p = _posA(t);
+      expect(
+        p.dx.abs() / 83.2 + p.dy.abs() / 41.6,
+        closeTo(1, _eps),
+        reason: 'on the diamond at $t',
+      );
+    }
+  });
+
+  test('A walks at 36 px/s on every walk segment (1.4)', () {
+    for (final (start, end) in _walks) {
+      final t1 = start + 0.25 * (end - start);
+      final t2 = start + 0.75 * (end - start);
+      final speed = (_posA(t2) - _posA(t1)).distance / (t2 - t1);
+      expect(speed, closeTo(_speed, _eps), reason: 'walk $start..$end');
+    }
+  });
+
+  test('A loops every 14.84 s and waits at the top corner (1.5)', () {
+    for (final t in _samples) {
+      for (final later in [t + workerLoopSeconds, t + 3 * workerLoopSeconds]) {
+        final p = _posA(t);
+        final q = _posA(later);
+        expect(q.dx, closeTo(p.dx, _eps), reason: 'dx at $t vs $later');
+        expect(q.dy, closeTo(p.dy, _eps), reason: 'dy at $t vs $later');
+      }
+    }
+    _expectAt(14.837, const Offset(0, -41.6));
+    _expectAt(14.8399, const Offset(0, -41.6));
+  });
+
+  test('A stops at P1, P2 and P3 and moves everywhere else (2.1)', () {
+    for (final (start, end, at) in _stops) {
+      for (final t in [
+        start + _ms,
+        (start + end) / 2,
+        end - _ms,
+        for (var k = 1; k < 10; k++)
+          start + _ms + k * (end - start - 2 * _ms) / 10,
+      ]) {
+        _expectAt(t, at);
+      }
+      expect(_same(_posA(start - _ms), at), isFalse, reason: 'before $start');
+      expect(_same(_posA(end + _ms), at), isFalse, reason: 'after $end');
+    }
+
+    bool resting(double t) =>
+        t >= _edges[9] || _stops.any((s) => t >= s.$1 && t < s.$2);
+    for (final t in _samples) {
+      if (resting(t)) continue;
+      expect(_same(_posA(t), _posA(t + _ms)), isFalse, reason: 'moving at $t');
+    }
+    // The front-left side (bottom to left corner) has no stop.
+    final (bottom, left) = (_edges[5] + _ms, _edges[6] - 2 * _ms);
+    for (var k = 0; k <= 50; k++) {
+      final t = bottom + k * (left - bottom) / 50;
+      expect(_same(_posA(t), _posA(t + _ms)), isFalse, reason: 'front-left $t');
+    }
+  });
+
   test('ground workers from plotMarked to roofAndGlass (1.1, 1.2)', () {
     for (final stage in _allStates) {
       final expected = stage != null && stage != BuildingStage.inaugurated;
