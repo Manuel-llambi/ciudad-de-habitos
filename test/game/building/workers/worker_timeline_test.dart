@@ -202,6 +202,91 @@ bool _inFront(double t) {
   return w >= _edges[2] && w < _edges[6];
 }
 
+// Roof worker 1 (T8): Q1 <-> Q2 on a 7.42 s cycle, twice per loop.
+const _q1 = Offset(-4.8, -15.2);
+const _q2 = Offset(24, -0.8);
+const _roofWalk = 1.9;
+const _roofHalfBobs = 11;
+
+WorkerFrame _frame1(double t) => workerFrameAt(WorkerId.roof1, t);
+
+/// Loop samples half a millisecond off the k / 1000 grid, where every
+/// roof worker 1 edge falls.
+final _halfSamples = [for (var k = 0; k <= 14839; k++) (k + 0.5) / 1000];
+
+/// Where [t] falls in roof worker 1's cycle, computed like the code.
+double _c1(double t) => t % roof1CycleSeconds;
+
+/// The edges of c in one cycle (exact, not roundings).
+const _cycleEdges = [0.0, 1.5, 3.4, 4.9, 6.8];
+
+/// The ten edges of the loop; the second cycle's as roof1CycleSeconds + b.
+final _roof1Edges = [
+  ..._cycleEdges,
+  for (final b in _cycleEdges) roof1CycleSeconds + b,
+];
+
+/// Each edge 1 ms before (14.84 - 1 ms instead of -1 ms) and 1 ms after.
+final _roof1EdgesMs = [
+  for (final e in _roof1Edges) ...[if (e > 0) e - _ms, e + _ms],
+  workerLoopSeconds - _ms,
+];
+
+/// Each exact edge and 1e-9 s around it, never below 0.
+final _roof1EdgesExact = [
+  for (final e in _roof1Edges) ...[if (e > 0) e - 1e-9, e, e + 1e-9],
+];
+
+/// The four hammer stops of the loop: start and point.
+final _roof1Stops = [
+  (0.0, _q1),
+  (3.4, _q2),
+  (roof1CycleSeconds, _q1),
+  (roof1CycleSeconds + 3.4, _q2),
+];
+
+/// The four walks of the loop: start, from and to.
+final _roof1Walks = [
+  (1.5, _q1, _q2),
+  (4.9, _q2, _q1),
+  (roof1CycleSeconds + 1.5, _q1, _q2),
+  (roof1CycleSeconds + 4.9, _q2, _q1),
+];
+
+/// Facing by c: right walking out and at Q2; left at Q1, walking back and
+/// waiting.
+WorkerFacing _facing1(double c) => c >= 1.5 && c < 4.9 ? _right : _left;
+
+/// How many runs of consecutive true values.
+int _runs(Iterable<bool> values) {
+  var runs = 0;
+  var previous = false;
+  for (final value in values) {
+    if (value && !previous) runs++;
+    previous = value;
+  }
+  return runs;
+}
+
+/// WorkerFrame invariants: bob in [-1.6; 0]; no bob while hammering; a
+/// sparkle only with the hammer down, in [0; 1).
+void _expectInvariants(WorkerFrame frame, String why) {
+  expect(
+    frame.bob,
+    inInclusiveRange(-_bobHeight - 1e-9, 1e-9),
+    reason: 'bob, $why',
+  );
+  if (frame.pose != WorkerPose.walk) {
+    expect(frame.bob, closeTo(0, 1e-12), reason: 'still bob, $why');
+  }
+  final sparkle = frame.sparkle;
+  if (sparkle != null) {
+    expect(frame.pose, WorkerPose.hammerDown, reason: 'sparkle pose, $why');
+    expect(sparkle, greaterThanOrEqualTo(0), reason: 'sparkle >= 0, $why');
+    expect(sparkle, lessThan(1), reason: 'sparkle < 1, $why');
+  }
+}
+
 void main() {
   test('computed segment edges match the planned values', () {
     const planned = [
@@ -675,11 +760,7 @@ void main() {
         'B($t) vs A(t + 7.42)',
       );
       if (t >= 7.42) {
-        _expectSameFrame(
-          _frameB(t),
-          _frameA(t - 7.42),
-          'B($t) vs A(t - 7.42)',
-        );
+        _expectSameFrame(_frameB(t), _frameA(t - 7.42), 'B($t) vs A(t - 7.42)');
       }
     }
   });
@@ -791,9 +872,7 @@ void main() {
       final t = k / 1000;
       final both = _stoppedA(t) && _stoppedB(t);
       final inside = windows.any((w) => t >= w.$1 && t < w.$2);
-      final deepInside = windows.any(
-        (w) => t >= w.$1 + _ms && t < w.$2 - _ms,
-      );
+      final deepInside = windows.any((w) => t >= w.$1 + _ms && t < w.$2 - _ms);
       if (both) {
         expect(inside, isTrue, reason: 'both stopped outside windows at $t');
       }
@@ -814,6 +893,222 @@ void main() {
     expect(runs, 2);
     for (final length in lengths) {
       expect(length, lessThan(500));
+    }
+  });
+
+  test('roof worker 1 hammers at Q1 and Q2 (4.3, hammers in one point)', () {
+    for (final (s, q) in _roof1Stops) {
+      final inStop = [
+        for (final t in _halfSamples)
+          if (t >= s && t < s + _stop) t,
+      ];
+      expect(inStop, hasLength(1500), reason: 'stop at $s');
+      for (final t in inStop) {
+        final frame = _frame1(t);
+        expect(frame.position.dx, closeTo(q.dx, _eps), reason: 'dx at $t');
+        expect(frame.position.dy, closeTo(q.dy, _eps), reason: 'dy at $t');
+        expect(frame.pose, isNot(WorkerPose.walk), reason: 'pose at $t');
+      }
+      final frames = inStop.map(_frame1).toList();
+      expect(
+        _runs(frames.map((f) => f.pose == WorkerPose.hammerUp)),
+        3,
+        reason: 'hammerUp runs, stop at $s',
+      );
+      expect(
+        _runs(frames.map((f) => f.sparkle != null)),
+        3,
+        reason: 'sparkle runs, stop at $s',
+      );
+      for (final up in [0.1, 0.55, 1.0]) {
+        expect(_frame1(s + up - _ms).pose, WorkerPose.hammerDown);
+        expect(_frame1(s + up + _ms).pose, WorkerPose.hammerUp);
+      }
+      for (final down in [0.3, 0.75, 1.2]) {
+        expect(_frame1(s + down - _ms).pose, WorkerPose.hammerUp);
+        expect(_frame1(s + down + _ms).pose, WorkerPose.hammerDown);
+      }
+      for (final b in _downs(s)) {
+        expect(_frame1(b - _ms).sparkle, isNull, reason: 'before $b');
+        final born = _frame1(b + _ms);
+        expect(born.pose, WorkerPose.hammerDown, reason: 'born at $b');
+        expect(born.sparkle, closeTo(_ms / _sparkleSeconds, _eps));
+        expect(_frame1(b + 0.12).sparkle, closeTo(0.5, _eps));
+        expect(
+          _frame1(b + _sparkleSeconds - _ms).sparkle,
+          closeTo(1 - _ms / _sparkleSeconds, _eps),
+        );
+        expect(_frame1(b + _sparkleSeconds + _ms).sparkle, isNull);
+      }
+    }
+  });
+
+  test('roof worker 1 stop edges (4.3)', () {
+    for (final (s, _) in _roof1Stops) {
+      final before = s == 0 ? workerLoopSeconds - _ms : s - _ms;
+      expect(_frame1(before).pose, WorkerPose.walk, reason: 'before $s');
+      expect(_frame1(s + _ms).pose, WorkerPose.hammerDown, reason: 'at $s');
+      expect(_frame1(s + _stop - _ms).pose, WorkerPose.hammerDown);
+      expect(_frame1(s + _stop + _ms).pose, WorkerPose.walk);
+    }
+  });
+
+  test('roof worker 1 walks to the other point (4.3)', () {
+    final speed = (_q2 - _q1).distance / _roofWalk;
+    expect(speed, closeTo(16.947, 1e-3));
+    for (final (start, from, to) in _roof1Walks) {
+      final end = start + _roofWalk;
+      final inWalk = [
+        for (final t in _halfSamples)
+          if (t >= start && t < end) t,
+      ];
+      expect(inWalk, hasLength(1900), reason: 'walk at $start');
+      for (final t in inWalk) {
+        final frame = _frame1(t);
+        expect(frame.pose, WorkerPose.walk, reason: 'pose at $t');
+        expect(frame.sparkle, isNull, reason: 'sparkle at $t');
+      }
+      for (final f in [0.25, 0.5, 0.75]) {
+        final at = _frame1(start + f * _roofWalk).position;
+        final expected = Offset.lerp(from, to, f)!;
+        expect(at.dx, closeTo(expected.dx, _eps), reason: '$start, $f');
+        expect(at.dy, closeTo(expected.dy, _eps), reason: '$start, $f');
+      }
+      final middle = _frame1(start + 0.5 * _roofWalk).position;
+      expect(middle.dx, closeTo(9.6, _eps));
+      expect(middle.dy, closeTo(-8, _eps));
+      for (final (t1, t2) in [
+        (start + 2 * _ms, end - 2 * _ms),
+        (start + 0.3, start + 1.2),
+      ]) {
+        final distance = (_frame1(t2).position - _frame1(t1).position).distance;
+        expect(distance / (t2 - t1), closeTo(speed, _eps), reason: '$t1-$t2');
+      }
+      expect((_frame1(start + _ms).position - from).distance, lessThan(0.02));
+      expect((_frame1(end - _ms).position - to).distance, lessThan(0.02));
+    }
+  });
+
+  test('roof worker 1 waits at Q1 (4.3)', () {
+    final times = [
+      for (final t in _halfSamples)
+        if (_c1(t) >= 6.8) t,
+      6.8 + _ms,
+      roof1CycleSeconds - _ms,
+      roof1CycleSeconds + 6.8 + _ms,
+      workerLoopSeconds - _ms,
+    ];
+    expect(times, hasLength(2 * 620 + 4));
+    for (final t in times) {
+      final frame = _frame1(t);
+      expect(frame.position.dx, closeTo(_q1.dx, _eps), reason: 'dx at $t');
+      expect(frame.position.dy, closeTo(_q1.dy, _eps), reason: 'dy at $t');
+      expect(frame.facing, _left, reason: 'facing at $t');
+      expect(frame.pose, WorkerPose.walk, reason: 'pose at $t');
+      expect(frame.sparkle, isNull, reason: 'sparkle at $t');
+      expect(frame.bob, closeTo(0, 1e-12), reason: 'bob at $t');
+    }
+  });
+
+  test('roof worker 1 looks the way it goes (4.3)', () {
+    for (final t in _halfSamples) {
+      expect(_frame1(t).facing, _facing1(_c1(t)), reason: 'at $t');
+    }
+    for (final (start, _, _) in _roof1Walks) {
+      final end = start + _roofWalk;
+      for (final t in _halfSamples) {
+        if (t <= start + _ms || t + _ms >= end - _ms) continue;
+        final dx = _frame1(t + _ms).position.dx - _frame1(t).position.dx;
+        expect(dx > 0, _frame1(t).facing == _right, reason: 'at $t');
+      }
+    }
+    const turns = [
+      (1.5, _left, _right),
+      (3.4, _right, _right),
+      (4.9, _right, _left),
+      (6.8, _left, _left),
+      (7.42, _left, _left),
+    ];
+    for (final (b, before, after) in turns) {
+      for (final edge in [b, roof1CycleSeconds + b]) {
+        expect(_frame1(edge - _ms).facing, before, reason: 'before $edge');
+        expect(_frame1(edge + _ms).facing, after, reason: 'after $edge');
+      }
+    }
+  });
+
+  test('roof worker 1 bobs while it walks (4.3, 1.9)', () {
+    final h = _roofWalk / _roofHalfBobs;
+    for (final (start, _, _) in _roof1Walks) {
+      final end = start + _roofWalk;
+      for (var j = 1; j <= 10; j++) {
+        expect(
+          _frame1(start + j * h).bob,
+          closeTo(j.isOdd ? -_bobHeight : 0, _eps),
+          reason: '$start, j = $j',
+        );
+      }
+      for (var j = 0; j <= 10; j++) {
+        expect(
+          _frame1(start + (j + 0.5) * h).bob,
+          closeTo(-_bobHeight / 2, _eps),
+          reason: '$start, j + 0.5 = ${j + 0.5}',
+        );
+      }
+      final bobs = [
+        for (final t in _halfSamples)
+          if (t > start + _ms && t < end - _ms) _frame1(t).bob,
+      ];
+      var turns = 0;
+      var previousSign = 0;
+      for (var i = 1; i < bobs.length; i++) {
+        final diff = bobs[i] - bobs[i - 1];
+        if (diff.abs() < 1e-12) continue;
+        final sign = diff.sign.toInt();
+        if (previousSign != 0 && sign != previousSign) turns++;
+        previousSign = sign;
+      }
+      expect(turns, 10, reason: 'walk at $start');
+      final slope = _bobHeight * _ms / h;
+      expect(
+        _frame1(start + _ms).bob,
+        inInclusiveRange(-slope - 1e-9, 0),
+        reason: 'after $start',
+      );
+      expect(
+        (_frame1(end - _ms).bob + _bobHeight).abs(),
+        lessThan(slope + 1e-9),
+        reason: 'before $end',
+      );
+      expect(_frame1(end + _ms).bob, closeTo(0, 1e-12), reason: 'after $end');
+    }
+  });
+
+  test('roof worker 1 repeats its 7.42 s cycle twice per loop (4.3)', () {
+    for (var k = 0; k <= 14839; k++) {
+      final t = _halfSamples[k];
+      if (k <= 7419) {
+        _expectSameFrame(
+          _frame1(t + roof1CycleSeconds),
+          _frame1(t),
+          'roof1(${t + roof1CycleSeconds}) vs roof1($t)',
+        );
+      }
+      for (final later in [t + workerLoopSeconds, t + 3 * workerLoopSeconds]) {
+        _expectSameFrame(_frame1(later), _frame1(t), 'roof1($later) vs $t');
+      }
+    }
+  });
+
+  test('roof worker 1 is always in front (4.5, support)', () {
+    for (final t in [..._halfSamples, ..._roof1EdgesMs]) {
+      expect(_frame1(t).layer, _front, reason: 'at $t');
+    }
+  });
+
+  test('roof worker 1 keeps the WorkerFrame invariants', () {
+    for (final t in [..._halfSamples, ..._roof1EdgesMs, ..._roof1EdgesExact]) {
+      _expectInvariants(_frame1(t), 'at $t');
     }
   });
 

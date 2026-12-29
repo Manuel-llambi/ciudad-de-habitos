@@ -77,6 +77,7 @@ WorkerFrame workerFrameAt(WorkerId id, double seconds) => switch (id) {
   WorkerId.groundA => _groundFrame(seconds),
   // B has no route of its own: it is A half a loop later (1.6).
   WorkerId.groundB => _groundFrame(seconds + groundBOffsetSeconds),
+  WorkerId.roof1 => _roof1Frame(seconds),
   _ => throw UnimplementedError('workerFrameAt($id)'),
 };
 
@@ -147,13 +148,14 @@ const _sparkleSeconds = 0.24;
   return (scale: 1.3 - 0.9 * f, opacity: 1 - f);
 }
 
-/// One piece of the route: from [from] to [to] (equal on a stop) starting
-/// at [start] seconds and lasting [duration], looking to [facing], drawn
-/// on [layer] and bobbing [halfBobs] half bounces (0 on a stop).
+/// One piece of the route: from [from] to [to] (equal on a stop) from
+/// [start] to [end] seconds, looking to [facing], drawn on [layer] and
+/// bobbing [halfBobs] half bounces (0 on a stop). Both edges are stored so
+/// that exact edges (3.4, 4.9...) are not shifted by a sum.
 class _Leg {
   const _Leg(
     this.start,
-    this.duration,
+    this.end,
     this.from,
     this.to,
     this.facing,
@@ -162,14 +164,14 @@ class _Leg {
   );
 
   final double start;
-  final double duration;
+  final double end;
   final Offset from;
   final Offset to;
   final WorkerFacing facing;
   final WorkerLayer layer;
   final int halfBobs;
 
-  double get end => start + duration;
+  double get duration => end - start;
 
   /// A stop: it does not move.
   bool get isStop => from == to;
@@ -189,13 +191,13 @@ final List<_Leg> _groundLegs = () {
   void walk(Offset from, Offset to, WorkerLayer layer, int halfBobs) {
     final duration = (to - from).distance / _walkSpeed;
     final facing = to.dx > from.dx ? WorkerFacing.right : WorkerFacing.left;
-    legs.add(_Leg(t, duration, from, to, facing, layer, halfBobs));
+    legs.add(_Leg(t, t + duration, from, to, facing, layer, halfBobs));
     t += duration;
   }
 
   void stop(Offset at, WorkerLayer layer) {
     final facing = at.dx > 0 ? WorkerFacing.left : WorkerFacing.right;
-    legs.add(_Leg(t, _stopSeconds, at, at, facing, layer, 0));
+    legs.add(_Leg(t, t + _stopSeconds, at, at, facing, layer, 0));
     t += _stopSeconds;
   }
 
@@ -217,19 +219,74 @@ final List<_Leg> _groundLegs = () {
   return legs;
 }();
 
-WorkerFrame _groundFrame(double seconds) {
-  final t = seconds % workerLoopSeconds;
-  // Waiting at the top corner after the last leg: looking right, behind.
-  var position = _top;
-  var facing = WorkerFacing.right;
-  var layer = WorkerLayer.back;
+// Waiting at the top corner after the last leg: looking right, behind.
+WorkerFrame _groundFrame(double seconds) => _legFrame(
+  seconds % workerLoopSeconds,
+  _groundLegs,
+  waitAt: _top,
+  waitFacing: WorkerFacing.right,
+  waitLayer: WorkerLayer.back,
+);
+
+// Roof worker 1 (4.3; `t1*`): hammers at Q1, walks to Q2, hammers there,
+// walks back and waits at Q1, on a 7.42 s cycle. Positions from the roof
+// origin. The edges of the cycle are exact.
+const _q1 = Offset(-4.8, -15.2);
+const _q2 = Offset(24, -0.8);
+const _roof1HalfBobs = 11;
+
+const List<_Leg> _roof1Legs = [
+  _Leg(0, 1.5, _q1, _q1, WorkerFacing.left, WorkerLayer.front, 0),
+  _Leg(
+    1.5,
+    3.4,
+    _q1,
+    _q2,
+    WorkerFacing.right,
+    WorkerLayer.front,
+    _roof1HalfBobs,
+  ),
+  _Leg(3.4, 4.9, _q2, _q2, WorkerFacing.right, WorkerLayer.front, 0),
+  _Leg(
+    4.9,
+    6.8,
+    _q2,
+    _q1,
+    WorkerFacing.left,
+    WorkerLayer.front,
+    _roof1HalfBobs,
+  ),
+];
+
+// From 6.8 to the end of the cycle it waits at Q1, looking left, in front.
+// c is taken straight from the seconds (not from the wrapped loop time).
+WorkerFrame _roof1Frame(double seconds) => _legFrame(
+  seconds % roof1CycleSeconds,
+  _roof1Legs,
+  waitAt: _q1,
+  waitFacing: WorkerFacing.left,
+  waitLayer: WorkerLayer.front,
+);
+
+/// The frame [t] seconds into a route of [legs]; after the last leg the
+/// worker waits still at [waitAt], with its arm down.
+WorkerFrame _legFrame(
+  double t,
+  List<_Leg> legs, {
+  required Offset waitAt,
+  required WorkerFacing waitFacing,
+  required WorkerLayer waitLayer,
+}) {
+  var position = waitAt;
+  var facing = waitFacing;
+  var layer = waitLayer;
   // Still (stops and the wait): no bob.
   var bob = 0.0;
   // Walking and waiting: arm down (1.9).
   var pose = WorkerPose.walk;
   // Only while hammering (2.3).
   double? sparkle;
-  for (final leg in _groundLegs) {
+  for (final leg in legs) {
     if (t >= leg.start && t < leg.end) {
       final tau = t - leg.start;
       final progress = math.min(tau / leg.duration, 1.0);
