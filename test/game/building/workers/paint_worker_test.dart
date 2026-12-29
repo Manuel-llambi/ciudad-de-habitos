@@ -64,7 +64,7 @@ void main() {
         for (final c in _bodyColors) {
           expect(used, contains(argb(c)), reason: '$c');
         }
-        expect(used, isNot(contains(argb(SceneColors.workerInk))));
+        expect(used, isNot(contains(argb(SceneColors.lampPost))));
       });
 
       test('7.1 $pose draws the floor shadow first', () {
@@ -273,7 +273,7 @@ void main() {
           .map((s) => s.color)
           .toSet();
       expect(used, {..._bodyColors.map(argb), ...hammerColors});
-      expect(used, isNot(contains(argb(SceneColors.workerInk))));
+      expect(used, isNot(contains(argb(SceneColors.lampPost))));
     });
 
     for (final feet in const [Offset.zero, Offset(10, 20)]) {

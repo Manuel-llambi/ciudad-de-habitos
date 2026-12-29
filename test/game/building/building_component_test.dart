@@ -8,7 +8,8 @@ import 'dart:math' as math;
 
 import 'package:ciudad_de_habitos/game/building/building_component.dart';
 import 'package:ciudad_de_habitos/game/building/crane_component.dart';
-import 'package:ciudad_de_habitos/game/building/workers_component.dart';
+import 'package:ciudad_de_habitos/game/building/workers/worker_layer_component.dart';
+import 'package:ciudad_de_habitos/game/building/workers/worker_timeline.dart';
 import 'package:ciudad_de_habitos/game/scatter/decor.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_component.dart';
 import 'package:ciudad_de_habitos/game/terrain/decor_pictures.dart';
@@ -42,6 +43,41 @@ Future<BuildingComponent> mountBuilding(
   await tester.runAsync(game.ready);
   return building;
 }
+
+/// The frames of both worker layers of [b], back layer first.
+List<WorkerFrame> framesOf(BuildingComponent b) => [
+  ...b.backWorkers.frames,
+  ...b.frontWorkers.frames,
+];
+
+/// The layers of [b] hold exactly [ids], each once: their frames at the
+/// building clock read now, or their still frames when [still].
+void expectCrew(
+  BuildingComponent b,
+  List<WorkerId> ids, {
+  bool still = false,
+  String? reason,
+}) {
+  final frames = framesOf(b);
+  final seconds = b.workerSeconds;
+  expect(frames, hasLength(ids.length), reason: reason);
+  for (final id in ids) {
+    final expected = still ? workerStillFrame(id) : workerFrameAt(id, seconds);
+    expect(
+      frames.where((f) => f == expected),
+      hasLength(1),
+      reason: '$id ${reason ?? ''}',
+    );
+  }
+}
+
+const _ground = [WorkerId.groundA, WorkerId.groundB];
+const _all = [
+  WorkerId.groundA,
+  WorkerId.groundB,
+  WorkerId.roof1,
+  WorkerId.roof2,
+];
 
 void main() {
   BuildingComponent building() => BuildingComponent(
@@ -99,11 +135,11 @@ void main() {
     }
   });
 
-  testWidgets('1.1 mounted, its only child is the stage picture at (0, 0)', (
+  testWidgets('1.1 mounted, the stage picture at (0, 0) between the workers', (
     tester,
   ) async {
-    // inaugurated has no crane and no workers: the stage picture is its
-    // only child.
+    // inaugurated has no crane: the stage picture sits between the two
+    // worker layers, which are always there.
     final b = await mountBuilding(
       tester,
       BuildingComponent(
@@ -112,7 +148,11 @@ void main() {
       ),
     );
 
-    expect(b.children.toList(), [b.stagePicture]);
+    expect(b.children.toList(), [
+      b.backWorkers,
+      b.stagePicture,
+      b.frontWorkers,
+    ]);
     expect(b.stagePicture.position, Vector2.zero());
 
     final canvas = SpyCanvas();
@@ -286,22 +326,41 @@ void main() {
     Future<void> settle(WidgetTester tester, BuildingComponent b) =>
         tester.runAsync(b.findGame()!.ready);
 
-    List<WorkersComponent> workersOf(BuildingComponent b) =>
-        b.children.whereType<WorkersComponent>().toList();
+    List<WorkerLayerComponent> layersOf(BuildingComponent b) =>
+        b.children.whereType<WorkerLayerComponent>().toList();
 
-    bool hasWorkers(BuildingStage? stage) =>
-        stage != null && stage != BuildingStage.inaugurated;
+    /// Who the layers hold in [stage].
+    List<WorkerId> crewOf(BuildingStage? stage) => switch (stage) {
+      null || BuildingStage.inaugurated => const [],
+      BuildingStage.plotMarked ||
+      BuildingStage.excavation ||
+      BuildingStage.foundations ||
+      BuildingStage.structure => _ground,
+      BuildingStage.lowerFloors ||
+      BuildingStage.upperFloors ||
+      BuildingStage.roofAndGlass => _all,
+    };
 
     testWidgets('6.1 / 6.2 workers from plot marked to roof and glass', (
       tester,
     ) async {
       final b = await mountBuilding(tester, building());
-      for (final stage in [null, ...BuildingStage.values]) {
+      final back = b.backWorkers;
+      final front = b.frontWorkers;
+      for (final stage in [
+        null,
+        ...BuildingStage.values,
+        BuildingStage.roofAndGlass,
+        BuildingStage.inaugurated,
+        BuildingStage.roofAndGlass,
+      ]) {
         b.showStage(stage);
         await settle(tester, b);
-        final expected = hasWorkers(stage) ? 1 : 0;
-        expect(workersOf(b), hasLength(expected), reason: '$stage');
-        expect(b.workers == null, expected == 0, reason: '$stage');
+        expect(layersOf(b), hasLength(2), reason: '$stage');
+        expect(identical(b.backWorkers, back), isTrue, reason: '$stage');
+        expect(identical(b.frontWorkers, front), isTrue, reason: '$stage');
+        expect(b.children, containsAll([back, front]), reason: '$stage');
+        expectCrew(b, crewOf(stage), reason: '$stage');
       }
     });
 
@@ -313,18 +372,24 @@ void main() {
           stage: BuildingStage.excavation,
         ),
       );
-      expect(workersOf(withWorkers), hasLength(1));
-      expect(withWorkers.workers, isNotNull);
+      expect(layersOf(withWorkers), [
+        withWorkers.backWorkers,
+        withWorkers.frontWorkers,
+      ]);
+      expectCrew(withWorkers, _ground);
 
-      final without = await mountBuilding(
-        tester,
-        BuildingComponent(
-          plot: const Plot(6, 7),
-          stage: BuildingStage.inaugurated,
-        ),
-      );
-      expect(workersOf(without), isEmpty);
-      expect(without.workers, isNull);
+      for (final stage in [BuildingStage.inaugurated, null]) {
+        final without = await mountBuilding(
+          tester,
+          BuildingComponent(plot: const Plot(6, 7), stage: stage),
+        );
+        expect(layersOf(without), [
+          without.backWorkers,
+          without.frontWorkers,
+        ], reason: '$stage');
+        expect(without.backWorkers.frames, isEmpty, reason: '$stage');
+        expect(without.frontWorkers.frames, isEmpty, reason: '$stage');
+      }
     });
 
     testWidgets('6.1 the same loop goes on between stages', (tester) async {
@@ -335,47 +400,71 @@ void main() {
           stage: BuildingStage.structure,
         ),
       );
-      final game = b.findGame()!;
-      final workers = b.workers!;
-      game.update(0.3);
-      b.showStage(BuildingStage.lowerFloors);
-      await settle(tester, b);
-      game.update(0.3);
-      expect(identical(b.workers, workers), isTrue);
-      expect(b.workers!.pose, WorkerPose.b);
-
-      b.showStage(BuildingStage.inaugurated);
-      await settle(tester, b);
-      expect(b.workers, isNull);
-      b.showStage(BuildingStage.roofAndGlass);
-      await settle(tester, b);
-      expect(identical(b.workers, workers), isFalse);
-      expect(b.workers!.pose, WorkerPose.a);
-    });
-
-    testWidgets('6.5 the workers stay in place after 10 s', (tester) async {
-      final b = await mountBuilding(tester, building());
-      final game = b.findGame()!;
-      for (var i = 0; i < 100; i++) {
-        game.update(0.1);
+      final back = b.backWorkers;
+      final front = b.frontWorkers;
+      for (final stage in [
+        BuildingStage.lowerFloors,
+        BuildingStage.inaugurated,
+        BuildingStage.roofAndGlass,
+      ]) {
+        b.showStage(stage);
+        await settle(tester, b);
+        expect(layersOf(b), [back, front], reason: '$stage');
       }
-      expect(b.workers!.position, Vector2.zero());
+      expectCrew(b, _all);
     });
 
-    testWidgets('drawn after the stage and the crane, without bounce', (
+    testWidgets('3.1 / 3.2 the layers go behind and in front, no bounce', (
       tester,
     ) async {
-      final b = await mountBuilding(tester, building());
-      expect(b.children.toList(), [b.stagePicture, b.workers]);
+      final b = await mountBuilding(
+        tester,
+        BuildingComponent(
+          plot: const Plot(6, 7),
+          stage: BuildingStage.structure,
+        ),
+      );
+      final children = b.children.toList();
+      expect(children, [
+        b.backWorkers,
+        b.crane,
+        b.stagePicture,
+        b.frontWorkers,
+      ]);
+      expect([for (final c in children) c.priority], [-2, -1, 0, 1]);
 
-      b.showStage(BuildingStage.structure);
-      await settle(tester, b);
-      expect(b.children.toList(), [b.crane, b.stagePicture, b.workers]);
-
-      final before = b.workers!.absolutePositionOf(Vector2(0, -100));
       b.setBounce(1.012, 1.05);
-      expect(b.workers!.scale, Vector2(1, 1));
-      expect(b.workers!.absolutePositionOf(Vector2(0, -100)), before);
+      expect(b.backWorkers.scale, Vector2(1, 1));
+      expect(b.frontWorkers.scale, Vector2(1, 1));
+
+      for (final stage in [
+        BuildingStage.plotMarked,
+        BuildingStage.inaugurated,
+      ]) {
+        b.showStage(stage);
+        await settle(tester, b);
+        expect(b.children.toList(), [
+          b.backWorkers,
+          b.stagePicture,
+          b.frontWorkers,
+        ], reason: '$stage');
+      }
+    });
+
+    test('the clock starts at 0', () {
+      expect(building().workerSeconds, 0);
+      expect(BuildingComponent(plot: const Plot(6, 7)).workerSeconds, 0);
+    });
+
+    testWidgets('the clock moves the workers on', (tester) async {
+      final b = await mountBuilding(tester, building());
+      final before = b.workerSeconds;
+      b.update(0.5);
+      expect(
+        b.workerSeconds,
+        closeTo((before + 0.5) % workerLoopSeconds, 1e-9),
+      );
+      expectCrew(b, _ground);
     });
   });
 
@@ -394,15 +483,20 @@ void main() {
         ),
       );
       b.reduceMotion = true;
-      expect(b.workers!.reduceMotion, isTrue);
+      void expectStill() {
+        expect(b.backWorkers.frames, [workerStillFrame(WorkerId.groundB)]);
+        expect(b.frontWorkers.frames, [workerStillFrame(WorkerId.groundA)]);
+      }
 
-      final old = b.workers;
+      expectStill();
+      b.update(0.5);
+      expectStill();
+
       b.showStage(BuildingStage.inaugurated);
       await settle(tester, b);
       b.showStage(BuildingStage.roofAndGlass);
       await settle(tester, b);
-      expect(identical(b.workers, old), isFalse);
-      expect(b.workers!.reduceMotion, isTrue);
+      expectCrew(b, _all, still: true);
     });
 
     testWidgets('8.2 an empty plot passes it to its first workers', (
@@ -415,7 +509,7 @@ void main() {
       b.reduceMotion = true;
       b.showStage(BuildingStage.plotMarked);
       await settle(tester, b);
-      expect(b.workers!.reduceMotion, isTrue);
+      expectCrew(b, _ground, still: true);
     });
 
     testWidgets('8.2 turned off, new workers are born without it', (
@@ -429,7 +523,7 @@ void main() {
       b.reduceMotion = false;
       b.showStage(BuildingStage.plotMarked);
       await settle(tester, b);
-      expect(b.workers!.reduceMotion, isFalse);
+      expectCrew(b, _ground);
     });
   });
 }
