@@ -326,6 +326,16 @@ final _roof2EdgesExact = [
   for (final e in _roof2Edges) ...[e - 1e-9, e, e + 1e-9],
 ];
 
+/// Stop starts (computed like the code) where each still frame is taken
+/// from: A at P2; B at its P3 (A's P3 half a loop earlier); roof worker 1
+/// at Q1 in both cycles; roof worker 2 at R in both stops.
+final _stillStopStarts = [
+  (WorkerId.groundA, [_stops[1].$1]),
+  (WorkerId.groundB, [_stops[2].$1 - groundBOffsetSeconds]),
+  (WorkerId.roof1, [0.0, roof1CycleSeconds]),
+  (WorkerId.roof2, _roof2Starts),
+];
+
 void main() {
   test('computed segment edges match the planned values', () {
     const planned = [
@@ -1281,6 +1291,58 @@ void main() {
     for (final t in [..._halfSamples, ..._roof2EdgesMs, ..._roof2EdgesExact]) {
       _expectInvariants(_frame2(t), 'at $t');
     }
+  });
+
+  test('still frames stand at the table stops (6.1)', () {
+    const expected = {
+      WorkerId.groundA: Offset(37.44, 22.88),
+      WorkerId.groundB: Offset(-45.76, -18.72),
+      WorkerId.roof1: Offset(-4.8, -15.2),
+      WorkerId.roof2: Offset(-8, 8.8),
+    };
+    for (final MapEntry(key: id, value: at) in expected.entries) {
+      final p = workerStillFrame(id).position;
+      expect(p.dx, closeTo(at.dx, _eps), reason: 'dx of $id');
+      expect(p.dy, closeTo(at.dy, _eps), reason: 'dy of $id');
+    }
+  });
+
+  test('still frames are the moving stops, 0.05 s in (6.1)', () {
+    for (final (id, starts) in _stillStopStarts) {
+      for (final s in starts) {
+        final moving = workerFrameAt(id, s + 0.05);
+        expect(moving.pose, WorkerPose.hammerDown, reason: '$id at $s');
+        _expectSameFrame(workerStillFrame(id), moving, '$id at $s + 0.05');
+      }
+    }
+  });
+
+  test('still frames: arm down, no bob, no sparkle, never change (6.2)', () {
+    for (final id in WorkerId.values) {
+      final frame = workerStillFrame(id);
+      expect(frame.pose, WorkerPose.hammerDown, reason: '$id');
+      expect(frame.bob, 0, reason: '$id');
+      expect(frame.sparkle, isNull, reason: '$id');
+      expect(workerStillFrame(id), frame, reason: '$id');
+    }
+  });
+
+  test('still frames look at the building (6.2)', () {
+    final a = workerStillFrame(WorkerId.groundA);
+    expect(a.position.dx, greaterThan(0));
+    expect(a.facing, _left);
+    final b = workerStillFrame(WorkerId.groundB);
+    expect(b.position.dx, lessThan(0));
+    expect(b.facing, _right);
+    expect(workerStillFrame(WorkerId.roof1).facing, _left);
+    expect(workerStillFrame(WorkerId.roof2).facing, _right);
+  });
+
+  test('still frames: A in front, B behind, roof workers in front (6.3)', () {
+    expect(workerStillFrame(WorkerId.groundA).layer, _front);
+    expect(workerStillFrame(WorkerId.groundB).layer, _back);
+    expect(workerStillFrame(WorkerId.roof1).layer, _front);
+    expect(workerStillFrame(WorkerId.roof2).layer, _front);
   });
 
   test('ground workers from plotMarked to roofAndGlass (1.1, 1.2)', () {

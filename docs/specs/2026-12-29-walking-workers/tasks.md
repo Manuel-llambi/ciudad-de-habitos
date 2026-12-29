@@ -30,7 +30,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T7 | Obrero B: media vuelta de atraso | 1.6, 1.7, 2.5 | [x] Hecho |
 | T8 | Obrero de arriba 1 | 4.3, 4.5 | [x] Hecho |
 | T9 | Obrero de arriba 2 | 4.4, 4.5 | [x] Hecho |
-| T10 | `workerStillFrame`: cuadros fijos con reducir movimiento | 6.1, 6.2, 6.3 | [ ] Pendiente |
+| T10 | `workerStillFrame`: cuadros fijos con reducir movimiento | 6.1, 6.2, 6.3 | [x] Hecho |
 | T11 | Alias de `SceneColors` y `paintWorker` con el brazo abajo | 7.1, 7.2, 1.9, 6.2 | [x] Hecho |
 | T12 | `paintWorker` con el brazo arriba y el martillo | 7.1, 2.2 (soporte) | [x] Hecho |
 | T13 | `paintWorker`: espejo y rebote | 7.3, 1.9 | [x] Hecho |
@@ -458,9 +458,22 @@ Reglas de los tests (las de T7–T9): el cuadro fijo se compara con `workerFrame
 - 6.2 (miran al edificio) — A y B tienen el edificio (x = 0) del lado al que miran: A con `dx > 0` y `facing == left`, B con `dx < 0` y `facing == right`. Los de arriba según la tabla: 1 `left`, 2 `right`.
 - 6.3 — A tiene `layer == front` y B `layer == back`; 1 y 2 `front`.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- T10 se hizo después de T11–T14 por decisión del usuario (se había postergado); no cambia nada de lo hecho en esas tareas.
+- `workerStillFrame(id)` arma el cuadro desde el tramo de parada correspondiente (`_stillFrame(_Leg)`): posición `from`, `facing` y `layer` del tramo, con `pose: hammerDown`, `bob: 0` y `sparkle: null`. A usa la parada en P2 y B la de P3 de `_groundLegs` (buscadas con `_groundStop(at)`), el obrero 1 el primer tramo de `_roof1Legs` (Q1) y el obrero 2 el primero de `_roof2Legs` (R). Así posición, mirada y capa son por construcción las mismas que da `workerFrameAt` mientras martilla ahí, sin reescribir números ni una tabla aparte.
+- Para eso P1, P2 y P3 pasan de variables locales del armado de `_groundLegs` a constantes privadas de nivel superior (`_p1`, `_p2`, `_p3`), calculadas igual (`Offset.lerp` con 0,5 / 0,55 / 0,45). El recorrido de A y B no cambia.
+- Los tests usan un helper nuevo, `_stillStopStarts` (inicios calculados: A `_stops[1].$1`; B `_stops[2].$1 − groundBOffsetSeconds`; obrero 1 0 y `roof1CycleSeconds`; obrero 2 `_roof2Starts`), y reutilizan `_expectSameFrame`, `_stops` y `_roof2Starts`. Nunca se compara con `==` un cuadro fijo contra uno de `workerFrameAt`; el `==` solo se usa entre dos llamadas a `workerStillFrame` con el mismo `id`.
+- Rojo: con un `workerStillFrame` provisorio que lanzaba `UnimplementedError`, fallaron los 5 tests nuevos por ese motivo.
+- Mutaciones revertidas: (1) B en la parada P1 en vez de P3 hace fallar "posiciones de la tabla", "es la parada del movimiento" y "miran al edificio" (6.3 sigue en verde, como corresponde: P1 también está detrás); (2) `pose: walk` hace fallar "es la parada del movimiento" y "brazo abajo, sin rebote, sin chispa"; (3) capa siempre `front` hace fallar "es la parada del movimiento" y 6.3. Las tres se revirtieron y el archivo volvió a verde.
+
 **Outcome:**
+
+- `lib/game/building/workers/worker_timeline.dart`: nueva función pública `workerStillFrame(WorkerId)`; `_p1`, `_p2`, `_p3` y `_groundStop` a nivel superior; `_stillFrame` privado.
+- `test/game/building/workers/worker_timeline_test.dart`: 5 tests nuevos (posiciones de la tabla, es la parada del movimiento, brazo abajo sin rebote ni chispa, miran al edificio, capas); 63 en total en el archivo.
+- `flutter analyze` sin problemas; `flutter test` con 1105 tests en verde, corrido en tres partes con `--concurrency=1` por falta de memoria (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 683; `test/ui`: 339).
 
 ## T11 — Alias de `SceneColors` y `paintWorker` con el brazo abajo
 

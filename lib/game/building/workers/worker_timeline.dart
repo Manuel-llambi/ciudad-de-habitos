@@ -203,21 +203,27 @@ final List<_Leg> _groundLegs = () {
 
   const back = WorkerLayer.back;
   const front = WorkerLayer.front;
-  final p1 = Offset.lerp(_top, _right, 0.5)!;
-  final p2 = Offset.lerp(_right, _bottom, 0.55)!;
-  final p3 = Offset.lerp(_left, _top, 0.45)!;
-  walk(_top, p1, back, 7);
-  stop(p1, back);
-  walk(p1, _right, back, 7);
-  walk(_right, p2, front, 8);
-  stop(p2, front);
-  walk(p2, _bottom, front, 6);
+  walk(_top, _p1, back, 7);
+  stop(_p1, back);
+  walk(_p1, _right, back, 7);
+  walk(_right, _p2, front, 8);
+  stop(_p2, front);
+  walk(_p2, _bottom, front, 6);
   walk(_bottom, _left, front, 15);
-  walk(_left, p3, back, 6);
-  stop(p3, back);
-  walk(p3, _top, back, 8);
+  walk(_left, _p3, back, 6);
+  stop(_p3, back);
+  walk(_p3, _top, back, 8);
   return legs;
 }();
+
+// The three ground stops.
+final _p1 = Offset.lerp(_top, _right, 0.5)!;
+final _p2 = Offset.lerp(_right, _bottom, 0.55)!;
+final _p3 = Offset.lerp(_left, _top, 0.45)!;
+
+/// The ground stop leg at [at].
+_Leg _groundStop(Offset at) =>
+    _groundLegs.firstWhere((leg) => leg.isStop && leg.from == at);
 
 // Waiting at the top corner after the last leg: looking right, behind.
 WorkerFrame _groundFrame(double seconds) => _legFrame(
@@ -327,6 +333,27 @@ WorkerFrame _legFrame(
     sparkle: sparkle,
   );
 }
+
+/// The fixed frame of [id] with reduce motion on (6.1-6.3): standing at one
+/// of its stops, as it looks there, arm down, no bob and no sparkle. A at
+/// P2 (front), B at P3 (behind), roof worker 1 at Q1 and roof worker 2 at
+/// R. Position, facing and layer come from that stop's leg, so they are the
+/// ones [workerFrameAt] gives while it hammers there.
+WorkerFrame workerStillFrame(WorkerId id) => _stillFrame(switch (id) {
+  WorkerId.groundA => _groundStop(_p2),
+  WorkerId.groundB => _groundStop(_p3),
+  WorkerId.roof1 => _roof1Legs.first,
+  WorkerId.roof2 => _roof2Legs.first,
+});
+
+WorkerFrame _stillFrame(_Leg stop) => WorkerFrame(
+  position: stop.from,
+  facing: stop.facing,
+  pose: WorkerPose.hammerDown,
+  bob: 0,
+  layer: stop.layer,
+  sparkle: null,
+);
 
 /// Whether [stage] shows ground workers A and B (1.1, 1.2): stages 0..6.
 bool stageHasGroundWorkers(BuildingStage? stage) =>
