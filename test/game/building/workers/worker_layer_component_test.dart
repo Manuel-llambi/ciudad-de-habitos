@@ -1,7 +1,11 @@
 import 'package:ciudad_de_habitos/domain/building_stage.dart';
+import 'package:ciudad_de_habitos/game/building/workers/paint_worker.dart';
 import 'package:ciudad_de_habitos/game/building/workers/worker_layer_component.dart';
 import 'package:ciudad_de_habitos/game/building/workers/worker_timeline.dart';
+import 'package:ciudad_de_habitos/game/terrain/scene_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../stages/spy_canvas.dart';
 
 /// A crew whose values the test sets by hand.
 class FakeCrew implements WorkerCrew {
@@ -44,6 +48,132 @@ final _withRoof = [
   BuildingStage.upperFloors,
   BuildingStage.roofAndGlass,
 ];
+
+typedef _Draw = ({Offset feet, WorkerFrame frame});
+
+/// Center of the sparkle of a worker on [feet] facing [facing].
+Offset _sparkleCenter(Offset feet, WorkerFacing facing) =>
+    feet +
+    Offset(
+      facing == WorkerFacing.left ? -sparkleOffset.dx : sparkleOffset.dx,
+      sparkleOffset.dy,
+    );
+
+int _rgb(int argb) => argb & 0xFFFFFF;
+
+/// Whether [call] is a drawPath in the RGB of `workerSparkle` (its alpha
+/// changes with the progress). The helmet has the same RGB, so this alone
+/// does not make a sparkle (see [_sparklesOf]).
+bool _inSparkleRgb(Shape call) =>
+    call.method == #drawPath &&
+    call.paint != null &&
+    _rgb(call.color) == _rgb(argb(SceneColors.workerSparkle));
+
+bool _sameCall(Shape a, Shape b) {
+  if (a.method != b.method) return false;
+  if (a.paint?.color.toARGB32() != b.paint?.color.toARGB32()) return false;
+  final (p, q) = (a.bounds, b.bounds);
+  if (p == null || q == null) return p == q;
+  const tolerance = 1e-5;
+  return (p.left - q.left).abs() <= tolerance &&
+      (p.top - q.top).abs() <= tolerance &&
+      (p.right - q.right).abs() <= tolerance &&
+      (p.bottom - q.bottom).abs() <= tolerance;
+}
+
+/// Index in [calls] where [part] starts as a contiguous run, or -1. Like
+/// `indexOfRun`, but bounds within 1e-5 (feet computed in the test can
+/// differ from the layer's in the last bit).
+int _runStart(List<Shape> calls, List<Shape> part) {
+  for (var i = 0; i + part.length <= calls.length; i++) {
+    var ok = true;
+    for (var j = 0; j < part.length && ok; j++) {
+      ok = _sameCall(calls[i + j], part[j]);
+    }
+    if (ok) return i;
+  }
+  return -1;
+}
+
+/// The run of `paintWorker` calls of each worker in [workers] within
+/// `spy.calls`, as (start, length); each run must be there.
+List<(int, int)> _workerRuns(SpyCanvas spy, List<_Draw> workers) => [
+  for (final (:feet, :frame) in workers)
+    () {
+      final body = callsOf((c) => paintWorker(c, feet, frame));
+      final start = _runStart(spy.calls, body);
+      expect(start, isNot(-1), reason: 'the run of the worker on $feet');
+      return (start, body.length);
+    }(),
+];
+
+/// The sparkles drawn on [spy]: drawPath calls in the RGB of
+/// `workerSparkle` outside the `paintWorker` run of every worker in
+/// [workers] (the helmet, of the same RGB, is inside its run).
+List<Shape> _sparklesOf(SpyCanvas spy, List<_Draw> workers) {
+  final runs = _workerRuns(spy, workers);
+  return [
+    for (var i = 0; i < spy.calls.length; i++)
+      if (_inSparkleRgb(spy.calls[i]) &&
+          !runs.any((r) => i >= r.$1 && i < r.$1 + r.$2))
+        spy.calls[i],
+  ];
+}
+
+/// Renders [layer] on a new [SpyCanvas]. Every render of these tests also
+/// checks that the layer uses no canvas transforms (valid until T18).
+SpyCanvas _render(WorkerLayerComponent layer) {
+  final spy = SpyCanvas();
+  layer.render(spy);
+  for (final call in spy.calls) {
+    expect(
+      call.method,
+      isNot(anyOf(#translate, #scale, #transform, #rotate, #skew)),
+      reason: 'no canvas transforms',
+    );
+  }
+  return spy;
+}
+
+/// Compares the whole of `spy.calls` with the drawing of [expected], call by
+/// call: each worker with `paintWorker` on its feet and, if it has one, its
+/// sparkle right after it. Same method, same ARGB and bounds side by side
+/// within 1e-9 (1e-5 for paths: `Path.getBounds()` is float32, so feet
+/// computed in another order of operations can move it by its last bit).
+void expectDraws(
+  SpyCanvas spy,
+  List<({Offset feet, WorkerFrame frame})> expected, {
+  String reason = '',
+}) {
+  final want = <Shape>[
+    for (final (:feet, :frame) in expected) ...[
+      ...callsOf((c) => paintWorker(c, feet, frame)),
+      if (frame.sparkle case final progress?)
+        ...callsOf(
+          (c) => paintSparkle(c, _sparkleCenter(feet, frame.facing), progress),
+        ),
+    ],
+  ];
+  final got = spy.calls;
+  expect(got, hasLength(want.length), reason: '$reason: number of calls');
+  for (var i = 0; i < want.length; i++) {
+    final why = '$reason: call $i';
+    expect(got[i].method, want[i].method, reason: why);
+    expect(
+      got[i].paint?.color.toARGB32(),
+      want[i].paint?.color.toARGB32(),
+      reason: why,
+    );
+    final (g, w) = (got[i].bounds, want[i].bounds);
+    expect(g == null, w == null, reason: why);
+    if (g == null || w == null) continue;
+    final tolerance = want[i].method == #drawPath ? 1e-5 : 1e-9;
+    expect(g.left, closeTo(w.left, tolerance), reason: why);
+    expect(g.top, closeTo(w.top, tolerance), reason: why);
+    expect(g.right, closeTo(w.right, tolerance), reason: why);
+    expect(g.bottom, closeTo(w.bottom, tolerance), reason: why);
+  }
+}
 
 void main() {
   late FakeCrew crew;
@@ -361,5 +491,223 @@ void main() {
         }
       }
     }
+  });
+
+  group('render (T17)', () {
+    /// Feet of [id] as the test expects them: ground workers on their
+    /// position, roof workers raised by the roof height times bounceY.
+    Offset feetOf(WorkerId id) {
+      final position = expected(id).position;
+      if (!_roofIds.contains(id)) return position;
+      return position +
+          Offset(0, -roofWorkerHeight(crew.stage)! * crew.bounceY);
+    }
+
+    List<_Draw> drawsOf(List<WorkerId> ids) => [
+      for (final id in ids) (feet: feetOf(id), frame: expected(id)),
+    ];
+
+    final p3 = Offset.lerp(left, top, 0.45)!;
+    // Stop starts computed as the code does (T2, T7).
+    final aP2 = aRight + walk(right, p2);
+    final aP3 = aLeft + walk(left, p3);
+    final bP3 = aP3 - groundBOffsetSeconds;
+
+    test('the stop starts are the planned ones', () {
+      expect(aP3, closeTo(11.91446, 1e-4));
+      expect(bP3, closeTo(11.91446 - 7.42, 1e-4));
+    });
+
+    test('ground: at t = 0, A behind on the top corner and B in front', () {
+      expect(expected(_a).position.dx, closeTo(0, 1e-6));
+      expect(expected(_a).position.dy, closeTo(-41.6, 1e-6));
+      for (final bounceY in [1.0, 1.05]) {
+        crew.bounceY = bounceY;
+        final why = 'bounceY $bounceY';
+        final backSpy = _render(back);
+        final frontSpy = _render(front);
+        final backDraws = [
+          (feet: workerFrameAt(_a, 0).position, frame: workerFrameAt(_a, 0)),
+        ];
+        final frontDraws = [
+          (feet: workerFrameAt(_b, 0).position, frame: workerFrameAt(_b, 0)),
+        ];
+        expectDraws(backSpy, backDraws, reason: 'back, $why');
+        expectDraws(frontSpy, frontDraws, reason: 'front, $why');
+        expect(_sparklesOf(backSpy, backDraws), isEmpty, reason: why);
+        expect(_sparklesOf(frontSpy, frontDraws), isEmpty, reason: why);
+      }
+    });
+
+    test('1.8 / 1.9 / 2.3 / 7.3: over the loop each layer draws its frames '
+        'on their position, with their sparkles', () {
+      var walkingLeft = false;
+      var bobbing = false;
+      var hammerUp = false;
+      var sparkleLeft = false;
+      var sparkleRight = false;
+      for (final s in _samples) {
+        crew.workerSeconds = s;
+        for (final layer in [back, front]) {
+          final frames = layer.frames;
+          expectDraws(_render(layer), [
+            for (final f in frames) (feet: f.position, frame: f),
+          ], reason: '${layer.layer} at $s');
+          for (final f in frames) {
+            final facesLeft = f.facing == WorkerFacing.left;
+            walkingLeft |= f.pose == WorkerPose.walk && facesLeft;
+            bobbing |= f.bob <= -1.0;
+            hammerUp |= f.pose == WorkerPose.hammerUp;
+            sparkleLeft |= f.sparkle != null && facesLeft;
+            sparkleRight |= f.sparkle != null && !facesLeft;
+          }
+        }
+      }
+      expect(walkingLeft, isTrue, reason: 'walking facing left');
+      expect(bobbing, isTrue, reason: 'bob <= -1.0');
+      expect(hammerUp, isTrue, reason: 'hammerUp');
+      expect(sparkleLeft, isTrue, reason: 'sparkle facing left');
+      expect(sparkleRight, isTrue, reason: 'sparkle facing right');
+    });
+
+    test('order: two ground workers behind are drawn by their feet y', () {
+      for (final (s, order) in [
+        (3.4, [_a, _b]),
+        (4.0, [_b, _a]),
+      ]) {
+        crew.workerSeconds = s;
+        expectDraws(_render(back), drawsOf(order), reason: 'at $s');
+      }
+    });
+
+    test('1.9: the layer does not add the bob (it is added once)', () {
+      for (final facing in WorkerFacing.values) {
+        // Guard: A walking with bob <= -1.0, facing [facing], first in its
+        // layer, so the first painted call is its shadow.
+        final s = _samples.firstWhere((s) {
+          crew.workerSeconds = s;
+          final a = expected(_a);
+          final layer = a.layer == _back ? back : front;
+          return a.pose == WorkerPose.walk &&
+              a.bob <= -1.0 &&
+              a.facing == facing &&
+              layer.frames.first == a;
+        });
+        crew.workerSeconds = s;
+        final a = expected(_a);
+        final spy = _render(a.layer == _back ? back : front);
+        final shadow = spy.shapes.first;
+        final why = '$facing at $s';
+        expect(shadow.method, #drawOval, reason: why);
+        expect(shadow.color, argb(SceneColors.workerShadow), reason: why);
+        final dx = facing == WorkerFacing.left ? -1.4 : 1.4;
+        final center =
+            a.position + Offset(dx * workerScale, 0.2 * workerScale + a.bob);
+        expect(shadow.bounds!.center.dx, closeTo(center.dx, 0.01), reason: why);
+        expect(shadow.bounds!.center.dy, closeTo(center.dy, 0.01), reason: why);
+      }
+    });
+
+    test('2.3: the sparkle goes right after its worker, on the side it '
+        'faces', () {
+      // (seconds, worker, its layer, facing, sparkle x offset)
+      final cases = [
+        (aP2 + 0.35, _a, front, WorkerFacing.left, -13.0),
+        (bP3 + 0.35, _b, back, WorkerFacing.right, 13.0),
+      ];
+      for (final (s, id, layer, facing, dx) in cases) {
+        crew.workerSeconds = s;
+        final frame = expected(id);
+        final why = '$id at $s';
+        // Guards: hammering down with a sparkle, no bob, facing [facing].
+        expect(frame.sparkle, isNotNull, reason: why);
+        expect(frame.pose, WorkerPose.hammerDown, reason: why);
+        expect(frame.bob, 0, reason: why);
+        expect(frame.facing, facing, reason: why);
+        expect(frame.layer, layer.layer, reason: why);
+
+        final spy = _render(layer);
+        final draws = [
+          for (final f in layer.frames) (feet: f.position, frame: f),
+        ];
+        final sparkles = _sparklesOf(spy, draws);
+        expect(sparkles, hasLength(1), reason: why);
+        final body = callsOf((c) => paintWorker(c, frame.position, frame));
+        final start = indexOfRun(spy.calls, body);
+        expect(start, isNot(-1), reason: why);
+        expect(
+          spy.calls.indexOf(sparkles.single),
+          start + body.length,
+          reason: why,
+        );
+        final center = sparkles.single.bounds!.center;
+        expect(center.dx, closeTo(frame.position.dx + dx, 0.01), reason: why);
+        expect(center.dy, closeTo(frame.position.dy - 15, 0.01), reason: why);
+      }
+    });
+
+    test('4.1: roof worker 2 and its sparkle rise with the roof and the '
+        'bounce', () {
+      crew
+        ..stage = BuildingStage.upperFloors
+        ..workerSeconds = 1.25;
+      // Guard: worker 2 hammering at R with a sparkle.
+      expect(expected(WorkerId.roof2).sparkle, isNotNull);
+      for (final (bounceY, feetY, sparkleY) in [
+        (1.0, -79.2, -94.2),
+        (1.05, -83.6, -98.6),
+      ]) {
+        crew.bounceY = bounceY;
+        final why = 'bounceY $bounceY';
+        final spy = _render(front);
+        final draws = drawsOf([WorkerId.roof1, WorkerId.roof2, _b]);
+        expectDraws(spy, draws, reason: why);
+        final feet = feetOf(WorkerId.roof2);
+        expect(feet.dx, closeTo(-8, 1e-6), reason: why);
+        expect(feet.dy, closeTo(feetY, 1e-6), reason: why);
+        final centers = [
+          for (final c in _sparklesOf(spy, draws)) c.bounds!.center,
+        ];
+        expect(
+          centers.where(
+            (c) => (c.dx - 5).abs() <= 0.01 && (c.dy - sparkleY).abs() <= 0.01,
+          ),
+          hasLength(1),
+          reason: '$why: sparkle of worker 2 at (5; $sparkleY)',
+        );
+      }
+    });
+
+    test('4.1: the three stages with roof workers draw them on the roof', () {
+      expect(roofWorkerHeight(BuildingStage.lowerFloors), 56);
+      expect(roofWorkerHeight(BuildingStage.upperFloors), 88);
+      expect(roofWorkerHeight(BuildingStage.roofAndGlass), 84);
+      crew.workerSeconds = 5.9;
+      // Guard: A at P2 with a sparkle.
+      expect(expected(_a).sparkle, isNotNull);
+      for (final stage in _withRoof) {
+        crew.stage = stage;
+        for (final bounceY in [1.0, 1.05]) {
+          crew.bounceY = bounceY;
+          expectDraws(
+            _render(front),
+            drawsOf([WorkerId.roof1, WorkerId.roof2, _a]),
+            reason: '$stage, bounceY $bounceY',
+          );
+        }
+      }
+    });
+
+    test('nothing to draw: inaugurated and no stage make no call', () {
+      for (final stage in [BuildingStage.inaugurated, null]) {
+        crew.stage = stage;
+        for (final reduceMotion in [false, true]) {
+          crew.reduceMotion = reduceMotion;
+          final why = '$stage, reduceMotion $reduceMotion';
+          expect(_render(back).calls, isEmpty, reason: why);
+          expect(_render(front).calls, isEmpty, reason: why);
+        }
+      }
+    });
   });
 }

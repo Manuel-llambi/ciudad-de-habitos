@@ -4,6 +4,7 @@ import 'package:flame/components.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/building_stage.dart';
+import 'paint_worker.dart';
 import 'worker_timeline.dart';
 
 /// What the worker layers read from the building every frame.
@@ -35,6 +36,23 @@ class WorkerLayerComponent extends PositionComponent {
   /// The frames drawn by this layer now, in drawing order.
   @visibleForTesting
   List<WorkerFrame> get frames => [for (final w in _workers()) w.frame];
+
+  /// Draws each visible worker on its feet, furthest back first, and its
+  /// sparkle right after it. The bob is added by [paintWorker]; the sparkle
+  /// adds none (there is only a sparkle with the arm down, where the bob is
+  /// 0) and is mirrored with the facing. No canvas transforms.
+  @override
+  void render(Canvas canvas) {
+    for (final (id: _, :frame, :feet) in _workers()) {
+      paintWorker(canvas, feet, frame);
+      if (frame.sparkle case final progress?) {
+        final dx = frame.facing == WorkerFacing.left
+            ? -sparkleOffset.dx
+            : sparkleOffset.dx;
+        paintSparkle(canvas, feet + Offset(dx, sparkleOffset.dy), progress);
+      }
+    }
+  }
 
   /// The visible workers of this layer now, furthest back (smallest feet
   /// y) first, so two workers that cross cover each other correctly.
