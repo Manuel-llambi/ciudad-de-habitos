@@ -108,15 +108,41 @@ const _firstStrikeSeconds = 0.1;
 const _strikeEverySeconds = 0.45;
 const _armUpSeconds = 0.2;
 
-/// Hammer strikes (2.2, `gpa`/`gpb`) [tau] seconds into a 1.5 s stop
-/// (0 <= tau < 1.5): the arm is up for 0.2 s from 0.1 + 0.45k (k = 0, 1,
-/// 2) and down the rest of the stop. Shared by every worker that hammers.
-WorkerPose _strikePose(double tau) {
+// Sparkle (2.3): born when the hammer comes down, it lasts 0.24 s.
+const _sparkleSeconds = 0.24;
+
+/// Hammer strikes and sparkle (2.2, 2.3; `gpa`/`gpb`/`gpop`) [tau] seconds
+/// into a 1.5 s stop (0 <= tau < 1.5): the arm is up for 0.2 s from
+/// 0.1 + 0.45k (k = 0, 1, 2) and down the rest of the stop; each time it
+/// comes down (b = 0.3 + 0.45k) a sparkle runs from 0 to 1 over 0.24 s,
+/// always inside the arm-down part. Shared by every worker that hammers.
+({WorkerPose pose, double? sparkle}) _strike(double tau) {
   for (var k = 0; k < _strikeCount; k++) {
     final up = _firstStrikeSeconds + _strikeEverySeconds * k;
-    if (tau >= up && tau < up + _armUpSeconds) return WorkerPose.hammerUp;
+    final down = up + _armUpSeconds;
+    if (tau >= up && tau < down) {
+      return (pose: WorkerPose.hammerUp, sparkle: null);
+    }
+    if (tau >= down && tau < down + _sparkleSeconds) {
+      return (
+        pose: WorkerPose.hammerDown,
+        sparkle: (tau - down) / _sparkleSeconds,
+      );
+    }
   }
-  return WorkerPose.hammerDown;
+  return (pose: WorkerPose.hammerDown, sparkle: null);
+}
+
+/// Scale and opacity of a sparkle at [progress] (0..1) of its 0.24 s
+/// (`gpop`, linear): scale 0.5 -> 1.3 at full opacity over the first 0.1 s,
+/// then scale 1.3 -> 0.4 while the opacity goes 1 -> 0.
+({double scale, double opacity}) sparkleLook(double progress) {
+  const peak = 0.1;
+  const fade = _sparkleSeconds - peak;
+  final u = progress * _sparkleSeconds;
+  if (u < peak) return (scale: 0.5 + 0.8 * u / peak, opacity: 1.0);
+  final f = (u - peak) / fade;
+  return (scale: 1.3 - 0.9 * f, opacity: 1 - f);
 }
 
 /// One piece of the route: from [from] to [to] (equal on a stop) starting
@@ -199,6 +225,8 @@ WorkerFrame _groundFrame(double seconds) {
   var bob = 0.0;
   // Walking and waiting: arm down (1.9).
   var pose = WorkerPose.walk;
+  // Only while hammering (2.3).
+  double? sparkle;
   for (final leg in _groundLegs) {
     if (t >= leg.start && t < leg.end) {
       final tau = t - leg.start;
@@ -207,18 +235,17 @@ WorkerFrame _groundFrame(double seconds) {
       facing = leg.facing;
       layer = leg.layer;
       if (leg.halfBobs > 0) bob = _bob(tau, leg.duration, leg.halfBobs);
-      if (leg.isStop) pose = _strikePose(tau);
+      if (leg.isStop) (:pose, :sparkle) = _strike(tau);
       break;
     }
   }
-  // sparkle is filled in by a later task.
   return WorkerFrame(
     position: position,
     facing: facing,
     pose: pose,
     bob: bob,
     layer: layer,
-    sparkle: null,
+    sparkle: sparkle,
   );
 }
 

@@ -26,7 +26,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T3 | Obrero A: mirada y capa | 1.8, 2.4, 3.1, 3.2, 3.3 | [x] Hecho |
 | T4 | Obrero A: rebote al caminar | 1.9 | [x] Hecho |
 | T5 | Golpes de martillo en las paradas | 2.2, 1.9 (brazo abajo) | [x] Hecho |
-| T6 | Chispa y `sparkleLook` | 2.3 | [ ] Pendiente |
+| T6 | Chispa y `sparkleLook` | 2.3 | [x] Hecho |
 | T7 | Obrero B: media vuelta de atraso | 1.6, 1.7, 2.5 | [ ] Pendiente |
 | T8 | Obrero de arriba 1 | 4.3, 4.5 | [ ] Pendiente |
 | T9 | Obrero de arriba 2 | 4.4, 4.5 | [ ] Pendiente |
@@ -294,9 +294,22 @@ Reglas de los tests (las de T2–T5): los inicios de parada `s` son los bordes c
 - 2.3 (`sparkleLook`) — `sparkleLook(0)` da escala 0,5 y opacidad 1; `sparkleLook(0,05 / 0,24)` da 0,9 y 1; `sparkleLook(0,1 / 0,24)` (pico) da 1,3 y 1; `sparkleLook(0,17 / 0,24)` da 0,85 y 0,5; `sparkleLook(1)` da 0,4 y 0 (todo `closeTo`, 1e-9). Con `progress = k / 1000` (k = 0…1000), la opacidad nunca sube, la escala nunca baja antes del pico ni sube después, y todos los valores están en escala `[0,4; 1,3]` y opacidad `[0; 1]` (margen 1e-9).
 - Invariante de `WorkerFrame` (`sparkle != null` solo con `pose == hammerDown`) — se cumple en todas las muestras `k / 1000` del bucle, en cada bajada y cada fin de chispa ±1 ms y en `t = bajada`, `bajada ± 1e-9` (ahí solo la implicación, como arriba).
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- La función privada de T5 pasa a llamarse `_strike(tau)` y devuelve el record `({WorkerPose pose, double? sparkle})`: `hammerUp` sin chispa en `[0,1 + 0,45k; 0,3 + 0,45k)`; `hammerDown` con `sparkle = (τ − b) / 0,24` en `[b; b + 0,24)`, con `b = 0,3 + 0,45k`; `hammerDown` sin chispa en el resto. La bajada `b` se calcula como `up + _armUpSeconds`, así golpe y chispa comparten el mismo borde. Nueva constante privada `_sparkleSeconds = 0,24`. T8 y T9 deben llamar a `_strike` con su propio `τ`.
+- `_groundFrame` toma pose y chispa juntas solo en las paradas (`(:pose, :sparkle) = _strike(tau)`); al caminar y en la espera de la esquina de arriba `sparkle` queda en `null`.
+- `sparkleLook(progress)` es pública y pura: `u = progress · 0,24`; con `u < 0,1` escala `0,5 + 0,8 · u / 0,1` y opacidad 1; si no, escala `1,3 − 0,9 · f` y opacidad `1 − f`, con `f = (u − 0,1) / 0,14`.
+- Los tests usan helpers propios `_sparkleA`, `_sparkleSeconds` y `_downs(s)` (bajadas `s + 0,3 + 0,45k`, calculadas con los inicios de parada independientes de `_stops`).
+- Rojo: con `sparkle` todavía en `null` y un `sparkleLook` provisorio que lanzaba `UnimplementedError`, fallaron 5 de los 6 tests nuevos por el motivo correcto (chispa `null` donde se esperaba un número, 0 tramos en vez de 3, y `sparkleLook` sin implementar). El invariante pasaba desde el inicio, porque sin chispa siempre se cumple.
+- Mutaciones revertidas: (1) chispa también con el brazo arriba hace fallar el invariante, "nace en cada bajada" y la cantidad; (2) chispa de 0,3 s en vez de 0,24 hace fallar "nace", "se apaga", los dos de `sparkleLook` y también los golpes de T5 (la chispa se superpone con el golpe siguiente); (3) chispa calculada también en las caminatas hace fallar el invariante y la cantidad ("ninguna fuera de las paradas"). Las tres se revirtieron y el test volvió a verde.
+
 **Outcome:**
+
+- `lib/game/building/workers/worker_timeline.dart`: `_strike` devuelve pose y chispa juntas; `sparkle` del obrero A con una chispa de 0,24 s en cada bajada del martillo; nueva función pública `sparkleLook`.
+- `test/game/building/workers/worker_timeline_test.dart`: 6 tests nuevos (nace en cada bajada y en bucle, se apaga y en bucle, cantidad, valores clave de `sparkleLook`, forma de `sparkleLook` e invariante); 34 en total en el archivo.
+- `flutter analyze` sin problemas; `flutter test` con 1001 tests en verde, corrido en tres partes con `--concurrency=1` por falta de memoria (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 579; `test/ui`: 339).
 
 ## T7 — Obrero B: media vuelta de atraso
 

@@ -143,6 +143,16 @@ const _poseChanges = [
   (1.2, WorkerPose.hammerUp, WorkerPose.hammerDown),
 ];
 
+double? _sparkleA(double t) => _frameA(t).sparkle;
+
+/// Sparkle length, s (design.md, "Martillo y chispa").
+const _sparkleSeconds = 0.24;
+
+/// The hammer comes down (sparkle born) at s + 0.3 + 0.45k, k = 0, 1, 2.
+List<double> _downs(double s) => [
+  for (var k = 0; k < 3; k++) s + 0.3 + 0.45 * k,
+];
+
 /// Front from the right corner (end of walk 2) to the left corner (end of
 /// walk 5).
 bool _inFront(double t) {
@@ -427,18 +437,20 @@ void main() {
     }
   });
 
-  test('A switches between walk and hammerDown at the stop edges (2.2, 1.9)',
-      () {
-    for (final shift in [0.0, workerLoopSeconds, 3 * workerLoopSeconds]) {
-      for (final (s, end, _) in _stops) {
-        final (start, stop) = (s + shift, end + shift);
-        expect(_poseA(start - _ms), WorkerPose.walk, reason: 'before $start');
-        expect(_poseA(start + _ms), WorkerPose.hammerDown, reason: '$start');
-        expect(_poseA(stop - _ms), WorkerPose.hammerDown, reason: '$stop');
-        expect(_poseA(stop + _ms), WorkerPose.walk, reason: 'after $stop');
+  test(
+    'A switches between walk and hammerDown at the stop edges (2.2, 1.9)',
+    () {
+      for (final shift in [0.0, workerLoopSeconds, 3 * workerLoopSeconds]) {
+        for (final (s, end, _) in _stops) {
+          final (start, stop) = (s + shift, end + shift);
+          expect(_poseA(start - _ms), WorkerPose.walk, reason: 'before $start');
+          expect(_poseA(start + _ms), WorkerPose.hammerDown, reason: '$start');
+          expect(_poseA(stop - _ms), WorkerPose.hammerDown, reason: '$stop');
+          expect(_poseA(stop + _ms), WorkerPose.walk, reason: 'after $stop');
+        }
       }
-    }
-  });
+    },
+  );
 
   test('A walks with the arm down outside the stops (1.9)', () {
     for (var k = 0; k <= 14839; k++) {
@@ -467,6 +479,148 @@ void main() {
       final frame = _frameA(t);
       if (frame.pose == WorkerPose.walk) continue;
       expect(frame.bob, closeTo(0, 1e-12), reason: '${frame.pose} at $t');
+    }
+  });
+
+  test('A sparkle is born at every hammer down, also looped (2.3, born)', () {
+    for (final shift in [0.0, workerLoopSeconds, 3 * workerLoopSeconds]) {
+      for (final (s, _, _) in _stops) {
+        for (final down in _downs(s)) {
+          final b = down + shift;
+          expect(_sparkleA(b - _ms), isNull, reason: 'arm up before $b');
+          final after = _frameA(b + _ms);
+          expect(after.pose, WorkerPose.hammerDown, reason: 'after $b');
+          expect(
+            after.sparkle,
+            closeTo(_ms / _sparkleSeconds, _eps),
+            reason: 'born at $b',
+          );
+          expect(_sparkleA(b + 0.12), closeTo(0.5, _eps), reason: 'mid $b');
+        }
+      }
+    }
+  });
+
+  test('A sparkle fades out in 0.24 s, also looped (2.3, fades)', () {
+    for (final shift in [0.0, workerLoopSeconds, 3 * workerLoopSeconds]) {
+      for (final (s, _, _) in _stops) {
+        for (final down in _downs(s)) {
+          final end = down + _sparkleSeconds + shift;
+          final before = _frameA(end - _ms);
+          expect(
+            before.sparkle,
+            closeTo(1 - _ms / _sparkleSeconds, _eps),
+            reason: 'before $end',
+          );
+          expect(before.pose, WorkerPose.hammerDown, reason: 'before $end');
+          final after = _frameA(end + _ms);
+          expect(after.sparkle, isNull, reason: 'after $end');
+          expect(after.pose, WorkerPose.hammerDown, reason: 'after $end');
+        }
+      }
+    }
+  });
+
+  test(
+    'A shows exactly 3 sparkles per stop and none elsewhere (2.3, count)',
+    () {
+      for (final (s, end, _) in _stops) {
+        var runs = 0;
+        double? last;
+        for (var k = 0; k <= 14839; k++) {
+          final t = k / 1000;
+          if (t < s || t >= end) continue;
+          final sparkle = _sparkleA(t);
+          if (sparkle != null) {
+            expect(sparkle, greaterThanOrEqualTo(0), reason: 'at $t');
+            expect(sparkle, lessThan(1), reason: 'at $t');
+            if (last == null) {
+              runs++;
+            } else {
+              expect(sparkle, greaterThan(last), reason: 'grows at $t');
+            }
+          }
+          last = sparkle;
+        }
+        expect(runs, 3, reason: 'stop at $s');
+      }
+      for (var k = 0; k <= 14839; k++) {
+        final t = k / 1000;
+        if (_stops.any((s) => t >= s.$1 && t < s.$2)) continue;
+        expect(_sparkleA(t), isNull, reason: 'no sparkle walking at $t');
+      }
+      expect(_sparkleA(14.837), isNull);
+      expect(_sparkleA(14.8399), isNull);
+    },
+  );
+
+  test('sparkleLook key values (2.3)', () {
+    void look(double progress, double scale, double opacity) {
+      final l = sparkleLook(progress);
+      expect(l.scale, closeTo(scale, 1e-9), reason: 'scale at $progress');
+      expect(l.opacity, closeTo(opacity, 1e-9), reason: 'opacity at $progress');
+    }
+
+    look(0, 0.5, 1);
+    look(0.05 / 0.24, 0.9, 1);
+    look(0.1 / 0.24, 1.3, 1);
+    look(0.17 / 0.24, 0.85, 0.5);
+    look(1, 0.4, 0);
+  });
+
+  test('sparkleLook grows to the peak, then shrinks and fades (2.3)', () {
+    const peak = 0.1 / 0.24;
+    var previous = sparkleLook(0);
+    for (var k = 0; k <= 1000; k++) {
+      final progress = k / 1000;
+      final l = sparkleLook(progress);
+      expect(l.scale, inInclusiveRange(0.4 - 1e-9, 1.3 + 1e-9), reason: '$k');
+      expect(l.opacity, inInclusiveRange(-1e-9, 1 + 1e-9), reason: '$k');
+      expect(
+        l.opacity,
+        lessThanOrEqualTo(previous.opacity + 1e-9),
+        reason: 'opacity never rises at $k',
+      );
+      if (progress <= peak) {
+        expect(
+          l.scale,
+          greaterThanOrEqualTo(previous.scale - 1e-9),
+          reason: 'grows before the peak at $k',
+        );
+      } else if (k > 0 && (k - 1) / 1000 >= peak) {
+        expect(
+          l.scale,
+          lessThanOrEqualTo(previous.scale + 1e-9),
+          reason: 'shrinks after the peak at $k',
+        );
+      }
+      previous = l;
+    }
+  });
+
+  test('A sparkles only with the hammer down (WorkerFrame invariant)', () {
+    void check(double t, {bool born = false}) {
+      final frame = _frameA(t);
+      if (frame.sparkle == null) return;
+      expect(frame.pose, WorkerPose.hammerDown, reason: 'sparkle at $t');
+      if (born) {
+        expect(frame.sparkle, inInclusiveRange(0, 1e-6), reason: 'at $t');
+      }
+    }
+
+    for (var k = 0; k <= 14839; k++) {
+      check(k / 1000);
+    }
+    for (final (s, _, _) in _stops) {
+      for (final down in _downs(s)) {
+        final end = down + _sparkleSeconds;
+        for (final t in [down - _ms, down + _ms, end - _ms, end + _ms]) {
+          check(t);
+        }
+        for (final t in [down, down - 1e-9, down + 1e-9]) {
+          check(t, born: true);
+        }
+      }
     }
   });
 
