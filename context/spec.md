@@ -1,6 +1,6 @@
 # Spec general: Ciudad de Hábitos
 
-**Última actualización:** 2026-12-16
+**Última actualización:** 2026-12-29
 **Estado:** Aprobado (2026-12-07)
 **Fuentes:** `sources/brief/MVP 1 - Ciudad de Hábitos (Flutter + Flame).md` (principal), `sources/brief/Mecánicas y Especificaciones de la Ciudad de Hábitos.md`, `sources/brief/Guía Técnica para Desarrollar la Ciudad de Hábitos.md`, `sources/brief/Content System - Ciudad de Habitos.md` (textos de la app)
 
@@ -34,7 +34,7 @@ Las apps de hábitos usan una racha binaria que vuelve a cero al fallar un día,
 2. **Primera apertura:** terreno verde con árboles (posición fija por semilla) y un cartel "Tocá el terreno para elegir dónde construir".
 3. **Elegir parcela:** tocar el terreno muestra una parcela de 2×2 tiles, verde si es válida y roja si no (alguna parte queda fuera del mapa). Los árboles no bloquean la parcela: se retiran al crear el hábito. Tocar otro lugar la mueve. Botones "Construir acá" y "Cancelar".
 4. **Crear hábito:** "Construir acá" abre un formulario inferior con nombre (máx. 24 caracteres), para qué (máx. 90) y hora de recordatorio. La duración se muestra fija en 7 días. Al confirmar, el hábito se guarda y la cámara se centra en la parcela.
-5. **Estado 0:** se retiran los árboles de la parcela y aparece la parcela marcada (estacas, cinta, cartel de obra, un obrero) con un badge que tiene casilla y nombre.
+5. **Estado 0:** se retiran los árboles de la parcela y aparece la parcela marcada (estacas, cinta, cartel de obra, dos obreros) con un badge que tiene casilla y nombre.
 6. **Cumplir el día:** la casilla del badge (zona táctil de 44×44 px) suma un día y anima el paso al siguiente estado (camión que llega, polvo, rebote). Se puede destildar el mismo día para corregir un error; eso resta el día.
 7. **Construcción acelerada:** el estado del edificio se calcula a partir de los días cumplidos:
 
@@ -69,7 +69,7 @@ Las apps de hábitos usan una racha binaria que vuelve a cero al fallar un día,
 
 ## 7. Fuera de alcance (MVP 1)
 
-- Calles, autos, personas, aves, obreros con movimiento complejo.
+- Calles, autos, personas, aves, obreros que esquivan o reaccionan (a árboles, al camión o entre ellos).
 - Hora del día real (luces y cielo).
 - Energía de la obra, abandono y derrumbe.
 - Varios hábitos y varios tipos de edificio (un solo tipo).
