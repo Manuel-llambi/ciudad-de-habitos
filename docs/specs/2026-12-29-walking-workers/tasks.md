@@ -43,7 +43,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T20 | `BuildingComponent`: reloj de los obreros | 1.7, 5.2, 5.5, 6.4 (reloj) | [x] Hecho |
 | T21 | `BuildingComponent`: obreros de arriba en los cambios de etapa y con el rebote | 5.3, 5.4, 5.5, 5.6, 5.1 (soporte: rebote) | [x] Hecho |
 | T22 | `HabitSiteComponent`: los obreros siguen durante las secuencias de obra | 5.1, 5.2, 5.3, 5.4 (de punta a punta) | [x] Hecho |
-| T23 | Verificación en el A55 y cierre de la feature | 1.2, 1.3 (pregunta abierta), 1.7–1.9, 2.1–2.4, 3.1–3.3, 4.1, 4.3–4.5, 5.1–5.6, 6.1–6.4, 7.1, 7.2, 8.1 (manual) | [ ] Pendiente |
+| T23 | Verificación en el A55 y cierre de la feature | 1.2, 1.3 (pregunta abierta), 1.7–1.9, 2.1–2.4, 3.1–3.3, 4.1, 4.3–4.5, 5.1–5.6, 6.1–6.4, 7.1, 7.2, 8.1 (manual) | [x] Hecho |
 
 ### Cobertura de requisitos
 
@@ -1064,6 +1064,22 @@ Al cerrar la tarea, si todo lo de arriba pasó, se actualiza `context/` (commits
 - 8.1 — en el paso 6, en profile con el estado 5, las barras del overlay quedan bajo 16 ms durante toda la animación con camión y polvo; el cambio temporal está deshecho.
 - Preparación y cierre — la copia del hábito real (sacada con `exec-out`) está en el scratchpad y anotada antes de instalar y antes del paso 1; el hábito real queda restaurado en el paso 8 (igual byte a byte con `cmp`, confirmado por el usuario en la app); "Quitar animaciones" quedó como estaba al empezar; `git status` sin cambios en `lib/`, `test/` ni `android/`; `flutter analyze && flutter test` sin issues ni fallas; `context/spec.md` (§8) y `context/progress.md` actualizados en commits `docs(context): ...`.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- 2026-12-30, preparación: copia del hábito real con `adb exec-out run-as ... cat` en `C:/Users/manue/AppData/Local/Temp/claude/s/303599714015/scratchpad/FlutterSharedPreferences.xml` (391 bytes, con `flutter.habit`): hábito "leer", 1 día cumplido (2026-12-28), hoy (2026-12-30) sin tildar. APK debug compilado e instalado con `-r` a las 10:24. "Quitar animaciones" estaba desactivado al empezar.
+- Paso 1: el usuario ve los dos obreros dando la vuelta por fuera del cerco. Pregunta abierta: el tamaño de la vuelta está bien y no le molesta que pisen árboles o rocas vecinas. Sin pedidos de cambio.
+- Paso 2: el usuario confirma caminata con rebote y brazo abajo sin martillo, tres paradas con tres martillazos, martillo solo con el brazo arriba, chispa y un tamaño que se ve bien.
+- Paso 3: los obreros del suelo siguen durante la animación sin reiniciarse y se ven bien con el camión y el polvo. Los de arriba aparecen al pasar a 4, desaparecen al volver a 3 (los del suelo siguen donde estaban), quedan sobre la losa en 5 y sobre el techo a medias en 6 sin flotar ni hundirse; de 6 a 5 vuelven a la losa.
+- Paso 4: el edificio tapa a los obreros por atrás, se ven delante por adelante y no parpadean en las puntas.
+- Paso 5: con "Quitar animaciones" activado los cuatro quedan quietos con el brazo abajo; al desactivarlo vuelven a caminar enseguida, sin reiniciar la app. Quedó desactivado, como al empezar.
+- Paso 6: se usó el equivalente a `flutter run --profile`: `showPerfOverlay = true` temporal, `flutter build apk --profile` + `adb install -r` (APK de las 10:48) + `monkey`. Al tildar (5 → 6) y destildar (6 → 5), las barras quedaron bajo la línea de 16 ms. Cambio deshecho con `git checkout -- lib/ui/city_app.dart` y APK debug reinstalado (10:54).
+- Paso 7: al inaugurar (6 → 7) no queda ningún obrero.
+- Paso 8: hábito restaurado con `adb push` + `run-as cp`; el archivo vuelto a sacar es igual a la copia (`cmp` sin diferencias). El usuario confirma "leer" con 1 día y hoy sin tildar.
+
 **Outcome:**
+
+- Verificación manual en el A55 aprobada en los pasos 1 a 7; sin pedidos de cambio.
+- Hábito real restaurado (igual byte a byte) y "Quitar animaciones" desactivado como al empezar.
+- Sin cambios en `lib/`, `test/` ni `android/`.
