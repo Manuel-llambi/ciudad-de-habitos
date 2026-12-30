@@ -42,7 +42,7 @@ En los tests de escena nunca se usa `pumpAndSettle`: Flame pide frames sin parar
 | T19 | `BuildingComponent`: las dos capas reemplazan a `WorkersComponent` | 1.1, 1.2, 3.1, 3.2, 4.1, 4.2, 6.4 | [x] Hecho |
 | T20 | `BuildingComponent`: reloj de los obreros | 1.7, 5.2, 5.5, 6.4 (reloj) | [x] Hecho |
 | T21 | `BuildingComponent`: obreros de arriba en los cambios de etapa y con el rebote | 5.3, 5.4, 5.5, 5.6, 5.1 (soporte: rebote) | [x] Hecho |
-| T22 | `HabitSiteComponent`: los obreros siguen durante las secuencias de obra | 5.1, 5.2, 5.3, 5.4 (de punta a punta) | [ ] Pendiente |
+| T22 | `HabitSiteComponent`: los obreros siguen durante las secuencias de obra | 5.1, 5.2, 5.3, 5.4 (de punta a punta) | [x] Hecho |
 | T23 | Verificación en el A55 y cierre de la feature | 1.2, 1.3 (pregunta abierta), 1.7–1.9, 2.1–2.4, 3.1–3.3, 4.1, 4.3–4.5, 5.1–5.6, 6.1–6.4, 7.1, 7.2, 8.1 (manual) | [ ] Pendiente |
 
 ### Cobertura de requisitos
@@ -1006,9 +1006,21 @@ Rojo esperado: ninguno seguro; sale de T19–T21 y puede quedar en verde apenas 
 - 5.3 — con un hábito de 3 días (`structure`), al tildar (avance 3 → 4) y jugando toda la secuencia: en cada paso después del cual `building.stage` sigue en `structure`, el edificio tiene exactamente a `groundA` y `groundB` (ningún cuadro de `roof1` ni `roof2`); en el primer paso después del cual es `lowerFloors`, y en todos los siguientes, tiene a `groundA`, `groundB`, `roof1` y `roof2` con el mismo `building.workerSeconds`, y `roof1` y `roof2` están en `frontWorkers.frames`. En ese paso el reloj cumple la regla de 5.2 (no se reinicia).
 - 5.4 / 5.2 (al destildar) — después de esa secuencia, al destildar (corrección 4 → 3, sin camión) y jugando con `playPast(0,6)`: mientras `building.stage` es `lowerFloors`, el edificio tiene a los cuatro; en el primer paso después del cual es `structure` y en los siguientes, solo a `groundA` y `groundB`; en todos los pasos, también el del cambio, el reloj cumple `(prev + 0,01) % workerLoopSeconds`.
 
+**Estado:** [x] Hecho
+
 **Decision log:**
 
+- Solo tests; no cambió código de `lib/` (ningún test mostró un hueco de T19–T21).
+- Grupo nuevo `walking workers` en `habit_site_component_test.dart`, con el arnés existente (`pumpSite`, `_Site.toggle`, `playPast`, `eachStep`, `lengthOf`, `travel`) y los ayudantes `framesOf` / `expectCrew` de T19, sin cambios. Ayudante local nuevo: `expectOneStepFrom(building, prev)` (`closeTo((prev + 0,01) % workerLoopSeconds, 1e-9)`). El `prev` se lee antes de cada paso y se actualiza al final de cada `eachStep`; los `inWorld` (y `site.building`) hacen `game.update(0)`, que no mueve el reloj.
+- 4 tests: "5.1 the ground workers keep walking through the advance" (0 → 1 con camión: reloj y A y B en cada paso; hubo camión, polvo y `bounceY != 1`, y A pasó por más de un cuadro; al terminar, sin secuencia, el mismo edificio, `bounceY == 1` y un paso más cumple las dos reglas), "5.2 the stage change does not reset the clock" (un único paso de `plotMarked` a `excavation`, con `site.t` cerca de `travel + 0,6` (±0,02); en ese paso el reloj es `prev + 0,01`, no 0 ni 0,01, y están A y B), "5.3 the roof workers join on the ground workers clock" (3 → 4: en `structure` solo A y B; desde el primer paso en `lowerFloors` y en todos los siguientes, los cuatro con el mismo `workerSeconds`, 1 y 2 en `frontWorkers.frames`; nunca vuelve a `structure`; hubo camión y rebote) y "5.4 / 5.2 unticking, the roof workers leave" (corrección 4 → 3 con `playPast(0,6)`: los cuatro mientras está en `lowerFloors`, solo A y B desde el primer paso en `structure`, nunca vuelve; reloj sin reiniciarse en todos los pasos).
+- Rojo: ninguno; los 4 tests pasaron apenas se escribieron (salen de T19–T21), como preveía la tarea.
+- Mutaciones revertidas: (1) `_workerSeconds = 0` en `showStage` hace fallar los 4 tests (en 5.2 y 5.3, justo en el paso del cambio de etapa: se esperaba 1,29 y dio 0,01); (2) `update` sin avanzar el reloj hace fallar los 4 en el primer paso (0 en lugar de 0,01); (3) que `WorkerLayerComponent` guarde la lista de obreros del primer cálculo hace fallar 5.3 y 5.4 (dos cuadros en lugar de cuatro); como en 5.4 eso falla ya en la preparación, se agregó (4) que la capa conserve a los cuatro obreros una vez que aparecieron, que hace fallar solo 5.4, en la parte de la corrección. Todas se revirtieron y `git diff lib/` quedó vacío.
+
 **Outcome:**
+
+- `test/game/plot/habit_site_component_test.dart`: grupo `walking workers` con 4 tests y el ayudante `expectOneStepFrom`.
+- Sin cambios en `lib/`.
+- `flutter analyze` sin problemas; `flutter test` con 1150 tests en verde, corrido en tres partes con `--concurrency=1` (`test/domain`, `test/data` y `test/main_test.dart`: 83; `test/game`: 728; `test/ui`: 339).
 
 ## T23 — Verificación en el A55 y cierre de la feature
 
