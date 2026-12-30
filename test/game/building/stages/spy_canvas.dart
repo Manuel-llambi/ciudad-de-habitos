@@ -4,7 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// One drawing call recorded by [SpyCanvas].
 class Shape {
-  Shape(this.method, this.paint, this.bounds, [this.outline]);
+  Shape(
+    this.method,
+    this.paint,
+    this.bounds, [
+    this.outline,
+    this.args = const [],
+  ]);
 
   final Symbol method;
   final Paint? paint;
@@ -14,6 +20,10 @@ class Shape {
   /// checks; null for calls without a shape.
   final Path? outline;
 
+  /// The positional arguments of the call, such as the offsets of
+  /// `translate`, the factors of `scale` or the [Picture] of `drawPicture`.
+  final List<Object?> args;
+
   int get color => paint!.color.toARGB32();
 }
 
@@ -22,7 +32,8 @@ class Shape {
 /// Shared by the stage painter tests. Extends the spy in
 /// `decor_painters_test.dart` with the method name and
 /// the bounds of the shape (the [Rect], [RRect.outerRect],
-/// [Path.getBounds] or the square around a circle).
+/// [Path.getBounds], the square around a circle, or the box around a line
+/// grown by half its stroke width).
 class SpyCanvas implements Canvas {
   final calls = <Shape>[];
 
@@ -56,7 +67,22 @@ class SpyCanvas implements Canvas {
       outline = Path()..addOval(bounds);
     }
     final paint = invocation.positionalArguments.whereType<Paint>().firstOrNull;
-    calls.add(Shape(invocation.memberName, paint, bounds, outline));
+    if (invocation.memberName == #drawLine) {
+      // The box between the two ends grown by half the stroke width on each
+      // side: exact for round caps, which reach that far in every direction.
+      final [p1 as Offset, p2 as Offset, ...] = invocation.positionalArguments;
+      bounds = Rect.fromPoints(p1, p2).inflate(paint!.strokeWidth / 2);
+      outline = Path()..addRect(bounds);
+    }
+    calls.add(
+      Shape(
+        invocation.memberName,
+        paint,
+        bounds,
+        outline,
+        List.unmodifiable(invocation.positionalArguments),
+      ),
+    );
     return null;
   }
 }

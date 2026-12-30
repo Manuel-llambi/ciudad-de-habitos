@@ -14,7 +14,7 @@ import 'package:ciudad_de_habitos/game/building/sequence_timeline.dart';
 import 'package:ciudad_de_habitos/game/building/stage_transition.dart';
 import 'package:ciudad_de_habitos/game/building/truck_component.dart';
 import 'package:ciudad_de_habitos/game/building/truck_route.dart';
-import 'package:ciudad_de_habitos/game/building/workers_component.dart';
+import 'package:ciudad_de_habitos/game/building/workers/worker_timeline.dart';
 import 'package:ciudad_de_habitos/game/city_game.dart';
 import 'package:ciudad_de_habitos/game/habit/habit_providers.dart';
 import 'package:ciudad_de_habitos/game/habit/today_provider.dart';
@@ -41,6 +41,30 @@ class _ReduceMotionOn extends ReduceMotion {
 Matcher isVectorCloseTo(double x, double y) => isA<Vector2>()
     .having((v) => v.x, 'x', closeTo(x, 1e-6))
     .having((v) => v.y, 'y', closeTo(y, 1e-6));
+
+/// The frames of both worker layers of [building], back layer first.
+List<WorkerFrame> framesOf(BuildingComponent building) => [
+  ...building.backWorkers.frames,
+  ...building.frontWorkers.frames,
+];
+
+/// The layers of [building] hold exactly [ids], each once: their frames at
+/// the building clock read now, or their still frames when [still].
+void expectCrew(
+  BuildingComponent building,
+  List<WorkerId> ids, {
+  bool still = false,
+}) {
+  final frames = framesOf(building);
+  final seconds = building.workerSeconds;
+  expect(frames, hasLength(ids.length));
+  for (final id in ids) {
+    final expected = still ? workerStillFrame(id) : workerFrameAt(id, seconds);
+    expect(frames.where((f) => f == expected), hasLength(1), reason: '$id');
+  }
+}
+
+const _groundWorkers = [WorkerId.groundA, WorkerId.groundB];
 
 void main() {
   const plot = Plot(12, 3);
@@ -281,15 +305,20 @@ void main() {
 
       notifier.set(true);
       await tester.pump();
+      expect(building.reduceMotion, isTrue);
       game.update(0.5);
-      expect(building.workers!.pose, WorkerPose.a);
+      expectCrew(building, _groundWorkers, still: true);
 
       notifier.set(false);
       await tester.pump();
-      expect(building.workers!.reduceMotion, isFalse);
-      final before = building.workers!.pose;
+      expect(building.reduceMotion, isFalse);
+      final before = building.workerSeconds;
       game.update(0.5);
-      expect(building.workers!.pose, isNot(before));
+      expect(
+        building.workerSeconds,
+        closeTo((before + 0.5) % workerLoopSeconds, 1e-9),
+      );
+      expectCrew(building, _groundWorkers);
     });
 
     testWidgets('8.2 already on at mount, the building is born with it', (
@@ -299,8 +328,9 @@ void main() {
       final building = buildingOf(game);
 
       expect(building.reduceMotion, isTrue);
+      expectCrew(building, _groundWorkers, still: true);
       game.update(0.5);
-      expect(building.workers!.pose, WorkerPose.a);
+      expectCrew(building, _groundWorkers, still: true);
     });
 
     void setReduceMotion(WidgetTester tester, bool value) =>
@@ -382,7 +412,8 @@ void main() {
       expect(building.stage, isNull);
       site.playTo(0.16, eachStep: site.expectNoTruck);
       expect(building.stage, BuildingStage.plotMarked);
-      expect(building.workers!.reduceMotion, isTrue);
+      expect(building.reduceMotion, isTrue);
+      expectCrew(building, _groundWorkers, still: true);
       site.playPast(0.3, eachStep: site.expectNoTruck);
       expect(site.inWorld<ConstructionSequence>(), isEmpty);
       expect(site.inWorld<DustCloudComponent>(), isEmpty);
@@ -772,7 +803,8 @@ void main() {
       expect(building.stage, isNull);
       expect(building.stagePicture.stage, isNull);
       expect(building.crane, isNull);
-      expect(building.workers, isNull);
+      expect(building.backWorkers.frames, isEmpty);
+      expect(building.frontWorkers.frames, isEmpty);
     }
 
     testWidgets('5.1 creating the habit starts the works on its plot', (
@@ -837,7 +869,7 @@ void main() {
       expect(site.building, same(building));
       expect(building.stage, BuildingStage.plotMarked);
       expect(site.habit.stage, BuildingStage.plotMarked);
-      expect(building.workers, isNotNull);
+      expectCrew(building, _groundWorkers);
       site.expectNoSequencePieces();
       site.expectSettled();
     });
@@ -870,6 +902,179 @@ void main() {
       expect(building.stage, BuildingStage.excavation);
       site.expectNoSequencePieces();
       site.expectSettled();
+    });
+  });
+
+  group('walking workers', () {
+    const allWorkers = [
+      WorkerId.groundA,
+      WorkerId.groundB,
+      WorkerId.roof1,
+      WorkerId.roof2,
+    ];
+
+    /// The building clock moved on exactly one step from [prev], the value
+    /// read before the step.
+    void expectOneStepFrom(BuildingComponent building, double prev) => expect(
+      building.workerSeconds,
+      closeTo((prev + 0.01) % workerLoopSeconds, 1e-9),
+    );
+
+    testWidgets('5.1 the ground workers keep walking through the advance', (
+      tester,
+    ) async {
+      final site = await pumpSite(tester, 0);
+      final building = site.building;
+      expect(building.stage, BuildingStage.plotMarked);
+
+      await site.toggle();
+
+      expect(site.inWorld<ConstructionSequence>(), hasLength(1));
+      var prev = building.workerSeconds;
+      final firstA = workerFrameAt(WorkerId.groundA, prev);
+      var sawTruck = false;
+      var sawDust = false;
+      var sawBounce = false;
+      var movedA = false;
+      void check() {
+        expectOneStepFrom(building, prev);
+        expectCrew(building, _groundWorkers);
+        final seconds = building.workerSeconds;
+        movedA |= workerFrameAt(WorkerId.groundA, seconds) != firstA;
+        sawTruck |= site.inWorld<TruckComponent>().isNotEmpty;
+        sawDust |= site.inWorld<DustCloudComponent>().isNotEmpty;
+        sawBounce |= building.bounceY != 1;
+        prev = seconds;
+      }
+
+      site.playPast(lengthOf(StageTransition.advance), eachStep: check);
+      expect(sawTruck, isTrue, reason: 'truck');
+      expect(sawDust, isTrue, reason: 'dust');
+      expect(sawBounce, isTrue, reason: 'bounce');
+      expect(movedA, isTrue, reason: 'A moved');
+      expect(building.stage, BuildingStage.excavation);
+
+      // After the sequence, one more step keeps both rules.
+      expect(site.inWorld<ConstructionSequence>(), isEmpty);
+      expect(site.building, same(building));
+      expect(building.bounceY, 1);
+      prev = building.workerSeconds;
+      site.step();
+      expectOneStepFrom(building, prev);
+      expectCrew(building, _groundWorkers);
+    });
+
+    testWidgets('5.2 the stage change does not reset the clock', (
+      tester,
+    ) async {
+      final site = await pumpSite(tester, 0);
+      final building = site.building;
+
+      await site.toggle();
+
+      var prev = building.workerSeconds;
+      var before = building.stage;
+      var changes = 0;
+      site.playPast(
+        lengthOf(StageTransition.advance),
+        eachStep: () {
+          final seconds = building.workerSeconds;
+          expectOneStepFrom(building, prev);
+          if (before == BuildingStage.plotMarked &&
+              building.stage == BuildingStage.excavation) {
+            changes++;
+            expect(site.t, closeTo(travel + 0.6, 0.02));
+            expect(seconds, isNot(closeTo(0, 1e-9)));
+            expect(seconds, isNot(closeTo(0.01, 1e-9)));
+            expectCrew(building, _groundWorkers);
+          }
+          before = building.stage;
+          prev = seconds;
+        },
+      );
+      expect(changes, 1);
+      expect(building.stage, BuildingStage.excavation);
+    });
+
+    testWidgets('5.3 the roof workers join on the ground workers clock', (
+      tester,
+    ) async {
+      final site = await pumpSite(tester, 3);
+      final building = site.building;
+      expect(building.stage, BuildingStage.structure);
+
+      await site.toggle();
+
+      var prev = building.workerSeconds;
+      var stepsOnStructure = 0;
+      var stepsOnLowerFloors = 0;
+      var sawTruck = false;
+      var sawBounce = false;
+      site.playPast(
+        lengthOf(StageTransition.advance),
+        eachStep: () {
+          expectOneStepFrom(building, prev);
+          final seconds = building.workerSeconds;
+          if (building.stage == BuildingStage.structure) {
+            // Never back to structure once the roof workers joined.
+            expect(stepsOnLowerFloors, 0);
+            stepsOnStructure++;
+            expectCrew(building, _groundWorkers);
+          } else {
+            expect(building.stage, BuildingStage.lowerFloors);
+            stepsOnLowerFloors++;
+            expectCrew(building, allWorkers);
+            final front = building.frontWorkers.frames;
+            expect(front, contains(workerFrameAt(WorkerId.roof1, seconds)));
+            expect(front, contains(workerFrameAt(WorkerId.roof2, seconds)));
+          }
+          sawTruck |= site.inWorld<TruckComponent>().isNotEmpty;
+          sawBounce |= building.bounceY != 1;
+          prev = seconds;
+        },
+      );
+      expect(stepsOnStructure, greaterThan(0));
+      expect(stepsOnLowerFloors, greaterThan(0));
+      expect(sawTruck, isTrue, reason: 'truck');
+      expect(sawBounce, isTrue, reason: 'bounce');
+    });
+
+    testWidgets('5.4 / 5.2 unticking, the roof workers leave', (
+      tester,
+    ) async {
+      final site = await pumpSite(tester, 3);
+      final building = site.building;
+      await site.toggle();
+      site.playPast(lengthOf(StageTransition.advance));
+      expect(building.stage, BuildingStage.lowerFloors);
+      expectCrew(building, allWorkers);
+
+      await site.toggle();
+
+      expect(site.sequence!.kind, StageTransition.correction);
+      var prev = building.workerSeconds;
+      var stepsOnLowerFloors = 0;
+      var stepsOnStructure = 0;
+      site.playPast(
+        0.6,
+        eachStep: () {
+          expectOneStepFrom(building, prev);
+          if (building.stage == BuildingStage.lowerFloors) {
+            // Never back to lower floors once the roof workers left.
+            expect(stepsOnStructure, 0);
+            stepsOnLowerFloors++;
+            expectCrew(building, allWorkers);
+          } else {
+            expect(building.stage, BuildingStage.structure);
+            stepsOnStructure++;
+            expectCrew(building, _groundWorkers);
+          }
+          prev = building.workerSeconds;
+        },
+      );
+      expect(stepsOnLowerFloors, greaterThan(0));
+      expect(stepsOnStructure, greaterThan(0));
+      expect(site.inWorld<ConstructionSequence>(), isEmpty);
     });
   });
 }

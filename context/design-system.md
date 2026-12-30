@@ -1,6 +1,6 @@
 # Design system
 
-**Última actualización:** 2026-12-23
+**Última actualización:** 2026-12-29
 **Origen:** Tokens del DS del proyecto, repositorio `C:/Users/manue/Desktop/Prueba-DS-AI`, carpeta `packages/tokens/tokens/` (DTCG, un archivo por colección), y uso de esos tokens en los componentes de `packages/react/src/`. La escena isométrica sale del lienzo de diseño (artboards "Edificio inaugurado", "Etapas de obra" y "Elementos del terreno"). Lo marcado como **(propuesta)** todavía no está confirmado en `decisions.md`. Desde el 2026-12-09 el DS es la fuente de los tokens de la interfaz (ver `decisions.md`).
 
 ## Regla de origen: interfaz del DS, escena libre
@@ -145,9 +145,13 @@ Cada material tiene tres tonos: luz (cara izquierda), medio y sombra (cara derec
 | Farola | `#FFC83D` (`yellow.300`) | | Poste `#2B231D`; halo `#FFD45E` al 40 % alrededor del globo |
 | Confeti | `primary.500`, `yellow.300`, `green.700`, `red.700` y `#4F8FB0` | | Una sola vez al inaugurar |
 | Obrero: casco | `#FFD45E` | `#E0A820` | Medio `#FFC83D` (`yellow.300`) |
-| Obrero: chaleco | `#FF8A2B` (`primary.500`) | `#D9701A` | Franja reflectiva `neutral.50` |
-| Obrero: piel | `#F0B98D` | `#D99A6C` | Cara y manos |
-| Obrero: pantalón | `#7A6F63` (`neutral.700`) | `#5E554B` | Ojos y martillo `#2B231D` |
+| Obrero: chaleco | `#FF8A2B` (`primary.500`) | `#D9701A` | Mitad derecha del chaleco en sombra |
+| Obrero: franja del chaleco | `#FFF8EE` (`neutral.50`) | `#EBD9BE` | Franja reflectiva; mitad derecha en sombra |
+| Obrero: piel | `#F0B98D` | `#D99A6C` | Cara y manos; el brazo derecho y la mitad derecha de la cabeza en sombra |
+| Obrero: pantalón | `#7A6F63` (`neutral.700`) | `#5E554B` | Pierna izquierda clara, derecha en sombra. Ojos `#5E554B` (sombra del pantalón) |
+| Obrero: martillo | Mango `#C9A06C` (`soilDark`) | Cabeza `#9AA7B1` (`steel.500`) con su mitad derecha en `#7F8E9A` | Mango y cabeza con los tonos de la Tierra oscura y del Acero; solo se ve con el brazo arriba |
+| Obrero: sombra en el piso | `contactShadow` (`neutral.1000` al 13 %) | | Óvalo de contacto debajo de los pies |
+| Obrero: chispa del martillo | `#FFC83D` (`yellow.300`) | | Estrella de cuatro puntas al bajar el martillo |
 | Camión: cabina | `#FF8A2B` (`primary.500`) | `#D9701A` | Ventanas con el material Vidrio (`#8EC5D6` / `#7BB0C2`) |
 | Camión: caja | `#B7C2CA` | `#7F8E9A` | Medio `#9AA7B1` (`steel.500`); mismo material que el Acero |
 | Camión: ruedas | `#7A6F63` (`neutral.700`) | `#5E554B` | Llanta `neutral.50` |
@@ -281,7 +285,7 @@ Un solo tipo de edificio: **edificio residencial de 5 pisos**, pared durazno, te
 
 Quedan para la versión completa las etapas "Primer piso" y "Terminaciones" del lienzo.
 
-Los estados 1 a 6 también muestran a los obreros. La grúa aparece solo en los estados 3, 4 y 5. El estado 7 no tiene obreros, grúa, andamios ni cerco.
+Los estados 0 a 6 muestran dos obreros del suelo; los estados 4 a 6, además, dos obreros sobre el último piso (ver "Obreros"). La grúa aparece solo en los estados 3, 4 y 5. El estado 7 no tiene obreros, grúa, andamios ni cerco.
 
 ### Elementos de obra animados
 
@@ -289,11 +293,29 @@ Fuente: `sources/screenshots/Elementos de obra animados@2x.png`, con los ajustes
 
 | Elemento | Forma y medidas | Movimiento |
 |---|---|---|
-| Obrero | Figura de 9×12 px: casco, chaleco con franja, piel, pantalón. Pose b (brazo arriba con martillo) de 12×18 px, mismo cuerpo, con 1 px de salto. 1 o 2 obreros delante de la obra, sobre la parcela | Alternan pose a y pose b cada 0,5 s, en bucle. No caminan. Del estado 0 al 6 |
+| Obrero | Figura de unos 13×16 px (1,35 veces la figura base de la referencia): casco, chaleco con franja, piel, pantalón, sombra en el piso. Con el brazo arriba llega a unos 24 px de alto y es la única pose que muestra el martillo; caminando y con el brazo abajo no se ve el martillo. Mirando a la izquierda se dibuja espejada, sombra incluida | Dos obreros del suelo (A y B) recorren un rombo de 1,3 veces la parcela a 36 px/s, con tres paradas de 1,5 s para martillar (3 golpes con chispa); bucle de 14,84 s; B va media vuelta (7,42 s) detrás de A. Pasan por detrás o por delante del edificio según el costado. Del estado 0 al 6. En los estados 4 a 6, dos obreros más sobre el último piso. Detalle en "Obreros" |
 | Camión volcador | Huella de 1×0,5 tile, unos 48×38 px. Cabina, caja y ruedas. Dos vistas, cada una también espejada: de frente (la cabina adelante, como en la lámina) y de atrás (la caja adelante, la cabina al fondo, los mismos materiales y medidas, sin colores nuevos). La caja se levanta 18° sobre su bisagra en las dos | Aparece entero en el borde del mapa más cercano a la parcela (empate: noreste, noroeste, sureste, suroeste), va en línea recta a 3 tiles/s por el pasto (sin camino) por un carril junto a un lado de adelante de la parcela (el de atrás si el de adelante no entra en el mapa), frena junto a la parcela, levanta la caja y vuelve marcha atrás hasta desaparecer en el mismo borde. Desde los bordes de arriba se ve de frente; desde los de abajo, de atrás. Se ordena en profundidad con los árboles y el edificio |
 | Nube de polvo | Círculos de los cuatro tonos del material Polvo. Inicio: 4 a 6 círculos de Ø 11–19 px junto a las ruedas del camión, donde sea que estacione, opacidad 0,95. Pico: círculos de Ø 60–68 px, opacidad 0,94; tapan la parcela, todo el alto del edificio (el mayor entre el estado anterior y el nuevo), con filas de círculos apiladas, y el camión estacionado. Disipándose: Ø 70–78 px, sube unos 9 px y baja de opacidad 0,32 a 0 | Ver secuencias |
 | Grúa | La del estado 3 a 5 (material Grúa) | La pluma gira 12° y vuelve, cuando el estado nuevo tiene grúa (pasos 2→3, 3→4 y 4→5). En el paso 5→6 la grúa se va con el cambio de estado, debajo del polvo |
 | Confeti | Material Confeti | (**propuesta**) unas 40 piezas que caen desde arriba del edificio durante 1,5 s; la secuencia de inauguración dura hasta que terminan el confeti y el viaje de vuelta del camión |
+
+### Obreros
+
+Fuente: `sources/animacion/ObrerosCaminando.html` (los tiempos del HTML son la única fuente; las leyendas de tiempo de `Recorrido, cuadros clave y tiempos@2x.png` no se usan) con los ajustes aprobados el 2026-12-29 (ver `decisions.md`). Medidas en px desde el centro del rombo de la parcela, al tile de 64×32. Materiales: los del Obrero en "Materiales del edificio".
+
+| Aspecto | Valor |
+|---|---|
+| Recorrido del suelo | Rombo de 1,3 veces la parcela, centrado en ella, por fuera del cerco: esquinas arriba (0; −41,6), derecha (83,2; 0), abajo (0; 41,6) e izquierda (−83,2; 0). Sentido: arriba → derecha → abajo → izquierda → arriba |
+| Velocidad | 36 px/s constante. Al llegar a la esquina de arriba espera 0,004 s quieto para cerrar el bucle |
+| Paradas | Tres por vuelta, de 1,5 s, mirando al edificio: mitad del costado trasero derecho (41,6; −20,8), 55 % del costado delantero derecho (37,44; 22,88) y 45 % del costado trasero izquierdo (−45,76; −18,72). En el costado delantero izquierdo no para |
+| Bucle y desfase | 14,84 s por vuelta. B es A 7,42 s después y arranca donde lo pone ese atraso, unos 27 px antes de la esquina de abajo |
+| Mirada | Al caminar, hacia donde avanza en x; detenido, hacia el edificio |
+| Rebote al caminar | Sube y baja hasta 1,6 px, unos 0,17–0,19 s por medio rebote; en 0 al detenerse y al martillar |
+| Martillo | En cada parada: 0,1 s con el brazo abajo y luego 3 golpes, cada uno con el brazo arriba 0,2 s y abajo 0,25 s (el último sigue abajo hasta terminar la parada). Con el brazo arriba todo el cuerpo sube 1,1 unidades base; el martillo solo se ve en esa pose |
+| Chispa | Nace en cada bajada del martillo, a (13; −15) px de los pies hacia el lado al que mira, y dura 0,24 s: de 0 a 0,1 s crece de escala 0,5 a 1,3 con opacidad 1; de 0,1 a 0,24 s baja a escala 0,4 y opacidad 0 |
+| Capas | Por los costados de atrás (desde la esquina izquierda, pasando por arriba, hasta la derecha) se dibujan detrás del edificio y de la grúa; por los de adelante, delante del edificio. Cambian de capa justo en las esquinas derecha e izquierda |
+| Obreros de arriba | Estados 4 a 6, siempre delante del edificio, sobre una superficie a 56 px (estado 4, losa sobre 3 pisos), 88 px (estado 5, losa sobre 5 pisos) y 84 px (estado 6, sobre el techo a medias, arriba de la pared de 5 pisos). Suben y bajan con el rebote del edificio. Obrero 1: ciclo de 7,42 s (dos por bucle): martilla 1,5 s en (−4,8; −15,2) mirando a la izquierda, camina 1,9 s a (24; −0,8), martilla 1,5 s mirando a la derecha, vuelve en 1,9 s y espera 0,62 s. Obrero 2: quieto en (−8; 8,8) mirando a la derecha; martilla de 0,90 a 2,40 s y de 9,02 a 10,52 s del bucle. Mismo martillo, chispa y rebote que los del suelo |
+| Aparecer y desaparecer | Aparecen y desaparecen en el mismo cuadro en que cambia el estado; el bucle no se reinicia con los cambios de estado |
 
 ### Secuencias de cambio de estado
 
@@ -302,7 +324,7 @@ Fuente: `sources/screenshots/Elementos de obra animados@2x.png`, con los ajustes
 | Avance | Se suma un día (N → N+1), y al crear el hábito (sin edificio → estado 0) | Depende del viaje del camión, V = distancia desde el borde / 3 tiles/s. 0–V: llega el camión y frena. V–V+0,4: levanta la caja y nace el polvo. V+0,4–V+0,8: polvo en el pico; el edificio cambia al estado nuevo a V+0,6. V+0,8–V+1,4: el polvo se disipa, el edificio rebota (alto ×1,05, ancho ×1,012, desde la base), la pluma de la grúa gira y la caja baja. V+0,8–2V+0,8: el camión vuelve marcha atrás hasta el borde. En la parcela del centro, unos 5,5 s |
 | Inauguración | Paso de 6 a 7 | La secuencia de avance y, al disiparse el polvo (V+0,8), el confeti, que cae 1,5 s; termina cuando terminaron el confeti y el viaje de vuelta |
 | Corrección | Se resta un día (N → N−1) | 0,6 s, sin camión: el polvo crece hasta el pico, el edificio vuelve al estado anterior en el pico, y el polvo se disipa con el rebote |
-| Reducir movimiento | La opción del sistema está activa | Sin camión, sin rebote y sin giro de grúa; obreros quietos en la pose a. El cambio se hace con un fundido de polvo de 0,3 s. Confeti con unas 12 piezas, que arranca a 0,15 s y cae 1,5 s: la inauguración reducida dura 1,65 s |
+| Reducir movimiento | La opción del sistema está activa | Sin camión, sin rebote y sin giro de grúa; obreros quietos en una parada fija (A en el costado delantero derecho, B en el trasero izquierdo, los de arriba en su punto), con el brazo abajo y sin martillo a la vista, sin rebote ni chispa. El cambio se hace con un fundido de polvo de 0,3 s. Confeti con unas 12 piezas, que arranca a 0,15 s y cae 1,5 s: la inauguración reducida dura 1,65 s |
 
 Al abrir la app el edificio aparece en su estado, sin secuencia ni confeti.
 
